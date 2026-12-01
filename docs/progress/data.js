@@ -1,8 +1,8 @@
 // The maintained progress snapshot. Edit this file when a feature lands; see README.md.
 // Counts describe the checklist below, not effort, time remaining, or release readiness.
 window.SF_PROGRESS = {
-  updated: "2026-11-22",
-  design: "GDD v1.42",
+  updated: "2026-12-01",
+  design: "GDD v1.43",
   stage: "Phase 1 · make it matter",
   markets: 213,
   headline: "The world works. Give it a history.",
@@ -124,6 +124,13 @@ window.SF_PROGRESS = {
     },
   ],
   history: [
+    {
+      date: "2026-12-01",
+      type: "Design",
+      title: "The growth tree settled",
+      text: "GDD v1.43, tech plan 2.34 (planned, nothing built). Measured first (3 campaigns × 200 turns each for builder, greedy-spread and media-rush): bots buy 29–37 of 48 levels, nearly all by turn 100–130, then stop with 6–9k PP banked; three level-12 forks were never reached. Decided: Infrastructure folds into Institutions; no Global track (no tree effects on holding #1); tracks keep opening at tiers 1/2/3/3; a fork is balanced when each side is the better pick for about a third of starts, measured by forcing sides; the pay fork (redundant since the players' agreement) and the youth academies step (overlaps youth programs) get new content. Then: Institutions level 12 becomes fan-owned clubs or private investors, level 10 the Youth Development Office (cheaper youth programs), and prices stay (the designer reaches every level).",
+      system: "growth",
+    },
     {
       date: "2026-11-22",
       type: "Built",
@@ -893,7 +900,7 @@ window.SF_PROGRESS = {
       icon: "04",
       summary:
         "Four tracks of permanent global investments, with forks that shape the sport, local conditions and rising prices.",
-      next: "Measure fork side shares with the options experiment; decide whether the original Infrastructure and Global categories still belong.",
+      next: "Tech plan 2.34 (GDD v1.43): the ownership fork and the Youth Development Office, then forced-side fork measurement.",
       depends: ["world"],
       sources: [
         ["Playable growth board", "../growth-tree/production.md"],
@@ -912,8 +919,16 @@ window.SF_PROGRESS = {
         ],
         ["built", "Culture track nurtures traditions; shaping forks change the sport everywhere"],
         [
+          "built",
+          "Infrastructure folded into Institutions; no Global track; tracks open at tiers 1/2/3/3 (decided GDD v1.43)",
+        ],
+        [
           "planned",
-          "Infrastructure and Global categories from the original tree (not among the four tracks; needs a decision)",
+          "Forced-side fork measurement: each side the better pick for about a third of starts (GDD v1.43)",
+        ],
+        [
+          "planned",
+          "Ownership fork (fan-owned clubs or private investors) and the Youth Development Office replace the pay fork and youth academies (GDD v1.43)",
         ],
       ],
     },

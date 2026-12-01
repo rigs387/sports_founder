@@ -258,6 +258,11 @@ Four tracks × 12 levels, mandatory forks at 4/8/12: Grassroots (gear, indoor/ou
 clubs), Media (free or pay TV, breaks, stars or clubs), Institutions (draft or open market,
 expansion or compact, cap or star pay), Culture from tier 3 (attacking or defensive, heritage or
 living game, local or global).
+Settled (v1.43): Infrastructure folds into Institutions; no Global track; tiers stay 1/2/3/3. A
+fork is balanced when each side is the better pick for about a third of starts (forced-side
+measurement). Institutions level 12 becomes fan-owned clubs (no relocation asks, club traditions
+protected, less investor money) or private investors (more investor money, relocation sooner and
+costlier); level 10 becomes the Youth Development Office (cheaper youth programs). Prices stay.
 Saves live in Saved Games\Sports Founder with a Load screen and 3 rotating autosaves. Clicking the
 top bar rank opens Standings (every sport's Fandom Score, fans, #1 countries, trend chart); the
 country panel shows each sport there and the map has a "#1 sport" view.

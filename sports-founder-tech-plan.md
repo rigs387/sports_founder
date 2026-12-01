@@ -1950,7 +1950,30 @@ switches the card off for the flagship isolation tests. Measured: 3 builder camp
    its cash. The ask returns after the next bad season, never sooner. Bots answer by event
    weights; the runner prints asks, moves and the cash lost.
 
-## 3. Design Prerequisites (GDD Gaps That Block the Build)
+### 2.34 Build Plan: The Growth Tree Settled (GDD v1.43)
+
+Designed 2026-12-01, not built. Prices stay as they are (the designer reaches every level).
+
+1. **Forced-side measurement** in the options experiment: for each fork, campaigns that must
+   take one side against campaigns that must take the other, over the sampled anchors and
+   genomes; report, per side, the share of anchors where it is the better pick (fans and win
+   rate), flagged beyond sampling noise when below about a third (config
+   `balanceTargets`). Sized to the 5-minute budget: likely one track's forks a run.
+2. **Replace the pay fork and the youth academies step** (content and new effect types; save
+   format 26's rule drops the removed ids without a refund). Starting numbers, all config:
+   - `fan-owned` (level 12): a new `relocationAsks` effect at 0 (`relocationAsk` never
+     offers), `traditionProtection` 0.10 on derby, club rite, famous venue and chant, and a
+     new `promotionInvestment` effect at −0.20 (investors' money for promotion, every league).
+   - `private-investors` (level 12): `promotionInvestment` +0.20; relocation asks after one
+     fewer bad season (`relocationAsks` lowers `badSeasons` by 1, never below 1); a new
+     `relocationBetrayal` effect at +0.50 on the move's betrayal.
+   - `youth-office` (level 10, replacing `youth-academies`): a new `youthCost` effect at
+     −0.25 on youth build prices and upkeep.
+   Shaping effects (global), read through `src/sim/shape.ts`; the fork preview names them.
+   Measure with pacing that the #1 contest and collapse rate hold.
+3. **Docs:** the Infrastructure and Global checklist item is closed (decided: folded and dropped).
+
+
 
 These come from the GDD review. Items 1–4 must be specified before Phase 0 implementation begins.
 
