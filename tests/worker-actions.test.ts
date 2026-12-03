@@ -5,6 +5,7 @@ import { setupFor, withConfig, world } from "./helpers";
 
 const funded = withConfig(world, (config) => {
   config.start.startingPP = 1000;
+  config.federation.seedQuarters = 1000;
 });
 
 describe("worker action boundary", () => {
@@ -51,7 +52,11 @@ describe("worker action boundary", () => {
       assigned.snapshot.countries.find((country) => country.countryId === before.anchorCountryId)
         ?.focused,
     ).toBe(false);
-    expect(assigned.snapshot.pp).toBe(before.pp - focusCost(state, funded, "tuvalu"));
+    // The federation fund pays for focus (GDD v1.44).
+    expect(assigned.snapshot.federation.cash).toBe(
+      before.federation.cash - focusCost(state, funded, "tuvalu"),
+    );
+    expect(assigned.snapshot.pp).toBe(before.pp);
     expect(assigned.snapshot.turn).toBe(before.turn);
     expect(api.applyAction(action).ok).toBe(false);
     expect(api.applyAction({ ...action, slot: 999 }).snapshot).toEqual(assigned.snapshot);
@@ -77,6 +82,7 @@ describe("worker action boundary", () => {
     const poor = createSimWorkerApi(
       withConfig(world, (config) => {
         config.start.startingPP = 0;
+        config.federation.seedQuarters = 0;
       }),
     );
     const empty = poor.newCampaign(setupFor(4));

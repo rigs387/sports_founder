@@ -107,14 +107,14 @@ describe("anchor resentment", () => {
   it("rises with casual-friendly amendments and falls with purist ones", () => {
     const start = withAbroad();
     // Medium to high is a step toward casual fans; high to low two steps away.
-    const casual = amendRule(start, world, "scoring", "high", true);
+    const casual = amendRule(start, world, "scoring", "high");
     expect(casual.resentment.value).toBeCloseTo(config.amendmentStep);
-    const purist = amendRule(at(casual, 0.5), world, "scoring", "low", true);
+    const purist = amendRule(at(casual, 0.5), world, "scoring", "low");
     expect(purist.resentment.value).toBeCloseTo(0.5 - 2 * config.amendmentStep);
     // Not before a league abroad; a trait it does not watch never moves it.
-    expect(amendRule(base(), world, "scoring", "high", true).resentment.value).toBe(0);
+    expect(amendRule(base(), world, "scoring", "high").resentment.value).toBe(0);
     const contact = start.genome.contact === "none" ? "full" : "none";
-    expect(amendRule(start, world, "contact", contact, true).resentment.value).toBe(0);
+    expect(amendRule(start, world, "contact", contact).resentment.value).toBe(0);
     expect(resentmentSnapshot(casual, world).casualAmendments).toBe(1);
   });
 

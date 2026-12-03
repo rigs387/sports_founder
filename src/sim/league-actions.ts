@@ -26,7 +26,8 @@ export type LeagueActionBlocker =
   | { kind: "bottomTier" }
   | { kind: "healthy" }
   | { kind: "cooldown"; readyQuarter: number; remainingQuarters: number }
-  | { kind: "prestige"; cost: number; current: number }
+  /** The federation fund cannot pay (GDD v1.44). */
+  | { kind: "fund"; cost: number; current: number }
   /** The league's director is holding its money (GDD v1.41): no promotion until then. */
   | { kind: "held"; readyQuarter: number };
 
@@ -62,7 +63,6 @@ export interface LeagueActions {
   bailoutLeague: {
     blocker: LeagueActionBlocker | null;
     terms: {
-      ppCost: number;
       cash: number;
       cooldownQuarters: number;
       remainingCooldownQuarters: number;
@@ -154,8 +154,8 @@ export function leagueActions(state: GameState, world: World, index: number): Le
       ? { kind: "healthy" }
       : remainingQuarters > 0
         ? { kind: "cooldown", readyQuarter: league.bailoutReadyQuarter, remainingQuarters }
-        : state.pp < bailout.ppCost
-          ? { kind: "prestige", cost: bailout.ppCost, current: state.pp }
+        : state.federation.cash < bailout.cash
+          ? { kind: "fund", cost: bailout.cash, current: state.federation.cash }
           : null);
   const promotedCost = promotion
     ? leagueCosts(state, world, index, undefined, promotion.to).total
@@ -238,8 +238,8 @@ export function leagueActionReason(blocker: LeagueActionBlocker | null): string 
       return "bailouts are only for leagues in trouble";
     case "cooldown":
       return `bailout cooldown: available again at quarter ${blocker.readyQuarter}`;
-    case "prestige":
-      return `not enough PP: a bailout costs ${blocker.cost.toFixed(1)}, you have ${blocker.current.toFixed(1)}`;
+    case "fund":
+      return `the federation fund is short: a bailout costs ${blocker.cost.toFixed(2)}, it has ${blocker.current.toFixed(2)}`;
     case "held":
       return `the league's director is holding its money until quarter ${blocker.readyQuarter}`;
   }

@@ -8,6 +8,7 @@ import {
   checkAction,
   eventBlocker,
   eventChoiceCost,
+  eventChoicePayer,
   fandomScore,
   type GameState,
   keepCost,
@@ -15,6 +16,7 @@ import {
   ownersLoss,
   PLAYER_INDEX,
   priceIncome,
+  purseCash,
   type World,
 } from "../sim";
 
@@ -285,13 +287,23 @@ export function choiceValue(
       ),
     0,
   );
-  const price =
-    (eventChoiceCost(state, world, card, choiceId) * weights.ppPrice) / priceLevel(state, world);
+  // Valued as before money prices (GDD v1.44): the choice's quarters at the lowest PP income, so
+  // bots weigh a choice the same whatever pays.
+  const quarters = choice.effects.some((effect) => effect.type === "starBack")
+    ? world.config.flagship.backing.priceQuarters
+    : choice.quarters;
+  const price = quarters * world.config.ppPrices.minIncomePerQuarter * weights.ppPrice;
   return gains - price;
 }
 
+/** Money each purse keeps back when a bot answers cards (GDD v1.44). */
+export interface Reserves {
+  fund: number;
+  seat: number;
+}
+
 /**
- * Answers every pending decision with its best-valued legal choice that leaves `reserve` PP, or
+ * Answers every pending decision with its best-valued legal choice that leaves its payer's reserve, or
  * leaves it for the default when nothing beats the default. Moments are left for End Turn to
  * collect, as before.
  */
@@ -299,7 +311,7 @@ export function chooseEvents(
   state: GameState,
   world: World,
   weights: EventWeights,
-  reserve: number,
+  reserves: Reserves,
   /** Whether the bot amends rules: one that never does turns every proposal down (GDD v1.41). */
   amend = false,
 ): { state: GameState; actions: Action[] } {
@@ -312,8 +324,9 @@ export function chooseEvents(
     for (const choice of card.choices) {
       if (eventBlocker(current, world, event.id, choice.id) !== null) continue;
       if (!amend && choice.effects.some((effect) => effect.type === "ruleProposal")) continue;
-      const cost = eventChoiceCost(current, world, card, choice.id);
-      if (cost > 0 && current.pp - cost < reserve) continue;
+      const cost = eventChoiceCost(current, world, card, event, choice.id);
+      const payer = eventChoicePayer(event);
+      if (cost > 0 && purseCash(current, payer) - cost < reserves[payer]) continue;
       const value = choiceValue(current, world, event.id, choice.id, weights);
       const isDefault = choice.id === card.defaultChoice;
       if (best === null || value > best.value || (value === best.value && isDefault)) {

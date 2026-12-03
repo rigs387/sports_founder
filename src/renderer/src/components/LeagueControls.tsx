@@ -84,8 +84,8 @@ export function LeagueControls({ country, countryName, snapshot, busy, onAction 
         });
       case "cooldown":
         return t("league.manage.blockers.cooldown", { count: blocker.remainingQuarters });
-      case "prestige":
-        return t("league.manage.blockers.prestige", {
+      case "fund":
+        return t("league.manage.blockers.fund", {
           cost: blocker.cost,
           current: blocker.current,
         });
@@ -110,7 +110,7 @@ export function LeagueControls({ country, countryName, snapshot, busy, onAction 
         : t("league.manage.blockers.bottomTier");
     }
     const terms = league.actions.bailoutLeague.terms;
-    return t("league.manage.bailoutPrice", { pp: terms.ppCost, cash: terms.cash });
+    return t("league.manage.bailoutPrice", { cash: terms.cash });
   };
   const terms = (kind: LeagueActionKind) => {
     if (kind === "promoteLeague") {
@@ -203,7 +203,7 @@ export function LeagueControls({ country, countryName, snapshot, busy, onAction 
         <li>
           {t("league.manage.bailoutBalance", {
             cash: league.cash + offer.cash,
-            pp: snapshot.pp - offer.ppCost,
+            fund: snapshot.federation.cash - offer.cash,
           })}
         </li>
         <li>{t("league.manage.cooldown", { count: offer.cooldownQuarters })}</li>
@@ -291,8 +291,8 @@ export function LeagueControls({ country, countryName, snapshot, busy, onAction 
           className="league-action"
           key={kind}
           data-league-action={kind}
-          data-pp-cost={
-            kind === "bailoutLeague" ? league.actions.bailoutLeague.terms.ppCost : undefined
+          data-fund-cost={
+            kind === "bailoutLeague" ? league.actions.bailoutLeague.terms.cash : undefined
           }
           data-cash-grant={
             kind === "bailoutLeague"

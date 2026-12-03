@@ -31,6 +31,7 @@ export async function verifyLeagues(
   const state = () =>
     evaluate<{
       pp: number;
+      fund: number;
       turn: number;
       status: string;
       tier: string;
@@ -38,7 +39,7 @@ export async function verifyLeagues(
       hardcore: number;
     }>(`(() => {
     const game=document.querySelector('[data-testid="game"]');const league=document.querySelector('${scope}');
-    return {pp:Number(game.dataset.pp),turn:Number(game.dataset.turn),status:game.dataset.status,tier:league?.dataset.tier,cash:Number(league?.dataset.cash),hardcore:Number(league?.dataset.hardcore)};
+    return {pp:Number(game.dataset.pp),fund:Number(game.dataset.fund),turn:Number(game.dataset.turn),status:game.dataset.status,tier:league?.dataset.tier,cash:Number(league?.dataset.cash),hardcore:Number(league?.dataset.hardcore)};
   })()`);
   const wait = async (turn?: number) => {
     const deadline = Date.now() + 15000;
@@ -114,11 +115,11 @@ export async function verifyLeagues(
     const before = await state();
     const quote = await evaluate<{
       cashCost: number;
-      ppCost: number;
+      fundCost: number;
       cashGrant: number;
       hardcoreDemoted: number;
     }>(
-      `(() => {const row=document.querySelector('${scope} [data-league-action="${kind}"]');return {cashCost:Number(row.dataset.cashCost??0),ppCost:Number(row.dataset.ppCost??0),cashGrant:Number(row.dataset.cashGrant??0),hardcoreDemoted:Number(row.dataset.hardcoreDemoted??0)};})()`,
+      `(() => {const row=document.querySelector('${scope} [data-league-action="${kind}"]');return {cashCost:Number(row.dataset.cashCost??0),fundCost:Number(row.dataset.fundCost??0),cashGrant:Number(row.dataset.cashGrant??0),hardcoreDemoted:Number(row.dataset.hardcoreDemoted??0)};})()`,
     );
     await click(`${scope} [data-testid="review-${kind}"]`);
     await screenshot(`19-${kind}-confirm.png`);
@@ -129,7 +130,7 @@ export async function verifyLeagues(
       'document.querySelector(".overview-dialog").open && !document.querySelector(".league-confirm[open]")',
       "Escape must close only the confirmation",
     );
-    if ((await state()).pp !== before.pp || (await state()).cash !== before.cash)
+    if ((await state()).fund !== before.fund || (await state()).cash !== before.cash)
       throw new Error("Cancel changed league finances");
     await click(`${scope} [data-testid="review-${kind}"]`);
     await evaluate(
@@ -138,7 +139,8 @@ export async function verifyLeagues(
     const after = await wait();
     if (
       after.turn !== before.turn ||
-      Math.abs(after.pp - (before.pp - quote.ppCost)) > 0.000001 ||
+      // A bailout is paid by the federation fund (GDD v1.44).
+      Math.abs(after.fund - (before.fund - quote.fundCost)) > 0.000001 ||
       Math.abs(after.cash - (before.cash - quote.cashCost + quote.cashGrant)) > 0.000001 ||
       after.hardcore !== before.hardcore - quote.hardcoreDemoted
     )

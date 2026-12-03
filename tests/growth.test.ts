@@ -13,6 +13,7 @@ import {
   type GameState,
   growthFactors,
   IllegalActionError,
+  marketPrice,
   mediaRevenueFactor,
   nodeCost,
   PLAYER_INDEX,
@@ -202,9 +203,10 @@ describe("each growth node effect changes what it names by the configured amount
   it("cold-launch cost: the premium above the exposed cost shrinks; an exposed push is unchanged", () => {
     const w = treeWorld([{ type: "coldLaunchCostReduction", amount: 0.5 }]);
     const state = createCampaign(w, setupFor(1, ANCHOR));
-    const income = priceIncome(state, w);
-    const coldLaunchCost = w.config.focus.coldLaunchQuarters * income;
-    const exposedCost = w.config.focus.exposedQuarters * income;
+    // Quarters of the country's Amateur running cost (GDD v1.44).
+    const unit = (id: string) => marketPrice(w, countryIndex(w, id), 1);
+    const coldLaunchCost = w.config.focus.coldLaunchQuarters * unit("tuvalu");
+    const exposedCost = w.config.focus.exposedQuarters * unit("tuvalu");
     // Far-off Tuvalu has only a trickle of exposure: its push is all but a cold launch.
     const plain = focusCost(state, w, "tuvalu");
     expect(plain).toBeGreaterThan(coldLaunchCost * 0.99);
@@ -214,7 +216,7 @@ describe("each growth node effect changes what it names by the configured amount
     );
     // A country whose own fans fully expose it costs the exposed price: no premium to cut.
     const exposed = withPlayerFans(state, w, ANCHOR, 2e6, 2e5);
-    const exposedPrice = w.config.focus.exposedQuarters * priceIncome(exposed, w);
+    const exposedPrice = w.config.focus.exposedQuarters * unit(ANCHOR);
     expect(focusCost(exposed, w, ANCHOR)).toBe(exposedPrice);
     expect(focusCost(owning(exposed), w, ANCHOR)).toBe(exposedPrice);
   });

@@ -166,6 +166,7 @@ export function App() {
       data-quarter={snapshot?.quarter}
       data-player-fandom-score={player?.fandomScore}
       data-pp={snapshot?.pp}
+      data-fund={snapshot?.federation.cash}
       data-anchor={snapshot.anchorCountryId}
       data-seed={snapshot.seed}
       data-genome={JSON.stringify(snapshot.genome)}

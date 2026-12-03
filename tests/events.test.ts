@@ -21,7 +21,7 @@ import {
   stepQuarter,
   takesNoSlot,
 } from "../src/sim";
-import { setupFor, venueless, withConfig, world } from "./helpers";
+import { funded, setupFor, venueless, withConfig, world } from "./helpers";
 
 const start = () => createCampaign(world, setupFor(424242, "brazil"));
 function firstDecision() {
@@ -125,18 +125,20 @@ describe("event triggers and settlement", () => {
   it("quotes cost, rejects unaffordable/stale/wrong-kind actions, and charges only once", () => {
     const { state, event } = firstDecision();
     const action = { type: "chooseEvent", eventId: event.id, choiceId: "welcome" } as const;
-    expect(checkAction({ ...state, pp: 0 }, world, action)).toBe("prestige");
+    // The federation fund pays for an audience card (GDD v1.44).
+    expect(checkAction(funded(state, 0), world, action)).toBe("money");
     expect(checkAction(state, world, { type: "collectMoment", eventId: event.id })).toBe("choice");
-    const funded = { ...state, pp: 1000 };
-    const quote = eventSnapshots(funded, world)
+    const rich = funded(state, 1000);
+    const quote = eventSnapshots(rich, world)
       .find((e) => e.id === event.id)
       ?.choices.find((c) => c.id === "welcome");
-    const before = serializeSave(funded);
-    const chosen = applyAction(funded, world, action);
-    expect(chosen.pp).toBe(1000 - (quote?.cost ?? 0));
-    expect(chosen.turn).toBe(funded.turn);
-    expect(chosen.quarter).toBe(funded.quarter);
-    expect(serializeSave(funded)).toBe(before);
+    const before = serializeSave(rich);
+    const chosen = applyAction(rich, world, action);
+    expect(chosen.federation.cash).toBe(1000 - (quote?.cost ?? 0));
+    expect(chosen.pp).toBe(rich.pp);
+    expect(chosen.turn).toBe(rich.turn);
+    expect(chosen.quarter).toBe(rich.quarter);
+    expect(serializeSave(rich)).toBe(before);
     expect(() => applyAction(chosen, world, action)).toThrow();
     expect(checkInvariants(chosen, world)).toEqual([]);
   });

@@ -132,6 +132,13 @@ window.SF_PROGRESS = {
   history: [
     {
       date: "2026-12-03",
+      type: "Build",
+      title: "Money prices (tech plan 2.35 step 2)",
+      text: "Built: only growth levels still cost PP. The federation fund pays for focus launches (quarters of the target country's Amateur running cost, 3 cold to 0.6 exposed), bailouts (the grant itself, cooldown kept), founding the World Championship (6 quarters of the fund's income) and cards abroad (quarters of that country's running cost). The seat league pays for backing, signings and season, star and business cards (quarters of its running cost). Rule amendments are free. A choice the payer cannot afford is greyed out and says which purse is short; the offseason screen shows both purses. Bots keep 4 quarters of the seat league's running cost in reserve; the runner counts cards with a choice the payer could not afford. npm run check passed (729 tests in 85 files). Pacing (12 anchors × 2 seeds, 200 turns; 3 seeds was projected at 5.9 min) passed: second focus country at turn median 26, third at 33 (target 22–34); 0 collapses, 0% of league-turns at Near-Collapse; the fund could not afford a card choice 103 times in 24 campaigns, the seat league never. The game is faster: tier 5 at 93 (110 before), the win at 138 (161) and #1 lost before the win in 9 of 24 (20 of 35), because PP no longer spent elsewhere all buys nodes; step 3 replaces node buying, so PP pace is tuned there. The UI smoke test passed (late-game seed 7).",
+      system: "growth",
+    },
+    {
+      date: "2026-12-03",
       type: "Design",
       title: "How money prices are set",
       text: "GDD v1.44 item 12, tech plan 2.35 step 2 (planned). The federation pays by the market it spends in: a focus launch or a card abroad costs quarters of that country's Amateur running cost (dearer cold, cheaper with exposure); a bailout costs the fund its grant; founding the World Championship costs quarters of the fund's own income. The seat league pays quarters of its running cost for backing, signings and its cards. Seed, dues and launch quarters are tuned to today's focus pace.",
@@ -927,7 +934,7 @@ window.SF_PROGRESS = {
       icon: "04",
       summary:
         "Four tracks of permanent global investments, with forks that shape the sport, local conditions and rising prices.",
-      next: "Tech plan 2.35 (GDD v1.44), the next build: the federation fund, then money prices, then tracks on investment dials with fork cards and efficiency (2.34 content rides along), then how-much cards and tuning.",
+      next: "Tech plan 2.35 (GDD v1.44), the next build: the federation fund and money prices are built; next, tracks on investment dials with fork cards and efficiency (2.34 content rides along), then how-much cards and tuning.",
       depends: ["world"],
       sources: [
         ["Playable growth board", "../growth-tree/production.md"],
@@ -962,8 +969,8 @@ window.SF_PROGRESS = {
           "Investment dials split Prestige income across the tracks; levels unlock at thresholds, forks arrive as cards, efficiency rises between levels (GDD v1.44)",
         ],
         [
-          "planned",
-          'Every other PP price becomes money from the seat league or a federation fund; "how much?" card choices (GDD v1.44)',
+          "partial",
+          'Every other PP price becomes money from the seat league or a federation fund (built); "how much?" card choices (planned) (GDD v1.44)',
         ],
       ],
     },

@@ -224,3 +224,20 @@ export function withoutTraditionEvents(events: GameState["events"]): GameState["
     list.filter((event) => event.facts.tradition === null);
   return { ...events, pending: keep(events.pending), history: keep(events.history) };
 }
+
+/** The state with the federation fund holding `cash` (GDD v1.44): money for focus and fund cards. */
+export function funded(state: GameState, cash = 1e9): GameState {
+  return { ...state, federation: { ...state.federation, cash } };
+}
+
+/** The state with the seat league holding `cash` (GDD v1.44): money for backing and seat cards. */
+export function seatFunded(state: GameState, cash = 1e9): GameState {
+  return {
+    ...state,
+    countries: state.countries.map((country) =>
+      country.countryId === state.flagship.countryId && country.league
+        ? { ...country, league: { ...country.league, cash } }
+        : country,
+    ),
+  };
+}

@@ -6,13 +6,13 @@ import { venueStrength } from "./culture";
 import { offerDealCards } from "./deal-cards";
 import { askBlocker, grantAsk } from "./directors";
 import type { EventRecord, EventState } from "./events-state";
+import { marketPrice, type Payer, pay, purseCash, seatPrice } from "./federation";
 import { activeClubs, backingPrice, moveClubRatings } from "./flagship";
 import { offerAwardCards, offerHallCards } from "./hall-cards";
 import { classHeadline, classPP } from "./hall-of-fame";
 import { eventFamily, lateReward, lateRewardsOn, rewardRecord } from "./late-rewards";
 import { offerLegacyCards } from "./legacy";
 import { outletOf, wireOutlet } from "./press";
-import { ppPrice } from "./prices";
 import { acceptProposal, proposalBlocker, proposalFacts } from "./proposals";
 import { moveClub, relocationBlocker } from "./relocation";
 import { seasonFacts, seasonStories } from "./season-stories";
@@ -513,23 +513,41 @@ function ppEffects(
   const amount = base * (1 + world.config.culture.championBonus * fame);
   return [{ type: "pp", amount }, ...card.effects];
 }
+/**
+ * Who pays for a card's choices (GDD v1.44): the seat league for its season, star and business
+ * cards, the federation fund for every other.
+ */
+export function eventChoicePayer(event: Pick<EventRecord, "facts">): Payer {
+  const family = eventFamily(event);
+  return family === "season" || family === "star" || family === "business" ? "seat" : "fund";
+}
+
+/**
+ * A choice's money price (GDD v1.44 item 12): the seat league pays quarters of its running cost;
+ * the fund pays quarters of the card's country's Amateur running cost.
+ */
 export function eventChoiceCost(
   state: GameState,
   world: World,
   card: EventTemplate,
+  event: Pick<EventRecord, "facts" | "countryId">,
   choiceId: string | null,
 ): number {
   const choice = card.choices.find((entry) => entry.id === choiceId);
   // Backing from a breakout card costs what backing costs anywhere (GDD v1.35).
   if (choice?.effects.some((effect) => effect.type === "starBack"))
     return backingPrice(state, world);
-  // Quarters of income (GDD v1.34).
-  return ppPrice(state, world, choice?.quarters ?? 0);
+  const quarters = choice?.quarters ?? 0;
+  if (quarters <= 0) return 0;
+  if (eventChoicePayer(event) === "seat") return seatPrice(state, world, quarters);
+  const index = world.countries.findIndex((country) => country.id === event.countryId);
+  return marketPrice(world, index, quarters);
 }
 export type EventBlocker =
   | "missing"
   | "choice"
-  | "prestige"
+  /** The payer cannot afford the choice (GDD v1.44). */
+  | "money"
   | "league"
   | "rival"
   | "flagship"
@@ -552,7 +570,10 @@ export function eventBlocker(
   if (!event || !card) return "missing";
   if (card.kind === "moment" ? choiceId !== null : !card.choices.some((c) => c.id === choiceId))
     return "choice";
-  if (state.pp < eventChoiceCost(state, world, card, choiceId)) return "prestige";
+  if (
+    purseCash(state, eventChoicePayer(event)) < eventChoiceCost(state, world, card, event, choiceId)
+  )
+    return "money";
   const country = state.countries.find((c) => c.countryId === event.countryId);
   for (const effect of eventEffects(state, world, card, event, choiceId)) {
     if (effect.type === "leagueHealth" && !country?.league) return "league";
@@ -734,13 +755,13 @@ export function resolveEvent(
   const event = state.events.pending.find((e) => e.id === eventId);
   const card = world.events.cards.find((c) => c.id === event?.templateId);
   if (!event || !card) throw new Error("Missing event");
-  const cost = eventChoiceCost(state, world, card, choiceId);
+  const cost = eventChoiceCost(state, world, card, event, choiceId);
   const effects = eventEffects(state, world, card, event, choiceId);
   const ppGained = effects.reduce(
     (sum, effect) => sum + (effect.type === "pp" ? effect.amount : 0),
     0,
   );
-  const next = applyEffects({ ...state, pp: state.pp - cost }, world, event, effects);
+  const next = applyEffects(pay(state, eventChoicePayer(event), cost), world, event, effects);
   const settled: EventRecord = {
     ...event,
     resolution: {
@@ -837,6 +858,8 @@ export function eventSnapshots(state: GameState, world: World) {
       kind: card.kind,
       weight: momentWeight(state, world, card, event),
       family: eventFamily(event),
+      /** Who pays for its choices (GDD v1.44). */
+      payer: eventChoicePayer(event),
       // The paper the story runs in (GDD v1.33): presentation only.
       outlet:
         card.trigger === "rivalTournament"
@@ -853,7 +876,7 @@ export function eventSnapshots(state: GameState, world: World) {
           ...choice,
           /** The league an orphaned seat's choice sends it to (GDD v1.40). */
           countryId: event.facts.seat?.candidates[rank] ?? null,
-          cost: eventChoiceCost(state, world, card, choice.id),
+          cost: eventChoiceCost(state, world, card, event, choice.id),
           /** League cash the choice spends (keeping a star from moving). */
           leagueCash: choice.effects.some((effect) => effect.type === "starKeep")
             ? keepCost(state, world, event.countryId)

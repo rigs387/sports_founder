@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   amendBlocker,
   amendmentJump,
-  amendmentPrice,
   applyAction,
   backlashShares,
   backlashTotal,
@@ -67,23 +66,23 @@ describe("an amendment's size and price", () => {
     expect(amendmentJump("scoring", "low", "low", content)).toBe(0);
   });
 
-  it("costs priceQuarters of income × the jump (GDD v1.34)", () => {
+  it("has no price (GDD v1.44): Prestige, the fund and league cash are untouched", () => {
     const state = inWindow(2);
-    const price = amendmentPrice(state, content, 2);
-    expect(price).toBe(
-      content.config.rulesEvolution.priceQuarters * 2 * priceIncome(state, content),
-    );
+    const other = state.genome.contact === "none" ? "full" : "none";
+    const after = amend(state, "contact", other);
+    expect(after.pp).toBe(state.pp);
+    expect(after.federation.cash).toBe(state.federation.cash);
   });
 });
 
 describe("when a rule can be amended", () => {
-  it("only in the window, once a year, a rule trait, a new option, with the PP", () => {
+  it("only in the window, once a year, a rule trait, a new option", () => {
     const state = inWindow(3);
     const other = state.genome.contact === "none" ? "full" : "none";
     expect(amendBlocker(state, content, "contact", other)).toBeNull();
     expect(amendBlocker(state, content, "surface", "ice")).toBe("identity");
     expect(amendBlocker(state, content, "contact", state.genome.contact)).toBe("same");
-    expect(amendBlocker({ ...state, pp: 0 }, content, "contact", other)).toBe("pp");
+    expect(amendBlocker({ ...state, pp: 0 }, content, "contact", other)).toBeNull();
     const amended = amend(state, "contact", other);
     const scoring = amended.genome.scoring === "low" ? "high" : "low";
     expect(amendBlocker(amended, content, "scoring", scoring)).toBe("thisYear");
@@ -100,7 +99,7 @@ describe("when a rule can be amended", () => {
 });
 
 describe("amending", () => {
-  it("changes the genome, charges the price, records the amendment and its landmark", () => {
+  it("changes the genome, records the amendment and its landmark", () => {
     const state = inWindow(10);
     const other = state.genome.contact === "none" ? "full" : "none";
     const jump = amendmentJump("contact", state.genome.contact, other, content);
@@ -108,7 +107,6 @@ describe("amending", () => {
     const after = amend(state, "contact", other);
     expect(checkInvariants(after, content)).toEqual([]);
     expect(after.genome.contact).toBe(other);
-    expect(after.pp).toBeCloseTo(state.pp - amendmentPrice(state, content, jump));
     expect(after.rules.amendments).toEqual([
       expect.objectContaining({
         axis: "contact",

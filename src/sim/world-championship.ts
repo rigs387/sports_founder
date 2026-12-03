@@ -1,5 +1,5 @@
 import { offseasonOpen, QUARTERS_PER_YEAR, yearOfQuarter } from "./calendar";
-import { payFederation } from "./federation";
+import { fundPrice, pay, payFederation } from "./federation";
 import { tidyName } from "./identity";
 import { runningCostPerQuarter } from "./leagues";
 import { type NationalTeam, nationalTeams } from "./national-teams";
@@ -38,9 +38,9 @@ export function newWorldChampionship(seed: number): WorldChampionshipState {
   };
 }
 
-/** What founding costs now: quarters of PP income. */
-export function foundingPrice(state: Pick<GameState, "countries">, world: World): number {
-  return ppPrice(state, world, world.config.worldChampionship.foundingQuarters);
+/** What founding costs the federation fund now: quarters of its income (GDD v1.44). */
+export function foundingPrice(state: GameState, world: World): number {
+  return fundPrice(state, world, world.config.worldChampionship.foundingQuarters);
 }
 
 function nameProblem(world: World, name: string): boolean {
@@ -50,14 +50,14 @@ function nameProblem(world: World, name: string): boolean {
 }
 
 /** Why the championship cannot be founded now, or null when it can. */
-export type FoundBlocker = "founded" | "window" | "teams" | "name" | "pp";
+export type FoundBlocker = "founded" | "window" | "teams" | "name" | "fund";
 export function foundBlocker(state: GameState, world: World, name: string): FoundBlocker | null {
   if (state.worldChampionship.founded !== null) return "founded";
   if (!offseasonOpen(state)) return "window";
   if (nationalTeams(state, world).length < world.config.worldChampionship.foundingTeams)
     return "teams";
   if (nameProblem(world, name)) return "name";
-  return state.pp < foundingPrice(state, world) ? "pp" : null;
+  return state.federation.cash < foundingPrice(state, world) ? "fund" : null;
 }
 
 /** Wealth level, then population: the order bidders are ranked by when the player does not pick. */
@@ -131,8 +131,7 @@ function bidsDue(state: GameState): boolean {
  */
 export function foundChampionship(state: GameState, world: World, name: string): GameState {
   const founded: GameState = {
-    ...state,
-    pp: state.pp - foundingPrice(state, world),
+    ...pay(state, "fund", foundingPrice(state, world)),
     worldChampionship: {
       ...state.worldChampionship,
       founded: {

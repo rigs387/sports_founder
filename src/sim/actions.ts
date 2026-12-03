@@ -12,6 +12,7 @@ import { breakDeals, signBlocker, signDeal } from "./deals";
 import { replaceBlocker, replaceDirector } from "./directors";
 import { eventBlocker, minorMomentIds, resolveEvent } from "./events";
 import { stepDown } from "./family";
+import { marketPrice, pay, purseCash } from "./federation";
 import {
   backBlocker,
   backStar,
@@ -30,9 +31,8 @@ import {
   promotionTerms,
   runningCostPerQuarter,
 } from "./leagues";
-import { ppPrice } from "./prices";
 import { landmarks } from "./records";
-import { amendBlocker, amendmentJump, amendmentPrice, amendRule } from "./rules";
+import { amendBlocker, amendRule } from "./rules";
 import { puristBacklash } from "./shape";
 import { computeExposure } from "./spread";
 import { setTickets, ticketsBlocker } from "./tickets";
@@ -129,8 +129,8 @@ export class IllegalActionError extends Error {
 }
 
 /**
- * PP cost of pointing a focus slot at a country, in quarters of income (GDD v1.34). A cold
- * launch (no exposure) costs the most; existing organic exposure makes it cheaper, down to
+ * The fund's price for pointing a focus slot at a country (GDD v1.44 item 12): quarters of that
+ * country's Amateur running cost. A cold launch (no exposure) costs the most; existing organic exposure makes it cheaper, down to
  * exposedQuarters once exposure reaches costSaturationExposure. The cold-launch premium (the part
  * above exposedQuarters) is scaled by the growth tree's factor in that country.
  */
@@ -146,7 +146,7 @@ export function focusCostFromExposure(
   const quarters =
     focus.exposedQuarters +
     (focus.coldLaunchQuarters - focus.exposedQuarters) * (1 - level) * premium;
-  return ppPrice(state, world, quarters);
+  return marketPrice(world, countryIndex, quarters);
 }
 
 export function focusCost(state: GameState, world: World, countryId: string): number {
@@ -220,7 +220,8 @@ export function checkAction(state: GameState, world: World, action: Action): str
       return `"${action.countryId}" already has a focus slot`;
     }
     const cost = focusCost(state, world, action.countryId);
-    if (state.pp < cost) return `not enough PP: costs ${money(cost)}, you have ${money(state.pp)}`;
+    if (purseCash(state, "fund") < cost)
+      return `the federation fund is short: costs ${money(cost)}, it has ${money(purseCash(state, "fund"))}`;
     return null;
   }
 
@@ -238,10 +239,6 @@ export function checkAction(state: GameState, world: World, action: Action): str
         return `${action.axis} is an identity trait and never changes`;
       case "same":
         return `${action.axis} is already ${action.option}`;
-      case "pp": {
-        const jump = amendmentJump(action.axis, state.genome[action.axis], action.option, world);
-        return `not enough PP: costs ${money(amendmentPrice(state, world, jump))}, you have ${money(state.pp)}`;
-      }
       case null:
         return null;
     }
@@ -266,8 +263,8 @@ export function checkAction(state: GameState, world: World, action: Action): str
         return "too few countries can field a national team";
       case "name":
         return "the championship's name is too short or too long";
-      case "pp":
-        return `not enough PP: costs ${money(foundingPrice(state, world))}, you have ${money(state.pp)}`;
+      case "fund":
+        return `the federation fund is short: costs ${money(foundingPrice(state, world))}, it has ${money(state.federation.cash)}`;
       case null:
         return null;
     }
@@ -490,7 +487,7 @@ function applyLegal(state: GameState, world: World, action: Action): GameState {
       const cost = focusCost(state, world, action.countryId);
       const focus = [...state.focus];
       focus[action.slot] = action.countryId;
-      return { ...state, pp: state.pp - cost, focus };
+      return { ...pay(state, "fund", cost), focus };
     }
     case "dropFocusSlot":
       return {
@@ -631,7 +628,7 @@ function applyLegal(state: GameState, world: World, action: Action): GameState {
           landmark: null,
         };
       });
-      return { ...next, pp: state.pp - terms.ppCost };
+      return pay(next, "fund", terms.cash);
     }
   }
 }

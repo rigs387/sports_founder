@@ -1,6 +1,5 @@
 import { tierEntry } from "./calendar";
 import { growthFactorsAt } from "./growth";
-import { ppPrice } from "./prices";
 import { landmarks } from "./records";
 import { draggedSeverity } from "./resentment";
 import {
@@ -217,8 +216,8 @@ export function promotionTerms(
   };
 }
 
+/** A bailout (GDD v1.44): the federation fund pays `cash` into the league. */
 export interface BailoutTerms {
-  ppCost: number;
   cash: number;
 }
 
@@ -226,7 +225,6 @@ export function bailoutTerms(state: GameState, world: World, countryIndex: numbe
   const league = state.countries[countryIndex]?.league;
   const { bailout } = world.config.leagues;
   return {
-    ppCost: ppPrice(state, world, bailout.ppQuarters),
     cash: league
       ? bailout.cashQuarters *
         runningCostPerQuarter(world, countryIndex, league.tier, state.growthNodes)

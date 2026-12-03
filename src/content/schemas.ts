@@ -973,7 +973,6 @@ export const configFileSchema = z.strictObject({
     /** Cash above the reserve is paid out to the clubs (GDD v1.39). */
     payout: z.strictObject({ reserveYears: z.number().positive() }),
     bailout: z.strictObject({
-      ppQuarters: z.number().min(0),
       cashQuarters: z.number().min(0),
       cooldownQuarters: z.int().min(0),
     }),
@@ -1065,11 +1064,10 @@ export const configFileSchema = z.strictObject({
     duesShare: unitInterval,
     payoutLevyShare: unitInterval,
     championshipShare: z.number().min(0),
+    minIncomeQuarters: z.number().positive(),
   }),
   /** Rules evolution, first build (GDD v1.20). */
   rulesEvolution: z.strictObject({
-    /** PP price per jump, in quarters of income (GDD v1.34). */
-    priceQuarters: z.number().min(0),
     /** Jumps for traits whose options have no order; others count steps between options. */
     fixedJump: z.record(z.string(), z.int().min(1)),
     backlash: z.strictObject({

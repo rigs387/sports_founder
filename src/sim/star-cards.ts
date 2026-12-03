@@ -332,7 +332,7 @@ export function starEffectBlocker(
       // The backing rules (GDD v1.16); the price is the choice's cost (eventChoiceCost).
       const blocker = backStarBlocker(state, world, facts.playerId);
       if (blocker === "slots") return "slots";
-      return blocker === null || blocker === "pp" ? null : "star";
+      return blocker === null || blocker === "money" ? null : "star";
     }
     case "starSign":
       // The standout must still be abroad and the club's place still open (GDD v1.37).

@@ -15,7 +15,7 @@ import {
   snapshot,
   yearOfQuarter,
 } from "../src/sim";
-import { setupFor, world } from "./helpers";
+import { funded as fundedWith, setupFor, world } from "./helpers";
 
 // The World Championship's founding, calendar and hosts (GDD v1.37, tech plan 2.23 step 5).
 
@@ -48,23 +48,26 @@ const found = (state: GameState, name = "  The   World Cup ") =>
 describe("the World Championship", () => {
   const ready = firstOffseason();
 
-  it("can be founded only in the offseason, with enough teams, a name and the PP", () => {
+  it("can be founded only in the offseason, with enough teams, a name and the fund's money", () => {
     expect(foundBlocker(ready, world, "World Cup")).toBeNull();
     const closed = { ...ready, flagship: { ...ready.flagship, offseason: false } };
     expect(foundBlocker(closed, world, "World Cup")).toBe("window");
     const few = withTeamsOnly(ready, rules.foundingTeams - 1);
     expect(foundBlocker(few, world, "World Cup")).toBe("teams");
     expect(foundBlocker(ready, world, "")).toBe("name");
-    expect(foundBlocker({ ...ready, pp: 0 }, world, "World Cup")).toBe("pp");
+    expect(foundBlocker(fundedWith(ready, 0), world, "World Cup")).toBe("fund");
     expect(() =>
       applyAction(closed, world, { type: "foundChampionship", name: "World Cup" }),
     ).toThrow(/offseason/);
   });
 
-  it("is founded for PP with its name, its first tournament after the coming season, and bids", () => {
+  it("is founded for the fund's money with its name, its first tournament after the coming season, and bids", () => {
     const founded = found(ready);
     const championship = founded.worldChampionship;
-    expect(ready.pp - founded.pp).toBeCloseTo(foundingPrice(ready, world));
+    expect(ready.federation.cash - founded.federation.cash).toBeCloseTo(
+      foundingPrice(ready, world),
+    );
+    expect(founded.pp).toBe(ready.pp);
     expect(championship.founded).toEqual({
       name: "The World Cup",
       turn: ready.turn,

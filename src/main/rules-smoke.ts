@@ -67,7 +67,7 @@ export async function verifyAmendment(
     const panel = document.querySelector('[data-testid="amend-review-panel"]');
     return { text: panel.textContent, hints: panel.querySelectorAll('.amend-hints li').length };
   })()`);
-  if (!review.text.includes("PP") || review.hints < 1 || review.text.includes("{{"))
+  if (review.hints < 1 || review.text.includes("{{"))
     throw new Error(`The amendment review is incomplete: ${JSON.stringify(review)}`);
   await evaluate(
     `document.querySelector('[data-testid="amend-review-panel"]').scrollIntoView({ block: "center" })`,

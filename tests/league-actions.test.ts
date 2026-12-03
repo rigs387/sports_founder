@@ -12,7 +12,7 @@ import {
   promotionTerms,
   snapshot,
 } from "../src/sim";
-import { countryIndex, setupFor, world } from "./helpers";
+import { countryIndex, funded, setupFor, world } from "./helpers";
 
 const anchor = "austria";
 const index = countryIndex(world, anchor);
@@ -98,15 +98,17 @@ describe("league action quotes and eligibility", () => {
   });
 
   it("bailout quotes match the transfer and cooldown without promising a health recovery", () => {
-    const state = {
+    const state = funded({
       ...make({ health: "struggling", cash: 1 }),
       tierTrack: { ...initial.tierTrack, peakTier: 2 },
-    };
+    });
     const offer = view(state)?.actions.bailoutLeague;
     if (!offer) throw new Error("Missing bailout");
     expect(offer.blocker).toBeNull();
     const after = applyAction(state, world, action("bailoutLeague"));
-    expect(after.pp).toBe(state.pp - offer.terms.ppCost);
+    // The federation fund pays the grant (GDD v1.44).
+    expect(after.pp).toBe(state.pp);
+    expect(after.federation.cash).toBeCloseTo(state.federation.cash - offer.terms.cash, 9);
     expect(view(after)?.cash).toBe(1 + offer.terms.cash);
     expect(view(after)?.health).toBe("struggling");
     expect(view(after)?.actions.bailoutLeague.blocker).toMatchObject({

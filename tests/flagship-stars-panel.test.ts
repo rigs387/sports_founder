@@ -18,7 +18,7 @@ import {
   type TurnSnapshot,
   type World,
 } from "../src/sim";
-import { setupFor, withConfig, world } from "./helpers";
+import { seatFunded, setupFor, withConfig, world } from "./helpers";
 
 // The Stars panel's data (GDD v1.16, tech plan 2.6 step 8): recorded facts, backing and the
 // reasons an action is blocked. Skill and star strength never reach the snapshot.
@@ -112,7 +112,7 @@ describe("backing review and blocker reasons", () => {
     const open = snapshot(state, content);
     expect(open.flagship.backing.price).toBe(backingPrice(state, content));
     expect(panelStar(open, id).backBlocker).toBeNull();
-    expect(panelStar(snapshot({ ...state, pp: 0 }, content), id).backBlocker).toBe("pp");
+    expect(panelStar(snapshot(seatFunded(state, 0), content), id).backBlocker).toBe("money");
     let closed = state;
     closed = closeOffseason(closed, content);
     expect(panelStar(snapshot(closed, content), id).backBlocker).toBe("window");
@@ -173,7 +173,7 @@ describe("backing review and blocker reasons", () => {
   });
 
   it("has a player-facing reason for every blocker", () => {
-    const back: BackBlocker[] = ["window", "notStar", "backed", "slots", "pp"];
+    const back: BackBlocker[] = ["window", "notStar", "backed", "slots", "money"];
     const drop: DropBlocker[] = ["window", "notBacked"];
     expect(Object.keys(en.flagship.stars.blockers.back).sort()).toEqual([...back].sort());
     expect(Object.keys(en.flagship.stars.blockers.drop).sort()).toEqual([...drop].sort());
@@ -193,7 +193,10 @@ describe("the worker round-trip", () => {
 
     const backed = api.applyAction({ type: "backStar", playerId: star.id });
     expect(backed.ok).toBe(true);
-    expect(backed.snapshot.pp).toBeCloseTo(snap.pp - snap.flagship.backing.price);
+    // The seat league pays (GDD v1.44).
+    const seatCash = (s: typeof snap) =>
+      s.countries.find((c) => c.countryId === s.flagship.countryId)?.league?.cash ?? 0;
+    expect(seatCash(backed.snapshot)).toBeCloseTo(seatCash(snap) - snap.flagship.backing.price);
     expect(panelStar(backed.snapshot, star.id).backing?.influence).toBe(0);
     expect(backed.snapshot.flagship.backing.used).toBe(1);
     expect(api.applyAction({ type: "backStar", playerId: star.id })).toEqual({

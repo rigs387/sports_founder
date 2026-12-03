@@ -16,7 +16,7 @@ import {
   signingOffer,
   updateStandouts,
 } from "../src/sim";
-import { countryIndex, setupFor, withConfig, world } from "./helpers";
+import { countryIndex, seatFunded, setupFor, withConfig, world } from "./helpers";
 
 // Talent pull, the broadcast follow and the signing card (GDD v1.37, tech plan 2.23 step 2).
 
@@ -174,7 +174,7 @@ describe("talent pull", () => {
     expect(checkInvariants(next, certain)).toEqual([]);
   });
 
-  it("offers the signing card after a season, signs for PP and waits out its cooldown", () => {
+  it("offers the signing card after a season, signs for the league's money and waits out its cooldown", () => {
     const cursor = state.landmarks.findLastIndex((l) => l.kind === "seasonChampion");
     const rewound: GameState = {
       ...state,
@@ -188,12 +188,16 @@ describe("talent pull", () => {
     const season = state.flagship.season - 1;
     expect(offered.events.seasonOffered["star-signing"]).toBe(season);
 
-    const signed = applyAction(offered, world, {
+    // The seat league pays for a signing (GDD v1.44).
+    const rich = seatFunded(offered);
+    const signed = applyAction(rich, world, {
       type: "chooseEvent",
       eventId: card.id,
       choiceId: "sign",
     });
-    expect(signed.pp).toBeLessThan(offered.pp);
+    const seatCash = (s: GameState) =>
+      s.countries.find((c) => c.countryId === s.flagship.countryId)?.league?.cash ?? 0;
+    expect(seatCash(signed)).toBeLessThan(seatCash(rich));
     expect(signed.landmarks.at(-1)).toMatchObject({ kind: "talentJoined", signed: true });
     const leader = signed.flagship.players.find(
       (player) => player.clubId === club.id && player.retiredSeason === null,

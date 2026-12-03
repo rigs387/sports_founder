@@ -4,9 +4,9 @@ import { offseasonOpen, QUARTERS_PER_YEAR, seasonStopped, yearOfQuarter } from "
 import { clubGround, ethosFactor, traditionWeights, weighs } from "./culture";
 import { type DealsSnapshot, dealsSnapshot, exclusiveTv, lapseOffers, newDeals } from "./deals";
 import { exhibitionsNow } from "./directors";
+import { pay, purseCash, seatPrice } from "./federation";
 import { demoteHardcore, leagueTierIndex, runningCostPerQuarter } from "./leagues";
 import { leadStory, type Outlet, outletOf } from "./press";
-import { ppPrice } from "./prices";
 import { landmarks } from "./records";
 import { anchorSeatLeaveShare } from "./resentment";
 import { createRngState, nextFloat, type Rng, restoreRng, saveRng } from "./rng";
@@ -408,9 +408,12 @@ function seatBacked(flagship: FlagshipState): Player[] {
   return backedStars(flagship).filter((player) => active.has(player.clubId));
 }
 
-/** The PP price of backing a star now, in quarters of income (GDD v1.34). */
-export function backingPrice(state: Pick<GameState, "countries">, world: World): number {
-  return ppPrice(state, world, world.config.flagship.backing.priceQuarters);
+/** The seat league's price for backing a star now: quarters of its running cost (GDD v1.44). */
+export function backingPrice(
+  state: Pick<GameState, "countries" | "flagship" | "growthNodes">,
+  world: World,
+): number {
+  return seatPrice(state, world, world.config.flagship.backing.priceQuarters);
 }
 
 /** Backing slots at the current PP tier. */
@@ -599,7 +602,7 @@ export function broadcastEffects(
 }
 
 /** Why a star cannot be backed now (GDD v1.16), or null if they can. */
-export type BackBlocker = "window" | "notStar" | "backed" | "slots" | "pp";
+export type BackBlocker = "window" | "notStar" | "backed" | "slots" | "money";
 export function backStarBlocker(
   state: GameState,
   world: World,
@@ -610,7 +613,7 @@ export function backStarBlocker(
   if (!player || !seatStars(state.flagship).includes(player)) return "notStar";
   if (player.backing !== null) return "backed";
   if (backedStars(state.flagship).length >= backingSlots(state, world)) return "slots";
-  if (state.pp < backingPrice(state, world)) return "pp";
+  if (purseCash(state, "seat") < backingPrice(state, world)) return "money";
   return null;
 }
 
@@ -638,9 +641,9 @@ export function backBlocker(state: GameState, world: World, playerId: number): s
       return "that star is already backed";
     case "slots":
       return "every backing slot is taken";
-    case "pp": {
+    case "money": {
       const price = backingPrice(state, world);
-      return `not enough PP: costs ${Math.ceil(price)}, you have ${Math.floor(state.pp)}`;
+      return `the seat league is short: costs ${price.toFixed(2)}, it has ${purseCash(state, "seat").toFixed(2)}`;
     }
     case null:
       return null;
@@ -659,13 +662,13 @@ export function dropBlocker(state: GameState, world: World, playerId: number): s
   }
 }
 
-/** Backs a star (checked by the caller): the PP price now, influence from 0. */
+/** Backs a star (checked by the caller): the seat league pays, influence from 0. */
 export function backStar(state: GameState, world: World, playerId: number): GameState {
   const price = backingPrice(state, world);
   const backing = { season: state.flagship.season, influence: 0, honors: false, mentee: null };
+  const paid = pay(state, "seat", price);
   return {
-    ...state,
-    pp: state.pp - price,
+    ...paid,
     flagship: {
       ...state.flagship,
       players: state.flagship.players.map((p) => (p.id === playerId ? { ...p, backing } : p)),

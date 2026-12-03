@@ -22,6 +22,7 @@ import {
 } from "../src/sim";
 import {
   firstAnchor,
+  funded,
   migratedChampionship,
   migratedCulture,
   migratedHall,
@@ -119,7 +120,7 @@ describe("save and resume", () => {
 
   it("a loaded save re-serializes byte-identically, including RNG, genome and focus", () => {
     let state = runTurns(createCampaign(world, setupFor(3)), world, 25);
-    state = applyAction({ ...state, pp: 500 }, world, {
+    state = applyAction(funded({ ...state, pp: 500 }), world, {
       type: "assignFocus",
       slot: 0,
       countryId: "czechia",

@@ -123,14 +123,14 @@ export function proposalBlocker(
   const axis = told.axis as AxisId;
   if (state.genome[axis] !== told.from) return "rules";
   const blocker = amendBlocker(state, world, axis, told.to);
-  return blocker === null || blocker === "pp" ? null : "rules";
+  return blocker === null ? null : "rules";
 }
 
-/** Accepts a partner's proposal: the amendment, free of PP (GDD v1.41). */
+/** Accepts a partner's proposal: the amendment (GDD v1.41). */
 export function acceptProposal(state: GameState, world: World, event: EventRecord): GameState {
   const told = event.facts.proposal;
   if (!told) return state;
-  return amendRule(state, world, told.axis as AxisId, told.to, true);
+  return amendRule(state, world, told.axis as AxisId, told.to);
 }
 
 /** The card's facts at the time: the partner, the change and the backlash it would bring then. */

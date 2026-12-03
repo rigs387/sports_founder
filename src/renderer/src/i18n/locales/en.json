@@ -21,8 +21,12 @@
     "edition": "No. {{turn}}",
     "fans": "{{count, number}} fans at the time",
     "hardcore": "{{count, number}} hardcore",
-    "cost": "{{amount, number(maximumFractionDigits: 1)}} PP",
-    "free": "No PP cost",
+    "cost": "{{amount, money}} · {{payer}}",
+    "free": "No cost",
+    "payers": {
+      "fund": "the federation fund",
+      "seat": "the flagship league's cash"
+    },
     "noChange": "Keep the current approach. No cost or added effect.",
     "seatMove": "The seat moves there at once. No cost, and no purist backlash.",
     "relocationStay": "The owners' losses fall on the league: {{loss, money}}. They will ask again after another bad season.",
@@ -34,7 +38,7 @@
     "askDecline_one": "{{director}} is out of patience: turn this down and they resign, and the league loses standing.",
     "askDecline_other": "Uses up {{director}}'s patience: {{count}} asks turned down in a row and they resign.",
     "confirmHeading": "Confirm your decision",
-    "confirm": "Choose “{{choice}}” in {{country}} for {{amount, number(maximumFractionDigits: 1)}} PP?",
+    "confirm": "Choose “{{choice}}” in {{country}} for {{amount, money}} from {{payer}}?",
     "confirmChoice": "Make the call",
     "cancel": "Keep thinking",
     "collect": "Collect moment",
@@ -66,9 +70,9 @@
       "moreMoments_other": "{{count}} more moments on the board"
     },
     "collected": "Moment collected",
-    "manualResolution": "Resolved on turn {{turn}}. {{cost, number(maximumFractionDigits: 1)}} PP spent; {{gained, number(maximumFractionDigits: 1)}} PP gained.",
+    "manualResolution": "Resolved on turn {{turn}}. {{cost, money}} spent; {{gained, number(maximumFractionDigits: 1)}} PP gained.",
     "autoResolution": "Settled automatically before advancing turn {{turn}}. {{gained, number(maximumFractionDigits: 1)}} PP collected; no decision cost.",
-    "manualResolutionReward": "Resolved on turn {{turn}}. {{cost, number(maximumFractionDigits: 1)}} PP spent. {{reward}}",
+    "manualResolutionReward": "Resolved on turn {{turn}}. {{cost, money}} spent. {{reward}}",
     "autoResolutionReward": "Settled automatically before advancing turn {{turn}}; no decision cost. {{reward}}",
     "rewards": {
       "seatCash": "Paid {{cash, money}} into the flagship league's reserve.",
@@ -115,7 +119,7 @@
     "blockers": {
       "missing": "This story has already been resolved.",
       "choice": "This choice is unavailable.",
-      "prestige": "Not enough Prestige for this choice.",
+      "money": "Not enough money for this choice.",
       "league": "There is no longer a league here.",
       "rival": "The named rival is no longer available.",
       "ended": "This campaign has ended.",
@@ -666,7 +670,7 @@
   "offseason": {
     "eyebrow": "League business",
     "title": "The {{year}} offseason in {{country}}",
-    "pp": "You have {{pp, number(maximumFractionDigits: 0)}} PP",
+    "purses": "Flagship league cash {{cash, money}} · federation fund {{fund, money}}",
     "closed": "The offseason opens when the {{seasonNoun}} ends.",
     "footer": "League business is open until the next turn. Next Turn starts the new season.",
     "review": {
@@ -885,7 +889,7 @@
       "anchorWarning": "This is your founding league. If it collapses before you win, the campaign ends.",
       "promotionPrice": "Promote to {{tier}}: investors put in {{cash, money}}.",
       "restructurePrice": "Step down to {{tier}}. {{count, number}} hardcore fans will become casual.",
-      "bailoutPrice": "Spend {{pp, number(maximumFractionDigits: 1)}} Prestige to add {{cash, money}}.",
+      "bailoutPrice": "The federation fund adds {{cash, money}}.",
       "windowOpen": "The offseason is open: leagues can be promoted.",
       "fansRequired": "Hardcore fans: {{current, number}} / {{needed, number}} required.",
       "healthRequired": "Investors back only a Healthy league.",
@@ -904,7 +908,7 @@
       "restructureHealth": "Health resets to Struggling. Recovery still depends on the league finances and following.",
       "restructureSeat_one": "Below Professional this league loses the commissioner's seat: it goes home to {{home}} when the offseason closes, and {{count, number}} more hardcore fan here turns casual as it leaves.",
       "restructureSeat_other": "Below Professional this league loses the commissioner's seat: it goes home to {{home}} when the offseason closes, and {{count, number}} more hardcore fans here turn casual as it leaves.",
-      "bailoutBalance": "After payment: {{cash, money}} and {{pp, number(maximumFractionDigits: 1)}} Prestige.",
+      "bailoutBalance": "After the rescue: {{cash, money}} in the league, {{fund, money}} left in the federation fund.",
       "cooldown_one": "Another bailout must wait {{count}} quarter.",
       "cooldown_other": "Another bailout must wait {{count}} quarters.",
       "bailoutHealth": "A bailout adds cash immediately. Health is reassessed at the end of the turn; this does not guarantee recovery.",
@@ -927,7 +931,7 @@
         "healthy": "Only leagues in trouble can receive a bailout.",
         "cooldown_one": "Bailout cooldown: {{count}} quarter remaining.",
         "cooldown_other": "Bailout cooldown: {{count}} quarters remaining.",
-        "prestige": "A bailout costs {{cost, number(maximumFractionDigits: 1)}} Prestige; you have {{current, number(maximumFractionDigits: 1)}}.",
+        "fund": "A bailout costs the federation fund {{cost, money}}; it has {{current, money}}.",
         "held": "The league's director is holding its money: no promotion and no payout for now."
       }
     }
@@ -1545,8 +1549,8 @@
     "emptySlot": "Slot {{slot}} · Empty",
     "focused": "Focused · Slot {{slot}}",
     "focusEffect": "Boost spread and conversion here. Replacing a slot moves its focus away from the previous country.",
-    "assignFocus": "Focus here · {{cost, number(maximumFractionDigits: 1)}} PP",
-    "needPrestige": "Needs {{cost, number(maximumFractionDigits: 1)}} PP; you have {{pp, number(maximumFractionDigits: 1)}}.",
+    "assignFocus": "Focus here · {{cost, money}} from the federation fund",
+    "needFund": "Needs {{cost, money}}; the federation fund has {{fund, money}}.",
     "focusInstructions": "Choose a country on the World map, then assign or replace a focus slot in its card. Each assignment costs Prestige.",
     "dropHint_one": "Choose 1 slot to give up in Your sport. Otherwise, Next Turn drops the last slot automatically.",
     "dropHint_other": "Choose {{count}} slots to give up in Your sport. Otherwise, Next Turn drops the last slots automatically.",
@@ -1806,7 +1810,7 @@
       "slotUsed": "Backing slot in use",
       "slotFree": "Free backing slot",
       "over": "You hold more backings than your PP tier allows. They stay until you drop them or they retire.",
-      "price": "Backing a star costs {{price, number(maximumFractionDigits: 1)}} PP, once.",
+      "price": "Backing a star costs the league {{price, money}}, once.",
       "starSince": "Star since {{seasonNoun}} {{season, number}}",
       "successor": "Backed successor",
       "finalSeason": "Final {{seasonNoun}}",
@@ -1829,7 +1833,7 @@
       "mentoring": "Mentoring {{name}}",
       "back": "Back {{name}}",
       "drop": "Drop {{name}}",
-      "reviewBack": "Back {{name}} for {{price, number(maximumFractionDigits: 1)}} PP? Their influence starts at nothing and grows each {{seasonNoun}} they play in {{country}}.",
+      "reviewBack": "Back {{name}} for {{price, money}} from the league's cash? Their influence starts at nothing and grows each {{seasonNoun}} they play in {{country}}.",
       "confirmBack": "Back this star",
       "reviewDrop": "Drop {{name}}? Their influence of {{influence, number(style: percent; maximumFractionDigits: 0)}} is lost for good.",
       "reviewDropFull": "At full influence, dropping them turns {{share, number(style: percent; maximumFractionDigits: 2)}} of hardcore fans in {{country}} casual now.",
@@ -1842,7 +1846,7 @@
           "notStar": "Only a star playing in the {{country}} league can be backed.",
           "backed": "This star is already backed.",
           "slots": "Every backing slot is taken. Drop a backed star to free one.",
-          "pp": "Backing costs {{price, number(maximumFractionDigits: 1)}} PP; you have {{pp, number(maximumFractionDigits: 1)}}."
+          "money": "Backing costs {{price, money}}; the {{country}} league has {{cash, money}}."
         },
         "drop": {
           "window": "A backing can be dropped only in the offseason.",
@@ -2113,9 +2117,9 @@
     "change": "Change {{trait}}",
     "choose": "Change {{trait}} to",
     "option": "{{option}}",
-    "optionCost": "{{price, number(maximumFractionDigits: 1)}} PP · {{lost, number}} hardcore fans turn casual",
+    "optionCost": "{{lost, number}} hardcore fans turn casual",
     "review": "Review the amendment",
-    "reviewText": "Change {{trait}} from {{from}} to {{to}} for {{price, number(maximumFractionDigits: 1)}} PP?",
+    "reviewText": "Change {{trait}} from {{from}} to {{to}}?",
     "reviewLoss_zero": "No hardcore fans will object.",
     "reviewLoss_one": "{{count, number}} hardcore fan will turn casual in protest, now.",
     "reviewLoss_other": "{{count, number}} hardcore fans will turn casual in protest, now.",
@@ -2128,8 +2132,7 @@
       "window": "Rules can be amended only in the offseason.",
       "thisYear": "The rules have already been amended this year.",
       "identity": "Identity traits never change.",
-      "same": "That is already the rule.",
-      "pp": "Needs {{price, number(maximumFractionDigits: 1)}} PP; you have {{pp, number(maximumFractionDigits: 1)}}."
+      "same": "That is already the rule."
     },
     "amendmentsHeading": "Amendments",
     "amendment": "{{trait}}: {{from}} to {{to}}, amended {{year}}.",
@@ -2456,15 +2459,15 @@
     "teams_one": "{{count}} country of the {{needed}} needed can field a team.",
     "teams_other": "{{count}} countries of the {{needed}} needed can field a team.",
     "nameLabel": "Championship name",
-    "found": "Found it for {{price, number(maximumFractionDigits: 0)}} PP",
-    "review_one": "Found {{name}} for {{price, number(maximumFractionDigits: 0)}} PP. The first tournament is played next year, then every year. The name and the calendar are fixed for good.",
-    "review_other": "Found {{name}} for {{price, number(maximumFractionDigits: 0)}} PP. The first tournament is played next year, then every {{count}} years. The name and the calendar are fixed for good.",
+    "found": "Found it for {{price, money}} from the federation fund",
+    "review_one": "Found {{name}} for {{price, money}} from the federation fund. The first tournament is played next year, then every year. The name and the calendar are fixed for good.",
+    "review_other": "Found {{name}} for {{price, money}} from the federation fund. The first tournament is played next year, then every {{count}} years. The name and the calendar are fixed for good.",
     "confirm": "Found it",
     "cancel": "Not yet",
     "blockers": {
       "window": "The championship can be founded only in the offseason.",
       "teams": "Too few countries can field a team yet. A country needs a Semi-Pro league or better.",
-      "pp": "Founding costs {{price, number(maximumFractionDigits: 0)}} PP."
+      "fund": "Founding costs {{price, money}}; the federation fund is short."
     },
     "founded": "Founded in {{year}}.",
     "next": "Founded in {{founded}}. The next tournament is played in {{year}}.",

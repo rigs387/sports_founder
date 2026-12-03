@@ -27,6 +27,7 @@ import {
   migratedHall,
   migratedLegacy,
   migratedStandouts,
+  seatFunded,
   setupFor,
   venueless,
   withConfig,
@@ -52,7 +53,7 @@ function withStar(): GameState {
   let state = createCampaign(content, setupFor(11, "brazil"));
   while (state.flagship.seasons.length < 1) state = step(state);
   while (!offseasonOpen(state)) state = step(state);
-  return { ...state, pp: 10_000 };
+  return seatFunded({ ...state, pp: 10_000 }, 10_000);
 }
 
 function starOf(state: GameState) {
@@ -73,10 +74,14 @@ describe("backing a star", () => {
       /only a star/,
     );
     expect(
-      checkAction({ ...state, pp: 0 }, content, { type: "backStar", playerId: star.id }),
-    ).toMatch(/not enough PP/);
+      checkAction(seatFunded(state, 0), content, { type: "backStar", playerId: star.id }),
+    ).toMatch(/seat league is short/);
+    // The seat league pays (GDD v1.44).
     const backed = back(state, star.id);
-    expect(backed.pp).toBeCloseTo(state.pp - backingPrice(state, content));
+    expect(backed.pp).toBe(state.pp);
+    const seatCash = (s: GameState) =>
+      s.countries.find((c) => c.countryId === s.flagship.countryId)?.league?.cash ?? 0;
+    expect(seatCash(backed)).toBeCloseTo(seatCash(state) - backingPrice(state, content));
     expect(starOf(backed).backing).toEqual({
       season: state.flagship.season,
       influence: 0,

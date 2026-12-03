@@ -16,7 +16,8 @@ export function FocusControls({ country, snapshot, names, busy, onAction }: Prop
   const [slot, setSlot] = useState(0);
   const selectedSlot = slot < snapshot.focus.length ? slot : 0;
   const currentSlot = snapshot.focus.indexOf(country.countryId);
-  const affordable = snapshot.pp >= country.focusCost;
+  // The federation fund pays (GDD v1.44).
+  const affordable = snapshot.federation.cash >= country.focusCost;
   return (
     <section className="focus-controls" aria-label={t("actions.focusHeading")}>
       <strong>{t("actions.focusHeading")}</strong>
@@ -56,7 +57,9 @@ export function FocusControls({ country, snapshot, names, busy, onAction }: Prop
             {t("actions.assignFocus", { cost: country.focusCost })}
           </button>
           {!affordable && (
-            <small>{t("actions.needPrestige", { cost: country.focusCost, pp: snapshot.pp })}</small>
+            <small>
+              {t("actions.needFund", { cost: country.focusCost, fund: snapshot.federation.cash })}
+            </small>
           )}
         </>
       )}

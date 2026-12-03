@@ -262,6 +262,7 @@ export function EventBoard() {
                             <b>
                               {t(option.cost ? "events.cost" : "events.free", {
                                 amount: option.cost,
+                                payer: t(`events.payers.${current.payer}`),
                               })}
                             </b>
                           </header>
@@ -316,6 +317,7 @@ export function EventBoard() {
                             choice: text.choiceName(current, choice.id),
                             country: country(current.countryId),
                             amount: choice.cost,
+                            payer: t(`events.payers.${current.payer}`),
                           })}
                         </strong>
                         <div>

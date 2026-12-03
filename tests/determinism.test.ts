@@ -8,7 +8,7 @@ import {
   runTurns,
   serializeSave,
 } from "../src/sim";
-import { firstAnchor, presetGenome, setupFor, sweepAnchors, world } from "./helpers";
+import { firstAnchor, funded, presetGenome, setupFor, sweepAnchors, world } from "./helpers";
 
 const TURNS = 80;
 
@@ -103,7 +103,7 @@ describe("determinism", () => {
   });
 
   it("ending a turn and applying an action do not mutate the previous state", () => {
-    const state = { ...createCampaign(world, setupFor(7)), pp: 1000 };
+    const state = funded({ ...createCampaign(world, setupFor(7)), pp: 1000 });
     const before = structuredClone(state);
     endTurn(state, world);
     applyAction(state, world, { type: "assignFocus", slot: 0, countryId: "czechia" });

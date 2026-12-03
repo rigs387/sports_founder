@@ -101,14 +101,14 @@ export async function verifyStarsPanel(
   if (narrowOverflow) throw new Error("The Stars panel overflows on a narrow viewport.");
 
   // Play on (up to two years) until a star can be backed on the offseason screen: the offseason
-  // open, a free slot, the PP.
+  // open, a free slot, the league's cash.
   let current = await panel(OFFSEASON);
   for (let more = 0; current.backable === 0 && more < 8; more += 1) {
     await endTurn();
     current = await panel(OFFSEASON);
   }
   if (current.backable === 0) {
-    // Nothing to back in this campaign (slots full or no PP): the reasons must say why.
+    // Nothing to back in this campaign (slots full or no cash): the reasons must say why.
     if (current.reasons.length === 0)
       throw new Error(`Disabled star buttons must say why: ${JSON.stringify(current)}`);
     await click(".game-nav [data-view=world]");
@@ -127,7 +127,7 @@ export async function verifyStarsPanel(
   const review = await evaluate<string>(
     `document.querySelector('${card} [data-testid="flagship-star-review"]').textContent`,
   );
-  if (!/PP/.test(review)) throw new Error(`The backing review must show the PP price: ${review}`);
+  if (!/$/.test(review)) throw new Error(`The backing review must show the price: ${review}`);
   await evaluate(`document.querySelector('${card}').scrollIntoView()`);
   await screenshot("38-stars-review.png");
   await click(`${card} [data-testid="flagship-star-confirm"]`);

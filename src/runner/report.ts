@@ -273,6 +273,8 @@ export interface CampaignResult {
     end: number;
     secondFocusTurn: number | null;
     thirdFocusTurn: number | null;
+    /** Priced choices the payer could not afford when their card arrived (GDD v1.44). */
+    unaffordable: { fund: number; seat: number };
   };
   /** The World Championship (GDD v1.37). */
   championship: {
@@ -597,6 +599,8 @@ export function federationAggregate(results: CampaignResult[]) {
     secondFocusCount: reached((r) => r.federation.secondFocusTurn).length,
     thirdFocus: median(reached((r) => r.federation.thirdFocusTurn)),
     thirdFocusCount: reached((r) => r.federation.thirdFocusTurn).length,
+    unaffordableFund: total((r) => r.federation.unaffordable.fund),
+    unaffordableSeat: total((r) => r.federation.unaffordable.seat),
   };
 }
 

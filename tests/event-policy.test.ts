@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { choiceValue, chooseEvents, EVENT_WEIGHTS } from "../src/runner/event-policy";
 import { builder, randomBot } from "../src/runner/policy";
-import { createCampaign, type GameState, offerEvents } from "../src/sim";
+import { createCampaign, type GameState, marketPrice, offerEvents } from "../src/sim";
 import { setupFor, world } from "./helpers";
 
 // A league in trouble at the anchor, offered only the league-under-strain card.
-function strained(pp: number) {
-  const initial: GameState = { ...createCampaign(world, setupFor(7, "brazil")), turn: 20, pp };
+/** `fund` is the federation fund's cash in quarters of Brazil's Amateur running cost (GDD v1.44). */
+function strained(fund: number) {
+  const start = createCampaign(world, setupFor(7, "brazil"));
+  const brazil = world.countries.findIndex((c) => c.id === "brazil");
+  const initial: GameState = {
+    ...start,
+    turn: 20,
+    federation: { ...start.federation, cash: marketPrice(world, brazil, fund) },
+  };
   initial.quarter = 40;
   const index = world.countries.findIndex((c) => c.id === "brazil");
   const country = initial.countries[index];
@@ -35,17 +42,21 @@ describe("bot event choices", () => {
     const regroup = choiceValue(state, only, event.id, "regroup", EVENT_WEIGHTS.turtle);
     const hold = choiceValue(state, only, event.id, "hold", EVENT_WEIGHTS.turtle);
     expect(regroup).toBeGreaterThan(hold);
-    const answered = chooseEvents(state, only, EVENT_WEIGHTS.turtle, 0);
+    const answered = chooseEvents(state, only, EVENT_WEIGHTS.turtle, { fund: 0, seat: 0 });
     expect(answered.actions).toEqual([
       { type: "chooseEvent", eventId: event.id, choiceId: "regroup" },
     ]);
-    expect(answered.state.pp).toBeLessThan(state.pp);
+    expect(answered.state.federation.cash).toBeLessThan(state.federation.cash);
   });
 
-  it("keeps its PP reserve, leaving the decision to the free default", () => {
-    const { state, only } = strained(40);
-    const answered = chooseEvents(state, only, EVENT_WEIGHTS.turtle, 30);
-    // Regroup and outreach both cost more than the 10 PP above the reserve.
+  it("keeps its fund reserve, leaving the decision to the free default", () => {
+    const { state, only } = strained(4);
+    const brazil = world.countries.findIndex((c) => c.id === "brazil");
+    const answered = chooseEvents(state, only, EVENT_WEIGHTS.turtle, {
+      fund: marketPrice(world, brazil, 3),
+      seat: 0,
+    });
+    // Regroup and outreach both cost more than the 1 quarter above the reserve.
     expect(answered.actions).toEqual([]);
     expect(answered.state).toBe(state);
   });

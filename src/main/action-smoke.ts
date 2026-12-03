@@ -13,10 +13,10 @@ export async function verifyActions(
     `document.querySelector('[data-testid="game"]').dataset.anchor`,
   );
   const state = () =>
-    evaluate<{ status: string; turn: number; pp: number; history: number }>(`(() => {
+    evaluate<{ status: string; turn: number; pp: number; fund: number; history: number }>(`(() => {
     const game = document.querySelector('[data-testid="game"]');
     const card = document.querySelector('[data-testid="country-card"]');
-    return {status:game.dataset.status,turn:Number(game.dataset.turn),pp:Number(game.dataset.pp),history:Number(card?.dataset.historyPoints)};
+    return {status:game.dataset.status,turn:Number(game.dataset.turn),pp:Number(game.dataset.pp),fund:Number(game.dataset.fund),history:Number(card?.dataset.historyPoints)};
   })()`);
   const waitReady = async (turn?: number) => {
     const deadline = Date.now() + 15000;
@@ -93,7 +93,7 @@ export async function verifyActions(
   earnedTurns = 0;
   while ((await focus()).disabled && earnedTurns++ < 80) await advance();
   const focusPrice = await focus();
-  if (focusPrice.disabled) throw new Error("Could not earn enough Prestige to assign focus.");
+  if (focusPrice.disabled) throw new Error("The federation fund could not afford a focus launch.");
   const beforeFocus = await state();
   await screenshot("09-focus-assignment.png");
   await evaluate(`document.querySelector('[data-testid="assign-focus"]').click()`);
@@ -103,7 +103,8 @@ export async function verifyActions(
   );
   if (
     !focused ||
-    Math.abs(afterFocus.pp - (beforeFocus.pp - focusPrice.cost)) > 0.000001 ||
+    // The federation fund pays for focus (GDD v1.44).
+    Math.abs(afterFocus.fund - (beforeFocus.fund - focusPrice.cost)) > 0.000001 ||
     afterFocus.turn !== beforeFocus.turn ||
     afterFocus.history !== beforeFocus.history
   )

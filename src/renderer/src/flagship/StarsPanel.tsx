@@ -130,7 +130,10 @@ function StarCard({
         t(`flagship.stars.blockers.back.${star.backBlocker}`, {
           country: seat,
           price: backing.price,
-          pp: snapshot.pp,
+          // The seat league pays (GDD v1.44).
+          cash:
+            snapshot.countries.find((c) => c.countryId === snapshot.flagship.countryId)?.league
+              ?.cash ?? 0,
         });
   const reasonId = `star-${star.id}-reason`;
 

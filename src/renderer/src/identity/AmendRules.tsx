@@ -104,11 +104,9 @@ export function AmendRules({ snapshot, names, busy, onAction, readOnly = false }
               />
               <span>
                 <b>{optionName(trait.axis, entry.option)}</b>
-                <small>{t("rules.optionCost", { price: entry.price, lost: entry.backlash })}</small>
+                <small>{t("rules.optionCost", { lost: entry.backlash })}</small>
                 {entry.blocker && (
-                  <small className="amend-reason">
-                    {t(`rules.blockers.${entry.blocker}`, { price: entry.price, pp: snapshot.pp })}
-                  </small>
+                  <small className="amend-reason">{t(`rules.blockers.${entry.blocker}`)}</small>
                 )}
               </span>
             </label>
@@ -136,7 +134,6 @@ export function AmendRules({ snapshot, names, busy, onAction, readOnly = false }
               trait: traitName(trait.axis),
               from: optionName(trait.axis, trait.option),
               to: optionName(trait.axis, choice.option),
-              price: choice.price,
             })}
           </p>
           <p className={choice.backlash > 0 ? "warning" : undefined}>

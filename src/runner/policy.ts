@@ -15,8 +15,6 @@ import {
   agreementSnapshot,
   amendBlocker,
   amendedThisYear,
-  amendmentJump,
-  amendmentPrice,
   applyAction,
   backingPrice,
   bailoutTerms,
@@ -37,7 +35,9 @@ import {
   offseasonOpen,
   PLAYER_INDEX,
   promotionTerms,
+  purseCash,
   SEED_WARM_UP_DRAWS,
+  seatPrice,
   seatStars,
   talksOpen,
   ticketStance,
@@ -50,7 +50,13 @@ import {
   youthRows,
   youthTerms,
 } from "../sim";
-import { amendmentValue, chooseEvents, EVENT_WEIGHTS, type EventWeights } from "./event-policy";
+import {
+  amendmentValue,
+  chooseEvents,
+  EVENT_WEIGHTS,
+  type EventWeights,
+  type Reserves,
+} from "./event-policy";
 
 // Bot playtesters (tech plan 2.1). Bots act only through checkAction/applyAction, the same legal
 // actions as the player. The thresholds here shape bot behavior only; they are not game balance.
@@ -124,8 +130,13 @@ const TURTLE_MARGIN = 1.5;
 const RANDOM_ACTION_CHANCE = 0.5;
 /** Builder promotes once current fans would earn this multiple of the new tier's running cost. */
 const BUILDER_MARGIN = 1.1;
-/** PP kept back for rescues, in bailouts: builder and media-rush, then anchor-turtle. */
+/** Fund money kept back for rescues, in bailouts: builder and media-rush, then anchor-turtle. */
 const BUILDER_RESERVE_BAILOUTS = 1;
+/**
+ * Quarters of its running cost the seat league keeps before it pays for backing or its cards
+ * (GDD v1.44): spending from it can sink the anchor.
+ */
+const SEAT_RESERVE_QUARTERS = 4;
 /**
  * Builder amends a rule only when the change's fit gain (net lever delta, weighted by its Fandom
  * Score in each market) beats the share of its hardcore fans it would lose by this margin.
@@ -161,17 +172,10 @@ function answerEvents(
   state: GameState,
   world: World,
   weights: EventWeights,
-  reserve: number,
+  bailouts: number,
   amend = false,
 ) {
-  // Paid choices wait too while a bot saves for the World Championship (GDD v1.37).
-  const answered = chooseEvents(
-    state,
-    world,
-    weights,
-    reserve + championshipReserve(state, world),
-    amend,
-  );
+  const answered = chooseEvents(state, world, weights, reserves(state, world, bailouts), amend);
   return { state: answered.state, actions: answered.actions } satisfies BotStep;
 }
 
@@ -307,12 +311,9 @@ function buyNodes(
   reserve: number,
   pick: (candidates: string[]) => string | null,
 ): void {
-  // Once the World Championship can be founded, bots keep its price back until they have (GDD
-  // v1.37): growth levels would otherwise always take the PP first.
-  const hold = reserve + championshipReserve(step.state, world);
   for (;;) {
     const candidates = buyableNodes(step.state, world).filter(
-      (nodeId) => step.state.pp - nodeCost(step.state, world, nodeId) >= hold,
+      (nodeId) => step.state.pp - nodeCost(step.state, world, nodeId) >= reserve,
     );
     const choice = candidates.length > 0 ? pick(candidates) : null;
     if (choice === null || !attempt(step, world, { type: "buyNode", nodeId: choice })) return;
@@ -336,7 +337,19 @@ function cheapest(step: BotStep, world: World) {
 
 function bailoutReserve(state: GameState, world: World, bailouts: number): number {
   const anchor = indexOf(world, state.anchorCountryId);
-  return bailouts * bailoutTerms(state, world, anchor).ppCost;
+  return bailouts * bailoutTerms(state, world, anchor).cash;
+}
+
+/**
+ * What each purse keeps back (GDD v1.44): the fund holds `bailouts` rescues of the anchor and,
+ * once the World Championship can be founded, its price (GDD v1.37); the seat league holds
+ * SEAT_RESERVE_QUARTERS of its running cost.
+ */
+function reserves(state: GameState, world: World, bailouts: number): Reserves {
+  return {
+    fund: bailoutReserve(state, world, bailouts) + championshipReserve(state, world),
+    seat: seatPrice(state, world, SEAT_RESERVE_QUARTERS),
+  };
 }
 
 // ---- Bots -----------------------------------------------------------------------------------
@@ -346,7 +359,7 @@ function greedySpreadTurn(state: GameState, world: World): BotStep {
   for (const country of world.countries) {
     attempt(step, world, { type: "promoteLeague", countryId: country.id });
   }
-  backStars(step, world, 0);
+  backStars(step, world, seatPrice(step.state, world, SEAT_RESERVE_QUARTERS));
   buildVenues(step, world, VENUE_FULL.other, VENUE_RESERVE_QUARTERS.other);
   signDeals(step, world);
   negotiate(step, world, AGREEMENT_RISK.greedySpread);
@@ -461,7 +474,7 @@ function backStars(step: BotStep, world: World, reserve: number): void {
     .filter((player) => player.backing === null)
     .sort((a, b) => careerScores(b) - careerScores(a) || a.id - b.id);
   for (const star of candidates) {
-    if (step.state.pp - backingPrice(step.state, world) < reserve) return;
+    if (purseCash(step.state, "seat") - backingPrice(step.state, world) < reserve) return;
     attempt(step, world, { type: "backStar", playerId: star.id });
   }
 }
@@ -602,7 +615,7 @@ function priceTickets(step: BotStep, world: World): void {
  * weighted by its Fandom Score there, less the share of hardcore fans the backlash would turn
  * casual. Only when that beats AMEND_MARGIN and the price leaves `reserve` PP.
  */
-function amendRules(step: BotStep, world: World, reserve: number): void {
+function amendRules(step: BotStep, world: World): void {
   const state = step.state;
   if (!offseasonOpen(state) || amendedThisYear(state, world)) return;
   let best: Action | null = null;
@@ -611,8 +624,6 @@ function amendRules(step: BotStep, world: World, reserve: number): void {
     const current = state.genome[axis];
     for (const option of GENOME_AXES[axis].options as readonly string[]) {
       if (option === current || amendBlocker(state, world, axis, option) !== null) continue;
-      const jump = amendmentJump(axis, current, option, world);
-      if (state.pp - amendmentPrice(state, world, jump) < reserve) continue;
       // The same worth a partner's proposal is judged by (GDD v1.41).
       const value = amendmentValue(state, world, axis, option);
       if (value > bestValue) {
@@ -633,32 +644,26 @@ function builderTurn(state: GameState, world: World, options: BotOptions): BotSt
   const spread = spreadFocus(state, world, countriesByFit(state, world), true);
   const step: BotStep = { state: spread.state, actions: [...spread.actions] };
   manageLeagues(step, world);
-  if (options.amend)
-    amendRules(step, world, bailoutReserve(step.state, world, BUILDER_RESERVE_BAILOUTS));
-  backStars(step, world, bailoutReserve(step.state, world, BUILDER_RESERVE_BAILOUTS));
+  if (options.amend) amendRules(step, world);
+  backStars(step, world, seatPrice(step.state, world, SEAT_RESERVE_QUARTERS));
   buildVenues(step, world, VENUE_FULL.builder, VENUE_RESERVE_QUARTERS.builder);
   buildYouthLevels(step, world);
   priceTickets(step, world);
   signDeals(step, world);
   negotiate(step, world, AGREEMENT_RISK.builder, BUILDER_CAP_WORTH);
   runChampionship(step, world);
-  buyNodes(
-    step,
-    world,
-    bailoutReserve(step.state, world, BUILDER_RESERVE_BAILOUTS),
-    (candidates) => {
-      let best: string | null = null;
-      let bestValue = 0;
-      for (const nodeId of candidates) {
-        const value = nodeValue(step.state, world, nodeId) / nodeCost(step.state, world, nodeId);
-        if (value > bestValue) {
-          best = nodeId;
-          bestValue = value;
-        }
+  buyNodes(step, world, 0, (candidates) => {
+    let best: string | null = null;
+    let bestValue = 0;
+    for (const nodeId of candidates) {
+      const value = nodeValue(step.state, world, nodeId) / nodeCost(step.state, world, nodeId);
+      if (value > bestValue) {
+        best = nodeId;
+        bestValue = value;
       }
-      return best;
-    },
-  );
+    }
+    return best;
+  });
   return step;
 }
 
@@ -706,12 +711,12 @@ function anchorTurtleTurn(state: GameState, world: World): BotStep {
   }
 
   const pickCheapest = cheapest(step, world);
-  backStars(step, world, bailoutReserve(step.state, world, TURTLE_RESERVE_BAILOUTS));
+  backStars(step, world, seatPrice(step.state, world, SEAT_RESERVE_QUARTERS));
   buildVenues(step, world, VENUE_FULL.other, VENUE_RESERVE_QUARTERS.other);
   signDeals(step, world);
   negotiate(step, world, AGREEMENT_RISK.anchorTurtle);
   runChampionship(step, world);
-  buyNodes(step, world, bailoutReserve(step.state, world, TURTLE_RESERVE_BAILOUTS), (candidates) =>
+  buyNodes(step, world, 0, (candidates) =>
     pickCheapest(candidates.filter((id) => nodeValue(step.state, world, id, anchorIndex) > 0)),
   );
   return step;
@@ -749,14 +754,13 @@ function mediaRushTurn(state: GameState, world: World): BotStep {
       const best = [...fork.nodes].sort((a, b) => reachScore(world, b) - reachScore(world, a))[0];
       return best === nodeId;
     });
-  const reserve = bailoutReserve(step.state, world, BUILDER_RESERVE_BAILOUTS);
-  backStars(step, world, reserve);
+  backStars(step, world, seatPrice(step.state, world, SEAT_RESERVE_QUARTERS));
   buildVenues(step, world, VENUE_FULL.other, VENUE_RESERVE_QUARTERS.other);
   signDeals(step, world);
   negotiate(step, world, AGREEMENT_RISK.mediaRush);
   runChampionship(step, world);
   const pickCheapest = cheapest(step, world);
-  buyNodes(step, world, reserve, (candidates) =>
+  buyNodes(step, world, 0, (candidates) =>
     pickCheapest(candidates.filter((id) => wanted.includes(id))),
   );
 
@@ -764,7 +768,7 @@ function mediaRushTurn(state: GameState, world: World): BotStep {
   const mediaOpen = mediaTier !== null && step.state.ppTier >= mediaTier;
   const stillWanted = wanted.some((id) => !step.state.growthNodes.includes(id));
   if (!mediaOpen || !stillWanted) {
-    buyNodes(step, world, reserve, (candidates) =>
+    buyNodes(step, world, 0, (candidates) =>
       pickCheapest(candidates.filter((id) => growthNode(world, id).category !== "media")),
     );
   }
@@ -821,24 +825,23 @@ export function builder(
   world: World,
   options: BotOptions = { amend: true },
 ): BotStep {
-  const reserve = bailoutReserve(state, world, BUILDER_RESERVE_BAILOUTS);
   return afterEvents(
-    answerEvents(state, world, EVENT_WEIGHTS.builder, reserve, options.amend),
+    answerEvents(state, world, EVENT_WEIGHTS.builder, BUILDER_RESERVE_BAILOUTS, options.amend),
     (s) => builderTurn(s, world, options),
   );
 }
 
 export function anchorTurtle(state: GameState, world: World): BotStep {
-  const reserve = bailoutReserve(state, world, TURTLE_RESERVE_BAILOUTS);
-  return afterEvents(answerEvents(state, world, EVENT_WEIGHTS.turtle, reserve), (s) =>
-    anchorTurtleTurn(s, world),
+  return afterEvents(
+    answerEvents(state, world, EVENT_WEIGHTS.turtle, TURTLE_RESERVE_BAILOUTS),
+    (s) => anchorTurtleTurn(s, world),
   );
 }
 
 export function mediaRush(state: GameState, world: World): BotStep {
-  const reserve = bailoutReserve(state, world, BUILDER_RESERVE_BAILOUTS);
-  return afterEvents(answerEvents(state, world, EVENT_WEIGHTS.media, reserve), (s) =>
-    mediaRushTurn(s, world),
+  return afterEvents(
+    answerEvents(state, world, EVENT_WEIGHTS.media, BUILDER_RESERVE_BAILOUTS),
+    (s) => mediaRushTurn(s, world),
   );
 }
 

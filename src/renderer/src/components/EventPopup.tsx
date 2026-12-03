@@ -145,7 +145,12 @@ export function EventLayer({
                   onClick={() => (option.cost > 0 ? setConfirming(option.id) : choose(option.id))}
                 >
                   <span className="choice-name">{choiceName(option.id)}</span>
-                  <b>{t(option.cost ? "events.cost" : "events.free", { amount: option.cost })}</b>
+                  <b>
+                    {t(option.cost ? "events.cost" : "events.free", {
+                      amount: option.cost,
+                      payer: t(`events.payers.${current.payer}`),
+                    })}
+                  </b>
                   <ul className="choice-line">
                     {first ? (
                       <Effect effect={first} star={star} />
@@ -184,6 +189,7 @@ export function EventLayer({
                 choice: choiceName(choice.id),
                 country: text.country(current.countryId),
                 amount: choice.cost,
+                payer: t(`events.payers.${current.payer}`),
               })}
             </strong>
             <div>

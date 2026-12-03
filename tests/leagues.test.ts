@@ -19,7 +19,7 @@ import {
   type World,
 } from "../src/sim";
 import { newVenue } from "../src/sim/venues";
-import { countryIndex, setupFor, withConfig, world } from "./helpers";
+import { countryIndex, funded, setupFor, withConfig, world } from "./helpers";
 
 // League promises tested through their consequences (GDD League tiers, Business Layer, League
 // Health Ladder, Loss condition).
@@ -411,15 +411,15 @@ describe("league actions are validated", () => {
     expect(after.countries[index]?.fans[PLAYER_INDEX]?.hardcore).toBeLessThan(1000);
   });
 
-  it("bailouts are rejected for healthy leagues, without PP, and during the cooldown", () => {
+  it("bailouts are rejected for healthy leagues, without fund money, and during the cooldown", () => {
     const bailout = { type: "bailoutLeague" as const, countryId: ANCHOR };
     expect(checkAction(start, world, bailout)).toMatch(/only for leagues in trouble/);
-    const trouble = withCountry({ ...start, pp: 10_000 }, world, ANCHOR, {
+    const trouble = withCountry(funded(start, 10_000), world, ANCHOR, {
       league: { health: "struggling", cash: 1 },
     });
-    expect(checkAction({ ...trouble, pp: 0 }, world, bailout)).toMatch(/not enough PP/);
+    expect(checkAction(funded(trouble, 0), world, bailout)).toMatch(/federation fund is short/);
     const bailed = applyAction(trouble, world, bailout);
-    expect(bailed.pp).toBeLessThan(trouble.pp);
+    expect(bailed.federation.cash).toBeLessThan(trouble.federation.cash);
     expect(leagueOf(bailed, world, ANCHOR)?.cash).toBeGreaterThan(1);
     expect(checkAction(bailed, world, bailout)).toMatch(/cooldown/);
     const later = {

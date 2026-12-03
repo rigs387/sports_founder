@@ -63,7 +63,11 @@ export function OffseasonScreen({ snapshot, names, busy, active, onAction, onWor
           </h1>
         </div>
         <p className="offseason-pp" data-testid="offseason-pp">
-          {t("offseason.pp", { pp: snapshot.pp })}
+          {t("offseason.purses", {
+            cash:
+              snapshot.countries.find((c) => c.countryId === flagship.countryId)?.league?.cash ?? 0,
+            fund: snapshot.federation.cash,
+          })}
         </p>
       </div>
       {!snapshot.offseasonOpen && (

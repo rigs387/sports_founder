@@ -1975,7 +1975,7 @@ Designed 2026-12-01, not built. Prices stay as they are (the designer reaches ev
 
 ### 2.35 Build Plan: Investment, Not Purchases (GDD v1.44)
 
-Designed 2026-12-02, not built. **The next build (prioritized 2026-12-02)**, ahead of the other
+Designed 2026-12-02; steps 1 (2026-12-02) and 2 (2026-12-03) built. **The next build (prioritized 2026-12-02)**, ahead of the other
 planned items. It replaces 2.34's prices; 2.34's ownership fork, Youth Development Office and
 forced-side measurement are built inside it (steps 3 and 5).
 

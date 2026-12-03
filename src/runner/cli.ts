@@ -909,7 +909,7 @@ function main(): number {
     const income = fund.dues + fund.levy + fund.championship;
     const share = (part: number) => (income > 0 ? pct(part / income) : "0%");
     console.log(
-      `  Federation (a campaign's total): income ${usd(income / results.length)} (dues ${share(fund.dues)}, payout levy ${share(fund.levy)}, championship ${share(fund.championship)}); median balance ${fund.balances.map((b) => `turn ${b.turn} ${usd(b.median ?? 0)}`).join(", ")}, at the end ${usd(fund.end ?? 0)}; a second focus country at turn median ${fmt(fund.secondFocus)} (${fund.secondFocusCount}/${results.length}), a third at ${fmt(fund.thirdFocus)} (${fund.thirdFocusCount}/${results.length})`,
+      `  Federation (a campaign's total): income ${usd(income / results.length)} (dues ${share(fund.dues)}, payout levy ${share(fund.levy)}, championship ${share(fund.championship)}); median balance ${fund.balances.map((b) => `turn ${b.turn} ${usd(b.median ?? 0)}`).join(", ")}, at the end ${usd(fund.end ?? 0)}; a second focus country at turn median ${fmt(fund.secondFocus)} (${fund.secondFocusCount}/${results.length}), a third at ${fmt(fund.thirdFocus)} (${fund.thirdFocusCount}/${results.length}); cards with a choice the payer could not afford: fund ${fund.unaffordableFund}, seat league ${fund.unaffordableSeat}`,
     );
     const cup = championshipAggregate(results);
     console.log(

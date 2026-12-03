@@ -9,10 +9,11 @@ import {
   endTurn,
   focusCost,
   IllegalActionError,
+  marketPrice,
   priceIncome,
   runTurns,
 } from "../src/sim";
-import { countryIndex, firstAnchor, setupFor, world } from "./helpers";
+import { countryIndex, firstAnchor, funded, setupFor, world } from "./helpers";
 
 describe("focus slot actions go through one validated function", () => {
   const start = createCampaign(world, setupFor(1));
@@ -21,12 +22,12 @@ describe("focus slot actions go through one validated function", () => {
     expect(start.focus).toStrictEqual([firstAnchor]);
   });
 
-  it("rejects an action without enough PP", () => {
-    const poor = { ...start, pp: 0 };
+  it("rejects a launch the federation fund cannot pay for", () => {
+    const poor = funded(start, 0);
     const action = { type: "assignFocus" as const, slot: 0, countryId: "czechia" };
-    expect(checkAction(poor, world, action)).toMatch(/not enough PP/);
+    expect(checkAction(poor, world, action)).toMatch(/federation fund is short/);
     expect(() => applyAction(poor, world, action)).toThrow(IllegalActionError);
-    expect(() => applyAction(poor, world, action)).toThrow(/not enough PP/);
+    expect(() => applyAction(poor, world, action)).toThrow(/federation fund is short/);
   });
 
   it("rejects a slot the current tier does not have (too many slots)", () => {
@@ -47,12 +48,13 @@ describe("focus slot actions go through one validated function", () => {
     ).toMatch(/already has a focus slot/);
   });
 
-  it("a legal move deducts the PP cost and moves the slot", () => {
-    const rich = { ...start, pp: 10_000 };
+  it("a legal move takes the price from the federation fund and moves the slot", () => {
+    const rich = funded(start, 10_000);
     const cost = focusCost(rich, world, "czechia");
     const moved = applyAction(rich, world, { type: "assignFocus", slot: 0, countryId: "czechia" });
     expect(moved.focus).toStrictEqual(["czechia"]);
-    expect(moved.pp).toBeCloseTo(10_000 - cost, 6);
+    expect(moved.federation.cash).toBeCloseTo(10_000 - cost, 6);
+    expect(moved.pp).toBe(rich.pp);
     expect(checkInvariants(moved, world)).toEqual([]);
   });
 
@@ -67,16 +69,16 @@ describe("focus slot actions go through one validated function", () => {
     );
     const coldId = world.countries[coldestIndex]?.id ?? "";
     const neighbourId = world.countries[countryIndex(world, firstAnchor)]?.neighbors[0] ?? "";
-    const neighbour = focusCost(later, world, neighbourId);
-    const island = focusCost(later, world, coldId);
     const { focus } = world.config;
-    // Prices are quarters of income (GDD v1.34).
-    const income = priceIncome(later, world);
+    // Prices are quarters of the country's Amateur running cost (GDD v1.44).
+    const unit = (id: string) => marketPrice(world, countryIndex(world, id), 1);
+    const island = focusCost(later, world, coldId) / unit(coldId);
+    const neighbour = focusCost(later, world, neighbourId) / unit(neighbourId);
     // The coldest country has no exposure at all, so its push is a cold launch.
-    expect(island).toBeGreaterThan(focus.coldLaunchQuarters * income * 0.99);
-    expect(island).toBeLessThanOrEqual(focus.coldLaunchQuarters * income);
+    expect(island).toBeGreaterThan(focus.coldLaunchQuarters * 0.99);
+    expect(island).toBeLessThanOrEqual(focus.coldLaunchQuarters);
     expect(neighbour).toBeLessThan(island * 0.8);
-    expect(neighbour).toBeGreaterThanOrEqual(focus.exposedQuarters * income);
+    expect(neighbour).toBeGreaterThanOrEqual(focus.exposedQuarters);
   });
 
   it("extra slots arrive with tier-ups and can be filled", () => {
@@ -85,7 +87,7 @@ describe("focus slot actions go through one validated function", () => {
     for (let i = 0; i < 80 && played.ppTier < 2 && played.outcome === null; i += 1) {
       played = endTurn(builder(played, world).state, world);
     }
-    const later = { ...played, pp: 10_000 };
+    const later = funded(played);
     expect(later.ppTier).toBeGreaterThanOrEqual(2);
     expect(later.focus.length).toBeGreaterThanOrEqual(2);
     const filled = applyAction(later, world, {

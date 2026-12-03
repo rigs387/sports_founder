@@ -4,7 +4,6 @@ import { ethosFactor, heldStrength, living, wearTraditions, weighs } from "./cul
 import { fandomScore } from "./fandom";
 import { optionNetDelta } from "./hints";
 import { demoteHardcore } from "./leagues";
-import { ppPrice } from "./prices";
 import { landmarks } from "./records";
 import { amendedResentment, anchorBacklashFactor } from "./resentment";
 import {
@@ -30,7 +29,9 @@ import {
 const QUARTERS_PER_YEAR = 4;
 
 /** Why a rule cannot be amended to an option now, or null when it can. */
-export type AmendBlocker = "window" | "thisYear" | "identity" | "same" | "pp";
+// An amendment has no price (GDD v1.44): its cost is the purist backlash, once a year and
+// anchor resentment.
+export type AmendBlocker = "window" | "thisYear" | "identity" | "same";
 
 /** The size of changing a trait from one option to another. */
 export function amendmentJump(axis: AxisId, from: string, to: string, world: World): number {
@@ -49,11 +50,6 @@ export function driftSteps(axis: AxisId, founding: string, option: string, world
   if (founding === option) return 0;
   if (world.config.rulesEvolution.fixedJump[axis] !== undefined) return 1;
   return amendmentJump(axis, founding, option, world);
-}
-
-/** The PP price of an amendment of this jump now, in quarters of income (GDD v1.34). */
-export function amendmentPrice(state: Pick<GameState, "countries">, world: World, jump: number) {
-  return ppPrice(state, world, world.config.rulesEvolution.priceQuarters * jump);
 }
 
 /** The quarter a rule trait last changed: its last amendment, or the campaign's start. */
@@ -91,8 +87,6 @@ export function amendBlocker(
   if (amendedThisYear(state, world)) return "thisYear";
   if (!(RULE_AXES as readonly string[]).includes(axis)) return "identity";
   if (state.genome[axis] === option) return "same";
-  const jump = amendmentJump(axis, state.genome[axis], option, world);
-  if (state.pp < amendmentPrice(state, world, jump)) return "pp";
   return null;
 }
 
@@ -172,16 +166,10 @@ export function backlashTotal(state: GameState, world: World, axis: AxisId, opti
 }
 
 /**
- * Amends a rule (checked by the caller): the price, the backlash, the record and the new genome.
- * A deal partner's accepted proposal (GDD v1.41) is `free`: no PP price, all else the same.
+ * Amends a rule (checked by the caller): the backlash, the record and the new genome. No price
+ * (GDD v1.44).
  */
-export function amendRule(
-  state: GameState,
-  world: World,
-  axis: AxisId,
-  option: string,
-  free = false,
-): GameState {
+export function amendRule(state: GameState, world: World, axis: AxisId, option: string): GameState {
   const from = state.genome[axis];
   const jump = amendmentJump(axis, from, option, world);
   const shares = backlashShares(state, world, axis, option);
@@ -219,7 +207,6 @@ export function amendRule(
   );
   return {
     ...worn,
-    pp: free ? state.pp : state.pp - amendmentPrice(state, world, jump),
     genome: { ...state.genome, [axis]: option } as Genome,
     countries,
     rules: { ...state.rules, amendments: [...state.rules.amendments, amendment] },
@@ -270,7 +257,6 @@ export function changeHint(
 export interface RuleOptionSnapshot {
   option: string;
   jump: number;
-  price: number;
   /** Hardcore fans who would turn casual. */
   backlash: number;
   blocker: AmendBlocker | null;
@@ -307,7 +293,6 @@ export function rulesSnapshot(state: GameState, world: World): RulesSnapshot {
             return {
               option,
               jump,
-              price: amendmentPrice(state, world, jump),
               backlash: backlashTotal(state, world, axis, option),
               blocker: amendBlocker(state, world, axis, option),
               offended: offendedTraditions(state, world, axis, option).map((t) => t.id),

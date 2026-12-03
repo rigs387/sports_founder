@@ -15,6 +15,8 @@ import {
   ESCALATION_LEVELS,
   endTurn,
   escalationIndex,
+  eventBlocker,
+  eventChoicePayer,
   type GameState,
   type Genome,
   leagueCosts,
@@ -222,7 +224,10 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
     balances: {} as Record<number, number>,
     secondFocusTurn: null as number | null,
     thirdFocusTurn: null as number | null,
+    // Priced choices the payer could not afford when their card arrived, by payer.
+    unaffordable: { fund: 0, seat: 0 },
   };
+  const pricedSeen = new Set<number>();
 
   /** Tracks peaks and lows after each turn (turn 0 is the starting state). */
   const observe = (current: GameState, turn: number) => {
@@ -249,6 +254,14 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
       federation.championship += current.federation.last.championship;
     }
     if (FUND_CHECKPOINTS.includes(turn)) federation.balances[turn] = current.federation.cash;
+    for (const event of current.events.pending) {
+      if (pricedSeen.has(event.id)) continue;
+      const card = world.events.cards.find((c) => c.id === event.templateId);
+      if (card?.kind !== "decision") continue;
+      pricedSeen.add(event.id);
+      if (card.choices.some((c) => eventBlocker(current, world, event.id, c.id) === "money"))
+        federation.unaffordable[eventChoicePayer(event)] += 1;
+    }
     const held = current.focus.filter((id) => id !== null).length;
     if (held >= 2 && federation.secondFocusTurn === null) federation.secondFocusTurn = turn;
     if (held >= 3 && federation.thirdFocusTurn === null) federation.thirdFocusTurn = turn;
