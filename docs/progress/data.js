@@ -49,6 +49,12 @@ window.SF_PROGRESS = {
   ],
   priorities: [
     {
+      system: "growth",
+      title: "Investment, not purchases",
+      text: 'Tech plan 2.35 (GDD v1.44), prioritized 2026-12-02 as the next build, in five steps: (1) the federation fund with dues, payout levy and championship share; (2) every PP price except levels becomes money from the fund or the seat league, amendments free, unaffordable choices greyed out; (3) tracks on investment dials, levels opening at thresholds, fork cards, efficiency, card PP rewards into tracks, the ownership fork and Youth Development Office, PP balance removed; (4) "how much?" cards, starting with backing a star; (5) thresholds tuned, the dial check, forced-side fork measurement. Money comes first so the game stays playable after every step.',
+      tag: "Next build",
+    },
+    {
       system: "leagues",
       title: "Parked items, built in order",
       text: "Tech plan 2.26–2.32 (GDD v1.40), designed 2026-11-01, in the order 2.31, 2.26, then the rest: regional name pools and outlet words (2.31, built 2026-11-21); league directors in focus countries (2.26 step 1 built 2026-11-21), their asks with patience (step 2 built 2026-11-21), deal partners' rare rule proposals (step 3 built 2026-11-21) and a Builders wing (step 4 built 2026-11-21), so 2.26 is done; seat follow-ups (2.27, built 2026-11-21); flagship ticket pricing (2.29, built 2026-11-21); the founding family (2.30, built 2026-11-21); youth programs (2.28, built 2026-11-22), and anchor resentment as a stored value last (2.32, built 2026-11-22), since it moves collapse and the #1 contest. All seven are built.",
@@ -88,7 +94,7 @@ window.SF_PROGRESS = {
       system: "creation",
       title: "Make the start a choice",
       text: "The sport now has its identity (GDD v1.18). Next: country difficulty, recommended starts and difficulty presets.",
-      tag: "Next build",
+      tag: "Later",
     },
     {
       system: "business",
@@ -907,7 +913,7 @@ window.SF_PROGRESS = {
       icon: "04",
       summary:
         "Four tracks of permanent global investments, with forks that shape the sport, local conditions and rising prices.",
-      next: "Tech plan 2.35 (GDD v1.44): tracks on investment dials, fork cards and efficiency; then the federation fund and money prices. 2.34's ownership fork and Youth Development Office ride along.",
+      next: "Tech plan 2.35 (GDD v1.44), the next build: the federation fund, then money prices, then tracks on investment dials with fork cards and efficiency (2.34 content rides along), then how-much cards and tuning.",
       depends: ["world"],
       sources: [
         ["Playable growth board", "../growth-tree/production.md"],

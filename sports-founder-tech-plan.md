@@ -1975,49 +1975,119 @@ Designed 2026-12-01, not built. Prices stay as they are (the designer reaches ev
 
 ### 2.35 Build Plan: Investment, Not Purchases (GDD v1.44)
 
-Designed 2026-12-02, not built. Replaces 2.34's prices; 2.34 steps 1–2 (forced-side
-measurement, the ownership fork and the Youth Development Office) still apply, with a fork's
-side taken from its card. Saves: a format bump without a migration (only the designer plays,
-2026-10-08). Every number is config.
+Designed 2026-12-02, not built. **The next build (prioritized 2026-12-02)**, ahead of the other
+planned items. It replaces 2.34's prices; 2.34's ownership fork, Youth Development Office and
+forced-side measurement are built inside it (steps 3 and 5).
 
-1. **Tracks on investment** (`src/sim/growth.ts`, `content/growth-tree.yaml`): per-track
-   accumulated investment and dial shares in `GameState`; each quarter base Prestige income is
-   split by the dials over the open tracks (shares sum to 100%). A level's `quarters` becomes
-   its threshold in quarters of base income at the time; a level opens when crossed (a
-   landmark and a minor toast). A fork level offers a new `growth-fork` decision card (no
-   slot) and the track holds there until it is answered. A `setDials` action replaces
-   `buyNode`. Efficiency: config per track, a rate per unit invested on the track's everyday
-   effects, a smaller rate after level 12, read through `growthFactors` with the levels'
-   factors and the same `minFactor` floor. The snapshot carries dials, progress to the next
-   level and efficiency; the UI's tree becomes four dials and the tracks' levels.
-2. **Card PP rewards become investment** in the card's track by `eventFamily` (sport →
-   Grassroots; season, star, rival → Media; business → Institutions; tradition, hall →
-   Culture), at every tier. The late rewards' PP conversion (2.25 step 5) is reviewed: league
-   cash and tradition weight may stay as rewards, the PP part goes to investment.
-3. **The federation fund** (`GameState.federation`, its money in the sim's cash unit, shown in
-   dollars): seed money at setup, dues (a config share of every league's revenue each
-   quarter, a `dues` line in `leagueCosts`, the seat's included), a levy on league payouts
-   (`paidOut`), a share of World Championship revenue. Measure that an early campaign can
-   afford its first focus launches from the fund (dues and seed) at about today's pace. A top-bar figure and a ledger line in the snapshot.
-4. **Money prices:** focus launches, bailouts, founding the championship and world cards pay
-   from the fund; backing, the signing card and season, star and seat-business cards from the
-   seat league's cash. Amounts in config, in quarters of the payer's income or running cost.
-   Rule amendments lose their price. Unaffordable choices are greyed out. `ppPrice` remains
-   only for thresholds. About 90 card choice prices in `content/events.yaml` move to money or
-   to nothing, card by card.
-5. **"How much?" cards:** a choice may carry a spend level (cheap out, back it, lavish) with
-   scaled effects, less per dollar at the top and a non-money cost for cheaping out. Start
-   with backing a star and a focus launch's card, then extend.
-6. **Bots and runner:** dial policies by bot (greedy-spread: Grassroots and Media; builder:
-   Institutions; media-rush: Media), fork answers by their current rules, money in place of PP
-   in `src/runner/policy.ts`. Every run prints levels by turn, efficiency, the fund's flows and
-   unaffordable choices. Tune thresholds with pacing so the tracks still fill over the
-   campaign (not all by turn 130), and check the #1 contest and collapse rate hold.
-   **The dial check:** an experiment forcing a handful of dial splits (config) per sampled
-   anchor, reporting the best split by anchor and by phase (early, mid, late turns). Pass:
-   no single split best for nearly every anchor and phase, beyond sampling noise. A miss is
-   reported, and the remedy (efficiency upkeep) is a design decision then. Sized to the
-   5-minute budget.
+**Order.** Money comes first so the game stays playable after every step: while PP still pays
+for focus, backing and cards, the dials cannot take all of it. After step 2 PP pays only for
+levels; step 3 turns that last use into the dials and removes the PP balance.
+
+**Every step:** config for every number; `npm run check`; the runner's 5-campaign line and, for
+balance, one pacing run (`--campaigns 3`); a smoke step and screenshot for each UI change; the
+progress dashboard. Saves: a format bump in steps 1 and 3 without a migration (only the
+designer plays, 2026-10-08); older saves are refused with the usual message.
+
+1. **The federation fund** (sim and a top-bar figure; money exists, nothing spends it yet).
+   - State: `GameState.federation` (`cash`, and last quarter's `dues`, `levy`, `championship`
+     for the ledger). Config `federation`: `seedCash`, `duesShare` (of a league's income),
+     `payoutLevyShare` (of `paidOut`), `championshipShare` (of the host league's gain).
+   - Dues: a `dues` line in `leagueCosts` (every league, the seat's included), collected in
+     `stepQuarter` after the leagues step. Levy: the share is taken from `paidOut` before it
+     reaches the clubs. Championship: `playTournament` adds its share.
+   - Snapshot `federation` (cash and flows, shown in dollars through `money`); the top bar
+     shows the fund; the league card's costs show dues.
+   - Runner: a Federation line (balance at turns 20/50/100/200, flows by source). Measure that
+     dues + seed cover the money step 2 will ask for early focus launches at about today's
+     pace (turns to the second and third focus country), and tune `duesShare` before step 2.
+   - Tests: dues equal the share of income, the levy comes out of payouts, the fund never
+     goes negative (invariant).
+
+2. **Money prices** (every PP price except levels becomes money).
+   - `src/sim/prices.ts` gains `cashPrice(state, world, payer, quarters)`: the seat league's
+     price is quarters of its running cost; the federation's is quarters of its average
+     income over the last four quarters, never below `federation.minIncomePerQuarter`.
+     `payerCash` and `pay` debit the right purse.
+   - Federation pays: focus launches (`focusCost`), bailouts (`league-actions.ts`: the fund's
+     cash moves to the league; `ppQuarters` becomes `fundQuarters`), founding the World
+     Championship (`foundingPrice`). The seat league pays: backing (`backingPrice`) and the
+     signing card. Rule amendments lose their price (`amendmentPrice` and the `pp` blocker
+     go; backlash, once a year and resentment stay).
+   - Cards: a choice's `quarters` becomes `cost: { quarters, payer? }`; the payer defaults by
+     `eventFamily` (season, star, business: the seat; sport, rival, tradition, hall: the
+     federation). A content pass over `content/events.yaml` (about 90 `quarters` lines;
+     some are durations, not prices) moves each price to money or removes it. The
+     `prestige` blocker becomes `money` with the payer; the snapshot's `affordable` reads
+     the payer's purse, so the UI greys the choice out.
+   - UI: every price in dollars with its payer named (the fund or the league), in
+     `FocusControls`, `LeagueControls`, `StarsPanel`, `AmendRules`, the championship card and
+     `event-text.tsx`.
+   - Bots (`src/runner/policy.ts`, `event-policy.ts`): reserves in the purse that pays
+     (`bailoutReserve`, `championshipReserve` in fund cash; backing above the seat league's
+     reserve). Runner prints unaffordable choices.
+   - Measure with pacing: focus spread pace, the #1 contest (about half lose #1 before the
+     win), collapse rate and the seat league's Near-Collapse turns (backing now draws on it).
+
+3. **Tracks on investment** (the heart of the change; PP becomes income only).
+   - State: `GameState.growth` per track: `units` (investment in quarters of base income,
+     so a level's `quarters` is its threshold as it is), `sinceLevel` (units toward the next
+     level), `dial` (whole percent), and `waiting` (a fork offered, unanswered).
+     `growthNodes` stays the opened levels in order, so every reader of factors is unchanged.
+     `GameState.pp` is removed (invariants, snapshot, top bar: Prestige income a quarter).
+   - Each quarter (`quarter.ts`, where PP income is added today): income ÷ `priceIncome`
+     gives this quarter's units, split by the dials over the open tracks (a closed track's
+     share goes to the open ones in proportion; at tier 1 Grassroots takes all). A track's
+     `sinceLevel` crossing its next level's `quarters` opens that level (overflow carries) and
+     records a `levelOpened` landmark (replacing `nodeBought` in `records.ts`, the runner and
+     the retrospective) with a minor toast. A fork level instead sets `waiting` and offers its
+     card; while it waits, units still count toward efficiency but `sinceLevel` stops.
+   - Efficiency: config per track (`growthTree.efficiency.<track>`): effects in the closed
+     vocabulary with an amount per unit, and `afterLastLevel` (a smaller rate per unit past
+     level 12). Applied in `growthFactors` with the levels' effects and the same
+     `minFactor` floor. Units are read in whole steps (`efficiency.step`) so the factors
+     cache stays keyed by list and step.
+   - The fork card: a new decision `growth-fork` (trigger `growthFork`, no slot, facts
+     `growth: { forkId }`), its two choices the sides with their previews and a "decide
+     later" default with no effect. A new `growthSide` effect opens the side (with any
+     `puristBacklash`, as `buyNode` did) and clears `waiting`. Unanswered, End Turn's free
+     default leaves the track waiting and the card is offered again at the turn's end.
+   - Card PP rewards: the `pp` effect becomes investment in the card's track by
+     `eventFamily` (sport → Grassroots; season, star, rival → Media; business →
+     Institutions; tradition, hall → Culture), in units at today's `priceIncome`; a track not
+     yet open passes it to the open track with the largest dial. The late rewards (2.25 step
+     5) keep paying cash and tradition weight from tier 4; reviewed in step 5.
+   - Actions: `setDials` (whole percents over the open tracks summing to 100) replaces
+     `buyNode`. `nodeCost` and `costScaling` go.
+   - 2.34 content: the ownership fork (`fan-owned`, `private-investors`) and the Youth
+     Development Office (`youthCost`) replace the pay fork and youth academies, with their
+     new effect types, read through `shape.ts`.
+   - Snapshot and UI (`GrowthScreen.tsx`, `model.ts`): four dials (whole-percent steppers
+     that keep the sum at 100), each track's levels with progress to the next, efficiency as
+     a percent with what it raises, the waiting fork linked to its card. A smoke step sets the
+     dials, plays to a level opening and answers a fork card.
+   - Bots: dial policies (greedy-spread: Grassroots and Media; builder: Institutions; media-
+     rush: Media; anchor-turtle: Grassroots and Institutions; random: random whole-percent
+     splits), fork answers by their current fork rules through `event-policy.ts`.
+   - Tests: units split by the dials, a level opens at its threshold and overflow carries, a
+     fork holds the track and efficiency still grows, `growthSide` opens one side for good,
+     a PP reward lands in its family's track.
+
+4. **"How much?" cards.** A choice may carry `spend: cheap | standard | lavish`; config
+   `events.spend` multiplies its cost and its effects per level (less effect per dollar at
+   lavish), and a cheap choice names its non-money cost in content. Start with
+   `star-backable` and the director's `community-drive` ask, then extend card by card in
+   later content passes. The UI shows the three side by side with their dollar amounts.
+
+5. **Tuning and checks.**
+   - Thresholds with pacing: the runner prints each track's levels by turn; tune `quarters`
+     so a campaign's tracks fill across it (the last levels late, not all by turn 130).
+   - The dial check: a `dials` experiment forcing a handful of splits (config
+     `balanceTargets.dialSplits`) per sampled anchor, reporting the best split by anchor and by
+     phase (early, mid, late). Pass: no single split best for nearly every anchor and phase,
+     beyond sampling noise. A miss is reported; the remedy (efficiency upkeep) is a design
+     decision then.
+   - Forced-side fork measurement (2.34 step 1), forcing the card's answer.
+   - The #1 contest, collapse rate, early focus pace and the late rewards' review.
 
 
 
