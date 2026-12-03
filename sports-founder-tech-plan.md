@@ -1973,6 +1973,52 @@ Designed 2026-12-01, not built. Prices stay as they are (the designer reaches ev
    Measure with pacing that the #1 contest and collapse rate hold.
 3. **Docs:** the Infrastructure and Global checklist item is closed (decided: folded and dropped).
 
+### 2.35 Build Plan: Investment, Not Purchases (GDD v1.44)
+
+Designed 2026-12-02, not built. Replaces 2.34's prices; 2.34 steps 1–2 (forced-side
+measurement, the ownership fork and the Youth Development Office) still apply, with a fork's
+side taken from its card. Saves: a format bump without a migration (only the designer plays,
+2026-10-08). Every number is config.
+
+1. **Tracks on investment** (`src/sim/growth.ts`, `content/growth-tree.yaml`): per-track
+   accumulated investment and dial shares in `GameState`; each quarter base Prestige income is
+   split by the dials over the open tracks (shares sum to 100%). A level's `quarters` becomes
+   its threshold in quarters of base income at the time; a level opens when crossed (a
+   landmark and a minor toast). A fork level offers a new `growth-fork` decision card (no
+   slot) and the track holds there until it is answered. A `setDials` action replaces
+   `buyNode`. Efficiency: config per track, a rate per unit invested on the track's everyday
+   effects, a smaller rate after level 12, read through `growthFactors` with the levels'
+   factors and the same `minFactor` floor. The snapshot carries dials, progress to the next
+   level and efficiency; the UI's tree becomes four dials and the tracks' levels.
+2. **Card PP rewards become investment** in the card's track by `eventFamily` (sport →
+   Grassroots; season, star, rival → Media; business → Institutions; tradition, hall →
+   Culture), at every tier. The late rewards' PP conversion (2.25 step 5) is reviewed: league
+   cash and tradition weight may stay as rewards, the PP part goes to investment.
+3. **The federation fund** (`GameState.federation`, its money in the sim's cash unit, shown in
+   dollars): seed money at setup, dues (a config share of every league's revenue each
+   quarter, a `dues` line in `leagueCosts`, the seat's included), a levy on league payouts
+   (`paidOut`), a share of World Championship revenue. Measure that an early campaign can
+   afford its first focus launches from the fund (dues and seed) at about today's pace. A top-bar figure and a ledger line in the snapshot.
+4. **Money prices:** focus launches, bailouts, founding the championship and world cards pay
+   from the fund; backing, the signing card and season, star and seat-business cards from the
+   seat league's cash. Amounts in config, in quarters of the payer's income or running cost.
+   Rule amendments lose their price. Unaffordable choices are greyed out. `ppPrice` remains
+   only for thresholds. About 90 card choice prices in `content/events.yaml` move to money or
+   to nothing, card by card.
+5. **"How much?" cards:** a choice may carry a spend level (cheap out, back it, lavish) with
+   scaled effects, less per dollar at the top and a non-money cost for cheaping out. Start
+   with backing a star and a focus launch's card, then extend.
+6. **Bots and runner:** dial policies by bot (greedy-spread: Grassroots and Media; builder:
+   Institutions; media-rush: Media), fork answers by their current rules, money in place of PP
+   in `src/runner/policy.ts`. Every run prints levels by turn, efficiency, the fund's flows and
+   unaffordable choices. Tune thresholds with pacing so the tracks still fill over the
+   campaign (not all by turn 130), and check the #1 contest and collapse rate hold.
+   **The dial check:** an experiment forcing a handful of dial splits (config) per sampled
+   anchor, reporting the best split by anchor and by phase (early, mid, late turns). Pass:
+   no single split best for nearly every anchor and phase, beyond sampling noise. A miss is
+   reported, and the remedy (efficiency upkeep) is a design decision then. Sized to the
+   5-minute budget.
+
 
 
 These come from the GDD review. Items 1–4 must be specified before Phase 0 implementation begins.

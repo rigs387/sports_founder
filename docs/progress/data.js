@@ -1,8 +1,8 @@
 // The maintained progress snapshot. Edit this file when a feature lands; see README.md.
 // Counts describe the checklist below, not effort, time remaining, or release readiness.
 window.SF_PROGRESS = {
-  updated: "2026-12-01",
-  design: "GDD v1.43",
+  updated: "2026-12-02",
+  design: "GDD v1.44",
   stage: "Phase 1 · make it matter",
   markets: 213,
   headline: "The world works. Give it a history.",
@@ -124,6 +124,13 @@ window.SF_PROGRESS = {
     },
   ],
   history: [
+    {
+      date: "2026-12-02",
+      type: "Design",
+      title: "Investment, not purchases",
+      text: "GDD v1.44, tech plan 2.35 (planned, nothing built). Prestige income is split across the open growth tracks by dials (always 100%; PP never banks); a level unlocks when its track's investment crosses a threshold in quarters of base income (config); a fork arrives as a decision card and the track waits for it; investment also raises a steady efficiency on the track's rates, more slowly after level 12. Card PP rewards become investment in the card's track. Every other PP price becomes money: the seat league pays for the flagship (backing, signings, season, star and business cards), a new federation fund (dues from every league's revenue, payout levy, championship revenue, seed money) pays for the world (focus launches, bailouts, the championship, cards abroad). Cards can ask how much to spend; unaffordable choices are greyed out; rule amendments become free. The runner will check the dial is a real choice (best split differs by anchor and phase); if not, efficiency gets upkeep.",
+      system: "growth",
+    },
     {
       date: "2026-12-01",
       type: "Design",
@@ -900,7 +907,7 @@ window.SF_PROGRESS = {
       icon: "04",
       summary:
         "Four tracks of permanent global investments, with forks that shape the sport, local conditions and rising prices.",
-      next: "Tech plan 2.34 (GDD v1.43): the ownership fork and the Youth Development Office, then forced-side fork measurement.",
+      next: "Tech plan 2.35 (GDD v1.44): tracks on investment dials, fork cards and efficiency; then the federation fund and money prices. 2.34's ownership fork and Youth Development Office ride along.",
       depends: ["world"],
       sources: [
         ["Playable growth board", "../growth-tree/production.md"],
@@ -929,6 +936,14 @@ window.SF_PROGRESS = {
         [
           "planned",
           "Ownership fork (fan-owned clubs or private investors) and the Youth Development Office replace the pay fork and youth academies (GDD v1.43)",
+        ],
+        [
+          "planned",
+          "Investment dials split Prestige income across the tracks; levels unlock at thresholds, forks arrive as cards, efficiency rises between levels (GDD v1.44)",
+        ],
+        [
+          "planned",
+          'Every other PP price becomes money from the seat league or a federation fund; "how much?" card choices (GDD v1.44)',
         ],
       ],
     },

@@ -6,7 +6,7 @@ story at a time.
 **Player Role:** The Naismith of your sport — inventor first, operator second, inventor identity
 never fully retires (rules can always be revisited).
 
-**Primary Loop:** Global layer spends PP on growth nodes; country layer handles operator decisions
+**Primary Loop:** Global layer splits Prestige (PP) income across the growth tracks (v1.44); country layer handles operator decisions
 (sponsors, rules responses, rivalries).
 
 **Turn Structure:** Turn length set by PP tier — quarters at tier 1 (inventor era), up to years at
@@ -92,7 +92,7 @@ operations + payroll (same total without stars); each star adds a wage rising wi
 star and backed influence, shown in the Stars panel, never from skill; letting a star move saves it.
 Standing policies cut (v1.40); youth programs at the seat and in focus countries (v1.40: conversion and homegrown players drawn after a level opens, upkeep from league cash); flagship ticket pricing: cheap, standard or premium at the seat, set in the offseason; raising it demotes hardcore fans (v1.40) until the cap is measured.
 Costs: payroll, operations, venues. Cash builds local hardcore via venues/youth, never PP. No
-cross-country transfers; PP-funded bailouts. Phase 0: gate + one media/sponsor line.
+cross-country transfers; bailouts from the federation fund (v1.44; PP-funded before). Phase 0: gate + one media/sponsor line.
 
 **Growth Tree:** Branching tree per category (~8–12 nodes), global nodes conditioned on country
 attributes, exclusive forks, no refunds, cost = PP income per quarter × the node's quarters of income
@@ -263,6 +263,18 @@ fork is balanced when each side is the better pick for about a third of starts (
 measurement). Institutions level 12 becomes fan-owned clubs (no relocation asks, club traditions
 protected, less investor money) or private investors (more investor money, relocation sooner and
 costlier); level 10 becomes the Youth Development Office (cheaper youth programs). Prices stay.
+Investment, not purchases (v1.44): dials split Prestige income across the open tracks (100%; PP
+never banks). A level unlocks when the track's investment crosses its threshold (config, in quarters
+of base income); a fork arrives as a decision card and the track waits for it. Investment also
+raises a steady efficiency on the track's rates, and keeps doing so (more slowly) after level 12.
+Card PP rewards become investment in the card's track (sport: Grassroots; season, star, rival:
+Media; business: Institutions; tradition, hall: Culture). Every other PP price becomes money:
+the seat league pays for the flagship (backing, signings, season/star/business cards), a new
+federation fund (dues from every league's revenue from day one, payout levy, championship
+revenue, seed money) pays for the world (focus
+launches, bailouts, the championship, cards abroad). Cards can ask "how much?" (cheap out, back
+it, throw money at it; big never always wins). Unaffordable choices greyed out; amendments free. The runner checks the dial is a real
+choice (best split differs by anchor and phase); if not, efficiency gets upkeep.
 Saves live in Saved Games\Sports Founder with a Load screen and 3 rotating autosaves. Clicking the
 top bar rank opens Standings (every sport's Fandom Score, fans, #1 countries, trend chart); the
 country panel shows each sport there and the map has a "#1 sport" view.
@@ -341,7 +353,7 @@ headline for the first; save format 23, no retroactive inductions), awards (Play
 pages). Lightweight versions in Phase 1. Venues and youth programs are league-level 1–5 ratings
 bought with cash.
 
-**Economy:** PP (global, sport traits/nodes) → unlocks better Cash opportunities (per-country,
+**Economy:** PP (global; since v1.44 it only feeds the growth tracks, every other price is money) → unlocks better Cash opportunities (per-country,
 league business). One-directional. 5 PP tiers = "growing pains" tension: Backyard Game → Local
 Curiosity → National Pastime → International Sport → Global Religion. Tier-ups need Fandom Score +
 a breadth condition; automatic, telegraphed, can't be delayed. Demotion only for sustained severe

@@ -1,5 +1,5 @@
 # Sports Founder — Game Design Document
-*Version 1.43 | December 1, 2026 — all core and Phase 2 design decisions made; Phase 0 build gaps being closed (v1.4: slow hardcore poaching between sports; v1.5: Phase 0 growth tree, generational turnover rules, "choose pain"; v1.6: the real-world dataset as built; v1.7: the win needs tier 5, rivals hold their ground; v1.8: the win hold is a contest; v1.9: growth node prices grow with the sport; v1.10: climate conditions are relative to the world; v1.11: the player is commissioner of the flagship league; v1.12: culture emerges as traditions, founding character, backed stars, artifacts and famous venues; v1.13: the seat moves only to Professional leagues and returns home when a flagship folds; v1.14: the flagship season — club counts by tier, a European or American format chosen at creation, drifting club strength, the purist cost of moving the seat; v1.15: the flagship season as event cards; v1.16: flagship stars; v1.17: rivals win ground back near #1 — reclaim and world championships; v1.18: sport identity — names, founding club and ground, founding character, terms, emblem, rulebook and field diagram; v1.19: turn-based core kept, auto-advance as the real-time feel; v1.20: rules evolution, first build — amendments, purist backlash, dated rulebook; v1.21: big markets are many audiences, wealth levels weigh Prestige and rival defense, purists remember the founding rules; v1.22: culture, first build — six tradition types born from facts, stickiness, betrayal, founding character, the Culture category; v1.23: the flagship broadcasts — media reach earned by season interest and league health, season pulses, a ripple when it fails; v1.24: living time — play and pause with speeds, cards pop up as they happen, the offseason screen; v1.25: the clock is dropped after playtest — Next Turn stays, cards pop up after each turn; v1.26: moments have weight — minor toasts, big back pages, headline front pages, flagship scaling with its tier; v1.27: the broadcast lifts all media where it airs; v1.28: flagship deals — slots, offers, locked terms, demands that never block, rule demands rare; v1.29: partners want the product — balance, star and fan clauses, satisfaction instead of a cliff; v1.30: venues — a hard gate cap, built over seasons, record crowds and modernization; payroll — star wages that rise with careers; standing policies parked; v1.31: what the sport remembers — a lightweight Hall of Fame and the Almanac, chants and anthems; the gear brand stays a deal partner; v1.32: playtest follow-ups — no worthless deal offers, minor news collects itself, front pages for rare stories only, firsts with scale; card PP scaling tried and reverted; v1.33: awards and lightweight press; v1.34: second playtest follow-ups — PP prices in quarters of income, money in dollars benchmarked on real leagues, rival TV lockouts cut offers instead of blocking, attendance against max capacity, realistic scorelines, digital press by weight, a leagues overview with bulk promotion, stale firsts skipped; no Britishisms by default; v1.35: third playtest follow-ups — league tiers capped by market size; v1.36: fourth playtest follow-ups; v1.37: the world stage — standouts in other leagues, talent pull, a signing card and Player of the Year; national teams assembled for each championship; the World Championship founded, hosted and played on its own page; v1.38: a late game with an ending — legacy goals, retiring and the retrospective built; v1.39: the late surplus — a collective bargaining agreement at the flagship and late card rewards by kind, built; v1.40: the parked items reviewed — league directors in focus countries, rule proposals from directors and deal partners, a Builders wing; standing policies cut; only the flagship signs deals, a forced free seat move when the birthplace is outlived, a seat league stepping down below Professional loses the seat; youth programs at the seat and in focus countries, paying off in generations; flagship ticket pricing with a cost for raising it; the founding family as flavor, with a Family wing; regional name pools and outlet words by language; water, term points and the sim in dollars cut; anchor resentment as a stored value; v1.41: directors push their own league, not the rulebook: one ask a year from a list by trait, patience that runs out, and rule proposals rare, small and from deal partners only; owners ask to move a failing flagship club to a bigger town; v1.42: youth program sizes, losing a level, the community drive opening a level, the builder buying them, one Youth card; v1.43: the growth tree settled — Infrastructure folded into Institutions, no Global track, tracks open at tiers 1/2/3/3, forks judged situational, the pay fork and youth academies to be replaced)*
+*Version 1.44 | December 2, 2026 — all core and Phase 2 design decisions made; Phase 0 build gaps being closed (v1.4: slow hardcore poaching between sports; v1.5: Phase 0 growth tree, generational turnover rules, "choose pain"; v1.6: the real-world dataset as built; v1.7: the win needs tier 5, rivals hold their ground; v1.8: the win hold is a contest; v1.9: growth node prices grow with the sport; v1.10: climate conditions are relative to the world; v1.11: the player is commissioner of the flagship league; v1.12: culture emerges as traditions, founding character, backed stars, artifacts and famous venues; v1.13: the seat moves only to Professional leagues and returns home when a flagship folds; v1.14: the flagship season — club counts by tier, a European or American format chosen at creation, drifting club strength, the purist cost of moving the seat; v1.15: the flagship season as event cards; v1.16: flagship stars; v1.17: rivals win ground back near #1 — reclaim and world championships; v1.18: sport identity — names, founding club and ground, founding character, terms, emblem, rulebook and field diagram; v1.19: turn-based core kept, auto-advance as the real-time feel; v1.20: rules evolution, first build — amendments, purist backlash, dated rulebook; v1.21: big markets are many audiences, wealth levels weigh Prestige and rival defense, purists remember the founding rules; v1.22: culture, first build — six tradition types born from facts, stickiness, betrayal, founding character, the Culture category; v1.23: the flagship broadcasts — media reach earned by season interest and league health, season pulses, a ripple when it fails; v1.24: living time — play and pause with speeds, cards pop up as they happen, the offseason screen; v1.25: the clock is dropped after playtest — Next Turn stays, cards pop up after each turn; v1.26: moments have weight — minor toasts, big back pages, headline front pages, flagship scaling with its tier; v1.27: the broadcast lifts all media where it airs; v1.28: flagship deals — slots, offers, locked terms, demands that never block, rule demands rare; v1.29: partners want the product — balance, star and fan clauses, satisfaction instead of a cliff; v1.30: venues — a hard gate cap, built over seasons, record crowds and modernization; payroll — star wages that rise with careers; standing policies parked; v1.31: what the sport remembers — a lightweight Hall of Fame and the Almanac, chants and anthems; the gear brand stays a deal partner; v1.32: playtest follow-ups — no worthless deal offers, minor news collects itself, front pages for rare stories only, firsts with scale; card PP scaling tried and reverted; v1.33: awards and lightweight press; v1.34: second playtest follow-ups — PP prices in quarters of income, money in dollars benchmarked on real leagues, rival TV lockouts cut offers instead of blocking, attendance against max capacity, realistic scorelines, digital press by weight, a leagues overview with bulk promotion, stale firsts skipped; no Britishisms by default; v1.35: third playtest follow-ups — league tiers capped by market size; v1.36: fourth playtest follow-ups; v1.37: the world stage — standouts in other leagues, talent pull, a signing card and Player of the Year; national teams assembled for each championship; the World Championship founded, hosted and played on its own page; v1.38: a late game with an ending — legacy goals, retiring and the retrospective built; v1.39: the late surplus — a collective bargaining agreement at the flagship and late card rewards by kind, built; v1.40: the parked items reviewed — league directors in focus countries, rule proposals from directors and deal partners, a Builders wing; standing policies cut; only the flagship signs deals, a forced free seat move when the birthplace is outlived, a seat league stepping down below Professional loses the seat; youth programs at the seat and in focus countries, paying off in generations; flagship ticket pricing with a cost for raising it; the founding family as flavor, with a Family wing; regional name pools and outlet words by language; water, term points and the sim in dollars cut; anchor resentment as a stored value; v1.41: directors push their own league, not the rulebook: one ask a year from a list by trait, patience that runs out, and rule proposals rare, small and from deal partners only; owners ask to move a failing flagship club to a bigger town; v1.42: youth program sizes, losing a level, the community drive opening a level, the builder buying them, one Youth card; v1.43: the growth tree settled — Infrastructure folded into Institutions, no Global track, tracks open at tiers 1/2/3/3, forks judged situational, the pay fork and youth academies to be replaced; v1.44: investment, not purchases — Prestige income split across the tracks by dials, levels unlocking at thresholds, forks as cards, efficiency between notches, every other PP price becomes money from the seat league or a new federation fund (dues from every league, a payout levy), "how much?" cards)*
 
 ---
 
@@ -24,8 +24,8 @@ setbacks stick, shortcuts cost. The game is about earning a global sport against
 ## Game Loop
 
 **Primary loop (two-tier):**
-- **Global layer:** Spend Popularity Points (PP) on growth tracks (grassroots, media,
-  institutions, culture; v1.35, settled v1.43).
+- **Global layer:** Split Prestige (PP) income across the growth tracks (grassroots, media,
+  institutions, culture; v1.35, settled v1.43; investment dials since v1.44).
 - **Country layer:** Operator decisions within each active market — sponsor deals, rule-change
   responses, rivalry management, reacting to rival-sport pushback.
 
@@ -1035,6 +1035,55 @@ the game does not stop that, it makes them play differently.
        who never builds one.
   6. *Prices stay as they are for now:* the designer reaches every level in play; the bots'
      late stall is a bot matter. Revisit if a playtest stops short of level 12.
+
+- **Investment, not purchases (decided 2026-12-02, v1.44).** Replaces buying levels with PP; the
+  four tracks, their 12 levels, forks and unlock tiers (v1.35, v1.43) stay. Superseded: "No
+  refunds" as a purchase rule, "Cost (revised v1.34)", "Prices grow with the sport", the buying
+  rules' prices and v1.43 item 6 (prices stay). Modeled on Crusader Kings-style progress: a
+  rating that keeps rising, with an occasional unlock.
+  1. *Investment dials:* each open track gets a share of Prestige income every quarter; the
+     shares always add up to 100% (at tier 1 Grassroots takes it all). PP never banks and has
+     no other price: Prestige measures how big the sport is and pays for its growth. The name
+     Prestige stays.
+  2. *Notches unlock themselves:* a level opens when its track's accumulated investment crosses
+     the level's threshold, with a minor toast. Thresholds are config, measured in quarters of
+     base Prestige income at the time (as prices are now), so late notches never come cheap.
+  3. *Forks are decision cards:* a fork level arrives as a decision card offering its two
+     sides; the track goes no further until a side is taken (as `requiresAny` does now). The
+     card stays on the board until answered. A side once taken is permanent.
+  4. *Efficiency rises between notches:* every unit invested also raises the track's
+     efficiency, a steady bonus on the track's everyday rates (Grassroots: casual conversion,
+     proximity spread, league formation; Media: media and language reach, media revenue;
+     Institutions: running costs, promotion investment, venue costs; Culture: tradition
+     strength, reach and protection). After a track's last level, investment keeps raising
+     efficiency at a smaller rate per unit, so late Prestige stays useful.
+  5. *Card PP rewards feed the tracks:* a card's PP reward becomes investment in the card's
+     own track (by its family: sport → Grassroots; season, star and rival → Media; business →
+     Institutions; tradition and hall → Culture). This replaces the v1.39 late rewards'
+     conversion of PP.
+  6. *Everything else costs money:* every other PP price (focus slots, backing a star, the
+     signing card, bailouts, founding the World Championship, card choices) becomes money.
+     Cards can ask "how much?": cheap out (little money, a cost of its own), back it, or throw
+     money at it (a bigger effect, less per dollar). Spending big never always wins. Amounts
+     scale with the sport (config, in quarters of the payer's income or running cost) and show
+     in dollars.
+  7. *Who pays:* the **seat league** pays for the flagship (backing, signings, and season,
+     star and seat-business cards); a new **federation fund** pays for the world (focus
+     launches, bailouts, founding the championship, sport, rival and tradition cards abroad).
+     This replaces "no transfers between countries" and the PP bailout: a bailout is federation
+     money.
+  8. *The federation fund's income:* dues, a small share of every league's revenue from the
+     first quarter (so early expansion has money: payouts only start once leagues clear their
+     reserve); a levy on league payouts (the late surplus, v1.39); a share of the World
+     Championship's revenue; and seed money at the start. Flagship deals stay with the seat
+     league (no double counting). Dues are a running cost for every league, the seat's
+     included.
+  9. *Unaffordable choices are greyed out* (no debt for now).
+  10. *Rule amendments are free* apart from what already costs: purist backlash, once a year,
+      anchor resentment.
+  11. *The dial must be a real choice:* the runner reports whether the best split differs by
+      anchor and by phase of the campaign. If one split wins nearly everywhere, the lever is
+      upkeep (efficiency slowly fading without continued investment), decided then, not now.
 
 - **Exclusive forks:** 1–2 per category; choosing one locks out the other (e.g., Pay-TV exclusivity:
   +cash, −casual reach vs. Free-to-air: +casual reach, −cash).
@@ -2295,12 +2344,12 @@ is how popularity reaches the business layer without Cash feeding PP.
 
 **Dual currency:**
 - **Popularity Points (PP):** Global currency. Governs the sport itself — traits, rules, growth
-  nodes.
+  nodes. Since v1.44 it only feeds the growth tracks; every other price is money.
 - **Cash:** Per-country currency. Governs league business — teams, venues, sponsors. Managed
   independently per country's top-flight league (not pooled globally).
 
 **Currency relationship:** One-directional. Higher PP tier unlocks better Cash opportunities
-(sponsors take a maturing sport seriously), and PP can fund emergency league bailouts. Cash never
+(sponsors take a maturing sport seriously), and (before v1.44) PP could fund emergency league bailouts; since v1.44 the federation fund pays them. Cash never
 produces PP; it can only build fans locally through venues and youth programs.
 
 **Cash sources:** Gate revenue (attendance × venue size), TV deals, sponsorships.
@@ -2408,7 +2457,7 @@ they never gain individual deals (decided 2026-11-01, v1.40).
     rates are reported only.
 - **Cash can build fans locally and indirectly.** Cash funds venues and youth programs that
   accelerate casual → hardcore conversion in that country. Cash never produces PP directly.
-- **No transfers between countries.** A league in trouble can receive an **emergency bailout paid
+- **No transfers between countries** (revised v1.44: bailouts are paid from the federation fund). A league in trouble can receive an **emergency bailout paid
   in PP** — expensive, with a cooldown (PP → Cash is the permitted direction).
 - **League health** is evaluated each turn from cash runway (turns of losses reserves can cover),
   cash flow trend, and the country's hardcore fan trend; it moves at most one step per turn.
