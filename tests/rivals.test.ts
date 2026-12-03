@@ -552,7 +552,11 @@ describe("each countermove has its effect", () => {
       ).country.league?.cash ?? 0;
     const cashOpen = cash(open);
     const cashLocked = cash(locked);
-    expect(cashOpen - cashLocked).toBeCloseTo(openRevenue.media * cut, 9);
+    // Dues are a share of income (GDD v1.44), so the league keeps the rest of the cut.
+    expect(cashOpen - cashLocked).toBeCloseTo(
+      openRevenue.media * cut * (1 - world.config.federation.duesShare),
+      9,
+    );
   });
 
   it("rule copying adopts a player rule trait popular there, changing the rival genome and the similarity it produces", () => {

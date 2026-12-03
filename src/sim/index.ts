@@ -12,6 +12,7 @@ export * from "./events";
 export * from "./events-state";
 export * from "./family";
 export * from "./fandom";
+export * from "./federation";
 export * from "./flagship";
 export * from "./genome";
 export * from "./growth";

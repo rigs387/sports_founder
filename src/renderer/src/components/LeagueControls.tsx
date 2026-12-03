@@ -259,6 +259,9 @@ export function LeagueControls({ country, countryName, snapshot, busy, onAction 
       <p className="league-finance-note">
         {t("league.manage.reserveNote", { reserve: league.reserve })}
       </p>
+      <p className="league-finance-note" data-testid="league-dues">
+        {t("league.manage.dues", { dues: league.costs.dues, share: snapshot.federation.duesShare })}
+      </p>
       {league.costs.payroll + league.costs.wages + league.costs.upkeep > 0 && (
         <p className="league-finance-note" data-testid="league-cost-lines">
           {t("league.manage.costLines", { ...league.costs })}

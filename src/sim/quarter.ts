@@ -5,6 +5,7 @@ import { leagueIncomePerQuarter } from "./deals";
 import { directorFactors, holdingMoney } from "./directors";
 import { eventFactors } from "./events";
 import { fandomScore } from "./fandom";
+import { payFederation } from "./federation";
 import { backingEffects, broadcastEffects, closeOffseason, stepFlagshipQuarter } from "./flagship";
 import { leverMultipliers, similarityEffect } from "./genome";
 import { type GrowthFactors, growthFactors } from "./growth";
@@ -126,6 +127,9 @@ export function stepQuarter(
     );
   }
 
+  // The federation fund's income this quarter (GDD v1.44): dues and the payout levy.
+  let dues = 0;
+  let levy = 0;
   const afterBusiness = state.countries.map((countryState, index) => {
     const country = world.countries[index];
     const countryExposure = exposure[index];
@@ -210,6 +214,7 @@ export function stepQuarter(
             ),
           }
         : moved;
+    const costs = leagueCosts(state, world, index, resented);
     const business = stepLeagueQuarter(
       resented,
       index,
@@ -217,13 +222,15 @@ export function stepQuarter(
       state,
       quarter,
       leagueIncomePerQuarter(state, world, index, resented),
-      leagueCosts(state, world, index, resented).total,
+      costs.total,
       // A league holding its money (GDD v1.41) pays nothing out.
       holdingMoney(state, country.id)
         ? Number.POSITIVE_INFINITY
         : leagueReserve(state, world, index, resented),
     );
     if (business.landmark) found.push(business.landmark);
+    if (resented.league) dues += costs.dues;
+    levy += config.federation.payoutLevyShare * business.paidOut;
     return business.country;
   });
 
@@ -251,6 +258,7 @@ export function stepQuarter(
     countries,
     flagship: flagshipQuarter.flagship,
     resentment: stepResentment(state, world, quarter),
+    federation: payFederation(payFederation(state.federation, "dues", dues), "levy", levy),
     landmarks: found.length > 0 ? [...state.landmarks, ...found] : state.landmarks,
     yearly: yearEnded
       ? [...state.yearly, yearlySnapshot({ countries }, yearOfQuarter(quarter - 1, config))]

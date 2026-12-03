@@ -38,6 +38,7 @@ import {
   dealsAggregate,
   directorsAggregate,
   eventAggregate,
+  federationAggregate,
   flagshipAggregate,
   growthAggregate,
   median,
@@ -892,6 +893,23 @@ function main(): number {
     const relocation = relocationAggregate(results);
     console.log(
       `  Club relocation: ${relocation.asks} asks (median ${fmt(relocation.perCampaign)} a campaign), ${relocation.moves} moves, owners' losses paid for staying ${millions(relocation.ownersLoss)}`,
+    );
+    const fund = federationAggregate(results);
+    const usd = (cash: number) => {
+      const value = cash * world.config.money.dollarsPerCash;
+      for (const [size, unit] of [
+        [1e12, "T"],
+        [1e9, "B"],
+        [1e6, "M"],
+        [1e3, "K"],
+      ] as const)
+        if (Math.abs(value) >= size) return `$${(value / size).toFixed(1)}${unit}`;
+      return `$${value.toFixed(0)}`;
+    };
+    const income = fund.dues + fund.levy + fund.championship;
+    const share = (part: number) => (income > 0 ? pct(part / income) : "0%");
+    console.log(
+      `  Federation (a campaign's total): income ${usd(income / results.length)} (dues ${share(fund.dues)}, payout levy ${share(fund.levy)}, championship ${share(fund.championship)}); median balance ${fund.balances.map((b) => `turn ${b.turn} ${usd(b.median ?? 0)}`).join(", ")}, at the end ${usd(fund.end ?? 0)}; a second focus country at turn median ${fmt(fund.secondFocus)} (${fund.secondFocusCount}/${results.length}), a third at ${fmt(fund.thirdFocus)} (${fund.thirdFocusCount}/${results.length})`,
     );
     const cup = championshipAggregate(results);
     console.log(

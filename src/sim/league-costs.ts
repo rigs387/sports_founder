@@ -16,6 +16,7 @@ import { youthUpkeep } from "./youth";
 // share everywhere else.
 // A league director (GDD v1.40, never at the seat) is paid a salary and their trait scales the
 // running cost. A youth program (GDD v1.40) pays upkeep on every open level, seat or not.
+// Every league pays the federation dues (GDD v1.44): `federation.duesShare` of its income.
 
 export interface LeagueCosts {
   /** The running cost less the payroll baseline (all of it away from the seat below Professional). */
@@ -29,6 +30,8 @@ export interface LeagueCosts {
   youth: number;
   /** A league director's salary (GDD v1.40); never at the seat. */
   director: number;
+  /** Dues to the federation fund (GDD v1.44): a share of the league's income. */
+  dues: number;
   total: number;
 }
 
@@ -39,6 +42,7 @@ const NO_COSTS: LeagueCosts = {
   upkeep: 0,
   youth: 0,
   director: 0,
+  dues: 0,
   total: 0,
 };
 
@@ -96,6 +100,8 @@ export function leagueCosts(
   const atSeat = countryId === state.flagship.countryId;
   const director = directorSalary(state, world, index, tier);
   const share = playersShare(state, world, index, tier);
+  const income = leagueIncomePerQuarter(state, world, index, country, tier);
+  const dues = world.config.federation.duesShare * income;
   if (!atSeat && share === null) {
     return {
       operations: running,
@@ -104,13 +110,13 @@ export function leagueCosts(
       upkeep,
       youth,
       director,
-      total: running + upkeep + youth + director,
+      dues,
+      total: running + upkeep + youth + director + dues,
     };
   }
   const baseline = world.config.flagship.payroll.baselineShare * running;
   const operations = running - baseline;
-  const players =
-    share === null ? baseline : share * leagueIncomePerQuarter(state, world, index, country, tier);
+  const players = share === null ? baseline : share * income;
   if (!atSeat) {
     return {
       operations,
@@ -119,7 +125,8 @@ export function leagueCosts(
       upkeep,
       youth,
       director,
-      total: operations + players + upkeep + youth + director,
+      dues,
+      total: operations + players + upkeep + youth + director + dues,
     };
   }
   // Nobody is paid in a season lost to a stoppage (GDD v1.39).
@@ -131,7 +138,8 @@ export function leagueCosts(
       upkeep,
       youth,
       director: 0,
-      total: operations + upkeep + youth,
+      dues,
+      total: operations + upkeep + youth + dues,
     };
   // The growth tree's salary cap or star pay scales star wages, and the payroll baseline below
   // Professional (GDD v1.35); from Professional up the agreement's share is what is paid
@@ -152,7 +160,8 @@ export function leagueCosts(
     upkeep,
     youth,
     director: 0,
-    total: operations + payroll + wages + upkeep + youth,
+    dues,
+    total: operations + payroll + wages + upkeep + youth + dues,
   };
 }
 

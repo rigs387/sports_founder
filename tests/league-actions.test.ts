@@ -87,8 +87,12 @@ describe("league action quotes and eligibility", () => {
       tier: offer?.terms?.to,
       cash: view(state)?.cash,
       health: "struggling",
-      runningCostPerQuarter: offer?.terms?.runningCostPerQuarter,
     });
+    // The quote reads dues on income at today's health (GDD v1.44): close, not exact.
+    expect(view(after)?.runningCostPerQuarter).toBeCloseTo(
+      offer?.terms?.runningCostPerQuarter ?? 0,
+      2,
+    );
     expect(after.pp).toBe(state.pp);
     expect(view(after)?.actions.stepDownLeague.blocker?.kind).toBe("notNearCollapse");
   });

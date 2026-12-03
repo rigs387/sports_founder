@@ -379,12 +379,12 @@ describe("revenue (step 3)", () => {
     expect(dealIncomePerQuarter(at(last + 1))).toBe(0);
     expect(dealIncomePerQuarter(at(signed.flagship.season - 1))).toBe(0);
 
-    // The league's cash moves by income less running cost.
+    // The league's cash moves by income less running cost, and dues on that income (GDD v1.44).
     const before = signed.countries[brazil]?.league?.cash ?? 0;
     const unsigned = state.countries[brazil]?.league?.cash ?? 0;
     const cashAfter = (s: GameState) => stepQuarter(s, world).countries[brazil]?.league?.cash ?? 0;
     expect(cashAfter(signed) - before - (cashAfter(state) - unsigned)).toBeCloseTo(
-      tv.annualValue / 4,
+      (tv.annualValue / 4) * (1 - world.config.federation.duesShare),
       6,
     );
   });

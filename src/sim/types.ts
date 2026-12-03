@@ -1068,6 +1068,27 @@ export interface GameState {
   directors: DirectorsState;
   /** Anchor resentment (GDD v1.40, tech plan 2.32). */
   resentment: ResentmentState;
+  /** The federation fund (GDD v1.44, tech plan 2.35). */
+  federation: FederationState;
+}
+
+/**
+ * The federation fund (GDD v1.44): the sport's governing body's money, in the sim's cash unit.
+ * `last` is what came in over the last turn played, by source (the ledger; reset as End Turn
+ * starts).
+ */
+export interface FederationState {
+  cash: number;
+  last: FederationFlows;
+}
+
+export interface FederationFlows {
+  /** Every league's dues: a share of its income. */
+  dues: number;
+  /** The share of league payouts that goes to the fund. */
+  levy: number;
+  /** The fund's share of a World Championship played. */
+  championship: number;
 }
 
 /**

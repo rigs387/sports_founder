@@ -606,6 +606,18 @@ anchorResentment:
   backlashFactor: { min: 1, max: 3 }
   seatLeaveShare: { min: 0.03, max: 0.12 }
 
+# The federation fund (GDD v1.44, tech plan 2.35 step 1): the sport's governing body, paying
+# for the world (focus launches, bailouts, the championship, cards abroad; step 2). Its money is in
+# the sim's cash unit. It starts with seedQuarters of the anchor's Amateur running cost; each
+# quarter every league pays duesShare of its income as dues (a cost line, the seat's included),
+# payoutLevyShare of what a league pays out to its clubs goes to the fund instead, and a played
+# World Championship adds championshipShare of the host league's gain on top of it.
+federation:
+  seedQuarters: 8
+  duesShare: 0.03
+  payoutLevyShare: 0.2
+  championshipShare: 0.5
+
 # Rules evolution, first build (GDD v1.20). In the seasonal window the player may amend one rule
 # trait a year to any of its options. The jump is the number of steps between the options, or
 # fixedJump for traits whose options have no order. Price = priceQuarters of PP income (ppPrices)

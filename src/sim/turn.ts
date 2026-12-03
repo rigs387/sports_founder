@@ -6,6 +6,7 @@ import { breakDeals, offerDeals } from "./deals";
 import { syncDirectors } from "./directors";
 import { offerEvents, settleEvents } from "./events";
 import { updateFamily } from "./family";
+import { NO_FLOWS } from "./federation";
 import { closeOffseason, returnSeatIfFolded, settleOrphanedSeat } from "./flagship";
 import { evaluateLeagues } from "./leagues";
 import { updateLegacy } from "./legacy";
@@ -83,7 +84,8 @@ export function endTurn(state: GameState, world: World): GameState {
     world,
   );
   const quarters = turnLengthQuarters(start.ppTier, world.config);
-  let next = start;
+  // The fund's ledger counts this turn's income (GDD v1.44).
+  let next: GameState = { ...start, federation: { ...start.federation, last: { ...NO_FLOWS } } };
   for (let i = 0; i < quarters; i += 1) next = stepQuarter(next, world, { holdOffseason: true });
 
   const evaluation = evaluateLeagues(start, next, world, quarters);

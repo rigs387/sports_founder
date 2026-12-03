@@ -4,6 +4,7 @@ import { tierEntry } from "./calendar";
 import { newCulture } from "./culture";
 import { newDirectors } from "./directors";
 import { emptyEvents } from "./events-state";
+import { newFederation } from "./federation";
 import { newFlagship } from "./flagship";
 import { newHallOfFame } from "./hall-of-fame";
 import { defaultIdentitySetup, foundSport, identityProblems } from "./identity";
@@ -113,6 +114,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     | "agreement"
     | "directors"
     | "resentment"
+    | "federation"
   > = {
     seed: setup.seed,
     rng: createRngState(setup.seed),
@@ -163,6 +165,10 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     agreement: newAgreement(setup.seed),
     directors: newDirectors(setup.seed),
     resentment: { value: 0, tendedQuarter: 0 },
+    federation: newFederation(
+      world,
+      world.countries.findIndex((country) => country.id === setup.anchorCountryId),
+    ),
   };
 }
 

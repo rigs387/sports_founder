@@ -1059,6 +1059,13 @@ export const configFileSchema = z.strictObject({
     backlashFactor: z.strictObject({ min: z.number().min(1), max: z.number().min(1) }),
     seatLeaveShare: z.strictObject({ min: unitInterval, max: unitInterval }),
   }),
+  /** The federation fund (GDD v1.44, tech plan 2.35): see content/config.yaml. */
+  federation: z.strictObject({
+    seedQuarters: z.number().min(0),
+    duesShare: unitInterval,
+    payoutLevyShare: unitInterval,
+    championshipShare: z.number().min(0),
+  }),
   /** Rules evolution, first build (GDD v1.20). */
   rulesEvolution: z.strictObject({
     /** PP price per jump, in quarters of income (GDD v1.34). */

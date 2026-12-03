@@ -264,6 +264,16 @@ export interface CampaignResult {
     proposals: number;
     proposalsAccepted: number;
   };
+  /** The federation fund (GDD v1.44): income by source, balances by turn, focus pace. */
+  federation: {
+    dues: number;
+    levy: number;
+    championship: number;
+    balances: Record<number, number>;
+    end: number;
+    secondFocusTurn: number | null;
+    thirdFocusTurn: number | null;
+  };
   /** The World Championship (GDD v1.37). */
   championship: {
     /** The turn it was founded, if it was. */
@@ -559,6 +569,34 @@ export function flagshipAggregate(results: CampaignResult[]) {
     firstBackTurn: distribution(
       results.flatMap((r) => (r.flagship.firstBackTurn === null ? [] : [r.flagship.firstBackTurn])),
     ),
+  };
+}
+
+/** The federation fund across campaigns (GDD v1.44). */
+export function federationAggregate(results: CampaignResult[]) {
+  const total = (pick: (r: CampaignResult) => number) =>
+    results.reduce((sum, r) => sum + pick(r), 0);
+  const turns = [...new Set(results.flatMap((r) => Object.keys(r.federation.balances)))]
+    .map(Number)
+    .sort((a, b) => a - b);
+  const reached = (pick: (r: CampaignResult) => number | null) =>
+    results.flatMap((r) => {
+      const turn = pick(r);
+      return turn === null ? [] : [turn];
+    });
+  return {
+    dues: total((r) => r.federation.dues),
+    levy: total((r) => r.federation.levy),
+    championship: total((r) => r.federation.championship),
+    balances: turns.map((turn) => ({
+      turn,
+      median: median(results.flatMap((r) => r.federation.balances[turn] ?? [])),
+    })),
+    end: median(results.map((r) => r.federation.end)),
+    secondFocus: median(reached((r) => r.federation.secondFocusTurn)),
+    secondFocusCount: reached((r) => r.federation.secondFocusTurn).length,
+    thirdFocus: median(reached((r) => r.federation.thirdFocusTurn)),
+    thirdFocusCount: reached((r) => r.federation.thirdFocusTurn).length,
   };
 }
 

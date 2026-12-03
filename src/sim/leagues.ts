@@ -239,6 +239,8 @@ export function bailoutTerms(state: GameState, world: World, countryIndex: numbe
 export interface QuarterLeagueResult {
   country: CountryState;
   landmark: Landmark | null;
+  /** What the league paid out to its clubs this quarter (GDD v1.39). */
+  paidOut: number;
 }
 
 /**
@@ -262,9 +264,9 @@ export function stepLeagueQuarter(
   if (!fans) throw new Error(`No player fans in "${country.countryId}"`);
 
   if (country.league === null) {
-    if (quarter < country.formationReadyQuarter) return { country, landmark: null };
+    if (quarter < country.formationReadyQuarter) return { country, landmark: null, paidOut: 0 };
     if (fans.hardcore < formationThreshold(world, countryIndex, state.growthNodes)) {
-      return { country, landmark: null };
+      return { country, landmark: null, paidOut: 0 };
     }
     const league = newLeague(world, countryIndex, quarter, fans.hardcore, state.growthNodes);
     return {
@@ -275,6 +277,7 @@ export function stepLeagueQuarter(
         country.countryId,
         country.leaguesFolded > 0,
       ),
+      paidOut: 0,
     };
   }
 
@@ -287,6 +290,7 @@ export function stepLeagueQuarter(
       league: { ...league, cash: cash - paidOut, paidOut: league.paidOut + paidOut },
     },
     landmark: null,
+    paidOut,
   };
 }
 

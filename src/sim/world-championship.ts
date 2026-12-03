@@ -1,4 +1,5 @@
 import { offseasonOpen, QUARTERS_PER_YEAR, yearOfQuarter } from "./calendar";
+import { payFederation } from "./federation";
 import { tidyName } from "./identity";
 import { runningCostPerQuarter } from "./leagues";
 import { type NationalTeam, nationalTeams } from "./national-teams";
@@ -318,6 +319,7 @@ function playTournament(state: GameState, world: World, season: number): GameSta
     endQuarter: state.quarter + rules.liftQuarters,
   }));
   const flopped = new Set(flops(tournament, world));
+  let hostGain = 0;
   const countries = state.countries.map((country, index) => {
     let next = country;
     if (flopped.has(country.countryId))
@@ -329,22 +331,23 @@ function playTournament(state: GameState, world: World, season: number): GameSta
             : fans,
         ),
       };
-    if (country.countryId === hostId && next.league)
-      next = {
-        ...next,
-        league: {
-          ...next.league,
-          cash:
-            next.league.cash +
-            rules.hostCashQuarters *
-              runningCostPerQuarter(world, index, next.league.tier, state.growthNodes),
-        },
-      };
+    if (country.countryId === hostId && next.league) {
+      hostGain =
+        rules.hostCashQuarters *
+        runningCostPerQuarter(world, index, next.league.tier, state.growthNodes);
+      next = { ...next, league: { ...next.league, cash: next.league.cash + hostGain } };
+    }
     return next;
   });
   return {
     ...state,
     countries,
+    // The fund's share of the tournament (GDD v1.44), on top of the host's gain.
+    federation: payFederation(
+      state.federation,
+      "championship",
+      world.config.federation.championshipShare * hostGain,
+    ),
     worldChampionship: {
       ...championship,
       rng: saveRng(rng),

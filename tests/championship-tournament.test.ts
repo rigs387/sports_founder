@@ -259,6 +259,11 @@ describe("a World Championship tournament", () => {
       rules.hostCashQuarters * cost,
       0,
     );
+    // The fund takes its share of the host's gain, on top of it (GDD v1.44).
+    expect(after.federation.last.championship).toBeCloseTo(
+      rigged.config.federation.championshipShare * rules.hostCashQuarters * cost,
+      0,
+    );
     const casual = (state: GameState, id: string) =>
       at(state, id).country?.fans[PLAYER_INDEX]?.casual ?? 0;
     expect(casual(after, top) / casual(plain, top)).toBeCloseTo(1 - rules.flopCasualLoss, 2);

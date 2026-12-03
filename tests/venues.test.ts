@@ -188,7 +188,8 @@ describe("money (tech plan 2.17 step 2)", () => {
     const tier = noStars.countries[brazil]?.league?.tier ?? "amateur";
     const running = runningCostPerQuarter(world, brazil, tier, noStars.growthNodes);
     const costs = leagueCosts(noStars, world, brazil);
-    expect(costs.total).toBeCloseTo(running, 9);
+    // Plus dues to the federation fund (GDD v1.44).
+    expect(costs.total).toBeCloseTo(running + costs.dues, 9);
     expect(costs.wages).toBe(0);
     expect(costs.payroll).toBeCloseTo(world.config.flagship.payroll.baselineShare * running, 9);
     // Upkeep for every level above 1, wherever the league is, each priced by the tier it serves

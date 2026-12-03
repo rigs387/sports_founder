@@ -46,6 +46,9 @@ import {
   type WhereAndWhen,
 } from "./report";
 
+/** Turns at which the runner records the federation fund's balance (GDD v1.44). */
+const FUND_CHECKPOINTS = [20, 50, 100, 200];
+
 export interface CampaignPlan {
   seed: number;
   anchorCountryId: string;
@@ -210,6 +213,16 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
   const youth = { upkeep: 0, costs: 0, lift: 0, quarters: 0 };
   // Anchor resentment (GDD v1.40): its peak, and turns with a focus slot home and with a drag.
   const resentment = { peak: 0, focusTurns: 0, dragTurns: 0, turns: 0 };
+  // The federation fund (GDD v1.44): income by source, the balance at checkpoints, and the turns
+  // the second and third focus countries were first held.
+  const federation = {
+    dues: 0,
+    levy: 0,
+    championship: 0,
+    balances: {} as Record<number, number>,
+    secondFocusTurn: null as number | null,
+    thirdFocusTurn: null as number | null,
+  };
 
   /** Tracks peaks and lows after each turn (turn 0 is the starting state). */
   const observe = (current: GameState, turn: number) => {
@@ -230,6 +243,15 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
         youth.quarters += lastTurnQuarters;
       });
     lastTurnQuarters = turnLengthQuarters(current.ppTier, world.config);
+    if (turn > 0) {
+      federation.dues += current.federation.last.dues;
+      federation.levy += current.federation.last.levy;
+      federation.championship += current.federation.last.championship;
+    }
+    if (FUND_CHECKPOINTS.includes(turn)) federation.balances[turn] = current.federation.cash;
+    const held = current.focus.filter((id) => id !== null).length;
+    if (held >= 2 && federation.secondFocusTurn === null) federation.secondFocusTurn = turn;
+    if (held >= 3 && federation.thirdFocusTurn === null) federation.thirdFocusTurn = turn;
     if (turn > 0) {
       resentment.turns += 1;
       resentment.peak = Math.max(resentment.peak, current.resentment.value);
@@ -832,6 +854,7 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
           proposalsAccepted: acceptedProposals.size,
         };
       })(),
+      federation: { ...federation, end: state.federation.cash },
       championship: (() => {
         const { founded, tournaments } = state.worldChampionship;
         const seed = (t: (typeof tournaments)[number]) =>

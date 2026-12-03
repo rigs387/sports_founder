@@ -979,6 +979,17 @@ const gameStateSchema = z.strictObject({
   resentment: z
     .strictObject({ value: z.number().min(0).max(1), tendedQuarter: count })
     .default({ value: 0, tendedQuarter: 0 }),
+  // Joined format 34 without a bump (GDD v1.44, the federation fund): older saves start empty.
+  federation: z
+    .strictObject({
+      cash: z.number().min(0),
+      last: z.strictObject({
+        dues: z.number().min(0),
+        levy: z.number().min(0),
+        championship: z.number().min(0),
+      }),
+    })
+    .default({ cash: 0, last: { dues: 0, levy: 0, championship: 0 } }),
 });
 
 const saveFileSchema = z.strictObject({

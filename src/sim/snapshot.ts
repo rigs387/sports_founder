@@ -43,6 +43,7 @@ import { standoutsIn } from "./standouts";
 import { tierStatus } from "./tiers";
 import {
   type EscalationLevel,
+  type FederationState,
   type GameOutcome,
   type GameState,
   type Genome,
@@ -241,6 +242,8 @@ export interface TurnSnapshot {
   bulkPromotions: { to: LeagueTierId; countryIds: string[] }[];
   /** Dollars per unit of the simulation's cash, for display only (GDD v1.34). */
   dollarsPerCash: number;
+  /** The federation fund (GDD v1.44): its cash and what came in last turn, by source. */
+  federation: FederationState & { duesShare: number };
   offseasonOpen: boolean;
   tierTrack: TierTrackSnapshot;
   focus: (string | null)[];
@@ -530,6 +533,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
     turnLengthQuarters: turnLengthQuarters(state.ppTier, world.config),
     pp: state.pp,
     dollarsPerCash: world.config.money.dollarsPerCash,
+    federation: { ...state.federation, duesShare: world.config.federation.duesShare },
     bulkPromotions: offseasonOpen(state)
       ? LEAGUE_TIERS.slice(1)
           .map((to) => ({ to, countryIds: bulkPromotable(state, world, to) }))

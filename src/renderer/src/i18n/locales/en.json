@@ -895,6 +895,7 @@
       "shortfall": "That is {{gap, money}} a quarter less than it will cost to run. The league would lose cash every quarter until it grows into the tier.",
       "paidOut": "Paid out to clubs",
       "reserveNote": "The league keeps a reserve of {{reserve, money}}. Profit above it is paid out to the clubs.",
+      "dues": "Dues to the federation fund: {{dues, money}} a quarter ({{share, number(style: percent)}} of income).",
       "costLines": "Operations {{operations, money}} · payroll {{payroll, money}} · star wages {{wages, money}} · venue upkeep {{upkeep, money}}.",
       "director": "League director: {{name}} ({{trait}}), paid {{salary, money}} a quarter from league cash. {{effect}}",
       "directorArrives": "A league director takes over when this turn ends: this country holds a focus slot.",
@@ -1606,6 +1607,9 @@
       "retrospective": "Retrospective"
     },
     "prestige": "Prestige",
+    "fund": "Federation fund",
+    "fundValue": "{{value, money}}",
+    "fundNote": "Last turn: dues {{dues, money}} · payout levy {{levy, money}} · World Championship {{championship, money}}.",
     "home": "World view",
     "stage": "World campaign",
     "description": "World fandom map. Drag to explore, scroll to zoom, and click a market to inspect it. The country selector provides keyboard access to every market.",

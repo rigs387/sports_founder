@@ -132,6 +132,13 @@ window.SF_PROGRESS = {
   history: [
     {
       date: "2026-12-02",
+      type: "Build",
+      title: "The federation fund (tech plan 2.35 step 1)",
+      text: "Built: the federation fund (seed money of 8 quarters of the anchor's Amateur running cost), dues of 3% of every league's income as a cost line, 20% of league payouts as a levy, and half the host's gain from a World Championship. Shown in the top bar and on the league card; the runner prints a Federation line. Nothing spends it yet (step 2). npm run check passed (729 tests in 85 files). Pacing (12 anchors × 3 seeds, 200 turns) passed: win at turn median 161, no collapses, 20 of 35 campaigns that reached #1 lost it before the win. The UI smoke test failed at its last step: the late-game campaign (seed 4, Nigeria) has no Builders plaque since dues changed its path (builders appear in about two thirds of campaigns); not yet fixed.",
+      system: "growth",
+    },
+    {
+      date: "2026-12-02",
       type: "Design",
       title: "Investment, not purchases",
       text: "GDD v1.44, tech plan 2.35 (planned, nothing built). Prestige income is split across the open growth tracks by dials (always 100%; PP never banks); a level unlocks when its track's investment crosses a threshold in quarters of base income (config); a fork arrives as a decision card and the track waits for it; investment also raises a steady efficiency on the track's rates, more slowly after level 12. Card PP rewards become investment in the card's track. Every other PP price becomes money: the seat league pays for the flagship (backing, signings, season, star and business cards), a new federation fund (dues from every league's revenue, payout levy, championship revenue, seed money) pays for the world (focus launches, bailouts, the championship, cards abroad). Cards can ask how much to spend; unaffordable choices are greyed out; rule amendments become free. The runner will check the dial is a real choice (best split differs by anchor and phase); if not, efficiency gets upkeep.",

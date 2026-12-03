@@ -246,6 +246,16 @@ export function App() {
               <b>{compact(snapshot?.pp ?? 0)}</b>
             </div>
           </div>
+          <div
+            data-testid="federation-fund"
+            title={t("map.fundNote", { ...snapshot.federation.last })}
+          >
+            <span aria-hidden="true">&#9878;</span>
+            <div>
+              <small>{t("map.fund")}</small>
+              <b>{t("map.fundValue", { value: snapshot.federation.cash })}</b>
+            </div>
+          </div>
           <button
             type="button"
             className="stat-button"

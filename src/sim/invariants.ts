@@ -48,6 +48,8 @@ export function invariantsOf(state: GameState, world: World): string[] {
     problems.push(`quarter ${state.quarter} is invalid`);
   }
   if (!Number.isFinite(state.pp) || state.pp < 0) problems.push(`pp ${state.pp} is invalid`);
+  const fund = state.federation.cash;
+  if (!Number.isFinite(fund) || fund < 0) problems.push(`federation cash ${fund} is invalid`);
   const { resentment } = state;
   if (!(resentment.value >= 0 && resentment.value <= 1))
     problems.push(`anchor resentment ${resentment.value} is outside 0–1`);
