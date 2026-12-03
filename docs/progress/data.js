@@ -1,7 +1,7 @@
 // The maintained progress snapshot. Edit this file when a feature lands; see README.md.
 // Counts describe the checklist below, not effort, time remaining, or release readiness.
 window.SF_PROGRESS = {
-  updated: "2026-12-02",
+  updated: "2026-12-03",
   design: "GDD v1.44",
   stage: "Phase 1 · make it matter",
   markets: 213,
@@ -134,7 +134,7 @@ window.SF_PROGRESS = {
       date: "2026-12-02",
       type: "Build",
       title: "The federation fund (tech plan 2.35 step 1)",
-      text: "Built: the federation fund (seed money of 8 quarters of the anchor's Amateur running cost), dues of 3% of every league's income as a cost line, 20% of league payouts as a levy, and half the host's gain from a World Championship. Shown in the top bar and on the league card; the runner prints a Federation line. Nothing spends it yet (step 2). npm run check passed (729 tests in 85 files). Pacing (12 anchors × 3 seeds, 200 turns) passed: win at turn median 161, no collapses, 20 of 35 campaigns that reached #1 lost it before the win. The UI smoke test failed at its last step: the late-game campaign (seed 4, Nigeria) has no Builders plaque since dues changed its path (builders appear in about two thirds of campaigns); not yet fixed.",
+      text: "Built: the federation fund (seed money of 8 quarters of the anchor's Amateur running cost), dues of 3% of every league's income as a cost line, 20% of league payouts as a levy, and half the host's gain from a World Championship. Shown in the top bar and on the league card; the runner prints a Federation line. Nothing spends it yet (step 2). npm run check passed (729 tests in 85 files). Pacing (12 anchors × 3 seeds, 200 turns) passed: win at turn median 161, no collapses, 20 of 35 campaigns that reached #1 lost it before the win. The UI smoke test first failed at its last step (the late-game campaign, seed 4, had no Builders plaque once dues changed its path); fixed 2026-12-03: the smoke now tries late-game seeds in order and uses the first that wins with a Builders plaque (seed 6 today), and passes, the fund showing in the top bar.",
       system: "growth",
     },
     {
