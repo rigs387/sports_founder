@@ -273,7 +273,10 @@ the seat league pays for the flagship (backing, signings, season/star/business c
 federation fund (dues from every league's revenue from day one, payout levy, championship
 revenue, seed money) pays for the world (focus
 launches, bailouts, the championship, cards abroad). Cards can ask "how much?" (cheap out, back
-it, throw money at it; big never always wins). Unaffordable choices greyed out; amendments free. The runner checks the dial is a real
+it, throw money at it; big never always wins). Unaffordable choices greyed out; amendments free.
+Prices: the fund pays by market (a launch or a card abroad costs quarters of that country's
+Amateur running cost; a bailout costs its grant; the championship costs quarters of fund
+income); the seat league pays quarters of its running cost. Tuned to today's focus pace. The runner checks the dial is a real
 choice (best split differs by anchor and phase); if not, efficiency gets upkeep.
 Saves live in Saved Games\Sports Founder with a Load screen and 3 rotating autosaves. Clicking the
 top bar rank opens Standings (every sport's Fandom Score, fans, #1 countries, trend chart); the

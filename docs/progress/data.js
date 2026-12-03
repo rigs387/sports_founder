@@ -131,6 +131,13 @@ window.SF_PROGRESS = {
   ],
   history: [
     {
+      date: "2026-12-03",
+      type: "Design",
+      title: "How money prices are set",
+      text: "GDD v1.44 item 12, tech plan 2.35 step 2 (planned). The federation pays by the market it spends in: a focus launch or a card abroad costs quarters of that country's Amateur running cost (dearer cold, cheaper with exposure); a bailout costs the fund its grant; founding the World Championship costs quarters of the fund's own income. The seat league pays quarters of its running cost for backing, signings and its cards. Seed, dues and launch quarters are tuned to today's focus pace.",
+      system: "growth",
+    },
+    {
       date: "2026-12-02",
       type: "Build",
       title: "The federation fund (tech plan 2.35 step 1)",

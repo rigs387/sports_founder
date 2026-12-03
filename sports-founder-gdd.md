@@ -1084,6 +1084,16 @@ the game does not stop that, it makes them play differently.
   11. *The dial must be a real choice:* the runner reports whether the best split differs by
       anchor and by phase of the campaign. If one split wins nearly everywhere, the lever is
       upkeep (efficiency slowly fading without continued investment), decided then, not now.
+  12. *How money prices are set (decided 2026-12-03):* the federation pays by the market it
+      spends in. A focus launch costs quarters of the target country's Amateur running cost
+      (its wealth and size), more where the sport is unknown and less where it already has
+      exposure, as today. Federation cards (sport, rival, tradition, hall) are priced by the
+      card's country the same way. A bailout costs the fund its grant (quarters of the league's
+      running cost) and keeps its cooldown. Founding the World Championship costs quarters of
+      the fund's own income, the one project it saves for. What the seat league pays (backing,
+      signings, season, star and business cards) costs quarters of its running cost. The seed,
+      dues and launch quarters are tuned so the second and third focus countries arrive at
+      about today's pace; choosing cheap small markets or dear big ones is the strategy.
 
 - **Exclusive forks:** 1–2 per category; choosing one locks out the other (e.g., Pay-TV exclusivity:
   +cash, −casual reach vs. Free-to-air: +casual reach, −cash).

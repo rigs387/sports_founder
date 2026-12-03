@@ -2003,13 +2003,17 @@ designer plays, 2026-10-08); older saves are refused with the usual message.
    - Tests: dues equal the share of income, the levy comes out of payouts, the fund never
      goes negative (invariant).
 
-2. **Money prices** (every PP price except levels becomes money).
-   - `src/sim/prices.ts` gains `cashPrice(state, world, payer, quarters)`: the seat league's
-     price is quarters of its running cost; the federation's is quarters of its average
-     income over the last four quarters, never below `federation.minIncomePerQuarter`.
-     `payerCash` and `pay` debit the right purse.
-   - Federation pays: focus launches (`focusCost`), bailouts (`league-actions.ts`: the fund's
-     cash moves to the league; `ppQuarters` becomes `fundQuarters`), founding the World
+2. **Money prices** (every PP price except levels becomes money; bases decided
+   2026-12-03, GDD v1.44 item 12).
+   - `src/sim/prices.ts` gains the money prices and `pay`, which debits the right purse:
+     `marketPrice(world, countryIndex, quarters)` (quarters of the country's Amateur running
+     cost, for focus launches and federation cards), `seatPrice(state, world, quarters)`
+     (quarters of the seat league's running cost) and `fundPrice(state, world, quarters)`
+     (quarters of the fund's average income over the last four quarters, never below
+     `federation.minIncomePerQuarter`; only the championship's founding). A bailout costs the
+     fund its grant. Focus keeps its cold and exposed quarters on `marketPrice`.
+   - Federation pays: focus launches (`focusCost`), bailouts (`league-actions.ts`: the grant moves
+     from the fund to the league; `ppQuarters` goes), founding the World
      Championship (`foundingPrice`). The seat league pays: backing (`backingPrice`) and the
      signing card. Rule amendments lose their price (`amendmentPrice` and the `pp` blocker
      go; backlash, once a year and resentment stay).
@@ -2025,6 +2029,9 @@ designer plays, 2026-10-08); older saves are refused with the usual message.
    - Bots (`src/runner/policy.ts`, `event-policy.ts`): reserves in the purse that pays
      (`bailoutReserve`, `championshipReserve` in fund cash; backing above the seat league's
      reserve). Runner prints unaffordable choices.
+   - Tune `federation.seedQuarters`, `duesShare` and the focus quarters so the second and
+     third focus countries arrive at about today's pace (runner Federation line: turn median
+     22–34 so far); report the launched markets' sizes, so a lean to cheap small markets shows.
    - Measure with pacing: focus spread pace, the #1 contest (about half lose #1 before the
      win), collapse rate and the seat league's Near-Collapse turns (backing now draws on it).
 
