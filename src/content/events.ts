@@ -231,7 +231,7 @@ const template = z
     minTier: z.int().positive(),
     anchorOnly: z.boolean(),
     scope: z.enum(["campaign", "country"]),
-    cooldownTurns: z.int().positive().nullable(),
+    cooldownQuarters: z.int().positive().nullable(),
     /** seasonEnd cards count cooldowns in seasons, since turn length changes with the PP tier. */
     cooldownSeasons: z.int().positive().nullable().default(null),
     health: z.array(healthLevelSchema),
@@ -274,7 +274,7 @@ const template = z
     if (tradition !== (card.tradition !== null))
       issue("Tradition cards need the tradition trigger");
     if (tradition) {
-      if (card.kind !== "moment" || card.cooldownTurns !== null)
+      if (card.kind !== "moment" || card.cooldownQuarters !== null)
         issue("Tradition cards are moments that follow recorded facts: no cooldown");
       if (card.scope !== "campaign" || card.anchorOnly || card.health.length)
         issue("Tradition cards tell their own country: campaign scope, no anchor or health filter");
@@ -282,7 +282,7 @@ const template = z
     const deal = card.trigger === "deal";
     if (deal !== (card.deal !== null)) issue("Deal cards need the deal trigger");
     if (deal) {
-      if (card.kind !== "moment" || card.cooldownTurns !== null)
+      if (card.kind !== "moment" || card.cooldownQuarters !== null)
         issue("Deal cards are moments that follow recorded facts: no cooldown");
       if (card.scope !== "campaign" || card.anchorOnly || card.health.length)
         issue("Deal cards belong to the flagship: campaign scope, no anchor or health filter");
@@ -290,21 +290,21 @@ const template = z
     const venue = card.trigger === "venue";
     if (venue !== (card.venue !== null)) issue("Venue cards need the venue trigger");
     if (venue) {
-      if (card.kind !== "moment" || card.cooldownTurns !== null)
+      if (card.kind !== "moment" || card.cooldownQuarters !== null)
         issue("Venue cards are moments that follow recorded facts: no cooldown");
       if (card.scope !== "campaign" || card.anchorOnly || card.health.length)
         issue("Venue cards belong to the flagship: campaign scope, no anchor or health filter");
     }
     // The Hall of Fame's class card (GDD v1.31): one moment, told from the class recorded.
     if (card.trigger === "hall") {
-      if (card.kind !== "moment" || card.cooldownTurns !== null)
+      if (card.kind !== "moment" || card.cooldownQuarters !== null)
         issue("Hall of Fame cards are moments that follow recorded facts: no cooldown");
       if (card.scope !== "campaign" || card.anchorOnly || card.health.length)
         issue("Hall of Fame cards belong to the sport: campaign scope, no anchor or health filter");
     }
     // The first Player of the Season (GDD v1.33): one minor moment, told from the season recorded.
     if (card.trigger === "award") {
-      if (card.kind !== "moment" || card.weight !== "minor" || card.cooldownTurns !== null)
+      if (card.kind !== "moment" || card.weight !== "minor" || card.cooldownQuarters !== null)
         issue("The award card is a minor moment that follows a recorded season: no cooldown");
       if (card.scope !== "campaign" || card.anchorOnly || card.health.length)
         issue("The award card belongs to the flagship: campaign scope, no anchor or health filter");
@@ -315,7 +315,7 @@ const template = z
       issue("Only audience cards go stale by share");
     // A rival's countermove at the seat (GDD v1.34): one big moment told from the landmark.
     if (card.trigger === "countermove") {
-      if (card.kind !== "moment" || card.cooldownTurns !== null)
+      if (card.kind !== "moment" || card.cooldownQuarters !== null)
         issue("Countermove cards are moments that follow recorded facts: no cooldown");
       if (card.scope !== "campaign" || card.anchorOnly || card.health.length)
         issue("Countermove cards belong to the seat: campaign scope, no anchor or health filter");
@@ -324,14 +324,14 @@ const template = z
     if ((card.trigger === "championship") !== (card.championship !== null))
       issue("Championship cards need the championship trigger");
     if (card.trigger === "championship") {
-      if (card.kind !== "moment" || card.cooldownTurns !== null)
+      if (card.kind !== "moment" || card.cooldownQuarters !== null)
         issue("Championship cards are moments that follow recorded facts: no cooldown");
       if (card.scope !== "campaign" || card.anchorOnly || card.health.length)
         issue("Championship cards belong to the sport: campaign scope, no anchor or health filter");
     }
     // A legacy goal met (GDD v1.38): one moment told from the landmark.
     if (card.trigger === "legacy") {
-      if (card.kind !== "moment" || card.cooldownTurns !== null)
+      if (card.kind !== "moment" || card.cooldownQuarters !== null)
         issue("The legacy card is a moment that follows a recorded fact: no cooldown");
       if (card.scope !== "campaign" || card.anchorOnly || card.health.length)
         issue("The legacy card belongs to the sport: campaign scope, no anchor or health filter");
@@ -352,7 +352,7 @@ const template = z
         card.scope !== "campaign" ||
         card.anchorOnly ||
         card.health.length ||
-        card.cooldownTurns !== null
+        card.cooldownQuarters !== null
       )
         issue("A director's ask follows its own fact: campaign scope, no filters or cooldown");
     }
@@ -379,7 +379,7 @@ const template = z
         (card.choices.find((c) => c.id === "later")?.effects.length ?? 1) !== 0
       )
         issue("A growth fork's sides are free and in order; later has no effect");
-      if (card.scope !== "campaign" || card.health.length || card.cooldownTurns !== null)
+      if (card.scope !== "campaign" || card.health.length || card.cooldownQuarters !== null)
         issue("A growth fork follows its track: campaign scope, no filters or cooldown");
     }
     // A partner's rule proposal (GDD v1.41): accept or decline, declining by default.
@@ -395,7 +395,7 @@ const template = z
         card.scope !== "campaign" ||
         card.anchorOnly ||
         card.health.length ||
-        card.cooldownTurns !== null
+        card.cooldownQuarters !== null
       )
         issue("A partner's proposal follows its own fact: campaign scope, no filters or cooldown");
     }
@@ -415,7 +415,7 @@ const template = z
         card.scope !== "campaign" ||
         card.anchorOnly ||
         card.health.length ||
-        card.cooldownTurns !== null
+        card.cooldownQuarters !== null
       )
         issue("The orphaned seat follows its own fact: campaign scope, no filters or cooldown");
     }
@@ -428,13 +428,13 @@ const template = z
         card.scope !== "campaign" ||
         card.anchorOnly ||
         card.health.length ||
-        card.cooldownTurns !== null
+        card.cooldownQuarters !== null
       )
         issue("A relocation ask follows its own fact: campaign scope, no filters or cooldown");
     }
     // A season lost to a stoppage (GDD v1.39): one moment told from the landmark.
     if (card.trigger === "stoppage") {
-      if (card.kind !== "moment" || card.cooldownTurns !== null)
+      if (card.kind !== "moment" || card.cooldownQuarters !== null)
         issue("The stoppage card is a moment that follows a recorded fact: no cooldown");
       if (card.scope !== "campaign" || card.anchorOnly || card.health.length)
         issue("The stoppage card belongs to the seat: campaign scope, no anchor or health filter");
@@ -442,7 +442,7 @@ const template = z
     if (!season && card.cooldownSeasons !== null)
       issue("Only flagship season cards count cooldowns in seasons");
     if (star) {
-      if (card.cooldownTurns !== null) issue("Star cards follow recorded facts: no cooldown");
+      if (card.cooldownQuarters !== null) issue("Star cards follow recorded facts: no cooldown");
       if (card.scope !== "campaign" || card.anchorOnly || card.health.length)
         issue("Star cards belong to the flagship: campaign scope, no anchor or health filter");
       if (STAR_DECISIONS.includes(card.star ?? "breakout") !== (card.kind === "decision"))
@@ -451,7 +451,8 @@ const template = z
         );
     }
     if (season) {
-      if (card.cooldownTurns !== null) issue("Season cards count cooldowns in seasons, not turns");
+      if (card.cooldownQuarters !== null)
+        issue("Season cards count cooldowns in seasons, not turns");
       if (card.scope !== "campaign" || card.anchorOnly || card.health.length)
         issue("Season cards belong to the flagship: campaign scope, no anchor or health filter");
       if ((card.story === "champion") !== (card.kind === "moment"))

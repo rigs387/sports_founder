@@ -61,6 +61,8 @@ export interface CampaignResult {
   /** The anchor league collapsed and the campaign ended. */
   collapsed: boolean;
   collapseTurn: number | null;
+  /** Quarters elapsed when it collapsed (early collapses are judged in quarters, GDD v1.45). */
+  collapseQuarter: number | null;
   /** The first turn that ended with the player's sport #1 by global Fandom Score. */
   firstTopTurn: number | null;
   /** The turn the win landed (GDD Win condition), and in-game years elapsed by then. */

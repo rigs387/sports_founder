@@ -40,7 +40,10 @@ money:
   dollarsPerCash: 9100
 
 # PP tier table (GDD Global PP Tier Track). Turn length is in quarters (1 = quarter, 2 = half-year;
-# never longer than 2: GDD v1.36).
+# never longer than 2: GDD v1.36). Every turn is one quarter at every tier since GDD v1.45 (topic
+# 4b, decided 2026-12-04): a world of eight rivals makes more news, and the longer campaign is a
+# feature. Settings that mean time are in quarters and converted to turns where they are used
+# (calendar.ts turnsFor), so they never depend on turn length.
 #   fandomScoreRequired    Fandom Score needed to tier up into this tier
 #   breadth                the tier's breadth condition, also what demotion is judged on:
 #                            anchorLeagueTier     the anchor's league has reached leagueTier
@@ -77,21 +80,21 @@ ppTiers:
     # fitting genomes and put the tier-3 median at turn 61 of the 65 allowed; now 58.
     fandomScoreRequired: 400000
     breadth: { type: anchorHardcoreShare, share: 0.01 }
-    turnLengthQuarters: 2
+    turnLengthQuarters: 1
     focusSlots: 3
     backingSlots: 2
     mediaRevenueMultiplier: 2.5
   - tier: 4
     fandomScoreRequired: 170000000
     breadth: { type: leaguesOnContinents, leagueTier: professional, continents: 3 }
-    turnLengthQuarters: 2
+    turnLengthQuarters: 1
     focusSlots: 4
     backingSlots: 2
     mediaRevenueMultiplier: 6
   - tier: 5
     fandomScoreRequired: 1600000000
     breadth: { type: globalRank, rank: 3 }
-    turnLengthQuarters: 2
+    turnLengthQuarters: 1
     focusSlots: 5
     backingSlots: 3
     mediaRevenueMultiplier: 17
@@ -104,10 +107,11 @@ tierTrack:
   # At risk when the current tier's breadth progress, or Fandom Score relative to its threshold,
   # is below this share.
   demotionLine: 0.5
-  # Demoted after this many consecutive turns at risk.
-  demotionTurns: 4
-  # No tier-up announcement, tier-up or demotion for this many turns after any tier change.
-  cooldownTurns: 6
+  # Demoted after this many consecutive quarters at risk (four turns of two quarters before GDD
+  # v1.45).
+  demotionQuarters: 8
+  # No tier-up announcement, tier-up or demotion for this many quarters after any tier change.
+  cooldownQuarters: 12
 
 # Curves turning raw country figures into 0–1 scores (GDD Country attributes).
 #   log:    score = (ln(x) − ln(low)) / (ln(high) − ln(low)), clamped to 0–1
@@ -1327,7 +1331,7 @@ flagship:
     broadcastLockout: { value: 0.5, offersCut: 1 }
     namingRights: { hardcoreDemotionShare: 0.02, traditionWear: 0.2, pilgrimageCut: 0.5 }
 
-# Win condition (GDD Win condition, Post-win play): the player's sport wins by ending holdTurns
+# Win condition (GDD Win condition, Post-win play): the player's sport wins by ending holdQuarters
 # turns in a row as #1 by global Fandom Score among modeled sports (player + rivals; the "other"
 # bucket is not a sport) while at PP tier requiredTier or above (decided 2026-09-18: a Backyard Game
 # cannot be the world's sport). A turn short of either starts the hold again. Winning never ends the
@@ -1338,9 +1342,10 @@ flagship:
 # half the campaigns that take #1 lose it at least once before winning (43% of 89 on typical
 # anchors, builder). Lowered from 36 to 30 to keep the median first win near the GDD's turn 180
 # (measured 203, allowed up to 234); a shorter hold cut the contest more than it helped pacing.
-# Tier 5 turns are years, so the hold is about 30 years.
+# The hold was 30 turns of two quarters at tier 5; since GDD v1.45 it is 60 quarters, the same 15
+# years.
 win:
-  holdTurns: 30
+  holdQuarters: 60
   requiredTier: 5
 
 # Headless balance targets (tech plan 2.1 exit criteria). Read by the runner only.
@@ -1358,17 +1363,18 @@ balanceTargets:
   # smaller sample from flagging noise; it only catches the clearer cases of dominance.
   dominanceZ: 1.645
   optionsGenomesPerAnchor: 40
-  # Turns spent in each PP tier (GDD campaign length table), and the allowed deviation.
-  # Backyard Game ~40 turns and Local Curiosity ~10 (decided 2026-09-14). The last entry is the
-  # turns spent in the top tier until the first win: ~180 turns to the first win in all.
-  turnsInTier: [ 40, 10, 40, 40, 50 ]
+  # In-game years spent in each PP tier (GDD campaign length, restated in years by GDD v1.45 topic
+  # 4b: the old turn budget at its turn lengths), and the allowed deviation. Backyard Game ~10
+  # years and Local Curiosity ~2.5 (decided 2026-09-14, as 40 and 10 one-quarter turns). The last
+  # entry is the years in the top tier until the first win: ~77.5 years to the first win in all.
+  yearsInTier: [ 10, 2.5, 20, 20, 25 ]
   pacingTolerance: 0.3
   # Pacing targets are for a typical anchor (decided 2026-09-13): the pacing experiment's default
   # anchors are the countries whose population lies between these quantiles of all countries. Tiny
   # and huge anchors are harder by design (anchor size is the main difficulty lever).
   pacingAnchorPopulationQuantiles: [ 0.25, 0.75 ]
-  # Collapses on or before this turn are reported separately: they should be very rare.
-  earlyCollapseTurn: 20
+  # Collapses within this many quarters are reported separately: they should be very rare.
+  earlyCollapseQuarters: 20
   # Experiments that sweep anchors use a deterministic sample of this many markets, spread evenly
   # across the population range, instead of all 213 (decided 2026-09-15). There is no all-markets
   # option. Spread beats repetition (2026-10-03): 5 anchors read the win contest at 19% where 12
@@ -1405,6 +1411,12 @@ balanceTargets:
   # Tier arrival turns are reported, not judged, until the remaining modeled sports and
   # rival-to-rival competition are built (GDD v1.44 item 13); then the growth checks run again.
   tierTurnsJudged: false
+  # Speed ceiling (GDD v1.45 topic 7): seconds of simulation per 100 turns of a builder campaign on
+  # the development machine, judged by the benchmark experiment (one campaign, this thread) and
+  # reported by every run (under its worker threads, so slower than the benchmark). A miss is
+  # reported, never a pass; past it the per-turn work is made cheaper first. 2.6 s measured
+  # 2026-12-04 with soccer and cricket.
+  secondsPer100Turns: 4
   # The dial check (GDD v1.44 item 11, decided 2026-12-03): the builder holds each split for a whole
   # campaign (stopping at the win) on a random genome the splits share; phases follow the milestones
   # (start → tier 3 → tier 5 → the win) and a split is best in a phase when it gets through in the

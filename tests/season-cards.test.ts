@@ -319,7 +319,7 @@ describe("season card content", () => {
     });
     expect(eventsFileSchema.safeParse(arrival).success).toBe(false);
     const turns = cards();
-    card(turns, "season-first-title").cooldownTurns = 4;
+    card(turns, "season-first-title").cooldownQuarters = 4;
     expect(eventsFileSchema.safeParse(turns).success).toBe(false);
     const doubled = cards();
     card(doubled, "season-underdog").story = "dynasty";

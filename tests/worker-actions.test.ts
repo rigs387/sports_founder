@@ -84,8 +84,8 @@ describe("worker action boundary", () => {
   it("lets the player choose the slot to lose after a demotion", () => {
     const demoting = withConfig(funded, (config) => {
       config.start.startingTier = 2;
-      config.tierTrack.demotionTurns = 1;
-      config.tierTrack.cooldownTurns = 0;
+      config.tierTrack.demotionQuarters = 1;
+      config.tierTrack.cooldownQuarters = 0;
     });
     const api = createSimWorkerApi(demoting);
     api.newCampaign(setupFor(4));

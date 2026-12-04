@@ -26,7 +26,7 @@ const outDir = resolve(process.argv[2] ?? "runs/smoke");
 // It needs a win and a Builders plaque (GDD v1.40), which only some campaigns earn, so the seeds
 // are tried in order and the first campaign with both is used: a balance change that reshuffles
 // one campaign does not fail the smoke.
-const LATE_GAME = { seeds: [4, 6, 7, 5, 8, 9, 10, 11], anchorCountryId: "nigeria", turns: 200 };
+const LATE_GAME = { seeds: [4, 6, 7, 5, 8, 9, 10, 11], anchorCountryId: "nigeria", turns: 350 };
 {
   const world = loadWorldFromDisk();
   const genome = world.genome.presets[0]?.genome;

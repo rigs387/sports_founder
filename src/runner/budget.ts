@@ -1,5 +1,5 @@
 import { performance } from "node:perf_hooks";
-import type { PlayedCampaign } from "./campaign";
+import type { PlayedSummary } from "./pool";
 
 // Keeps runner jobs short enough to see their results. A run states its plan before it starts,
 // prints progress while it plays, and stops early when it is projected to run over its time
@@ -29,6 +29,8 @@ export class RunBudget {
     private readonly turns: number,
     private readonly maxMinutes: number,
     private readonly log: (line: string) => void = console.log,
+    /** Campaigns playing at once (worker threads, pool.ts). */
+    private readonly concurrency = 1,
   ) {}
 
   start(description: string): void {
@@ -37,17 +39,18 @@ export class RunBudget {
     );
   }
 
-  /** Projected total run time in ms, from the time per turn so far. */
+  /** Projected total run time in ms, from the time per turn so far, shared by the threads. */
   projectedMs(): number {
     const perTurn = this.playMs / Math.max(1, this.turnsPlayed);
-    return this.elapsedMs() + (this.planned - this.played) * this.turns * perTurn;
+    const remaining = (this.planned - this.played) * this.turns * perTurn;
+    return this.elapsedMs() + remaining / Math.max(1, this.concurrency);
   }
 
   elapsedMs(): number {
     return performance.now() - this.started;
   }
 
-  campaignPlayed(played: PlayedCampaign, ms: number): void {
+  campaignPlayed(played: PlayedSummary, ms: number): void {
     this.played += 1;
     this.turnsPlayed += Math.max(1, played.result.turnsPlayed);
     this.playMs += ms;

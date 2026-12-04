@@ -92,6 +92,7 @@ surface before playtesting or during it.
 | 2026-11-21 | Club relocation (GDD v1.41): a flagship club in the bottom two for about 3 seasons running, with a bigger real town at the seat without a club, has its owners ask to move (a decision card, one an offseason); moving keeps nickname and record, lifts the club's rating and a year of casual conversion, betrays the old town's traditions and demotes some hardcore fans; declining costs the league the owners' losses and the ask returns after the next bad season | Decided |
 | 2026-11-21 | Directors' asks (GDD v1.41): directors no longer propose rules; one ask an offseason across all directors from a content list by trait (promotion push, hold the money, community drive, keep our star, host something); patience: two declines in a row and the director resigns with a health hit; rule proposals from deal partners only, one in about 8 seasons, one step, never a recently amended trait; scandals stay | Decided |
 | 2026-11-01 | Parked items, topic 2 (GDD v1.40): only the flagship ever signs deals; when the anchor league folds after the win, a decision card moves the seat free to an eligible league (default: most hardcore fans); a seat league abroad stepping down below Professional loses the seat at the offseason's close with the purist cost; the playtest-thinness question closed | Decided |
+| 2026-12-04 | The remaining rival sports (GDD v1.45): six rivals built together and measured in a sweep; fan data from surveys, then named proxies, then neighbors, a 1% casual floor, reviewed before balance runs; genomes, championships (none for American football and combat sports), combat sports a full rival without rule copying; "other" shrinks by subtraction above floors; one quarter per turn at every tier; a parallel runner and a 4 s per 100 turns ceiling; balance bands in years; glyphs for every sport (tech plan 2.36) | Decided |
 | 2026-11-01 | Parked items, topic 3 (GDD v1.40): youth programs at the seat and in focus countries; a small conversion boost and better homegrown players, raising only players drawn after a level opens; bought with league cash in the offseason, opening after a season, upkeep that runs after focus leaves (no upgrades then), a level lost a year when unpaid | Decided |
 | 2026-11-01 | Parked items, topic 4 (GDD v1.40): flagship ticket pricing, three stances at the seat set in the offseason; gate per seated fan against seat conversion; each step up demotes a share of the seat's hardcore fans, heavier with tradition weight; lowering is free | Decided |
 | 2026-11-01 | Parked items, topic 6 (GDD v1.40): the founding family as flavor; the founder named at setup, heirs keep the family name; the torch passes every ~30 years in the offseason (minor card, landmark); a Family wing outside the ballot, no shrine weight; retiring is the head stepping down | Decided |
@@ -2132,6 +2133,107 @@ designer plays, 2026-10-08); older saves are refused with the usual message.
      (2026-12-03) until the remaining modeled sports and rival-to-rival competition are built,
      with the dial check's rerun.
    - The #1 contest, collapse rate, early focus pace and the late rewards' review.
+
+
+### 2.36 Build Plan: The Remaining Rival Sports (GDD v1.45)
+
+Designed 2026-12-04; steps 1 and 2 built 2026-12-04. Basketball, American football, baseball, ice hockey, rugby and
+the combat sports bucket join soccer and cricket as rivals that work as rivals do today;
+rival-to-rival competition is a later design session. Every turn becomes one quarter (GDD v1.45
+topic 4b). It takes over 2.35 step 5's deferred checks (step 9).
+
+**Every step:** config for every number; every country figure in `sources.yaml`; names only in
+`names.yaml` (no real leagues, teams or tournaments); `npm run check`; the runner's 5-campaign
+line; one pacing run per balance change, under 5 minutes; a smoke step and screenshot for each UI
+change; the progress dashboard. One save format bump for the whole build (format 37, step 3),
+no migration (only the designer plays); older saves are refused with the usual message.
+
+1. **Runner tooling.** Campaigns on worker threads (seeded, independent, merged in a fixed
+   order; identical output to a single-threaded run, checked by a test on two campaigns);
+   `--rivals <ids>` (runner only: a left-out rival's hardcore fans return to "other sports" in
+   each market and its casual fans vanish; content stays whole); pacing stops at the win
+   (`stopAtWin`, a turn cap about 340); the speed ceiling `balanceTargets.secondsPer100Turns` (4)
+   reported by `benchmark` and every run. Nothing in `src/sim` changes.
+   *Built 2026-12-04.* Each experiment lists its campaigns (`...Plans`, which the experiment
+   itself plays from) and reads them back through `play` (`src/runner/pool.ts`): the pool
+   plays every distinct plan first on `--workers` threads (default one fewer than the cores),
+   and a plan nobody listed throws. `--rivals` edits the content texts before loading
+   (`src/runner/rival-filter.ts`): sports, the left-out rival's fan figures and their sources,
+   its championship and names; its hardcore share is added to the market's "other" share.
+   Pacing (12 anchors × 3 seeds, 200 turns) took 41 s on 15 threads (about 3 minutes in one) and
+   gave exactly the 2026-12-03 numbers: the win at turn 151, #1 lost before the win 16 of 36,
+   levels 6 / 8 / 20 / 28 / 36. The benchmark (Portugal, 256 turns) ran 2.77 s per 100 turns,
+   within the 4 s ceiling; under 15 threads a campaign runs about 9.7 s per 100 turns (shared
+   cores), so every run's speed line is reported, never judged. Tests: the same two campaigns on
+   one thread and two give identical results; `--rivals soccer` returns cricket's hardcore
+   share in India to "other".
+2. **Quarter turns** (topic 4b). `turnLengthQuarters: 1` at every tier. Numbers counted in
+   turns that mean time are restated in quarters, each keeping the time it meant at the tiers
+   where it bites: `win.holdTurns` 30 → `holdQuarters` 60; card `cooldownTurns` →
+   `cooldownQuarters` (× 2 for cards that fire from tier 3, × 1 below; listed card by card in
+   the step's report); league timers (`telegraphTurns`, `demotionTurns`, `cooldownTurns`);
+   `earlyCollapseTurn`; `balanceTargets.turnsInTier` → in-game years per tier. Pacing reads
+   years. `maxDecisions` stays per turn. One pacing run on soccer and cricket alone, so the
+   sweep starts from a measured baseline; the GDD's campaign table restated in years and hours.
+   *Built 2026-12-04.* Settings that mean time are in quarters and become turns where they are
+   used (`turnsFor` in `calendar.ts`, at the current tier's turn length), so state still counts
+   turns and the save format is unchanged: the bump stays in step 3. `win.holdQuarters` 60 (the
+   same 15 years); `tierTrack.demotionQuarters` 8 and `cooldownQuarters` 12; card
+   `cooldownQuarters`: the five longer cooldowns doubled (moving-up 16, local-airtime 24,
+   crowded-sidelines 20, league-under-strain 8, rival-pushback 16: they fire all campaign, and
+   about 88% of its quarters were at tiers 3–5), the five of one turn stay 1;
+   `telegraphTurns` stays in turns (a warning one turn ahead). `balanceTargets.yearsInTier`
+   [10, 2.5, 20, 20, 25] replaces `turnsInTier`, `earlyCollapseQuarters` 20 replaces
+   `earlyCollapseTurn`, and pacing judges in-game years (turns reported alongside). Baseline
+   pacing (soccer and cricket, 12 anchors × 3 seeds, up to 340 turns, 66 s on 15 threads):
+   PASSED; the win in year 66.0, turn 264 (two-quarter turns: year 68, turn 151); #1 lost before
+   the win 20 of 36 (was 16); levels 6 / 10 / 20 / 28 / 36 (was 6 / 8 / 20 / 28 / 36); tier
+   arrivals, reported, years 6.3 / 9.5 / 20.3 / 38.4 (were 6.3 / 8 / 20.5 / 39.5: tier 3 waits on
+   the doubled tier cooldown). The smoke's late-game campaign plays 350 turns. Tests that read
+   two-quarter turns now read quarter turns; the turnover test plays 240 turns (60 years, 3.3 s).
+3. **Data and validation** (topics 2 and 6). Six rivals in `sports.yaml` with the topic 3
+   genomes and `copiesRules: false` on combat sports. Fan figures per market where casual is at
+   least `rivalFans.minCasualShare` (0.01), from surveys, then `proxy:` estimates, then
+   neighbors. `otherSports.residualFloorByContinent` and country floors (Australian rules,
+   Gaelic games, handball, kabaddi); "other" recomputed as the old share less the six sports'
+   hardcore, never below its floor, by a script (`scripts/build-rival-fans.ts`) so it can be
+   rerun. Validation: every figure sourced; an estimate names an existing market or a `proxy:`
+   signal; `maxSportCulture` holds. `names.yaml`: sport names, tournament names, each rival's
+   voice ("the fight promoters"), two to four flavor traditions each. **Gate:**
+   `docs/data/rival-fans-review.md` (the ten spot-check markets per sport, sources, reasons,
+   markets near the cap); the designer approves it before any balance run uses the data.
+   Save format 37.
+4. **Sim** (topics 4 and 5). Championships for basketball, baseball, ice hockey (half size) and
+   rugby (full size) in `rivalAI.tournaments`, with a `weight` that makes half-size editions a
+   minor moment without a slot; the card is told in the player's biggest market where that sport
+   has fans, or not at all. Combat sports never copies rules. Countermove and championship card
+   text per sport through i18next. Tests: championship timing for the new cycles (2026 editions
+   under way at the start), no rule copying from combat sports, the card's market, `--rivals`
+   restoring "other".
+5. **UI** (topic 9). The rival palette (dataviz validator, the US and Canada leaders
+   contrasting), a glyph per sport (the game's own SVG; the player's is its emblem) in legends,
+   tables, the country card and the map; the patterns toggle hatches the "#1 sport" view. The
+   legend lists only leading sports with their country counts; the standings chart draws the
+   player and the top three rivals in color, the rest grey, legend toggles; escalation rings by
+   level with a count for two or more; the country card lists every rival with fans there (top
+   three, "+N more", the dominant rival labeled). Smoke screenshots the "#1 sport" view, the
+   standings and a card with several rivals, in both layouts.
+6. **Bots and runner reports.** The `hard-anchor` experiment adds the five harder anchors (the
+   US, Canada, Japan, the Philippines, New Zealand; 2 seeds each; at least one win across them).
+   Every run prints the most countermoves bought in one country in one quarter across rivals
+   (the watch for topic 8's combined defense) and the per-rival lines for all eight.
+7. **The sweep** (topic 1). One pacing run per added sport, cumulative, in the order basketball,
+   American football, baseball, ice hockey, rugby, combat sports (`--rivals`), no retuning
+   between: the win in years, #1 lost before the win, collapses, levels at milestones, rival
+   eliminations, the combined-defense peak. A table of the six steps.
+8. **The retune** (topic 8) on all eight: the bands in `balanceTargets` (the win within ±20% of
+   today's years; #1 lost before the win 35–65%; `levelsAt`; no rival eliminated; collapses
+   near today's); `rivalAI.nearTop` and championship sizes first, pacing knobs only if pacing
+   misses, never one market. `tierTurnsJudged` on, in years at `pacingTolerance`.
+9. **The deferred checks** (2.35 step 5), each reported, every miss named: the dial check
+   (`--experiment dials`); forced-side fork measurement (2.34 step 1, built here, forcing the
+   card's answer); tier arrival judged; the #1 contest, collapse rate, early focus pace and the
+   late rewards' review. CLAUDE.md's campaign timing and rival lines updated.
 
 
 

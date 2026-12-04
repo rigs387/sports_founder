@@ -19,9 +19,9 @@ const noTierUps = withConfig(world, (config) => {
 });
 
 describe("turn = N quarters, with N set by PP tier", () => {
-  it("the shipped tier table actually varies turn length and focus slots", () => {
-    const lengths = new Set(world.config.ppTiers.map((tier) => tier.turnLengthQuarters));
-    expect(lengths.size).toBeGreaterThan(1);
+  it("the shipped tier table has one-quarter turns at every tier and varies focus slots", () => {
+    // GDD v1.45 topic 4b: four turns a year all the way through.
+    expect(world.config.ppTiers.every((tier) => tier.turnLengthQuarters === 1)).toBe(true);
     const slots = new Set(world.config.ppTiers.map((tier) => tier.focusSlots));
     expect(slots.size).toBeGreaterThan(1);
   });

@@ -52,7 +52,7 @@ cards:
     minTier: 1
     anchorOnly: true
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     defaultChoice: hold
@@ -84,7 +84,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: country
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: [{ type: pp, amount: 5 }]
     choices: []
@@ -104,7 +104,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: country
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: [{ type: pp, amount: 10 }]
     choices: []
@@ -121,7 +121,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: country
-    cooldownTurns: 8
+    cooldownQuarters: 16
     health: []
     effects: [{ type: pp, amount: 12 }]
     choices: []
@@ -137,7 +137,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: 12
+    cooldownQuarters: 24
     health: []
     effects: []
     defaultChoice: hold
@@ -164,7 +164,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: 10
+    cooldownQuarters: 20
     health: []
     effects: []
     defaultChoice: hold
@@ -189,7 +189,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: 4
+    cooldownQuarters: 8
     health: [struggling, near-collapse]
     effects: []
     defaultChoice: hold
@@ -216,7 +216,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: 8
+    cooldownQuarters: 16
     health: []
     effects: []
     defaultChoice: hold
@@ -245,7 +245,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: country
-    cooldownTurns: 1
+    cooldownQuarters: 1
     health: []
     effects: []
     choices: []
@@ -262,7 +262,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: 1
+    cooldownQuarters: 1
     health: []
     effects: []
     choices: []
@@ -287,7 +287,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -304,7 +304,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     arrivalEffects:
@@ -329,7 +329,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     arrivalEffects:
@@ -352,7 +352,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     defaultChoice: hold
@@ -380,7 +380,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     defaultChoice: hold
@@ -406,7 +406,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     defaultChoice: hold
@@ -430,7 +430,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     cooldownSeasons: 2
     health: []
     effects: []
@@ -455,7 +455,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     cooldownSeasons: 2
     health: []
     effects: []
@@ -491,7 +491,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -509,7 +509,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -531,7 +531,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -550,7 +550,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -568,7 +568,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -587,7 +587,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -605,7 +605,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -625,7 +625,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -645,7 +645,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -664,7 +664,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -684,7 +684,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -702,7 +702,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -720,7 +720,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -738,7 +738,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -756,7 +756,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -778,7 +778,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     defaultChoice: not-now
@@ -806,7 +806,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     defaultChoice: not-now
@@ -828,7 +828,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -846,7 +846,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: [{ type: conversion, target: casual, factor: 1.05, quarters: 4 }]
     choices: []
@@ -864,7 +864,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -882,7 +882,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -900,7 +900,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: [{ type: conversion, target: hardcore, factor: 1.05, quarters: 4 }]
     choices: []
@@ -917,7 +917,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     defaultChoice: let-go
@@ -941,7 +941,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     defaultChoice: let-move
@@ -962,7 +962,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     arrivalEffects:
@@ -991,7 +991,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: [{ type: pp, amount: 20 }]
     choices: []
@@ -1009,7 +1009,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -1027,7 +1027,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: [{ type: pp, amount: 8 }]
     choices: []
@@ -1045,7 +1045,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -1064,7 +1064,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: country
-    cooldownTurns: 1
+    cooldownQuarters: 1
     health: []
     effects: []
     defaultChoice: ride-it-out
@@ -1088,7 +1088,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     defaultChoice: decline
@@ -1107,7 +1107,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     defaultChoice: decline
@@ -1126,7 +1126,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     defaultChoice: decline
@@ -1145,7 +1145,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     defaultChoice: decline
@@ -1166,7 +1166,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     defaultChoice: decline
@@ -1205,7 +1205,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     defaultChoice: decline
@@ -1226,7 +1226,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     defaultChoice: first
@@ -1250,7 +1250,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     defaultChoice: stay
@@ -1276,7 +1276,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: country
-    cooldownTurns: 1
+    cooldownQuarters: 1
     health: []
     effects: []
     defaultChoice: null
@@ -1295,7 +1295,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: country
-    cooldownTurns: 1
+    cooldownQuarters: 1
     health: []
     effects: []
     choices: []
@@ -1312,7 +1312,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -1329,7 +1329,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []
@@ -1348,7 +1348,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     defaultChoice: later
@@ -1370,7 +1370,7 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownTurns: null
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []

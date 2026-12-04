@@ -46,8 +46,15 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   as prove the point.
 - `npm run sim -- --campaigns 5 --turns 100`: headless runner, which writes to `runs/latest/`.
   `--help` lists the options, bots (greedy-spread, builder, anchor-turtle, media-rush, random) and
-  experiments. A 200-turn campaign takes about 6-8 s (measured 2026-10-12). Every run prints its plan (campaign count)
-  first and progress every 15 s, and stops after its first campaign if it is projected to run past
+  experiments. A 200-turn campaign takes about 6-8 s in one thread (measured 2026-10-12; the
+  benchmark gives 2.8 s per 100 turns, 2026-12-04, against `balanceTargets.secondsPer100Turns`).
+  Campaigns play on worker threads (`src/runner/pool.ts`, one fewer than the cores; `--workers
+  1` plays in this thread): every job lists its campaigns up front (each experiment's `...Plans`
+  function), the pool plays them all, and the jobs read them back through `play`, so results are
+  identical at any thread count and no experiment may choose a campaign from another's result.
+  `--rivals <ids>` keeps only those rivals (the GDD v1.45 sweep, `src/runner/rival-filter.ts`:
+  a left-out rival's hardcore fans return to "other sports"; content on disk is untouched). Every
+  run prints its plan (campaign count and threads) first and progress every 15 s, and stops after its first campaign if it is projected to run past
   `--max-minutes` (default 5), saying how to shrink it (`src/runner/budget.ts`). Raise the budget
   only when the user asks for a long run. Bots answer event decisions by their own weights
   (`src/runner/event-policy.ts`); the run prints how often each choice was taken, the win contest
@@ -56,13 +63,14 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   at Near-Collapse and the deal slate by league tier against `balanceTargets.dealSlateShare`,
   and a Remembers line (GDD v1.31): Hall of Fame inductees, chants and their spread, the anchor's
   shrine weight and how often bots buy Culture nodes.
-- `npm run sim -- --experiment pacing --turns 200 --campaigns 3`: one balance experiment (12
-  anchors × 3 seeds, about 3 minutes; the default 5 seeds no longer fits the 5-minute budget; it
-  also gives the win contest; it judges the win turn and growth levels open at each milestone,
+- `npm run sim -- --experiment pacing --turns 340 --campaigns 3`: one balance experiment (12
+  anchors × 3 seeds, about 70 s on 15 threads, measured 2026-12-04; campaigns stop at the win,
+  near turn 264 since quarter turns; it also gives the win contest; it judges the win's in-game
+  year (`balanceTargets.yearsInTier`) and growth levels open at each milestone,
   and only reports tier arrival turns until the remaining rivals are built). Experiments: differentiation, collapse, hard-anchor, pacing, dials, options,
   rivals, benchmark. `dials` (GDD v1.44 item 11) has the builder hold each split in
   `balanceTargets.dials` for a whole campaign (`CampaignPlan.dials`, `stopAtWin`) on 4
-  typical anchors × 2 seeds (about 4 minutes) and reads turns through each phase by milestone. Misses are reported, never counted as passes. Defaults are sized to finish in minutes:
+  typical anchors × 2 seeds (about 4 minutes in one thread) and reads turns through each phase by milestone. Misses are reported, never counted as passes. Defaults are sized to finish in minutes:
   balanceTargets.experimentAnchors (12) sampled anchors with 5 seeds each (spread beats
   repetition: 5 anchors misread the win contest as 19% when 12 read 36%), optionsGenomesPerAnchor (40),
   nodeDominanceGenomesPerBot (15), naiveBotCollapseSeeds (15), three bots for rivals and
@@ -96,7 +104,11 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   crypto, process, globalThis, or DOM globals. `tsconfig.pure.json` also gives those folders no
   DOM or Node types.
 - The simulation advances in quarters (`stepQuarter`); a turn is N quarters, with N set by the PP
-  tier table in config (`endTurn`). The UI receives a fresh `TurnSnapshot` after each action or turn.
+  tier table in config (`endTurn`), one at every tier since GDD v1.45 (topic 4b). Settings that mean
+  time are in quarters (`win.holdQuarters`, `tierTrack.demotionQuarters` and `cooldownQuarters`,
+  card `cooldownQuarters`, `balanceTargets.yearsInTier` and `earlyCollapseQuarters`) and become
+  turns where they are used (`turnsFor` in `calendar.ts`), so they never depend on turn length;
+  state still counts turns. The UI receives a fresh `TurnSnapshot` after each action or turn.
   Player decisions cross the worker's `applyAction` endpoint; prices and legality stay in the sim.
 - The genome, affinity, spread, league, cash, health, PP tier, poaching, rival defense, growth tree
   and generational turnover models follow the GDD; their numbers are tuning.
@@ -408,7 +420,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   experiment's criterion plays bots that never amend; with amendments it is reported only.
 - The win lives in `GameState.win` (`src/sim/win.ts`), never in `outcome`: winning must not end a
   campaign. Checked once per turn after the tier track: #1 by global Fandom Score held
-  `win.holdTurns` turns at PP tier `win.requiredTier`. After the win an anchor collapse folds the
+  `win.holdQuarters` (as turns) at PP tier `win.requiredTier`. After the win an anchor collapse folds the
   league and records a `birthplaceOutlived` landmark instead of ending the game.
 - Rivals hold their ground: each rival's real starting shares in a country are its home level
   (`src/sim/quarter.ts`). They never spread or grow past it on their own; only the player's
@@ -531,7 +543,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   and on loading a retired save; `RetireControl` sits on the world map's objective card. Bots
   never retire.
 - The late-game smoke step (`src/main/retire-smoke.ts`) runs last but one on its own campaign:
-  `scripts/smoke.ts` has a bot play 200 turns and saves `late-game.sfsave` before launching.
+  `scripts/smoke.ts` has a bot play 350 turns and saves `late-game.sfsave` before launching.
   Use that save for any screen the young smoke campaign cannot reach.
 - The win hold is a contest (GDD v1.8): near #1 (`rivalAI.nearTop`) rival intensity peaks just past
   parity, rivals defend wherever the player holds ground in their territory, and they may buy more

@@ -1724,10 +1724,10 @@ export const configFileSchema = z.strictObject({
   tierTrack: z.strictObject({
     telegraphTurns: z.int().min(0),
     demotionLine: z.number().gt(0).lt(1),
-    demotionTurns: z.int().min(1),
-    cooldownTurns: z.int().min(0),
+    demotionQuarters: z.int().min(1),
+    cooldownQuarters: z.int().min(0),
   }),
-  win: z.strictObject({ holdTurns: z.int().min(1), requiredTier: z.int().min(1) }),
+  win: z.strictObject({ holdQuarters: z.int().min(1), requiredTier: z.int().min(1) }),
   balanceTargets: z.strictObject({
     differentiationTopN: z.int().min(1),
     differentiationSharedShare: unitInterval,
@@ -1736,8 +1736,8 @@ export const configFileSchema = z.strictObject({
     optionsGenomesPerAnchor: z.int().min(1),
     pacingTolerance: unitInterval,
     pacingAnchorPopulationQuantiles: z.tuple([unitInterval, unitInterval]),
-    earlyCollapseTurn: z.int().min(1),
-    turnsInTier: z.array(z.int().min(1)).min(1),
+    earlyCollapseQuarters: z.int().min(1),
+    yearsInTier: z.array(z.number().positive()).min(1),
     naiveBot: z.string().min(1),
     naiveBotCollapseSeeds: z.int().min(1),
     nodeDominanceBots: z.array(z.string().min(1)).min(1),
@@ -1762,6 +1762,7 @@ export const configFileSchema = z.strictObject({
      * is always judged.
      */
     tierTurnsJudged: z.boolean(),
+    secondsPer100Turns: z.number().positive(),
     /**
      * The dial check (GDD v1.44 item 11): splits held for a whole campaign, each whole percents
      * for every track adding up to 100; seeds and anchors by default; splits within tieShare of

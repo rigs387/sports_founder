@@ -24,14 +24,15 @@ function runWithPolicy(state: GameState, turns: number, bot = builder): GameStat
 describe("determinism", () => {
   it("the same seed and inputs produce an identical complete state", () => {
     const setup = setupFor(4471);
-    // A bot promotes the anchor league, so tiers rise and multi-quarter turns are reached.
+    // A bot promotes the anchor league, so tiers rise.
     const a = runWithPolicy(createCampaign(world, setup), TURNS);
     const b = runWithPolicy(createCampaign(world, setup), TURNS);
 
     expect(b).toStrictEqual(a);
     expect(serializeSave(b)).toBe(serializeSave(a));
-    // The horizon must include multi-quarter turns, or the turn loop is not really covered.
-    expect(a.quarter).toBeGreaterThan(TURNS);
+    // Every turn is one quarter at every tier (GDD v1.45 topic 4b); the multi-quarter turn loop
+    // is covered by tests/turn-loop.test.ts on configs that lengthen turns.
+    expect(a.quarter).toBe(TURNS);
     // Spread must have happened, or cross-border code is not really covered.
     expect(a.countries.filter((c) => (c.fans[0]?.casual ?? 0) > 0).length).toBeGreaterThan(5);
   });

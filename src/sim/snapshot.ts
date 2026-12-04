@@ -1,7 +1,7 @@
 import type { NodeEffect } from "../content";
 import { focusCostFromExposure } from "./actions";
 import { type AgreementSnapshot, agreementSnapshot } from "./agreement";
-import { offseasonOpen, turnLengthQuarters, yearOfQuarter } from "./calendar";
+import { offseasonOpen, turnLengthQuarters, turnsFor, yearOfQuarter } from "./calendar";
 import { type CultureSnapshot, cultureSnapshot } from "./culture";
 import { leagueIncomePerQuarter } from "./deals";
 import { type DirectorsSnapshot, directorsSnapshot } from "./directors";
@@ -65,7 +65,7 @@ import {
   type World,
 } from "./types";
 import { groundSize, matchCrowd, seasonMatchCrowd, seatedCrowd, venueCapacity } from "./venues";
-import { countsTowardHold, standing } from "./win";
+import { countsTowardHold, holdTurns, standing } from "./win";
 import { type ChampionshipSnapshot, championshipSnapshot } from "./world-championship";
 import { type YouthRow, youthRows } from "./youth";
 
@@ -590,7 +590,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
     };
   });
   const track = state.tierTrack;
-  const { demotionTurns } = world.config.tierTrack;
+  const { demotionQuarters } = world.config.tierTrack;
   return {
     seed: state.seed,
     events: eventSnapshots(state, world),
@@ -629,7 +629,8 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
         track.turnsBelowLine > 0
           ? {
               turnsBelowLine: track.turnsBelowLine,
-              turnsUntilDemotion: demotionTurns - track.turnsBelowLine,
+              turnsUntilDemotion:
+                turnsFor(demotionQuarters, state.ppTier, world.config) - track.turnsBelowLine,
             }
           : null,
       slotsToDrop: track.slotsToDrop,
@@ -642,7 +643,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
         rank,
         leadingRivalId,
         turnsHeld: state.win.turnsHeld,
-        holdTurns: world.config.win.holdTurns,
+        holdTurns: holdTurns(state, world),
         requiredTier: world.config.win.requiredTier,
         holding: countsTowardHold(rank, state.ppTier, world),
         won: state.win.won,

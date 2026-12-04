@@ -5,20 +5,31 @@ import { parseArgs } from "node:util";
 import { ContentValidationError } from "../content";
 import { anchorGenomeHints, MAX_SEED, type World } from "../sim";
 import { RunBudget } from "./budget";
-import { onCampaignPlayed, type PlayedCampaign, playCampaign } from "./campaign";
+import type { CampaignPlan } from "./campaign";
 import { DEFAULT_CONTENT_DIR, loadWorldFromDisk } from "./content-from-disk";
-import { type DifferentiationReport, RANKINGS, runDifferentiation } from "./experiment";
+import {
+  type DifferentiationReport,
+  differentiationPlans,
+  RANKINGS,
+  runDifferentiation,
+} from "./experiment";
 import {
   type BenchmarkReport,
   type CollapseReport,
+  collapsePlans,
   contrastingAnchors,
   DIAL_PHASES,
   type DialsReport,
+  dialsPlans,
   type HardAnchorReport,
+  hardAnchorPlans,
   type OptionsReport,
+  optionsPlans,
   type PacingReport,
+  pacingPlans,
   type RivalLowPoint,
   type RivalsPersistReport,
+  rivalsPersistPlans,
   runBenchmark,
   runCollapse,
   runDials,
@@ -31,6 +42,7 @@ import {
 } from "./experiments";
 import { formatGenome, parseGenomeArg, randomGenome } from "./genome-arg";
 import { BOT_IDS, type BotId, isBotId } from "./policy";
+import { defaultWorkers, distinctPlans, type Play, type PlayedSummary, playAll } from "./pool";
 import {
   aggregate,
   type CampaignResult,
@@ -103,7 +115,7 @@ Usage: npm run sim -- [options]
                        hard-anchor      wins from the hard anchor, per bot; the best bot must
                                         win some of the time
                        pacing           turns to each PP tier and to the first win against the
-                                        GDD budget table
+                                        GDD budget table (campaigns stop at the win)
                        dials            the dial check: the builder holds each split in
                                         balanceTargets.dials for a whole campaign; no split may
                                         be the fastest through nearly every anchor and phase
@@ -114,7 +126,9 @@ Usage: npm run sim -- [options]
                        rivals           rivals persist: no rival's hardcore fans ever reach zero in
                                         any country or worldwide, for every anchor × bot (random
                                         genomes); reports the lowest rival share seen and where
-                       benchmark        a 120-year campaign: time, save size, load time
+                       benchmark        a 120-year campaign: time, save size, load time, and
+                                        seconds per 100 turns against the ceiling
+                                        (balanceTargets.secondsPer100Turns)
   --anchors <ids>    anchors for collapse, rivals, pacing and options. Defaults:
                      collapse and rivals, a sample of balanceTargets.experimentAnchors markets
                      spread across the population range; pacing, the same sample drawn from
@@ -124,6 +138,11 @@ Usage: npm run sim -- [options]
                      for hard-anchor and rivals (default: ${EXPERIMENT_BOTS.join(",")})
   --hard-anchor <id> anchor for hard-anchor (default: config balanceTargets.hardAnchor)
   --presets <ids>    presets for differentiation (default: all)
+  --rivals <ids>     play only these rival sports (the sweep, GDD v1.45): a left-out rival's
+                     hardcore fans return to "other sports" and its casual fans vanish; content
+                     on disk is untouched (default: every rival)
+  --workers <n>      worker threads for campaigns; results are identical at any count, 1 plays
+                     in this thread (default: one fewer than the cores, ${defaultWorkers()} here)
   --content <dir>    content directory (default: ./content)
   --out <dir>        output directory (default: runs/latest)
 
@@ -224,7 +243,7 @@ function printCollapse(report: CollapseReport): void {
   const early = naive.reduce((sum, cell) => sum + cell.earlyCollapses, 0);
   const total = naive.reduce((sum, cell) => sum + cell.campaigns, 0);
   console.log(
-    `  Collapses by turn ${report.earlyCollapseTurn} under ${report.naiveBot}: ${early}/${total} campaigns; all bots: ${report.cells.reduce((sum, cell) => sum + cell.earlyCollapses, 0)}/${report.cells.reduce((sum, cell) => sum + cell.campaigns, 0)}`,
+    `  Collapses within ${report.earlyCollapseQuarters} quarters under ${report.naiveBot}: ${early}/${total} campaigns; all bots: ${report.cells.reduce((sum, cell) => sum + cell.earlyCollapses, 0)}/${report.cells.reduce((sum, cell) => sum + cell.campaigns, 0)}`,
   );
   const smallest = [...new Set(report.cells.map((cell) => cell.anchor))]
     .map((anchor) => ({ anchor, population: report.populations[anchor] ?? 0 }))
@@ -264,7 +283,7 @@ function printPacing(report: PacingReport): void {
   );
   for (const tier of report.tiers) {
     console.log(
-      `  ${tier.judged ? passFail(tier.withinTolerance) : "WAIT"} ${tier.tier === "win" ? "first win" : `tier ${tier.tier}`}: target turn ${tier.targetTurn} (allowed ${tier.allowedRange[0]}–${tier.allowedRange[1]}); median ${fmt(tier.medianTurn)}; reached ${tier.reached}/${tier.of}`,
+      `  ${tier.judged ? passFail(tier.withinTolerance) : "WAIT"} ${tier.tier === "win" ? "first win" : `tier ${tier.tier}`}: target year ${tier.targetYear} (allowed ${tier.allowedRange[0]}–${tier.allowedRange[1]}); median year ${tier.medianYear === null ? "-" : tier.medianYear.toFixed(1)} (turn ${fmt(tier.medianTurn)}); reached ${tier.reached}/${tier.of}`,
     );
   }
   for (const level of report.levels)
@@ -273,7 +292,7 @@ function printPacing(report: PacingReport): void {
     );
   if (report.tiers.some((tier) => !tier.judged))
     console.log(
-      "  WAIT: tier arrival turns are reported, not judged, until the remaining rivals are built (GDD v1.44 item 13)",
+      "  WAIT: tier arrivals are reported, not judged, until the remaining rivals are built (GDD v1.44 item 13)",
     );
   console.log(`  Pacing criterion: ${report.passed ? "PASSED" : "FAILED"}`);
 }
@@ -491,11 +510,14 @@ function printBenchmark(report: BenchmarkReport): void {
   console.log(
     `  ${report.turnsPlayed} turns in ${report.simulateMs.toFixed(0)} ms; ${report.wonTurn === null ? "no win" : `won on turn ${report.wonTurn}`}; save ${(report.saveBytes / 1024).toFixed(0)} KB uncompressed JSON; serialize ${report.serializeMs.toFixed(0)} ms; load ${report.loadMs.toFixed(0)} ms; ${report.landmarks} landmarks; ${report.yearlySnapshots} yearly snapshots`,
   );
+  console.log(
+    `  Speed: ${report.secondsPer100Turns?.toFixed(2) ?? "-"} s per 100 turns against a ceiling of ${report.ceiling} s: ${report.withinCeiling ? "PASS" : "MISSED"}`,
+  );
 }
 
 // ---- Main ----------------------------------------------------------------------------------
 
-function main(): number {
+async function main(): Promise<number> {
   const { values } = parseArgs({
     options: {
       // No default here: the dial check uses its own seed count unless --campaigns is given.
@@ -511,6 +533,8 @@ function main(): number {
       bots: { type: "string" },
       "hard-anchor": { type: "string" },
       presets: { type: "string" },
+      rivals: { type: "string" },
+      workers: { type: "string" },
       content: { type: "string", default: DEFAULT_CONTENT_DIR },
       out: { type: "string", default: "runs/latest" },
       help: { type: "boolean", default: false },
@@ -525,7 +549,13 @@ function main(): number {
   const turns = wholeNumber(values.turns, "turns", 1, 100_000);
   const maxMinutes = wholeNumber(values["max-minutes"], "max-minutes", 1, 10_000);
   const firstSeed = wholeNumber(values.seed, "seed", 0, MAX_SEED - campaigns + 1);
-  const world = loadWorldFromDisk(resolve(values.content));
+  const contentDir = resolve(values.content);
+  const rivals = listOf(values.rivals);
+  const world = loadWorldFromDisk(contentDir, rivals);
+  const workers =
+    values.workers === undefined
+      ? defaultWorkers()
+      : wholeNumber(values.workers, "workers", 1, 256);
   const anchor = checkAnchors(world, [values.anchor ?? world.countries[0]?.id ?? ""])[0] ?? "";
   const bot = checkBots([values.bot])[0] ?? "greedy-spread";
   const seeds = Array.from({ length: campaigns }, (_, i) => firstSeed + i);
@@ -561,7 +591,7 @@ function main(): number {
   const collected: Collected = { results: [], turnRows: [], countryRows: [] };
   const collect =
     (withTurns: boolean) =>
-    (played: PlayedCampaign): void => {
+    (played: PlayedSummary): void => {
       collected.results.push(played.result);
       collected.countryRows.push(...played.countryRows);
       if (withTurns) collected.turnRows.push(...played.turnRows);
@@ -578,29 +608,30 @@ function main(): number {
 
   // Every job states its campaign count up front, so the run can announce its plan and stop early
   // when it would run over its time budget (budget.ts).
-  const jobs: { id: string; campaigns: number; run: () => void }[] = [];
+  // Every job lists its campaigns up front: the run plays them all first (in parallel, pool.ts),
+  // then each job reads its campaigns back through `play` in its own order.
+  const jobs: { id: string; plans: CampaignPlan[]; run: (play: Play) => void }[] = [];
   if (experiments.length === 0) {
     const choice = parseGenomeArg(values.genome, world);
+    const plans = seeds.map((seed): CampaignPlan => {
+      const genome = choice.kind === "random" ? randomGenome(seed) : choice.genome;
+      return {
+        seed,
+        anchorCountryId: anchor,
+        genome,
+        genomeLabel:
+          choice.kind === "random"
+            ? `random:${formatGenome(genome)}`
+            : (values.genome ?? world.genome.presets[0]?.id ?? "default"),
+        bot,
+        turns,
+      };
+    });
     jobs.push({
       id: "plain",
-      campaigns: seeds.length,
-      run: () => {
-        for (const seed of seeds) {
-          const genome = choice.kind === "random" ? randomGenome(seed) : choice.genome;
-          collect(true)(
-            playCampaign(world, {
-              seed,
-              anchorCountryId: anchor,
-              genome,
-              genomeLabel:
-                choice.kind === "random"
-                  ? `random:${formatGenome(genome)}`
-                  : (values.genome ?? world.genome.presets[0]?.id ?? "default"),
-              bot,
-              turns,
-            }),
-          );
-        }
+      plans,
+      run: (play) => {
+        for (const plan of plans) collect(true)(play(plan));
       },
     });
   }
@@ -609,16 +640,13 @@ function main(): number {
     switch (experiment) {
       case "differentiation": {
         const presets = listOf(values.presets) ?? world.genome.presets.map((p) => p.id);
+        const settings = { anchorCountryId: anchor, seeds, turns, bot, presets };
         jobs.push({
           id: experiment,
           // Played twice: as invented (the criterion), then with rule amendments (reported).
-          campaigns: presets.length * seeds.length * 2,
-          run: () => {
-            const report = runDifferentiation(
-              world,
-              { anchorCountryId: anchor, seeds, turns, bot, presets },
-              collect(true),
-            );
+          plans: differentiationPlans(world, settings),
+          run: (play) => {
+            const report = runDifferentiation(world, settings, play, collect(true));
             writeReport("differentiation", report);
             printDifferentiation(report);
           },
@@ -629,16 +657,12 @@ function main(): number {
         const anchors = checkAnchors(world, anchorsOr(sampledAnchors(world)));
         const naiveCount = Math.max(campaigns, world.config.balanceTargets.naiveBotCollapseSeeds);
         const naiveSeeds = Array.from({ length: naiveCount }, (_, i) => firstSeed + i);
-        const otherBots = bots.filter((b) => b !== naiveBotId).length;
+        const settings = { anchors, bots, naiveBot: naiveBotId, seeds, naiveSeeds, turns };
         jobs.push({
           id: experiment,
-          campaigns: anchors.length * (naiveSeeds.length + otherBots * seeds.length),
-          run: () => {
-            const report = runCollapse(
-              world,
-              { anchors, bots, naiveBot: naiveBotId, seeds, naiveSeeds, turns },
-              collect(false),
-            );
+          plans: collapsePlans(settings),
+          run: (play) => {
+            const report = runCollapse(world, settings, play, collect(false));
             writeReport("collapse", report);
             printCollapse(report);
           },
@@ -648,15 +672,12 @@ function main(): number {
       case "hard-anchor": {
         // "The best bot wins from the hard anchor", so the competent builder bot plays too.
         const hardAnchorBots = checkBots(listOf(values.bots) ?? EXPERIMENT_BOTS);
+        const settings = { anchor: hardAnchor, bots: hardAnchorBots, seeds, turns };
         jobs.push({
           id: experiment,
-          campaigns: hardAnchorBots.length * seeds.length,
-          run: () => {
-            const report = runHardAnchor(
-              world,
-              { anchor: hardAnchor, bots: hardAnchorBots, seeds, turns },
-              collect(false),
-            );
+          plans: hardAnchorPlans(settings),
+          run: (play) => {
+            const report = runHardAnchor(world, settings, play, collect(false));
             writeReport("hard-anchor", report);
             printHardAnchor(report);
           },
@@ -665,11 +686,12 @@ function main(): number {
       }
       case "pacing": {
         const anchors = checkAnchors(world, anchorsOr(typicalAnchors(world)));
+        const settings = { anchors, bot, seeds, turns };
         jobs.push({
           id: experiment,
-          campaigns: anchors.length * seeds.length,
-          run: () => {
-            const report = runPacing(world, { anchors, bot, seeds, turns }, collect(false));
+          plans: pacingPlans(settings),
+          run: (play) => {
+            const report = runPacing(world, settings, play, collect(false));
             writeReport("pacing", report);
             printPacing(report);
           },
@@ -689,11 +711,12 @@ function main(): number {
           values.campaigns === undefined
             ? Array.from({ length: target.seeds }, (_, i) => firstSeed + i)
             : seeds;
+        const settings = { anchors, seeds: dialSeeds, turns };
         jobs.push({
           id: experiment,
-          campaigns: anchors.length * dialSeeds.length * target.splits.length,
-          run: () => {
-            const report = runDials(world, { anchors, seeds: dialSeeds, turns }, collect(false));
+          plans: dialsPlans(world, settings),
+          run: (play) => {
+            const report = runDials(world, settings, play, collect(false));
             writeReport("dials", report);
             printDials(report);
           },
@@ -713,16 +736,12 @@ function main(): number {
           { length: Math.min(nodeDominanceGenomesPerBot, optionSeeds.length) },
           (_, i) => firstSeed + i,
         );
-        const extraBots = nodeBots.filter((b) => b !== bot).length;
+        const settings = { anchors, bot, seeds: optionSeeds, turns, nodeBots, nodeSeeds };
         jobs.push({
           id: experiment,
-          campaigns: anchors.length * (optionSeeds.length + extraBots * nodeSeeds.length),
-          run: () => {
-            const report = runOptions(
-              world,
-              { anchors, bot, seeds: optionSeeds, turns, nodeBots, nodeSeeds },
-              collect(false),
-            );
+          plans: optionsPlans(settings),
+          run: (play) => {
+            const report = runOptions(world, settings, play, collect(false));
             writeReport("options", report);
             optionsCsv = report.byAnchor
               .map((entry, i) => {
@@ -741,15 +760,12 @@ function main(): number {
       case "rivals": {
         const anchors = checkAnchors(world, anchorsOr(sampledAnchors(world)));
         const rivalBots = checkBots(listOf(values.bots) ?? EXPERIMENT_BOTS);
+        const settings = { anchors, bots: rivalBots, seeds, turns };
         jobs.push({
           id: experiment,
-          campaigns: anchors.length * rivalBots.length * seeds.length,
-          run: () => {
-            const report = runRivalsPersist(
-              world,
-              { anchors, bots: rivalBots, seeds, turns },
-              collect(false),
-            );
+          plans: rivalsPersistPlans(settings),
+          run: (play) => {
+            const report = runRivalsPersist(world, settings, play, collect(false));
             writeReport("rivals", report);
             printRivalsPersist(report);
           },
@@ -757,10 +773,11 @@ function main(): number {
         break;
       }
       case "benchmark": {
-        // One 120-year campaign played directly (not counted against the plan; seconds long).
+        // One 120-year campaign played directly in this thread, after the others, so its time
+        // is the ceiling's measure (not counted against the plan; seconds long).
         jobs.push({
           id: experiment,
-          campaigns: 0,
+          plans: [],
           run: () => {
             const report = runBenchmark(world, {
               anchor,
@@ -778,15 +795,22 @@ function main(): number {
     }
   }
 
-  const budget = new RunBudget(
-    jobs.reduce((sum, job) => sum + job.campaigns, 0),
-    turns,
-    maxMinutes,
+  const plans = distinctPlans(jobs.flatMap((job) => job.plans));
+  const threads = Math.max(1, Math.min(workers, plans.length));
+  const budget = new RunBudget(plans.length, turns, maxMinutes, console.log, threads);
+  budget.start(
+    `${jobs.map((job) => `${job.id} ${job.plans.length}`).join(", ")}; ${threads} worker thread(s)${
+      rivals ? `; rivals ${rivals.join(", ")}` : ""
+    }`,
   );
-  budget.start(jobs.map((job) => `${job.id} ${job.campaigns}`).join(", "));
-  onCampaignPlayed((played, ms) => budget.campaignPlayed(played, ms));
-  for (const job of jobs) job.run();
-  onCampaignPlayed(null);
+  let campaignMs = 0;
+  let campaignTurns = 0;
+  const play = await playAll(world, plans, { contentDir, rivals, workers }, (played, ms) => {
+    campaignMs += ms;
+    campaignTurns += played.result.turnsPlayed;
+    budget.campaignPlayed(played, ms);
+  });
+  for (const job of jobs) job.run(play);
 
   const elapsedMs = performance.now() - started;
 
@@ -805,7 +829,9 @@ function main(): number {
       genome: values.genome ?? world.genome.presets[0]?.id,
       bot,
       experiments,
-      contentDir: resolve(values.content),
+      contentDir,
+      rivals: rivals ?? null,
+      workers: threads,
       elapsedMs: Math.round(elapsedMs),
     },
     anchorGenomeHints: anchorGenomeHints(world, anchor),
@@ -826,6 +852,12 @@ function main(): number {
   console.log(
     `\nPlayed ${results.length} campaign(s) in ${(elapsedMs / 1000).toFixed(1)} s. Output: ${outDir}`,
   );
+  if (campaignTurns > 0) {
+    const per100 = campaignMs / 10 / campaignTurns;
+    console.log(
+      `  Speed: ${per100.toFixed(2)} s per 100 turns over ${plans.length} campaign(s) on ${threads} worker thread(s) (ceiling ${world.config.balanceTargets.secondsPer100Turns} s, judged by the benchmark experiment in one thread)`,
+    );
+  }
   if (experiments.length === 0) {
     console.log(`  anchor ${anchor}, bot ${bot}, seeds ${firstSeed}–${firstSeed + campaigns - 1}`);
     console.log(
@@ -1075,10 +1107,13 @@ function main(): number {
   return 0;
 }
 
-try {
-  process.exitCode = main();
-} catch (error) {
-  if (error instanceof ContentValidationError) console.error(error.message);
-  else console.error(error instanceof Error ? error.message : error);
-  process.exitCode = 1;
-}
+main().then(
+  (code) => {
+    process.exitCode = code;
+  },
+  (error: unknown) => {
+    if (error instanceof ContentValidationError) console.error(error.message);
+    else console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  },
+);

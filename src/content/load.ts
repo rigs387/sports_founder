@@ -583,11 +583,11 @@ function checkCrossReferences(world: World, sources: ContentSources, issues: Con
   if (!tiers.some((tier) => tier.tier === world.config.win.requiredTier)) {
     issue(sources.config, "win.requiredTier", "must be one of the PP tiers in ppTiers");
   }
-  if (world.config.balanceTargets.turnsInTier.length !== tiers.length) {
+  if (world.config.balanceTargets.yearsInTier.length !== tiers.length) {
     issue(
       sources.config,
-      "balanceTargets.turnsInTier",
-      `needs ${tiers.length} targets: turns in each of the first ${tiers.length - 1} tiers, then turns in the top tier until the first win`,
+      "balanceTargets.yearsInTier",
+      `needs ${tiers.length} targets: in-game years in each of the first ${tiers.length - 1} tiers, then years in the top tier until the first win`,
     );
   }
   LEAGUE_TIERS.forEach((leagueTier, i) => {

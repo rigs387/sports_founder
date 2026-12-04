@@ -1,5 +1,6 @@
 import type { EventChoice, EventEffect, EventTemplate, MomentWeight } from "../content";
 import { offerStoppageCards } from "./agreement";
+import { turnsFor } from "./calendar";
 import { offerChampionshipCards } from "./championship-cards";
 import { offerCountermoveCards } from "./countermove-cards";
 import { venueStrength } from "./culture";
@@ -395,7 +396,8 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
       const last = offered[key];
       if (
         last !== undefined &&
-        (card.cooldownTurns === null || state.turn - last < card.cooldownTurns)
+        (card.cooldownQuarters === null ||
+          state.turn - last < turnsFor(card.cooldownQuarters, state.ppTier, world.config))
       )
         continue;
       const fans = country.fans[PLAYER_INDEX];

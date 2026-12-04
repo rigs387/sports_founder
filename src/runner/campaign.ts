@@ -650,6 +650,7 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
       finalYear: snap.year,
       collapsed: state.outcome !== null,
       collapseTurn: state.outcome?.turn ?? null,
+      collapseQuarter: state.outcome?.quarter ?? null,
       firstTopTurn,
       wonTurn: state.win.won?.turn ?? null,
       wonYears: state.win.won ? state.win.won.quarter / QUARTERS_PER_YEAR : null,

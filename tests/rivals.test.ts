@@ -359,7 +359,7 @@ describe("defense budget", () => {
       }
       state = next;
     }
-    expect(quarters).toBeGreaterThan(100);
+    expect(quarters).toBeGreaterThanOrEqual(100);
     expect(spentAny).toBe(true);
   });
 });
@@ -768,8 +768,8 @@ describe("no rival is ever eliminated", () => {
       }
       expect(problems).toEqual([]);
       expect(state.outcome).toBeNull();
-      // Over sixty years of overwhelming pressure (turns are at most two quarters, GDD v1.36).
-      expect(state.quarter).toBeGreaterThan(240);
+      // Over 37 years of overwhelming pressure (every turn is one quarter, GDD v1.45).
+      expect(state.quarter).toBeGreaterThanOrEqual(150);
       // The pressure really was overwhelming, and rivals were squeezed toward the floor.
       expect(peakPlayerShare).toBeGreaterThan(0.5);
       expect(lowestRivalShare).toBeGreaterThan(0);

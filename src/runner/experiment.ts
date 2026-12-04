@@ -1,6 +1,7 @@
 import type { World } from "../sim";
-import { type PlayedCampaign, playCampaign } from "./campaign";
+import type { CampaignPlan } from "./campaign";
 import type { BotId } from "./policy";
+import type { Play, PlayedSummary } from "./pool";
 import { mean } from "./report";
 
 // Genome differentiation experiment (tech plan 2.1 exit criterion): with anchor and seeds held
@@ -89,13 +90,7 @@ function compare(listsA: string[][], listsB: string[][], limit: number): Ranking
   };
 }
 
-export function runDifferentiation(
-  world: World,
-  settings: DifferentiationSettings,
-  onCampaign?: (played: PlayedCampaign) => void,
-): DifferentiationReport {
-  const { differentiationTopN: topN, differentiationSharedShare } = world.config.balanceTargets;
-  const sharedLimit = topN * differentiationSharedShare;
+function presetsOf(world: World, settings: DifferentiationSettings) {
   const presets = settings.presets.map((id) => {
     const preset = world.genome.presets.find((candidate) => candidate.id === id);
     if (!preset) throw new Error(`Unknown genome preset "${id}"`);
@@ -104,6 +99,54 @@ export function runDifferentiation(
   if (presets.length < 2) {
     throw new Error("The differentiation experiment needs two or more presets");
   }
+  return presets;
+}
+
+type Preset = ReturnType<typeof presetsOf>[number];
+
+function presetPlan(
+  settings: DifferentiationSettings,
+  preset: Preset,
+  seed: number,
+  amend: boolean,
+): CampaignPlan {
+  return {
+    seed,
+    anchorCountryId: settings.anchorCountryId,
+    genome: preset.genome,
+    genomeLabel: preset.id,
+    bot: settings.bot,
+    turns: settings.turns,
+    amend,
+  };
+}
+
+/** Each preset played twice per seed: with rule amendments (reported), then without (judged). */
+export function differentiationPlans(
+  world: World,
+  settings: DifferentiationSettings,
+): CampaignPlan[] {
+  return presetsOf(world, settings).flatMap((preset) =>
+    [true, false].flatMap((amend) =>
+      settings.seeds.map((seed) => presetPlan(settings, preset, seed, amend)),
+    ),
+  );
+}
+
+export function runDifferentiation(
+  world: World,
+  settings: DifferentiationSettings,
+  play: Play,
+  onCampaign?: (played: PlayedSummary) => void,
+): DifferentiationReport {
+  const { differentiationTopN: topN, differentiationSharedShare } = world.config.balanceTargets;
+  const sharedLimit = topN * differentiationSharedShare;
+  const presets = presetsOf(world, settings);
+  const played = (preset: Preset, seed: number, amend: boolean) => {
+    const result = play(presetPlan(settings, preset, seed, amend));
+    onCampaign?.(result);
+    return result;
+  };
 
   const lists = new Map<string, { byShare: string[][]; byScore: string[][] }>();
   const amendedLists = new Map<string, string[][]>();
@@ -111,36 +154,17 @@ export function runDifferentiation(
   for (const preset of presets) {
     const amended: string[][] = [];
     for (const seed of settings.seeds) {
-      const played = playCampaign(world, {
-        seed,
-        anchorCountryId: settings.anchorCountryId,
-        genome: preset.genome,
-        genomeLabel: preset.id,
-        bot: settings.bot,
-        turns: settings.turns,
-        amend: true,
-      });
-      onCampaign?.(played);
-      amended.push(played.result.topCountriesByShare.slice(0, topN));
+      amended.push(played(preset, seed, true).result.topCountriesByShare.slice(0, topN));
     }
     amendedLists.set(preset.id, amended);
     const entry = { byShare: [] as string[][], byScore: [] as string[][] };
     const outcome: PresetOutcome = { preset: preset.id, fandomScoreBySeed: [], collapsedSeeds: [] };
     for (const seed of settings.seeds) {
-      const played = playCampaign(world, {
-        seed,
-        anchorCountryId: settings.anchorCountryId,
-        genome: preset.genome,
-        genomeLabel: preset.id,
-        bot: settings.bot,
-        turns: settings.turns,
-        amend: false,
-      });
-      onCampaign?.(played);
-      entry.byShare.push(played.result.topCountriesByShare.slice(0, topN));
-      entry.byScore.push(played.result.topCountries.slice(0, topN));
-      outcome.fandomScoreBySeed.push(played.result.player.fandomScore);
-      if (played.result.collapsed) outcome.collapsedSeeds.push(seed);
+      const { result } = played(preset, seed, false);
+      entry.byShare.push(result.topCountriesByShare.slice(0, topN));
+      entry.byScore.push(result.topCountries.slice(0, topN));
+      outcome.fandomScoreBySeed.push(result.player.fandomScore);
+      if (result.collapsed) outcome.collapsedSeeds.push(seed);
     }
     lists.set(preset.id, entry);
     outcomes.push(outcome);

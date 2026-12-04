@@ -14,6 +14,14 @@ export function turnLengthQuarters(tier: number, config: Config): number {
   return tierEntry(tier, config).turnLengthQuarters;
 }
 
+/**
+ * Turns a span of quarters takes at a tier's turn length, rounded up (GDD v1.45 topic 4b):
+ * settings that mean time are in quarters, so they hold whatever a turn's length.
+ */
+export function turnsFor(quarters: number, tier: number, config: Config): number {
+  return Math.ceil(quarters / turnLengthQuarters(tier, config));
+}
+
 /** The in-game year a quarter falls in. */
 export function yearOfQuarter(quarter: number, config: Config): number {
   return config.calendar.startYear + Math.floor(quarter / QUARTERS_PER_YEAR);

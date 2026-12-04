@@ -9,8 +9,8 @@ never fully retires (rules can always be revisited).
 **Primary Loop:** Global layer splits Prestige (PP) income across the growth tracks (v1.44); country layer handles operator decisions
 (sponsors, rules responses, rivalries).
 
-**Turn Structure:** Turn length set by PP tier — quarters at tier 1 (inventor era), up to years at
-the top (operator era). The sim always steps quarterly underneath. Turns always complete; league
+**Turn Structure:** Every turn is one quarter, four turns a year, at every PP tier (v1.45; tiers
+used to lengthen turns). A longer campaign is a feature: room for news. Turns always complete; league
 health moves at most one step per turn, so collapse always gets a warning turn.
 Turns stay turns (v1.25): a Play / Pause clock was built and dropped after playtest (choppy,
 jarring stops). Next Turn stays, the date is the bottom bar's headline. After each turn its
@@ -133,7 +133,10 @@ baseball, ice hockey, rugby, combat sports, plus a passive "other" bucket. Defen
 per-country escalation (Watching → Defending → Entrenched), closed countermove list. Real sport
 names; generic leagues/orgs/teams, all in one moddable names file. Rivals hold their ground: their
 real starting shares are home, they never spread or grow past it on their own, and they lose ground
-only to the player.
+only to the player. The six beyond soccer and cricket (v1.45, tech plan 2.36) are designed:
+researched fan data reviewed before balance runs, "other" shrinking by subtraction, world
+championships for basketball, baseball, ice hockey (half size) and rugby, none for American football
+or combat sports, combat sports a full rival that never copies rules, a glyph per sport.
 
 **Rules Evolution:** PP cost, offseason only, max 1/year. First build (v1.20): one rule trait
 per amendment, priced and punished by the jump; purists turn casual everywhere, more in the anchor,

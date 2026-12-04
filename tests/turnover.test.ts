@@ -174,15 +174,14 @@ describe("generational turnover", () => {
   it("rivals still persist through a long campaign with turnover on", () => {
     let state = createCampaign(world, setupFor(4471, ANCHOR));
     const start = state.countries.map((country) => country.fans.map((f) => f.hardcore));
-    for (let turn = 0; turn < 160 && state.outcome === null; turn += 1) {
+    for (let turn = 0; turn < 240 && state.outcome === null; turn += 1) {
       state = endTurn(builder(state, world).state, world);
     }
-    // The campaign has to be long for turnover to bite, and it has to be the whole 160 turns: an
-    // early collapse would leave the rival check below meaningless. The quarter count depends on
-    // when the PP tiers land (a turn is 1 or 2 quarters), so the floor is set at 60
-    // in-game years rather than at a number that tracks tier pacing.
+    // The campaign has to be long for turnover to bite, and it has to be the whole 240 turns: an
+    // early collapse would leave the rival check below meaningless. Every turn is one quarter
+    // (GDD v1.45), so 240 turns are 60 in-game years.
     expect(state.outcome).toBeNull();
-    expect(state.quarter).toBeGreaterThan(240);
+    expect(state.quarter).toBe(240);
     state.sports.forEach((sport, s) => {
       if (sport.kind !== "rival") return;
       state.countries.forEach((country, c) => {

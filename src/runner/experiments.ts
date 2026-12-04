@@ -9,9 +9,10 @@ import {
   serializeSave,
   type World,
 } from "../sim";
-import { type PlayedCampaign, playCampaign } from "./campaign";
+import type { CampaignPlan } from "./campaign";
 import { formatGenome, randomGenome } from "./genome-arg";
 import { type BotId, runBot } from "./policy";
+import type { Play, PlayedSummary } from "./pool";
 import {
   type CampaignResult,
   countBy,
@@ -26,25 +27,37 @@ import {
 // Balance experiments for the tech plan's Phase 0 exit criteria. Every campaign counts, and every
 // result is reported with its numbers; a failure is never folded into a pass. Campaigns use a
 // seeded random genome per seed, so results cover the genome space rather than one preset.
+//
+// Each experiment lists its campaigns up front (its `...Plans` function, which the experiment
+// itself plays from, so the two never disagree) and reads them back through `play`: the runner
+// plays every listed campaign first, in parallel (pool.ts), and no campaign depends on another.
 
-type OnCampaign = (played: PlayedCampaign) => void;
+type OnCampaign = (played: PlayedSummary) => void;
 
-function randomGenomeCampaign(
-  world: World,
+function randomGenomePlan(
   seed: number,
   anchorCountryId: string,
   bot: BotId,
   turns: number,
-): PlayedCampaign {
+  stopAtWin = false,
+): CampaignPlan {
   const genome = randomGenome(seed);
-  return playCampaign(world, {
+  return {
     seed,
     anchorCountryId,
     genome,
     genomeLabel: `random:${formatGenome(genome)}`,
     bot,
     turns,
-  });
+    ...(stopAtWin ? { stopAtWin } : {}),
+  };
+}
+
+/** Plays a plan and tells the run about it. */
+function playCounted(play: Play, plan: CampaignPlan, onCampaign?: OnCampaign): PlayedSummary {
+  const played = play(plan);
+  onCampaign?.(played);
+  return played;
 }
 
 // ---- No safe anchor ------------------------------------------------------------------------
@@ -58,7 +71,7 @@ export interface CollapseCell {
   medianCollapseTurn: number | null;
   /** Every collapse turn, in seed order. */
   collapseTurns: number[];
-  /** Collapses on or before balanceTargets.earlyCollapseTurn. */
+  /** Collapses on or before balanceTargets.earlyCollapseQuarters. */
   earlyCollapses: number;
   peakTiers: Record<string, number>;
 }
@@ -69,7 +82,7 @@ export interface CollapseReport {
   naiveSeeds: number[];
   turns: number;
   naiveBot: BotId;
-  earlyCollapseTurn: number;
+  earlyCollapseQuarters: number;
   /** Population of every anchor in the report. */
   populations: Record<string, number>;
   cells: CollapseCell[];
@@ -78,48 +91,63 @@ export interface CollapseReport {
   passed: boolean;
 }
 
-export function runCollapse(
-  world: World,
-  settings: {
-    anchors: string[];
-    bots: BotId[];
-    naiveBot: BotId;
-    seeds: number[];
-    naiveSeeds: number[];
-    turns: number;
-  },
-  onCampaign?: OnCampaign,
-): CollapseReport {
+interface CollapseSettings {
+  anchors: string[];
+  bots: BotId[];
+  naiveBot: BotId;
+  seeds: number[];
+  naiveSeeds: number[];
+  turns: number;
+}
+
+function collapseCells(settings: CollapseSettings) {
   const bots = settings.bots.includes(settings.naiveBot)
     ? settings.bots
     : [settings.naiveBot, ...settings.bots];
+  return settings.anchors.flatMap((anchor) =>
+    bots.map((bot) => ({
+      anchor,
+      bot,
+      plans: (bot === settings.naiveBot ? settings.naiveSeeds : settings.seeds).map((seed) =>
+        randomGenomePlan(seed, anchor, bot, settings.turns),
+      ),
+    })),
+  );
+}
+
+export function collapsePlans(settings: CollapseSettings): CampaignPlan[] {
+  return collapseCells(settings).flatMap((cell) => cell.plans);
+}
+
+export function runCollapse(
+  world: World,
+  settings: CollapseSettings,
+  play: Play,
+  onCampaign?: OnCampaign,
+): CollapseReport {
   const cells: CollapseCell[] = [];
-  for (const anchor of settings.anchors) {
-    for (const bot of bots) {
-      const seeds = bot === settings.naiveBot ? settings.naiveSeeds : settings.seeds;
-      const results = seeds.map((seed) => {
-        const played = randomGenomeCampaign(world, seed, anchor, bot, settings.turns);
-        onCampaign?.(played);
-        return played.result;
-      });
-      const collapsed = results.filter((r) => r.collapsed);
-      const collapseTurns = collapsed
-        .map((r) => r.collapseTurn)
-        .filter((t): t is number => t !== null);
-      cells.push({
-        anchor,
-        bot,
-        campaigns: results.length,
-        collapses: collapsed.length,
-        rate: results.length > 0 ? collapsed.length / results.length : 0,
-        medianCollapseTurn: median(collapseTurns),
-        collapseTurns,
-        earlyCollapses: collapseTurns.filter(
-          (t) => t <= world.config.balanceTargets.earlyCollapseTurn,
-        ).length,
-        peakTiers: countBy(results.map((r) => r.peakTier)),
-      });
-    }
+  for (const { anchor, bot, plans } of collapseCells(settings)) {
+    const results = plans.map((plan) => playCounted(play, plan, onCampaign).result);
+    const collapsed = results.filter((r) => r.collapsed);
+    const collapseTurns = collapsed
+      .map((r) => r.collapseTurn)
+      .filter((t): t is number => t !== null);
+    cells.push({
+      anchor,
+      bot,
+      campaigns: results.length,
+      collapses: collapsed.length,
+      rate: results.length > 0 ? collapsed.length / results.length : 0,
+      medianCollapseTurn: median(collapseTurns),
+      collapseTurns,
+      earlyCollapses: results.filter(
+        (r) =>
+          r.collapsed &&
+          r.collapseQuarter !== null &&
+          r.collapseQuarter <= world.config.balanceTargets.earlyCollapseQuarters,
+      ).length,
+      peakTiers: countBy(results.map((r) => r.peakTier)),
+    });
   }
   const safe = cells
     .filter((cell) => cell.bot === settings.naiveBot && cell.collapses === 0)
@@ -129,7 +157,7 @@ export function runCollapse(
     naiveSeeds: settings.naiveSeeds,
     turns: settings.turns,
     naiveBot: settings.naiveBot,
-    earlyCollapseTurn: world.config.balanceTargets.earlyCollapseTurn,
+    earlyCollapseQuarters: world.config.balanceTargets.earlyCollapseQuarters,
     populations: Object.fromEntries(
       settings.anchors.map((anchor) => [
         anchor,
@@ -172,17 +200,31 @@ export interface HardAnchorReport {
   passed: boolean;
 }
 
+interface HardAnchorSettings {
+  anchor: string;
+  bots: BotId[];
+  seeds: number[];
+  turns: number;
+}
+
+export function hardAnchorPlans(settings: HardAnchorSettings): CampaignPlan[] {
+  return settings.bots.flatMap((bot) =>
+    settings.seeds.map((seed) => randomGenomePlan(seed, settings.anchor, bot, settings.turns)),
+  );
+}
+
 export function runHardAnchor(
-  world: World,
-  settings: { anchor: string; bots: BotId[]; seeds: number[]; turns: number },
+  _world: World,
+  settings: HardAnchorSettings,
+  play: Play,
   onCampaign?: OnCampaign,
 ): HardAnchorReport {
   const bots = settings.bots.map((bot): HardAnchorBotResult => {
-    const results = settings.seeds.map((seed) => {
-      const played = randomGenomeCampaign(world, seed, settings.anchor, bot, settings.turns);
-      onCampaign?.(played);
-      return played.result;
-    });
+    const results = settings.seeds.map(
+      (seed) =>
+        playCounted(play, randomGenomePlan(seed, settings.anchor, bot, settings.turns), onCampaign)
+          .result,
+    );
     const winTurns = results.map((r) => r.wonTurn).filter((t): t is number => t !== null);
     return {
       bot,
@@ -215,14 +257,16 @@ export function runHardAnchor(
 // ---- Pacing --------------------------------------------------------------------------------
 
 export interface PacingTier {
-  /** A PP tier, or "win" for the first win (GDD campaign length: ~180 turns to the first win). */
+  /** A PP tier, or "win" for the first win (GDD campaign length, in in-game years since v1.45). */
   tier: number | "win";
-  /** GDD campaign budget: cumulative turns to reach this tier, or to win. */
-  targetTurn: number;
+  /** GDD campaign budget: cumulative in-game years to reach this tier, or to win. */
+  targetYear: number;
   allowedRange: [number, number];
   reached: number;
   of: number;
-  /** Median arrival turn, or null when fewer than half the campaigns reached the tier. */
+  /** Median arrival in in-game years, or null when fewer than half the campaigns reached it. */
+  medianYear: number | null;
+  /** Median arrival turn, reported alongside (turns follow from years, GDD v1.45 topic 4b). */
   medianTurn: number | null;
   withinTolerance: boolean;
   /** Whether it counts toward the criterion (GDD v1.44 item 13: tiers wait on the rivals). */
@@ -242,43 +286,66 @@ export interface PacingReport {
   passed: boolean;
 }
 
+interface PacingSettings {
+  anchors: string[];
+  bot: BotId;
+  seeds: number[];
+  turns: number;
+}
+
+/** Pacing reads nothing after the win, so its campaigns stop there (GDD v1.45 topic 7). */
+export function pacingPlans(settings: PacingSettings): CampaignPlan[] {
+  return settings.anchors.flatMap((anchor) =>
+    settings.seeds.map((seed) =>
+      randomGenomePlan(seed, anchor, settings.bot, settings.turns, true),
+    ),
+  );
+}
+
 export function runPacing(
   world: World,
-  settings: { anchors: string[]; bot: BotId; seeds: number[]; turns: number },
+  settings: PacingSettings,
+  play: Play,
   onCampaign?: OnCampaign,
 ): PacingReport {
-  const { turnsInTier, pacingTolerance, tierTurnsJudged, levelsAt } = world.config.balanceTargets;
-  const results = settings.anchors.flatMap((anchor) =>
-    settings.seeds.map((seed) => {
-      const played = randomGenomeCampaign(world, seed, anchor, settings.bot, settings.turns);
-      onCampaign?.(played);
-      return played.result;
-    }),
-  );
+  const { yearsInTier, pacingTolerance, tierTurnsJudged, levelsAt } = world.config.balanceTargets;
+  const results = pacingPlans(settings).map((plan) => playCounted(play, plan, onCampaign).result);
   const tiers: PacingTier[] = [];
   let cumulative = 0;
   const topTier = world.config.ppTiers.length;
-  // turnsInTier holds the turns spent in tiers 1 to top − 1, then the turns in the top tier until
-  // the first win.
+  // yearsInTier holds the in-game years spent in tiers 1 to top − 1, then the years in the top
+  // tier until the first win.
+  const present = (values: (number | null | undefined)[]) =>
+    values.filter((v): v is number => v !== undefined && v !== null);
+  const tenth = (value: number) => Math.round(value * 10) / 10;
   for (let step = 2; step <= topTier + 1; step += 1) {
-    const inTier = turnsInTier[step - 2];
+    const inTier = yearsInTier[step - 2];
     if (inTier === undefined) break;
     cumulative += inTier;
     const tier = step <= topTier ? step : "win";
-    const arrivals = results
-      .map((r) => (tier === "win" ? r.wonTurn : r.tierReached[tier]?.turnsCompleted))
-      .filter((t): t is number => t !== undefined && t !== null);
-    const low = Math.round(cumulative * (1 - pacingTolerance));
-    const high = Math.round(cumulative * (1 + pacingTolerance));
-    const medianTurn = arrivals.length * 2 > results.length ? median(arrivals) : null;
+    const years = present(
+      results.map((r) =>
+        tier === "win"
+          ? r.wonYears
+          : (r.tierReached[tier]?.quartersElapsed ?? Number.NaN) / QUARTERS_PER_YEAR,
+      ),
+    ).filter((y) => !Number.isNaN(y));
+    const turns = present(
+      results.map((r) => (tier === "win" ? r.wonTurn : r.tierReached[tier]?.turnsCompleted)),
+    );
+    const low = tenth(cumulative * (1 - pacingTolerance));
+    const high = tenth(cumulative * (1 + pacingTolerance));
+    const enough = years.length * 2 > results.length;
+    const medianYear = enough ? median(years) : null;
     tiers.push({
       tier,
-      targetTurn: cumulative,
+      targetYear: cumulative,
       allowedRange: [low, high],
-      reached: arrivals.length,
+      reached: years.length,
       of: results.length,
-      medianTurn,
-      withinTolerance: medianTurn !== null && medianTurn >= low && medianTurn <= high,
+      medianYear,
+      medianTurn: enough ? median(turns) : null,
+      withinTolerance: medianYear !== null && medianYear >= low && medianYear <= high,
       judged: tier === "win" || tierTurnsJudged,
     });
   }
@@ -353,30 +420,42 @@ export function judgeDialCell(
   return { tied, best: tied.length === 1 ? (tied[0] ?? null) : null };
 }
 
+interface DialsSettings {
+  anchors: string[];
+  seeds: number[];
+  turns: number;
+}
+
+type DialSplit = World["config"]["balanceTargets"]["dials"]["splits"][number];
+
+function dialPlan(anchor: string, split: DialSplit, seed: number, turns: number): CampaignPlan {
+  return { ...randomGenomePlan(seed, anchor, "builder", turns, true), dials: split.dials };
+}
+
+export function dialsPlans(world: World, settings: DialsSettings): CampaignPlan[] {
+  const { splits } = world.config.balanceTargets.dials;
+  return settings.anchors.flatMap((anchor) =>
+    splits.flatMap((split) =>
+      settings.seeds.map((seed) => dialPlan(anchor, split, seed, settings.turns)),
+    ),
+  );
+}
+
 export function runDials(
   world: World,
-  settings: { anchors: string[]; seeds: number[]; turns: number },
+  settings: DialsSettings,
+  play: Play,
   onCampaign?: OnCampaign,
 ): DialsReport {
   const { splits, tieShare, dominanceShare } = world.config.balanceTargets.dials;
   const cells: DialCell[] = [];
   for (const anchor of settings.anchors) {
     const times = splits.map((split) =>
-      settings.seeds.map((seed) => {
-        const genome = randomGenome(seed);
-        const played = playCampaign(world, {
-          seed,
-          anchorCountryId: anchor,
-          genome,
-          genomeLabel: `random:${formatGenome(genome)}`,
-          bot: "builder",
-          turns: settings.turns,
-          dials: split.dials,
-          stopAtWin: true,
-        });
-        onCampaign?.(played);
-        return phaseTurns(played.result);
-      }),
+      settings.seeds.map((seed) =>
+        phaseTurns(
+          playCounted(play, dialPlan(anchor, split, seed, settings.turns), onCampaign).result,
+        ),
+      ),
     );
     for (const phase of DIAL_PHASES) {
       const turns = Object.fromEntries(
@@ -460,35 +539,54 @@ export interface NodeDominanceByBot {
   combined: { outcomes: NodeOutcome[]; aboveLimit: string[] };
 }
 
+interface OptionsSettings {
+  anchors: string[];
+  bot: BotId;
+  seeds: number[];
+  turns: number;
+  /** Bots the growth node question is asked of as well, each on `nodeSeeds` genomes. */
+  nodeBots?: BotId[];
+  nodeSeeds?: number[];
+}
+
+export function optionsPlans(settings: OptionsSettings): CampaignPlan[] {
+  const nodeSeeds = settings.nodeSeeds ?? settings.seeds;
+  return [
+    ...settings.anchors.flatMap((anchor) =>
+      settings.seeds.map((seed) => randomGenomePlan(seed, anchor, settings.bot, settings.turns)),
+    ),
+    ...(settings.nodeBots ?? [])
+      .filter((bot) => bot !== settings.bot)
+      .flatMap((bot) =>
+        settings.anchors.flatMap((anchor) =>
+          nodeSeeds.map((seed) => randomGenomePlan(seed, anchor, bot, settings.turns)),
+        ),
+      ),
+  ];
+}
+
 export function runOptions(
   world: World,
-  settings: {
-    anchors: string[];
-    bot: BotId;
-    seeds: number[];
-    turns: number;
-    /** Bots the growth node question is asked of as well, each on `nodeSeeds` genomes. */
-    nodeBots?: BotId[];
-    nodeSeeds?: number[];
-  },
+  settings: OptionsSettings,
+  play: Play,
   onCampaign?: OnCampaign,
 ): OptionsReport {
   const limit = world.config.balanceTargets.dominanceLimit;
   const z = world.config.balanceTargets.dominanceZ;
   const above = (outcomes: OptionOutcome[]) =>
     outcomes.filter((o) => o.exceedsDominanceLimit).map((o) => `${o.axis}=${o.option}`);
-  const all: PlayedCampaign["result"][] = [];
+  const all: PlayedSummary["result"][] = [];
   const byAnchor: OptionsReport["byAnchor"] = [];
   const nodeIds = world.growthTree.nodes.map((node) => node.id);
   const nodesAbove = (outcomes: NodeOutcome[]) =>
     outcomes.filter((o) => o.exceedsDominanceLimit).map((o) => o.nodeId);
   const nodesByAnchor: OptionsReport["nodes"]["byAnchor"] = [];
   for (const anchor of settings.anchors) {
-    const results = settings.seeds.map((seed) => {
-      const played = randomGenomeCampaign(world, seed, anchor, settings.bot, settings.turns);
-      onCampaign?.(played);
-      return played.result;
-    });
+    const results = settings.seeds.map(
+      (seed) =>
+        playCounted(play, randomGenomePlan(seed, anchor, settings.bot, settings.turns), onCampaign)
+          .result,
+    );
     all.push(...results);
     const outcomes = optionOutcomes(results, limit, z);
     byAnchor.push({ anchor, outcomes, aboveLimit: above(outcomes) });
@@ -513,10 +611,10 @@ export function runOptions(
   for (const bot of settings.nodeBots ?? []) {
     if (bot === settings.bot) continue;
     const perAnchor: NodeDominanceByBot["byAnchor"] = [];
-    const botResults: PlayedCampaign["result"][] = [];
+    const botResults: PlayedSummary["result"][] = [];
     for (const anchor of settings.anchors) {
       const results = nodeSeeds.map(
-        (seed) => randomGenomeCampaign(world, seed, anchor, bot, settings.turns).result,
+        (seed) => play(randomGenomePlan(seed, anchor, bot, settings.turns)).result,
       );
       botResults.push(...results);
       const outcomes = nodeOutcomes(results, nodeIds, limit, z);
@@ -601,9 +699,25 @@ const lower = <T extends { value: number }>(best: T | null, candidate: T): T =>
  * Tech plan 2.1 "Rivals persist": no rival is ever fully eliminated from any country or globally,
  * across anchors, bots and seeds. Rival fans are observed after every turn.
  */
+interface RivalsPersistSettings {
+  anchors: string[];
+  bots: BotId[];
+  seeds: number[];
+  turns: number;
+}
+
+export function rivalsPersistPlans(settings: RivalsPersistSettings): CampaignPlan[] {
+  return settings.anchors.flatMap((anchor) =>
+    settings.bots.flatMap((bot) =>
+      settings.seeds.map((seed) => randomGenomePlan(seed, anchor, bot, settings.turns)),
+    ),
+  );
+}
+
 export function runRivalsPersist(
-  world: World,
-  settings: { anchors: string[]; bots: BotId[]; seeds: number[]; turns: number },
+  _world: World,
+  settings: RivalsPersistSettings,
+  play: Play,
   onCampaign?: OnCampaign,
 ): RivalsPersistReport {
   const cells: RivalsPersistCell[] = [];
@@ -623,8 +737,11 @@ export function runRivalsPersist(
         eliminations: 0,
       };
       for (const seed of settings.seeds) {
-        const played = randomGenomeCampaign(world, seed, anchor, bot, settings.turns);
-        onCampaign?.(played);
+        const played = playCounted(
+          play,
+          randomGenomePlan(seed, anchor, bot, settings.turns),
+          onCampaign,
+        );
         cell.campaigns += 1;
         if (played.result.collapsed) cell.collapses += 1;
         for (const rival of played.result.rivalReports) {
@@ -745,6 +862,11 @@ export interface BenchmarkReport {
   loadMs: number;
   landmarks: number;
   yearlySnapshots: number;
+  /** Seconds of simulation per 100 turns, against `balanceTargets.secondsPer100Turns`. */
+  secondsPer100Turns: number | null;
+  ceiling: number;
+  /** Judged only on a completed campaign; a miss is reported, never a pass. */
+  withinCeiling: boolean;
 }
 
 /** Plays with a bot until the quarter target or the end, with no per-turn reporting. */
@@ -787,6 +909,9 @@ export function runBenchmark(
     loadMs: 0,
     landmarks: 0,
     yearlySnapshots: 0,
+    secondsPer100Turns: null,
+    ceiling: world.config.balanceTargets.secondsPer100Turns,
+    withinCeiling: false,
   };
   for (let attempt = 0; attempt < settings.maxAttempts; attempt += 1) {
     const seed = settings.firstSeed + attempt;
@@ -803,11 +928,13 @@ export function runBenchmark(
     const loadStart = performance.now();
     deserializeSave(text, world);
     const loadMs = performance.now() - loadStart;
+    const turnsPlayed = state.turn - 1;
+    const secondsPer100Turns = simulateMs / 10 / Math.max(1, turnsPlayed);
     return {
       ...empty,
       completed: true,
       wonTurn: state.win.won?.turn ?? null,
-      turnsPlayed: state.turn - 1,
+      turnsPlayed,
       yearsPlayed: years,
       simulateMs,
       saveBytes: Buffer.byteLength(text, "utf8"),
@@ -815,6 +942,8 @@ export function runBenchmark(
       loadMs,
       landmarks: state.landmarks.length,
       yearlySnapshots: state.yearly.length,
+      secondsPer100Turns,
+      withinCeiling: secondsPer100Turns <= empty.ceiling,
     };
   }
   return empty;

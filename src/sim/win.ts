@@ -1,9 +1,10 @@
+import { turnsFor } from "./calendar";
 import { sportTotals } from "./fandom";
 import { landmarks } from "./records";
 import type { GameState, Landmark, WinTrack, World } from "./types";
 
 // The win condition (GDD Win condition, Post-win play). Checked once per turn, after the tier
-// track: the player's sport must end holdTurns turns in a row as #1 by global Fandom Score among
+// track: the player's sport must end win.holdQuarters (as turns) in a row as #1 by global Fandom Score among
 // modeled sports (the "other" bucket is not a sport) while at PP tier requiredTier or above
 // (decided 2026-09-18: a Backyard Game cannot be the world's sport). A turn short of either restarts
 // the hold. Winning never ends the campaign — the win is its own state, never GameState.outcome —
@@ -37,6 +38,11 @@ export function countsTowardHold(rank: number, ppTier: number, world: World): bo
 }
 
 /** Applies the end-of-turn win check. `state` is after the turn's quarters and the tier check. */
+/** Turns the win hold takes at the current tier's turn length (`win.holdQuarters`). */
+export function holdTurns(state: Pick<GameState, "ppTier">, world: World): number {
+  return turnsFor(world.config.win.holdQuarters, state.ppTier, world.config);
+}
+
 export function updateWinTrack(state: GameState, world: World): GameState {
   if (state.outcome !== null) return state;
   const { rank, leadingRivalId } = standing(state, world);
@@ -54,7 +60,7 @@ export function updateWinTrack(state: GameState, world: World): GameState {
 
   const turnsHeld = countsTowardHold(rank, state.ppTier, world) ? previous.turnsHeld + 1 : 0;
   let won = previous.won;
-  if (won === null && turnsHeld >= world.config.win.holdTurns) {
+  if (won === null && turnsHeld >= holdTurns(state, world)) {
     won = { turn, quarter };
     found.push(landmarks.won(turn, quarter, turnsHeld));
   }

@@ -10,6 +10,7 @@ import {
   loadWorld,
   type World,
 } from "../content";
+import { restrictRivals } from "./rival-filter";
 
 export const DEFAULT_CONTENT_DIR = fileURLToPath(new URL("../../content", import.meta.url));
 
@@ -18,8 +19,14 @@ function displayPath(fullPath: string): string {
   return rel.startsWith("..") || isAbsolute(rel) ? fullPath : rel;
 }
 
-/** Node host: reads the content YAML files from disk and validates them. */
-export function loadWorldFromDisk(dir: string = DEFAULT_CONTENT_DIR): World {
+/**
+ * Node host: reads the content YAML files from disk and validates them. `rivals`, when given,
+ * keeps only those rival sports (the runner's --rivals sweep, rival-filter.ts).
+ */
+export function loadWorldFromDisk(
+  dir: string = DEFAULT_CONTENT_DIR,
+  rivals?: readonly string[],
+): World {
   const issues: ContentIssue[] = [];
   const read = (file: string): ContentSource => {
     const fullPath = join(dir, file);
@@ -37,5 +44,5 @@ export function loadWorldFromDisk(dir: string = DEFAULT_CONTENT_DIR): World {
     Object.entries(CONTENT_FILES).map(([key, file]) => [key, read(file)]),
   ) as ContentSources;
   if (issues.length > 0) throw new ContentValidationError(issues);
-  return loadWorld(sources);
+  return loadWorld(rivals ? restrictRivals(sources, rivals) : sources);
 }

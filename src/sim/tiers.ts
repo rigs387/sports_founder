@@ -1,4 +1,4 @@
-import { tierEntry } from "./calendar";
+import { tierEntry, turnsFor } from "./calendar";
 import { playerFandomScore } from "./fandom";
 import { leagueTierIndex } from "./leagues";
 import { landmarks } from "./records";
@@ -108,8 +108,10 @@ export function updateTierTrack(state: GameState, world: World): GameState {
   const quarter = state.quarter;
   const tier = state.ppTier;
   const track: TierTrack = { ...state.tierTrack };
+  // Timers are in quarters (GDD v1.45 topic 4b), counted here in turns of this tier's length.
   const cooldownOver =
-    track.lastChangeTurn === null || turn - track.lastChangeTurn >= settings.cooldownTurns;
+    track.lastChangeTurn === null ||
+    turn - track.lastChangeTurn >= turnsFor(settings.cooldownQuarters, tier, world.config);
   const status = tierStatus(state, world);
   const found = [];
   let newTier = tier;
@@ -120,7 +122,7 @@ export function updateTierTrack(state: GameState, world: World): GameState {
       status.current.breadthProgress < settings.demotionLine ||
       status.current.scoreProgress < settings.demotionLine;
     track.turnsBelowLine = atRisk ? track.turnsBelowLine + 1 : 0;
-    if (track.turnsBelowLine >= settings.demotionTurns) {
+    if (track.turnsBelowLine >= turnsFor(settings.demotionQuarters, tier, world.config)) {
       newTier = tier - 1;
       track.turnsBelowLine = 0;
       track.pendingTierUp = null;

@@ -144,14 +144,14 @@ describe("demotion", () => {
 
   it("does not threaten a tier whose breadth has only slipped a little", () => {
     let state = atTier3(requiredShare * (settings.demotionLine + 0.1), null);
-    for (let i = 0; i < settings.demotionTurns * 2; i += 1) state = turnOnce(state);
+    for (let i = 0; i < settings.demotionQuarters * 2; i += 1) state = turnOnce(state);
     expect(state.ppTier).toBe(3);
     expect(state.tierTrack.turnsBelowLine).toBe(0);
   });
 
-  it("needs the wide gap for demotionTurns consecutive turns, with a countdown", () => {
+  it("needs the wide gap for demotionQuarters consecutive turns, with a countdown", () => {
     let state = atTier3(requiredShare * (settings.demotionLine - 0.1), null);
-    for (let i = 1; i < settings.demotionTurns; i += 1) {
+    for (let i = 1; i < settings.demotionQuarters; i += 1) {
       state = turnOnce(state);
       expect(state.ppTier).toBe(3);
       expect(state.tierTrack.turnsBelowLine).toBe(i);
@@ -167,7 +167,7 @@ describe("demotion", () => {
 
   it("a recovery turn resets the countdown", () => {
     let state = atTier3(requiredShare * (settings.demotionLine - 0.1), null);
-    for (let i = 1; i < settings.demotionTurns; i += 1) state = turnOnce(state);
+    for (let i = 1; i < settings.demotionQuarters; i += 1) state = turnOnce(state);
     state = withAnchor(state, world, { hardcore: Math.floor(requiredShare * population) });
     state = turnOnce(state);
     expect(state.tierTrack.turnsBelowLine).toBe(0);
@@ -176,17 +176,17 @@ describe("demotion", () => {
 
   it("respects the cooldown after a tier change", () => {
     let state = atTier3(requiredShare * 0.1, 100);
-    for (let i = 1; i < settings.cooldownTurns; i += 1) {
+    for (let i = 1; i < settings.cooldownQuarters; i += 1) {
       state = turnOnce(state);
       expect(state.tierTrack.turnsBelowLine, `turn ${i}`).toBe(0);
     }
-    for (let i = 0; i < settings.demotionTurns + 1; i += 1) state = turnOnce(state);
+    for (let i = 0; i < settings.demotionQuarters + 1; i += 1) state = turnOnce(state);
     expect(state.ppTier).toBe(2);
   });
 
   it("the player chooses which slot to drop; otherwise the highest-numbered slot goes", () => {
     let state = atTier3(requiredShare * 0.1, null);
-    for (let i = 0; i < settings.demotionTurns; i += 1) state = turnOnce(state);
+    for (let i = 0; i < settings.demotionQuarters; i += 1) state = turnOnce(state);
     expect(state.tierTrack.slotsToDrop).toBe(1);
 
     const chosen = applyAction(state, world, { type: "dropFocusSlot", slot: 0 });
