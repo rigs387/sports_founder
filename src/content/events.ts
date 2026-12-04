@@ -41,8 +41,12 @@ export const eventEffectSchema = z.union([
   z.strictObject({ type: z.literal("starHonors") }),
   z.strictObject({ type: z.literal("starMentor") }),
   z.strictObject({ type: z.literal("starKeep") }),
-  /** Backs the new star from their breakout card at the backing price (GDD v1.35). */
-  z.strictObject({ type: z.literal("starBack") }),
+  /**
+   * Backs the new star from their breakout card at the backing price (GDD v1.35). `weight` is
+   * the spend level's effect multiplier on what the backing's influence does (GDD v1.44): worked
+   * out from settings.spend, never written on a card.
+   */
+  z.strictObject({ type: z.literal("starBack"), weight: z.number().positive().optional() }),
   /** Brings the named standout from abroad to the flagship now (GDD v1.37). */
   z.strictObject({ type: z.literal("starSign") }),
   /** Grants the league director's ask the card tells (GDD v1.41). */
@@ -140,11 +144,28 @@ export type SeasonStory = (typeof SEASON_STORIES)[number];
 /** How much a moment matters on the world map (GDD v1.26): a toast, a back page or a front page. */
 export const MOMENT_WEIGHTS = ["minor", "big", "headline"] as const;
 export type MomentWeight = (typeof MOMENT_WEIGHTS)[number];
+/** How much a "How much?" choice spends (GDD v1.44): its cost and effects scale by level. */
+export const SPEND_LEVELS = ["cheap", "standard", "lavish"] as const;
+export type SpendLevel = (typeof SPEND_LEVELS)[number];
+/**
+ * The effects a spend level scales (GDD v1.44): timed factors and shares grow or shrink with the
+ * level's effect multiplier, and a backing's weight is the multiplier. Others are all or nothing.
+ */
+export const SPEND_SCALED_EFFECTS = ["conversion", "spread", "fanShift", "starBack"] as const;
+/** What a cheap choice may cost besides money (GDD v1.44): losses only, never gains. */
+const CATCH_EFFECTS = ["hardcoreDemotion", "leagueHealth", "conversion", "spread"] as const;
 const choice = z.strictObject({
   id: z.string().regex(/^[a-z][a-z0-9-]*$/),
-  /** PP price in quarters of income (GDD v1.34); 0 is free. */
+  /** Price in quarters of the payer's base (GDD v1.34, money since v1.44); 0 is free. */
   quarters: z.number().nonnegative(),
   effects: z.array(eventEffectSchema),
+  /** The spend level of a "How much?" choice (GDD v1.44), or null for a plain choice. */
+  spend: z.enum(SPEND_LEVELS).nullable().default(null),
+  /**
+   * A cheap choice's cost besides money (GDD v1.44): effects applied as written, unscaled, on top
+   * of the choice's own. Cheap choices only, and every one is a loss.
+   */
+  catch: z.array(eventEffectSchema).default([]),
 });
 const template = z
   .strictObject({
@@ -241,9 +262,10 @@ const template = z
       const fallback = card.choices.find((c) => c.id === card.defaultChoice);
       if (card.choices.length < 2 || card.effects.length)
         issue("Decisions need at least two choices and no automatic effects");
-      if (fallback?.quarters !== 0 || fallback.effects.length)
+      if (fallback?.quarters !== 0 || fallback.effects.length || fallback.spend !== null)
         issue("Default choice must be a free, no-effect option");
     }
+    spendIssues(card.choices).forEach(issue);
     const season = card.trigger === "seasonEnd";
     if (season !== (card.story !== null)) issue("Season stories need the seasonEnd trigger");
     const star = card.trigger === "star";
@@ -315,13 +337,14 @@ const template = z
         issue("The legacy card belongs to the sport: campaign scope, no anchor or health filter");
     }
     // A director's ask (GDD v1.41): grant or decline; declining is the default and costs patience.
+    // A "How much?" ask (GDD v1.44) grants at three spend levels: grant-cheap, grant, grant-lavish.
     if ((card.trigger === "directorAsk") !== (card.ask !== null))
       issue("Director ask cards, and only they, name their ask");
     if (card.trigger === "directorAsk") {
       const ids = card.choices.map((c) => c.id).sort();
       if (
         card.kind !== "decision" ||
-        ids.join() !== "decline,grant" ||
+        !["decline,grant", "decline,grant,grant-cheap,grant-lavish"].includes(ids.join()) ||
         card.defaultChoice !== "decline"
       )
         issue("A director's ask is a decision: grant or decline, declining by default");
@@ -436,7 +459,10 @@ const template = z
     }
     if (card.arrivalEffects.length && !((season || star) && card.tone === "pressure"))
       issue("Arrival effects belong to pressure season and star cards only");
-    for (const effect of [...card.effects, ...card.choices.flatMap((c) => c.effects)]) {
+    for (const effect of [
+      ...card.effects,
+      ...card.choices.flatMap((c) => [...c.effects, ...c.catch]),
+    ]) {
       if ((LATE_REWARD_EFFECTS as readonly string[]).includes(effect.type))
         issue(`${effect.type} is a late reward from settings.lateRewards, never written on a card`);
       if (effect.type === "rivalSetback" && card.trigger !== "rivalEscalated")
@@ -462,6 +488,48 @@ const template = z
         issue(`${effect.type} belongs to the ${STAR_EFFECT_CARD[effect.type]} star card only`);
     }
   });
+/** A "How much?" card's spend choices (GDD v1.44), checked at load. */
+function spendIssues(choices: readonly z.infer<typeof choice>[]): string[] {
+  const issues: string[] = [];
+  const spending = choices.filter((c) => c.spend !== null);
+  for (const c of choices) {
+    if (c.catch.length > 0 && c.spend !== "cheap") issues.push("Only a cheap choice has a catch");
+    for (const effect of c.catch) {
+      const loss =
+        effect.type === "hardcoreDemotion"
+          ? effect.share > 0
+          : effect.type === "leagueHealth"
+            ? effect.steps < 0
+            : (effect.type === "conversion" || effect.type === "spread") && effect.factor < 1;
+      if (!(CATCH_EFFECTS as readonly string[]).includes(effect.type) || !loss)
+        issues.push(`A cheap choice's catch must be a loss: ${effect.type}`);
+    }
+  }
+  if (spending.length === 0) return issues;
+  const levels = spending.map((c) => c.spend).sort();
+  if (levels.join() !== [...SPEND_LEVELS].sort().join())
+    issues.push("A spend card offers exactly one cheap, one standard and one lavish choice");
+  const cheap = spending.find((c) => c.spend === "cheap");
+  if (cheap && cheap.catch.length === 0) issues.push("A cheap choice names its catch");
+  const effects = JSON.stringify(spending[0]?.effects);
+  const quarters = spending[0]?.quarters;
+  if (spending.some((c) => JSON.stringify(c.effects) !== effects || c.quarters !== quarters))
+    issues.push("A card's spend choices share their price and effects; only the level differs");
+  const scaled = spending[0]?.effects.some((e) =>
+    (SPEND_SCALED_EFFECTS as readonly string[]).includes(e.type),
+  );
+  if (!scaled) issues.push("A spend choice needs an effect its level scales");
+  for (const effect of spending.flatMap((c) => c.effects))
+    if (effect.type === "starBack" && effect.weight !== undefined)
+      issues.push("A backing's weight comes from settings.spend, never from a card");
+  return issues;
+}
+const spendLevelSchema = z.strictObject({
+  /** Multiplier on the choice's price. */
+  cost: z.number().positive(),
+  /** Multiplier on what the choice's effects do. */
+  effect: z.number().positive(),
+});
 export const eventsFileSchema = z
   .strictObject({
     settings: z
@@ -495,6 +563,29 @@ export const eventsFileSchema = z
           traditionStrength: z.number().gt(0).max(1),
           incomeShare: z.number().min(0).max(1),
         }),
+        /**
+         * "How much?" cards (GDD v1.44): per spend level, multipliers on a choice's price and on
+         * its effects. Standard is the choice as written; cheap spends and does less; lavish does
+         * more for less per dollar.
+         */
+        spend: z
+          .strictObject({
+            cheap: spendLevelSchema,
+            standard: spendLevelSchema,
+            lavish: spendLevelSchema,
+          })
+          .superRefine((spend, ctx) => {
+            const issue = (message: string) => ctx.addIssue({ code: "custom", message });
+            const { cheap, standard, lavish } = spend;
+            if (standard.cost !== 1 || standard.effect !== 1)
+              issue("Standard spend is the choice as written: cost 1, effect 1");
+            if (!(cheap.cost < 1 && cheap.effect < 1))
+              issue("Cheap spend costs less and does less than standard");
+            if (!(lavish.cost > 1 && lavish.effect > 1))
+              issue("Lavish spend costs more and does more than standard");
+            if (lavish.effect / lavish.cost >= 1)
+              issue("Lavish spend gives less effect per dollar than standard");
+          }),
       })
       .refine((s) => s.minFactor <= 1 && s.maxFactor >= 1, "Factor bounds must include 1"),
     cards: z.array(template),
@@ -543,5 +634,6 @@ export const eventsFileSchema = z
   });
 export type EventsContent = z.infer<typeof eventsFileSchema>;
 export type EventTemplate = EventsContent["cards"][number];
+export type EventChoice = EventTemplate["choices"][number];
 export type EventEffect = z.infer<typeof eventEffectSchema>;
 export type TimedEventEffect = z.infer<typeof timedEventEffectSchema>;

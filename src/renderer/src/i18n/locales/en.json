@@ -23,6 +23,16 @@
     "hardcore": "{{count, number}} hardcore",
     "cost": "{{amount, money}} · {{payer}}",
     "free": "No cost",
+    "spend": {
+      "title": "{{choice}}: how much?",
+      "amount": "{{amount, money}}",
+      "payer": "Paid from {{payer}}.",
+      "levels": {
+        "cheap": "Cheap",
+        "standard": "Standard",
+        "lavish": "Lavish"
+      }
+    },
     "payers": {
       "fund": "the federation fund",
       "seat": "the flagship league's cash"
@@ -108,6 +118,7 @@
       "starMentor": "{{candidate}} gets a lift to their scoring this {{seasonNoun}}, then takes the backing with {{share, number(style: percent)}} of the influence.",
       "starKeep": "Costs the league {{cash, money}}. The move is canceled.",
       "starBack": "Backs the star now: their influence grows each season they play here.",
+      "starBackWeighted": "Backs the star now: their influence grows each season they play here and does {{weight, number(style: percent)}} of what a standard backing does.",
       "starSign": "They join the club now as its leading player. The league's broadcast reaches further into their home country while they play.",
       "directorAsk": "The director gets what they asked for.",
       "ruleProposal": "The rule changes now, as this year's rule change. No Prestige; purists push back as usual.",
@@ -120,7 +131,7 @@
     "blockers": {
       "missing": "This story has already been resolved.",
       "choice": "This choice is unavailable.",
-      "money": "Not enough money for this choice.",
+      "money": "Not enough in {{payer}} for this choice.",
       "league": "There is no longer a league here.",
       "rival": "The named rival is no longer available.",
       "ended": "This campaign has ended.",
@@ -241,9 +252,12 @@
         "title": "A community drive",
         "body": "{{director}} wants to take the game into the neighborhoods of {{country}}: the league's next youth program level, set up free of league cash, or, where none can be started, a year of turning casual fans hardcore faster.",
         "choices": {
+          "grant-cheap": "Fund a volunteer drive",
           "grant": "Fund the drive",
+          "grant-lavish": "Fund a lavish drive",
           "decline": "Not this year"
-        }
+        },
+        "catch": "Volunteers run it on a shoestring, and newcomers who come to a shabby session drift away:"
       },
       "director-resigned": {
         "title": "A director resigns",
@@ -370,9 +384,12 @@
         "body_one": "{{player}} scored {{count, number}} time in {{matches, number}} {{matchNoun}} for {{club}} in {{seasonNoun}} {{season}}: {{share, number(style: percent)}} of the club's {{scoresNoun}}. Back {{player}}? {{free}} of {{slots}} backing slots free.",
         "body_other": "{{player}} scored {{count, number}} times in {{matches, number}} {{matchNoun}} for {{club}} in {{seasonNoun}} {{season}}: {{share, number(style: percent)}} of the club's {{scoresNoun}}. Back {{player}}? {{free}} of {{slots}} backing slots free.",
         "choices": {
+          "back-cheap": "Back this star on the cheap",
           "back": "Back this star",
+          "back-lavish": "Back this star lavishly",
           "not-now": "Not now"
-        }
+        },
+        "catch": "A lowball offer, and the star's camp makes it public. Supporters are not impressed:"
       },
       "star-signing": {
         "title": "{{player}} wants the big stage",

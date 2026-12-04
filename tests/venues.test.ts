@@ -148,7 +148,9 @@ function withStar(state: GameState, since: number, influence = 0): GameState {
               ...p,
               starSince: since,
               backing:
-                influence > 0 ? { season: since, influence, honors: false, mentee: null } : null,
+                influence > 0
+                  ? { season: since, influence, weight: 1, honors: false, mentee: null }
+                  : null,
             }
           : p,
       ),

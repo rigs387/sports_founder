@@ -185,7 +185,7 @@ function settlePatience(state: GameState, world: World, found: Landmark[]): Game
   const director = state.directors.serving.find((d) => d.id === open.directorId);
   const cleared = { ...state, directors: { ...state.directors, openAsk: null } };
   if (!answered || !director) return cleared;
-  if (answered.resolution?.choiceId === "grant") {
+  if (answered.resolution?.choiceId?.startsWith("grant")) {
     return {
       ...cleared,
       directors: {

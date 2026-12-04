@@ -430,8 +430,9 @@ export function backingEffects(flagship: FlagshipState, world: World, starPull =
   const { casualConversion, mediaReach } = world.config.flagship.backing;
   // Backed players at the seat, plus the fading afterglow of stars retired with honors.
   const afterglow = flagship.players.filter((p) => !playing(p) && p.backing?.honors);
+  // Each backing's influence counts at its weight (GDD v1.44: the spend level it was bought at).
   const influence = [...seatBacked(flagship), ...afterglow].reduce(
-    (sum, player) => sum + (player.backing?.influence ?? 0),
+    (sum, player) => sum + (player.backing?.influence ?? 0) * (player.backing?.weight ?? 1),
     0,
   );
   return {
@@ -665,7 +666,13 @@ export function dropBlocker(state: GameState, world: World, playerId: number): s
 /** Backs a star (checked by the caller): the seat league pays, influence from 0. */
 export function backStar(state: GameState, world: World, playerId: number): GameState {
   const price = backingPrice(state, world);
-  const backing = { season: state.flagship.season, influence: 0, honors: false, mentee: null };
+  const backing = {
+    season: state.flagship.season,
+    influence: 0,
+    weight: 1,
+    honors: false,
+    mentee: null,
+  };
   const paid = pay(state, "seat", price);
   return {
     ...paid,
@@ -919,6 +926,7 @@ function retirePlayers(
       mentee.backing = {
         season: season + 1,
         influence: mentorShare * backing.influence,
+        weight: backing.weight,
         honors: false,
         mentee: null,
       };
@@ -2195,8 +2203,8 @@ export interface StarSnapshot {
   season: SeasonTally | null;
   /** Every finished season added up. */
   career: SeasonTally & { seasons: number };
-  /** The player's backing: since when, influence 0–1, and who they mentor. */
-  backing: { season: number; influence: number; mentee: number | null } | null;
+  /** The player's backing: since when, influence 0–1, its weight (GDD v1.44), who they mentor. */
+  backing: { season: number; influence: number; weight: number; mentee: number | null } | null;
   /** Why backing or dropping them is not possible now, or null when it is. */
   backBlocker: BackBlocker | null;
   dropBlocker: DropBlocker | null;
@@ -2499,6 +2507,7 @@ function starSnapshots(state: GameState, world: World): StarSnapshot[] {
         backing: player.backing && {
           season: player.backing.season,
           influence: player.backing.influence,
+          weight: player.backing.weight,
           mentee: player.backing.mentee,
         },
         backBlocker: backStarBlocker(state, world, player.id),

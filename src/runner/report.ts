@@ -8,6 +8,8 @@ import {
   type Genome,
   LEAGUE_TIERS,
   type LeagueTierId,
+  SPEND_LEVELS,
+  type SpendLevel,
   TRADITION_TYPES,
 } from "../content";
 import { type HealthLevel, MIN_WAGES, type MinWage, type SportTotals } from "../sim";
@@ -276,6 +278,11 @@ export interface CampaignResult {
     /** Priced choices the payer could not afford when their card arrived (GDD v1.44). */
     unaffordable: { fund: number; seat: number };
   };
+  /**
+   * "How much?" cards (GDD v1.44): by card, how many were answered at each spend level or left
+   * to the default ("declined"), and what they cost in sim cash.
+   */
+  spend: Record<string, Partial<Record<SpendLevel | "declined", { count: number; cost: number }>>>;
   /** The World Championship (GDD v1.37). */
   championship: {
     /** The turn it was founded, if it was. */
@@ -600,6 +607,20 @@ export function federationAggregate(results: CampaignResult[]) {
     unaffordableFund: total((r) => r.federation.unaffordable.fund),
     unaffordableSeat: total((r) => r.federation.unaffordable.seat),
   };
+}
+
+/** "How much?" cards across campaigns (GDD v1.44): by card and level, answers and cost. */
+export function spendAggregate(results: CampaignResult[]) {
+  const levels = [...SPEND_LEVELS, "declined"] as const;
+  const cards = [...new Set(results.flatMap((r) => Object.keys(r.spend)))].sort();
+  return cards.map((cardId) => ({
+    cardId,
+    levels: levels.map((level) => ({
+      level,
+      count: results.reduce((sum, r) => sum + (r.spend[cardId]?.[level]?.count ?? 0), 0),
+      cost: results.reduce((sum, r) => sum + (r.spend[cardId]?.[level]?.cost ?? 0), 0),
+    })),
+  }));
 }
 
 /** The World Championship across campaigns (GDD v1.37). */

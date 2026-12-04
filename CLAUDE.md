@@ -548,6 +548,18 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
 - Open external links in the system browser.
 
 ## Saves
+- "How much?" cards (GDD v1.44, tech plan 2.35 step 4): a choice may carry `spend` (cheap,
+  standard, lavish); a card offers exactly one of each with the same price and effects (content
+  validation), plus its free default. `events.settings.spend` (events.yaml) multiplies the price
+  (`eventChoiceCost`) and what the effects do (`spendEffects`: timed factors and shares, and a
+  backing's `weight`, `Player.backing.weight`, on what its influence does in `backingEffects`);
+  lavish gives less effect per dollar (checked at load). A cheap choice names its `catch` (losses
+  only, applied unscaled) and the card's `catch` string says it. A granted community drive that
+  sets up a youth level keeps only a lavish drive's conversion above standard (`choiceEffects`).
+  Built on `star-backable` and `director-community` (ask ids `grant-cheap`/`grant`/
+  `grant-lavish`: read a grant with `startsWith("grant")`). The UI is `SpendLevels`
+  (pop-up and board); bots value each level by their weights; the runner prints a How much? line;
+  the smoke stages a drive (`spend-drive.sfsave`, `src/main/spend-smoke.ts`, after late rewards).
 - Events live in `src/sim/events.ts`. End Turn collects unopened moments and resolves unanswered
   decisions with their content-defined free, no-effect default before simulating quarters.
   New cards are offered after the turn from real audience, league and rival facts. Choices and
@@ -615,6 +627,8 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
 - Save format 31 adds world titles to Hall inductees' facts (GDD v1.37). Format 30 migrates
   with none.
 - `LeagueState.youth` joined format 34 without a bump (GDD v1.40): older leagues load with none.
+- Save format 36 adds each backing's `weight` (GDD v1.44, "How much?" cards). Format 35
+  migrates every backing at weight 1.
 - Save format 35 puts the growth tracks on investment (GDD v1.44): `GameState.growth`, no
   `GameState.pp`, `levelOpened` landmarks. Format 34 migrates dropping the PP balance with
   nothing invested and the starting dials (levels already open stay open).

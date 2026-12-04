@@ -22,6 +22,7 @@ import { verifySaves } from "./save-smoke";
 import { verifySeasonCards } from "./season-smoke";
 import { verifySetup } from "./setup-smoke";
 import { COLLECT_NEWS } from "./smoke-news";
+import { verifySpendLevels } from "./spend-smoke";
 import { verifyStandings } from "./standings-smoke";
 import { verifyStarCards } from "./star-smoke";
 import { verifyStarsPanel } from "./stars-smoke";
@@ -184,6 +185,8 @@ async function run(
   const youth = await verifyYouth(win, screenshot);
   const stoppage = await verifyStoppage(win, outDir, filePrompts, screenshot);
   const lateRewards = await verifyLateRewards(win, outDir, filePrompts, screenshot);
+  // "How much?" cards (GDD v1.44) on a staged late-game save.
+  const spendLevels = await verifySpendLevels(win, outDir, filePrompts, screenshot);
   if (errors.length || remoteRequests.length)
     throw new Error(JSON.stringify({ errors, remoteRequests }));
   const report = {
@@ -216,6 +219,7 @@ async function run(
     youth,
     stoppage,
     lateRewards,
+    spendLevels,
     retirement,
     errors,
     remoteRequests,

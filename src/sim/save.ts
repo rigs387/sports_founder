@@ -39,7 +39,7 @@ import { type FlagshipState, type GameState, type Genome, MIN_WAGES, type World 
 import { newWorldChampionship } from "./world-championship";
 
 /** Bump when the save shape changes, and add a migration from the previous version. */
-export const SAVE_FORMAT_VERSION = 35;
+export const SAVE_FORMAT_VERSION = 36;
 
 export class SaveError extends Error {
   override name = "SaveError";
@@ -577,6 +577,7 @@ const flagshipSchema = z.strictObject({
         .strictObject({
           season: z.int().min(1),
           influence: z.number().min(0).max(1),
+          weight: z.number().positive(),
           honors: z.boolean(),
           mentee: z.int().min(1).nullable(),
         })
@@ -1019,6 +1020,16 @@ const rawCountries = (state: Record<string, unknown>): RawCountry[] =>
  * migrations[N], then migrations[N + 1], ... until it reaches the current version.
  */
 const migrations: Record<number, (save: RawSave, world: World) => RawSave> = {
+  // 35 → 36: "How much?" cards (GDD v1.44). Every backing so far was bought at the standard
+  // spend level, so its influence works at full weight.
+  35: (save) => {
+    const flagship = save.state.flagship as { players: { backing: object | null }[] };
+    const players = flagship.players.map((player) => ({
+      ...player,
+      backing: player.backing && { weight: 1, ...player.backing },
+    }));
+    return { formatVersion: 36, state: { ...save.state, flagship: { ...flagship, players } } };
+  },
   // 34 → 35: investment, not purchases (GDD v1.44). Prestige no longer banks; the tracks start
   // with nothing invested and the starting dials, the levels already open kept.
   34: (save, world) => {

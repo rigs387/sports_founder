@@ -118,7 +118,9 @@ describe("births", () => {
           ...p,
           starSince,
           retiredSeason: 6,
-          backing: honors ? { season: 1, influence: 1, honors: true, mentee: null } : null,
+          backing: honors
+            ? { season: 1, influence: 1, weight: 1, honors: true, mentee: null }
+            : null,
           career: [1, 2, 3, 4, 5, 6].map((season) => line(season, p.clubId, scores)),
         };
       });

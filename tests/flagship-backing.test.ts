@@ -86,6 +86,7 @@ describe("backing a star", () => {
     expect(starOf(backed).backing).toEqual({
       season: state.flagship.season,
       influence: 0,
+      weight: 1,
       honors: false,
       mentee: null,
     });
@@ -147,7 +148,7 @@ describe("what a backed star does", () => {
     const star = starOf(state);
     const players = state.flagship.players.map((p) =>
       p.id === star.id
-        ? { ...p, backing: { season: 1, influence: 1, honors: false, mentee: null } }
+        ? { ...p, backing: { season: 1, influence: 1, weight: 1, honors: false, mentee: null } }
         : p,
     );
     return { ...state, flagship: { ...state.flagship, players } };

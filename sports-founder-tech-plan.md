@@ -1975,7 +1975,7 @@ Designed 2026-12-01, not built. Prices stay as they are (the designer reaches ev
 
 ### 2.35 Build Plan: Investment, Not Purchases (GDD v1.44)
 
-Designed 2026-12-02; steps 1 (2026-12-02), 2 (2026-12-03) and 3 (2026-12-03) built. **The next build (prioritized 2026-12-02)**, ahead of the other
+Designed 2026-12-02; steps 1 (2026-12-02), 2 (2026-12-03), 3 (2026-12-03) and 4 (2026-12-03) built. **The next build (prioritized 2026-12-02)**, ahead of the other
 planned items. It replaces 2.34's prices; 2.34's ownership fork, Youth Development Office and
 forced-side measurement are built inside it (steps 3 and 5).
 
@@ -2079,11 +2079,20 @@ designer plays, 2026-10-08); older saves are refused with the usual message.
      fork holds the track and efficiency still grows, `growthSide` opens one side for good,
      a PP reward lands in its family's track.
 
-4. **"How much?" cards.** A choice may carry `spend: cheap | standard | lavish`; config
+4. **"How much?" cards** (built 2026-12-03). A choice may carry `spend: cheap | standard | lavish`; config
    `events.spend` multiplies its cost and its effects per level (less effect per dollar at
    lavish), and a cheap choice names its non-money cost in content. Start with
    `star-backable` and the director's `community-drive` ask, then extend card by card in
    later content passes. The UI shows the three side by side with their dollar amounts.
+   - As built: a spend card lists one choice per level (`back-cheap`, `back`, `back-lavish`;
+     `grant-cheap`, `grant`, `grant-lavish`) with the same price and effects, so the journal
+     records the level as the choice. `events.settings.spend`: cheap ×0.5 cost, ×0.6 effect;
+     lavish ×2 cost, ×1.5 effect. Scaled effects: conversion and spread factors, fan-shift
+     shares and a backing's weight (`Player.backing.weight`, save format 36, 35 migrates at
+     1). Catches: a lowball backing turns 1% of the seat's hardcore fans casual; a volunteer
+     drive cuts casual conversion 10% for a year. A drive that sets up a youth level keeps only
+     a lavish drive's conversion above standard. Load checks: one choice per level, a catch on
+     cheap only and only losses, an effect the level scales, lavish less per dollar.
 
 5. **Tuning and checks.**
    - Thresholds with pacing: the runner prints each track's levels by turn; tune `quarters`

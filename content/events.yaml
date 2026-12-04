@@ -31,6 +31,15 @@ settings:
     cashQuarters: 1
     traditionStrength: 0.05
     incomeShare: 0.01
+  # "How much?" cards (GDD v1.44, tech plan 2.35 step 4): a card may offer one choice at three
+  # spend levels. Each level multiplies the choice's price (cost) and what its effects do
+  # (effect): timed factors and shares, and a backed star's influence. Standard is the choice as
+  # written. Cheap spends less and does less, and its choice names a catch of its own in the card;
+  # lavish does more for less per dollar (effect ÷ cost below 1), so spending big never always wins.
+  spend:
+    cheap: { cost: 0.5, effect: 0.6 }
+    standard: { cost: 1, effect: 1 }
+    lavish: { cost: 2, effect: 1.5 }
 cards:
   - id: open-doors
     kind: decision
@@ -754,7 +763,9 @@ cards:
     defaultChoice: null
   # More stars than slots (GDD v1.35): every star after the first breaks out as a decision that
   # names the open backing slots and offers Back at the backing price; both answers pay the
-  # breakout's PP. Its free default backs no one. It takes no slot.
+  # breakout's PP. Its free default backs no one. It takes no slot. How much? (GDD v1.44): the
+  # backing at three spend levels, the level setting the weight of what its influence does; the
+  # cheap one is a lowball offer the star's camp makes public.
   - id: star-backable
     kind: decision
     tone: positive
@@ -772,9 +783,13 @@ cards:
     effects: []
     defaultChoice: not-now
     choices:
-      - id: back
+      - id: back-cheap
         quarters: 0
+        spend: cheap
         effects: [{ type: starBack }]
+        catch: [{ type: hardcoreDemotion, share: 0.01 }]
+      - { id: back, quarters: 0, spend: standard, effects: [{ type: starBack }] }
+      - { id: back-lavish, quarters: 0, spend: lavish, effects: [{ type: starBack }] }
       - { id: not-now, quarters: 0, effects: [] }
   # Talent from abroad (GDD v1.37). The signing card names the best standout abroad and a
   # flagship club whose leading player just retired; signing costs quarters of PP income and
@@ -1143,6 +1158,8 @@ cards:
     priority: 90
     trigger: directorAsk
     ask: community-drive
+    # How much? (GDD v1.44): the drive at three spend levels, paid by the federation fund. The
+    # cheap drive runs on volunteers, and newcomers who come to a shabby session drift away.
     minQuarter: 0
     minFans: 0
     minHardcore: 0
@@ -1154,8 +1171,22 @@ cards:
     effects: []
     defaultChoice: decline
     choices:
+      - id: grant-cheap
+        quarters: 1.5
+        spend: cheap
+        effects:
+          - { type: conversion, target: hardcore, factor: 1.25, quarters: 4 }
+          - { type: directorAsk }
+        catch: [{ type: conversion, target: casual, factor: 0.9, quarters: 4 }]
       - id: grant
         quarters: 1.5
+        spend: standard
+        effects:
+          - { type: conversion, target: hardcore, factor: 1.25, quarters: 4 }
+          - { type: directorAsk }
+      - id: grant-lavish
+        quarters: 1.5
+        spend: lavish
         effects:
           - { type: conversion, target: hardcore, factor: 1.25, quarters: 4 }
           - { type: directorAsk }

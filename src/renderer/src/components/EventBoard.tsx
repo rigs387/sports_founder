@@ -4,6 +4,7 @@ import type { EventRecord } from "../../../sim";
 import { useGameStore } from "../state/game-store";
 import { ActionFeedback } from "./ActionFeedback";
 import { Effect, useEventText } from "./event-text";
+import { SpendLevels } from "./SpendLevels";
 import "./events.css";
 
 export function EventBoard() {
@@ -250,54 +251,65 @@ export function EventBoard() {
                       </div>
                     )}
                     <div className="event-choices">
-                      {current.choices.map((option) => (
-                        <article
-                          className={option.id === review ? "reviewing" : ""}
-                          key={option.id}
-                          data-choice={option.id}
-                          data-cost={option.cost}
-                        >
-                          <header>
-                            <h4>{text.choiceName(current, option.id)}</h4>
-                            <b>
-                              {t(option.cost ? "events.cost" : "events.free", {
-                                amount: option.cost,
-                                payer: t(`events.payers.${current.payer}`),
-                              })}
-                            </b>
-                          </header>
-                          <ul>
-                            {option.effects.length ? (
-                              option.effects.map((effect) => (
-                                <Effect
-                                  effect={effect}
-                                  key={JSON.stringify(effect)}
-                                  star={{
-                                    candidate: player(current.facts.star?.candidateId),
-                                    cash: option.leagueCash,
-                                    fork: current.facts.growth?.forkId,
-                                  }}
-                                />
-                              ))
-                            ) : (
-                              <li>{text?.noChange(current) ?? t("events.noChange")}</li>
-                            )}
-                          </ul>
-                          {option.blocker && (
-                            <p className="event-tradeoff">
-                              {t(`events.blockers.${option.blocker}`)}
-                            </p>
-                          )}
-                          <button
-                            type="button"
-                            className="action-button"
-                            disabled={busy || !!option.blocker}
-                            onClick={() => setReview(option.id)}
+                      {/* "How much?" (GDD v1.44): the spend levels side by side. */}
+                      <SpendLevels
+                        event={current}
+                        busy={busy}
+                        picked={review}
+                        onPick={(option) => setReview(option.id)}
+                      />
+                      {current.choices
+                        .filter((option) => option.spend === null)
+                        .map((option) => (
+                          <article
+                            className={option.id === review ? "reviewing" : ""}
+                            key={option.id}
+                            data-choice={option.id}
+                            data-cost={option.cost}
                           >
-                            {t("events.review")}
-                          </button>
-                        </article>
-                      ))}
+                            <header>
+                              <h4>{text.choiceName(current, option.id)}</h4>
+                              <b>
+                                {t(option.cost ? "events.cost" : "events.free", {
+                                  amount: option.cost,
+                                  payer: t(`events.payers.${current.payer}`),
+                                })}
+                              </b>
+                            </header>
+                            <ul>
+                              {option.effects.length ? (
+                                option.effects.map((effect) => (
+                                  <Effect
+                                    effect={effect}
+                                    key={JSON.stringify(effect)}
+                                    star={{
+                                      candidate: player(current.facts.star?.candidateId),
+                                      cash: option.leagueCash,
+                                      fork: current.facts.growth?.forkId,
+                                    }}
+                                  />
+                                ))
+                              ) : (
+                                <li>{text?.noChange(current) ?? t("events.noChange")}</li>
+                              )}
+                            </ul>
+                            {option.blocker && (
+                              <p className="event-tradeoff">
+                                {t(`events.blockers.${option.blocker}`, {
+                                  payer: t(`events.payers.${current.payer}`),
+                                })}
+                              </p>
+                            )}
+                            <button
+                              type="button"
+                              className="action-button"
+                              disabled={busy || !!option.blocker}
+                              onClick={() => setReview(option.id)}
+                            >
+                              {t("events.review")}
+                            </button>
+                          </article>
+                        ))}
                     </div>
                     <p className="event-default">
                       {(() => {

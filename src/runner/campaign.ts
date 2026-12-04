@@ -229,6 +229,10 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
     unaffordable: { fund: 0, seat: 0 },
   };
   const pricedSeen = new Set<number>();
+  // "How much?" cards (GDD v1.44): each answered card's level (or the default) and what it cost,
+  // by card.
+  const spend: CampaignResult["spend"] = {};
+  const spendSeen = new Set<number>();
 
   /** Tracks peaks and lows after each turn (turn 0 is the starting state). */
   const observe = (current: GameState, turn: number) => {
@@ -283,8 +287,20 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
       if (event.resolution)
         relocationAsks.set(event.id, event.resolution.choiceId === "move" ? 0 : asked.loss);
     }
+    for (const event of current.events.history) {
+      const card = world.events.cards.find((c) => c.id === event.templateId);
+      if (spendSeen.has(event.id) || !event.resolution) continue;
+      if (!card?.choices.some((c) => c.spend !== null)) continue;
+      spendSeen.add(event.id);
+      const chosen = card.choices.find((c) => c.id === event.resolution?.choiceId);
+      const level = chosen?.spend ?? "declined";
+      const tally = spend[card.id] ?? {};
+      const entry = tally[level] ?? { count: 0, cost: 0 };
+      tally[level] = { count: entry.count + 1, cost: entry.cost + event.resolution.cost };
+      spend[card.id] = tally;
+    }
     for (const event of current.events.history)
-      if (event.facts.director?.ask && event.resolution?.choiceId === "grant")
+      if (event.facts.director?.ask && event.resolution?.choiceId?.startsWith("grant"))
         grantedAsks.add(event.id);
       else if (event.facts.proposal && event.resolution?.choiceId === "accept")
         acceptedProposals.add(event.id);
@@ -869,6 +885,7 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
         };
       })(),
       federation: { ...federation, end: state.federation.cash },
+      spend,
       championship: (() => {
         const { founded, tournaments } = state.worldChampionship;
         const seed = (t: (typeof tournaments)[number]) =>

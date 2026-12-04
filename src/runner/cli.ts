@@ -49,6 +49,7 @@ import {
   remembersAggregate,
   resentmentAggregate,
   rulesAggregate,
+  spendAggregate,
   type TurnRow,
   ticketsAggregate,
   turnsCsv,
@@ -910,6 +911,24 @@ function main(): number {
     const share = (part: number) => (income > 0 ? pct(part / income) : "0%");
     console.log(
       `  Federation (a campaign's total): income ${usd(income / results.length)} (dues ${share(fund.dues)}, payout levy ${share(fund.levy)}, championship ${share(fund.championship)}); median balance ${fund.balances.map((b) => `turn ${b.turn} ${usd(b.median ?? 0)}`).join(", ")}, at the end ${usd(fund.end ?? 0)}; a second focus country at turn median ${fmt(fund.secondFocus)} (${fund.secondFocusCount}/${results.length}), a third at ${fmt(fund.thirdFocus)} (${fund.thirdFocusCount}/${results.length}); cards with a choice the payer could not afford: fund ${fund.unaffordableFund}, seat league ${fund.unaffordableSeat}`,
+    );
+    // "How much?" cards (GDD v1.44): the level each answered card was bought at and its cost.
+    const spendCards = spendAggregate(results);
+    console.log(
+      `  How much? (spend levels, all campaigns): ${
+        spendCards
+          .map(
+            (card) =>
+              `${card.cardId} ${card.levels
+                .map((l) =>
+                  l.level === "declined"
+                    ? `declined ${l.count}`
+                    : `${l.level} ${l.count} (${usd(l.cost)})`,
+                )
+                .join(", ")}`,
+          )
+          .join("; ") || "no spend cards answered"
+      }`,
     );
     const cup = championshipAggregate(results);
     console.log(

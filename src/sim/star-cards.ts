@@ -371,8 +371,15 @@ export function applyStarEffect(
   const star = players.find((p) => p.id === facts.playerId);
   if (!star) throw new Error("Star effect names an unknown player");
   if (effect.type === "starBack") {
-    // Paid as the choice's cost; influence starts at 0, as on the offseason screen.
-    star.backing = { season: state.flagship.season, influence: 0, honors: false, mentee: null };
+    // Paid as the choice's cost; influence starts at 0, as on the offseason screen, and works at
+    // the spend level's weight (GDD v1.44).
+    star.backing = {
+      season: state.flagship.season,
+      influence: 0,
+      weight: effect.weight ?? 1,
+      honors: false,
+      mentee: null,
+    };
   } else if (effect.type === "starHonors" && star.backing) {
     star.backing = { ...star.backing, honors: true };
   } else if (effect.type === "starMentor" && star.backing) {

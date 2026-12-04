@@ -1,0 +1,82 @@
+/* "How much?" cards (GDD v1.44): three spend levels side by side. */
+.spend-levels {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #f4f8fb;
+  border: 1px solid #c6d8e4;
+  border-radius: 10px;
+}
+.spend-title {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+.spend-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.spend-level {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 11px;
+  text-align: left;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid #bdccdf;
+  border-radius: 9px;
+  box-shadow: 0 3px 0 #bfd0dc;
+  cursor: pointer;
+}
+.spend-level:hover:enabled,
+.spend-level:focus-visible,
+.spend-level[aria-pressed="true"] {
+  border-color: #2764df;
+  box-shadow: 0 3px 0 #2764df;
+}
+.spend-level:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.spend-name {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: #4d6b80;
+}
+.spend-amount {
+  font-size: 16px;
+  color: #2c66c8;
+}
+.spend-level ul {
+  margin: 2px 0 0;
+  padding-left: 14px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.spend-catch {
+  margin-top: 2px;
+  padding: 6px 8px;
+  font-size: 11px;
+  line-height: 1.45;
+  background: #fbefe9;
+  border: 1px solid #dcb2a4;
+  border-radius: 6px;
+}
+.spend-catch ul {
+  margin: 2px 0 0;
+}
+.spend-payer {
+  color: #66879c;
+  font-size: 11px;
+}

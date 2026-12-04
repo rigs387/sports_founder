@@ -1,4 +1,4 @@
-import type { EventEffect, EventTemplate, MomentWeight } from "../content";
+import type { EventChoice, EventEffect, EventTemplate, MomentWeight } from "../content";
 import { offerStoppageCards } from "./agreement";
 import { offerChampionshipCards } from "./championship-cards";
 import { offerCountermoveCards } from "./countermove-cards";
@@ -497,25 +497,86 @@ export function eventEffects(
   return [...(reward ? [reward] : []), ...effects.filter((effect) => effect.type !== "pp")];
 }
 
+/** A choice's spend level multipliers (GDD v1.44); a plain choice is spent as written. */
+export function spendLevel(
+  world: World,
+  choice: Pick<EventChoice, "spend">,
+): { cost: number; effect: number } {
+  return choice.spend === null ? { cost: 1, effect: 1 } : world.events.settings.spend[choice.spend];
+}
+
+/** An effect at `multiple` of its written strength (GDD v1.44); unscaled types pass through. */
+function scaleEffect(effect: EventEffect, multiple: number): EventEffect {
+  if (multiple === 1) return effect;
+  switch (effect.type) {
+    case "conversion":
+    case "spread":
+      return { ...effect, factor: 1 + (effect.factor - 1) * multiple };
+    case "fanShift":
+      return { ...effect, share: Math.min(1, effect.share * multiple) };
+    case "starBack":
+      return { ...effect, weight: multiple };
+    default:
+      return effect;
+  }
+}
+
+/**
+ * A choice's effects at its spend level, then a cheap choice's catch as written (GDD v1.44). Pure
+ * content: bots value choices with it.
+ */
+export function spendEffects(
+  world: World,
+  choice: Pick<EventChoice, "spend" | "effects" | "catch">,
+): EventEffect[] {
+  const { effect } = spendLevel(world, choice);
+  return [...choice.effects.map((e) => scaleEffect(e, effect)), ...choice.catch];
+}
+
+/**
+ * A chosen choice's effects (GDD v1.44). A granted community drive sets up the next youth level
+ * free where the league can start one (GDD v1.42): the level stands in for a standard drive's year
+ * of conversion, so only what a lavish drive adds above standard is kept.
+ */
+function choiceEffects(
+  state: GameState,
+  world: World,
+  event: Pick<EventRecord, "facts" | "countryId">,
+  choice: EventChoice,
+): EventEffect[] {
+  const drive =
+    event.facts.director?.ask === "community-drive" &&
+    choice.effects.some((effect) => effect.type === "directorAsk") &&
+    youthBlocker(state, world, event.countryId, true) === null;
+  if (!drive) return spendEffects(world, choice);
+  const above = spendLevel(world, choice).effect - 1;
+  return [
+    ...choice.effects.flatMap((effect) =>
+      effect.type !== "conversion" ? [effect] : above > 0 ? [scaleEffect(effect, above)] : [],
+    ),
+    ...choice.catch,
+  ];
+}
+
 /**
  * A card's effects with its PP. The champion moment's PP follows the league tier (config), raised
  * by the famous grounds of the league's country (GDD v1.22).
  */
 function ppEffects(
-  state: Pick<GameState, "culture" | "hallOfFame">,
+  state: GameState,
   world: World,
   card: EventTemplate,
   event: Pick<EventRecord, "facts" | "countryId">,
   choiceId: string | null,
 ): EventEffect[] {
   // A backable breakout (GDD v1.35) pays the breakout's PP whatever the answer.
+  const chosen = card.choices.find((choice) => choice.id === choiceId);
   if (card.star === "backable")
     return [
       { type: "pp", amount: breakoutPP(world, event) },
-      ...(card.choices.find((choice) => choice.id === choiceId)?.effects ?? card.effects),
+      ...(chosen ? choiceEffects(state, world, event, chosen) : card.effects),
     ];
-  if (choiceId !== null)
-    return card.choices.find((choice) => choice.id === choiceId)?.effects ?? [];
+  if (choiceId !== null) return chosen ? choiceEffects(state, world, event, chosen) : [];
   if (card.star === "breakout")
     return [{ type: "pp", amount: breakoutPP(world, event) }, ...card.effects];
   if (card.tradition === "born")
@@ -549,14 +610,16 @@ export function eventChoiceCost(
   choiceId: string | null,
 ): number {
   const choice = card.choices.find((entry) => entry.id === choiceId);
+  if (!choice) return 0;
+  // A "How much?" choice's price scales by its spend level (GDD v1.44).
+  const scale = spendLevel(world, choice).cost;
   // Backing from a breakout card costs what backing costs anywhere (GDD v1.35).
-  if (choice?.effects.some((effect) => effect.type === "starBack"))
-    return backingPrice(state, world);
-  const quarters = choice?.quarters ?? 0;
-  if (quarters <= 0) return 0;
-  if (eventChoicePayer(event) === "seat") return seatPrice(state, world, quarters);
+  if (choice.effects.some((effect) => effect.type === "starBack"))
+    return backingPrice(state, world) * scale;
+  if (choice.quarters <= 0) return 0;
+  if (eventChoicePayer(event) === "seat") return seatPrice(state, world, choice.quarters * scale);
   const index = world.countries.findIndex((country) => country.id === event.countryId);
-  return marketPrice(world, index, quarters);
+  return marketPrice(world, index, choice.quarters * scale);
 }
 export type EventBlocker =
   | "missing"
@@ -621,13 +684,7 @@ function applyEffects(
   chosen: EventEffect[],
 ): GameState {
   let next = state;
-  // A granted community drive sets up the next youth level free where the league can start one,
-  // in place of its year of faster conversion (GDD v1.42).
-  const drive =
-    event.facts.director?.ask === "community-drive" &&
-    chosen.some((effect) => effect.type === "directorAsk") &&
-    youthBlocker(state, world, event.countryId, true) === null;
-  const effects = drive ? chosen.filter((effect) => effect.type !== "conversion") : chosen;
+  const effects = chosen;
   const index = world.countries.findIndex((country) => country.id === event.countryId);
   const population = world.countries[index]?.population;
   if (population === undefined) throw new Error("Unknown event market");
@@ -898,6 +955,8 @@ export function eventSnapshots(state: GameState, world: World) {
           /** The league an orphaned seat's choice sends it to (GDD v1.40). */
           countryId: event.facts.seat?.candidates[rank] ?? null,
           cost: eventChoiceCost(state, world, card, event, choice.id),
+          /** Its effects at its spend level (GDD v1.44); a cheap choice's catch stays apart. */
+          effects: spendEffects(world, { ...choice, catch: [] }),
           /** League cash the choice spends (keeping a star from moving). */
           leagueCash: choice.effects.some((effect) => effect.type === "starKeep")
             ? keepCost(state, world, event.countryId)

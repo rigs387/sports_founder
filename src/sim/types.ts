@@ -241,7 +241,17 @@ export interface Player {
    * honors keeps a fading backing (the afterglow); `mentee` is the successor a backed star in their
    * final season is mentoring.
    */
-  backing: { season: number; influence: number; honors: boolean; mentee: number | null } | null;
+  backing: {
+    season: number;
+    influence: number;
+    /**
+     * What the influence does, as a multiple (GDD v1.44): the spend level's effect multiplier
+     * when backed from a "How much?" card, 1 otherwise; a mentee inherits it.
+     */
+    weight: number;
+    honors: boolean;
+    mentee: number | null;
+  } | null;
   /** One permanent line per finished flagship season the player played in, oldest first. */
   career: CareerLine[];
 }

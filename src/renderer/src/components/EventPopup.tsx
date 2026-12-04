@@ -6,6 +6,7 @@ import { geometry } from "../map/model";
 import { useOutletName } from "../press/outlet";
 import { useGameStore } from "../state/game-store";
 import { Effect, useEventText } from "./event-text";
+import { SpendLevels } from "./SpendLevels";
 import "./event-popup.css";
 
 // Event windows (GDD v1.25, v1.26): after Next Turn, big and headline moments come first (a back
@@ -126,62 +127,79 @@ export function EventLayer({
           </div>
         )}
         <div className="event-popup-choices">
-          {current.choices.map((option) => {
-            const [first, ...rest] = option.effects;
-            const star = {
-              candidate: text.player(current.facts.star?.candidateId),
-              cash: option.leagueCash,
-              fork: current.facts.growth?.forkId,
-            };
-            return (
-              <div className="event-popup-choice" key={option.id}>
-                <button
-                  type="button"
-                  data-testid="event-popup-choice"
-                  data-choice={option.id}
-                  data-cost={option.cost}
-                  aria-pressed={confirming === option.id}
-                  aria-describedby={`event-choice-${option.id}`}
-                  disabled={busy || !!option.blocker}
-                  onClick={() => (option.cost > 0 ? setConfirming(option.id) : choose(option.id))}
-                >
-                  <span className="choice-name">{choiceName(option.id)}</span>
-                  <b>
-                    {t(option.cost ? "events.cost" : "events.free", {
-                      amount: option.cost,
-                      payer: t(`events.payers.${current.payer}`),
-                    })}
-                  </b>
-                  <ul className="choice-line">
-                    {first ? (
-                      <Effect effect={first} star={star} />
-                    ) : (
-                      <li>{text?.noChange(current) ?? t("events.noChange")}</li>
+          {/* "How much?" (GDD v1.44): the spend levels side by side, then the plain choices. */}
+          <SpendLevels
+            event={current}
+            busy={busy}
+            picked={confirming}
+            onPick={(option) => (option.cost > 0 ? setConfirming(option.id) : choose(option.id))}
+          />
+          {current.choices
+            .filter((option) => option.spend === null)
+            .map((option) => {
+              const [first, ...rest] = option.effects;
+              const star = {
+                candidate: text.player(current.facts.star?.candidateId),
+                cash: option.leagueCash,
+                fork: current.facts.growth?.forkId,
+              };
+              return (
+                <div className="event-popup-choice" key={option.id}>
+                  <button
+                    type="button"
+                    data-testid="event-popup-choice"
+                    data-choice={option.id}
+                    data-cost={option.cost}
+                    aria-pressed={confirming === option.id}
+                    aria-describedby={`event-choice-${option.id}`}
+                    disabled={busy || !!option.blocker}
+                    onClick={() => (option.cost > 0 ? setConfirming(option.id) : choose(option.id))}
+                  >
+                    <span className="choice-name">{choiceName(option.id)}</span>
+                    <b>
+                      {t(option.cost ? "events.cost" : "events.free", {
+                        amount: option.cost,
+                        payer: t(`events.payers.${current.payer}`),
+                      })}
+                    </b>
+                    <ul className="choice-line">
+                      {first ? (
+                        <Effect effect={first} star={star} />
+                      ) : (
+                        <li>{text?.noChange(current) ?? t("events.noChange")}</li>
+                      )}
+                      {rest.length > 0 && (
+                        <li className="choice-more">
+                          {t("events.popup.more", { count: rest.length })}
+                        </li>
+                      )}
+                    </ul>
+                  </button>
+                  <div
+                    className="event-popup-detail"
+                    role="tooltip"
+                    id={`event-choice-${option.id}`}
+                  >
+                    <ul>
+                      {option.effects.length ? (
+                        option.effects.map((effect) => (
+                          <Effect effect={effect} key={JSON.stringify(effect)} star={star} />
+                        ))
+                      ) : (
+                        <li>{text?.noChange(current) ?? t("events.noChange")}</li>
+                      )}
+                    </ul>
+                    {option.blocker && (
+                      <p className="event-tradeoff">
+                        {t(`events.blockers.${option.blocker}`, {
+                          payer: t(`events.payers.${current.payer}`),
+                        })}
+                      </p>
                     )}
-                    {rest.length > 0 && (
-                      <li className="choice-more">
-                        {t("events.popup.more", { count: rest.length })}
-                      </li>
-                    )}
-                  </ul>
-                </button>
-                <div className="event-popup-detail" role="tooltip" id={`event-choice-${option.id}`}>
-                  <ul>
-                    {option.effects.length ? (
-                      option.effects.map((effect) => (
-                        <Effect effect={effect} key={JSON.stringify(effect)} star={star} />
-                      ))
-                    ) : (
-                      <li>{text?.noChange(current) ?? t("events.noChange")}</li>
-                    )}
-                  </ul>
-                  {option.blocker && (
-                    <p className="event-tradeoff">{t(`events.blockers.${option.blocker}`)}</p>
-                  )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
         </div>
         {choice && (
           <fieldset className="event-popup-confirm" data-testid="event-popup-confirm">

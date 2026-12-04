@@ -149,7 +149,7 @@ describe("backing review and blocker reasons", () => {
         ...state.flagship,
         players: state.flagship.players.map((p) =>
           p.id === id
-            ? { ...p, backing: { season: 1, influence: 1, honors: false, mentee: null } }
+            ? { ...p, backing: { season: 1, influence: 1, weight: 1, honors: false, mentee: null } }
             : p,
         ),
       },

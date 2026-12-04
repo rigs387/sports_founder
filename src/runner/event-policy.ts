@@ -17,6 +17,8 @@ import {
   PLAYER_INDEX,
   priceIncome,
   purseCash,
+  spendEffects,
+  spendLevel,
   type World,
 } from "../sim";
 
@@ -38,6 +40,10 @@ import {
 //   pp                 PP gained, at the bot's PP price
 // The price is cost × ppPrice ÷ the price level (price income ÷ the floor, GDD v1.34), because PP
 // income grows with the sport as fast as prices do.
+// "How much?" choices (GDD v1.44) are valued at their spend level: effects scaled and a cheap
+// choice's catch counted (spendEffects), the price × the level's cost multiplier. So each bot's
+// weights pick its level: the more it values the effect against money, the more it spends, and a
+// purse near its reserve falls back to a cheaper level.
 
 /** How far PP prices have risen from the floor (GDD v1.34): PP is worth less as prices climb. */
 function priceLevel(state: GameState, world: World): number {
@@ -199,8 +205,13 @@ function effectValue(
     case "starBack": {
       // Backing from a breakout card (GDD v1.35): a star at full influence, held for the
       // seasons influence takes to grow.
+      // Its weight is the spend level's (GDD v1.44).
       const { casualConversion, mediaReach, influenceSeasons } = world.config.flagship.backing;
-      return influenceSeasons * (casualConversion * weights.casual + mediaReach * weights.media);
+      return (
+        (effect.weight ?? 1) *
+        influenceSeasons *
+        (casualConversion * weights.casual + mediaReach * weights.media)
+      );
     }
     case "ruleProposal":
       // A partner's proposal (GDD v1.41), valued as the builder values its own amendments.
@@ -274,7 +285,7 @@ export function choiceValue(
   const card = world.events.cards.find((c) => c.id === event?.templateId);
   const choice = card?.choices.find((c) => c.id === choiceId);
   if (!event || !card || !choice) return Number.NEGATIVE_INFINITY;
-  const gains = choice.effects.reduce(
+  const gains = spendEffects(world, choice).reduce(
     (sum, effect) =>
       sum +
       effectValue(
@@ -295,7 +306,11 @@ export function choiceValue(
   const quarters = choice.effects.some((effect) => effect.type === "starBack")
     ? world.config.flagship.backing.priceQuarters
     : choice.quarters;
-  const price = quarters * world.config.ppPrices.minIncomePerQuarter * weights.ppPrice;
+  const price =
+    quarters *
+    spendLevel(world, choice).cost *
+    world.config.ppPrices.minIncomePerQuarter *
+    weights.ppPrice;
   return gains - price;
 }
 

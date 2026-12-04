@@ -4,7 +4,16 @@ import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { loadWorldFromDisk } from "../src/runner/content-from-disk";
 import { runBot } from "../src/runner/policy";
-import { createCampaign, endTurn, serializeSave } from "../src/sim";
+import {
+  createCampaign,
+  type EventRecord,
+  endTurn,
+  eventChoiceCost,
+  type GameState,
+  PLAYER_INDEX,
+  serializeSave,
+  type World,
+} from "../src/sim";
 
 // Launches the built app with the smoke hook enabled (src/main/smoke.ts).
 // Usage: npm run smoke [-- <output dir>]   (default: runs/smoke)
@@ -37,6 +46,57 @@ const LATE_GAME = { seeds: [4, 6, 7, 5, 8, 9, 10, 11], anchorCountryId: "nigeria
   if (!chosen) throw new Error("No late-game smoke campaign won with a Builders plaque");
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, "late-game.sfsave"), serializeSave(chosen));
+  writeFileSync(join(outDir, "spend-drive.sfsave"), serializeSave(stageDrive(chosen, world)));
+}
+
+/**
+ * "How much?" cards (GDD v1.44): the late-game campaign with a community-drive ask waiting from
+ * its first serving director, and the federation fund holding one and a half standard drives, so
+ * the lavish level is out of reach. Directors choose their own asks, so the smoke stages the one
+ * it checks.
+ */
+function stageDrive(state: GameState, world: World): GameState {
+  const director = state.directors.serving[0];
+  const card = world.events.cards.find((c) => c.id === "director-community");
+  if (!director || !card) throw new Error("No director to ask for a community drive");
+  const country = state.countries.find((c) => c.countryId === director.countryId);
+  const fans = country?.fans[PLAYER_INDEX];
+  const record: EventRecord = {
+    id: state.events.nextId,
+    templateId: card.id,
+    countryId: director.countryId,
+    turn: state.turn,
+    quarter: state.quarter,
+    facts: {
+      casual: fans?.casual ?? 0,
+      hardcore: fans?.hardcore ?? 0,
+      leagueTier: country?.league?.tier ?? null,
+      health: country?.league?.health ?? null,
+      rivalId: null,
+      season: null,
+      star: null,
+      tradition: null,
+      deal: null,
+      venue: null,
+      hall: null,
+      countermove: null,
+      championship: null,
+      legacy: null,
+      stoppage: null,
+      director: { name: director.name, directorId: director.id, ask: "community-drive" },
+    },
+    resolution: null,
+  };
+  const standard = eventChoiceCost(state, world, card, record, "grant");
+  return {
+    ...state,
+    federation: { ...state.federation, cash: standard * 1.5 },
+    events: {
+      ...state.events,
+      pending: [...state.events.pending, record],
+      nextId: state.events.nextId + 1,
+    },
+  };
 }
 const electronPath = createRequire(import.meta.url)("electron") as string;
 const env: NodeJS.ProcessEnv = { ...process.env, SF_SMOKE_OUT: outDir };

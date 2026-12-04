@@ -78,7 +78,15 @@ export function Effect({ effect, star = {} }: { effect: EventEffect; star?: Star
   if (effect.type === "clubRating")
     return <li>{t(`events.effects.clubRating_${effect.target}`, { count: effect.steps })}</li>;
   if (effect.type === "derbyStoke") return <li>{t("events.effects.derbyStoke")}</li>;
-  if (effect.type === "starBack") return <li>{t("events.effects.starBack")}</li>;
+  // A backing bought at a spend level (GDD v1.44) says what its influence does against standard.
+  if (effect.type === "starBack")
+    return (
+      <li>
+        {effect.weight === undefined || effect.weight === 1
+          ? t("events.effects.starBack")
+          : t("events.effects.starBackWeighted", { weight: effect.weight })}
+      </li>
+    );
   if (effect.type === "starSign") return <li>{t("events.effects.starSign")}</li>;
   if (effect.type === "directorAsk") return <li>{t("events.effects.directorAsk")}</li>;
   if (effect.type === "ruleProposal") return <li>{t("events.effects.ruleProposal")}</li>;

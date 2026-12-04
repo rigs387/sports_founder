@@ -57,9 +57,21 @@ export async function verifyStarCards(
         throw new Error(`The star card is missing its text: ${JSON.stringify(card)}`);
       if (id === "star-backable" && !/backing slots free/.test(card.body))
         throw new Error(`The backable breakout must name the free slots: ${card.body}`);
+      // "How much?" (GDD v1.44): backing at three spend levels side by side, in dollars.
+      const levels =
+        id === "star-backable"
+          ? await evaluate<string[]>(
+              `[...document.querySelectorAll('[data-testid="event-board"] [data-testid="spend-level"]')].map((b) => b.dataset.spend + ": " + b.textContent)`,
+            )
+          : [];
+      if (
+        id === "star-backable" &&
+        (levels.length !== 3 || levels.some((l) => !l.includes("$") || l.includes("{{")))
+      )
+        throw new Error(`The backable star must offer three spend levels in dollars: ${levels}`);
       await screenshot("35-star-card.png");
       await click('[data-testid="events-close"]');
-      return { card: id, ...card, turnsPlayed: played };
+      return { card: id, ...card, levels, turnsPlayed: played };
     }
     await click('[data-testid="events-close"]');
     const next = (await turn()) + 1;
