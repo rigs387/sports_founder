@@ -14,7 +14,7 @@ import { type HealthLevel, MIN_WAGES, type MinWage, type SportTotals } from "../
 import type { BotId } from "./policy";
 
 /** Turns at which PP banked and spent are sampled for the growth tree report. */
-export const PP_TIMELINE_TURNS = [10, 20, 50, 100, 150, 200];
+export const GROWTH_TIMELINE_TURNS = [10, 20, 50, 100, 150, 200];
 
 /** A value with the country and turn where it was seen. */
 export interface WhereAndWhen {
@@ -74,7 +74,8 @@ export interface CampaignResult {
   birthplaceOutlived: number;
   ppTier: number;
   peakTier: number;
-  pp: number;
+  /** Units invested in all growth tracks (GDD v1.44). */
+  invested: number;
   focusActions: number;
   bailouts: number;
   promotions: number;
@@ -104,9 +105,8 @@ export interface CampaignResult {
   broadcastReaches: boolean;
   /** In-game years until the player's hardcore fans outnumbered every rival's in the anchor. */
   anchorOvertakeYears: number | null;
-  /** Growth tree nodes bought, in order, with the turn and the PP paid. */
-  nodesBought: { nodeId: string; turn: number; cost: number }[];
-  ppSpentOnNodes: number;
+  /** Growth levels opened (GDD v1.44), in order, with the turn. */
+  levelsOpened: { nodeId: string; turn: number }[];
   /** Decision-card answers by "card/choice"; decisions left to End Turn count as the default. */
   eventAnswers: Record<string, number>;
   /** PP paid for decision-card choices. */
@@ -316,8 +316,8 @@ export interface CampaignResult {
   amendments: { turn: number; change: string; demoted: number }[];
   /** Per fork id: the node chosen, or null if the fork was never decided. */
   forkChoices: Record<string, string | null>;
-  /** PP banked and cumulative PP spent on nodes after the sampled turns that were played. */
-  ppTimeline: { turn: number; banked: number; spentOnNodes: number }[];
+  /** Units invested in all tracks and levels open after the sampled turns that were played. */
+  growthTimeline: { turn: number; invested: number; levels: number }[];
   rivalReports: RivalCampaignReport[];
   landmarks: number;
   /** First time each tier was reached: turns completed and quarters elapsed at that moment. */
@@ -333,7 +333,8 @@ export interface TurnRow {
   year: number;
   quarterOfYear: number;
   ppTier: number;
-  pp: number;
+  /** Units invested in all growth tracks (GDD v1.44). */
+  invested: number;
   focus: string;
   countriesWithFans: number;
   leagues: number;
@@ -348,8 +349,6 @@ export interface TurnRow {
   playerRank: number;
   turnsHeld: number;
   nodesOwned: number;
-  /** Cumulative PP spent on growth tree nodes. */
-  ppSpentOnNodes: number;
   /** Each rival's hardcore share and escalation level in the anchor. */
   rivals: { sportId: string; anchorHardcoreShare: number; anchorLevel: EscalationLevel }[];
 }
@@ -487,7 +486,7 @@ export function growthAggregate(
     const tier = i + 2;
     const owned = results.flatMap((r) => {
       const reached = r.tierReached[tier]?.turnsCompleted;
-      return reached === undefined ? [] : [r.nodesBought.filter((b) => b.turn <= reached).length];
+      return reached === undefined ? [] : [r.levelsOpened.filter((b) => b.turn <= reached).length];
     });
     const med = owned.length ? median(owned) : null;
     return {
@@ -500,7 +499,7 @@ export function growthAggregate(
   });
   const nodes = tree.nodes.map((node) => {
     const turns = results.flatMap((r) =>
-      r.nodesBought.filter((bought) => bought.nodeId === node.id).map((bought) => bought.turn),
+      r.levelsOpened.filter((opened) => opened.nodeId === node.id).map((opened) => opened.turn),
     );
     return {
       nodeId: node.id,
@@ -518,20 +517,19 @@ export function growthAggregate(
       ]),
     ),
   }));
-  const timeline = PP_TIMELINE_TURNS.map((turn) => {
-    const points = results.flatMap((r) => r.ppTimeline.filter((p) => p.turn === turn));
+  const timeline = GROWTH_TIMELINE_TURNS.map((turn) => {
+    const points = results.flatMap((r) => r.growthTimeline.filter((p) => p.turn === turn));
     return {
       turn,
       campaigns: points.length,
-      medianBanked: median(points.map((p) => p.banked)),
-      medianSpentOnNodes: median(points.map((p) => p.spentOnNodes)),
+      medianInvested: median(points.map((p) => p.invested)),
+      medianLevels: median(points.map((p) => p.levels)),
     };
   });
   return {
-    nodesBoughtPerCampaign: distribution(results.map((r) => r.nodesBought.length)),
+    nodesBoughtPerCampaign: distribution(results.map((r) => r.levelsOpened.length)),
     nodesAtTier,
-    ppSpentOnNodes: distribution(results.map((r) => r.ppSpentOnNodes)),
-    finalPpBanked: distribution(results.map((r) => r.pp)),
+    finalInvested: distribution(results.map((r) => r.invested)),
     nodes,
     forks,
     timeline,
@@ -972,7 +970,7 @@ export function nodeOutcomes(
   const sorted = [...results].sort((a, b) => b.player.fandomScore - a.player.fandomScore);
   const topQuartile = sorted.slice(0, Math.max(1, Math.floor(sorted.length / 4)));
   const owns = (result: CampaignResult, nodeId: string) =>
-    result.nodesBought.some((bought) => bought.nodeId === nodeId);
+    result.levelsOpened.some((opened) => opened.nodeId === nodeId);
   return nodeIds.map((nodeId) => {
     const campaigns = results.filter((result) => owns(result, nodeId)).length;
     const inTop = topQuartile.filter((result) => owns(result, nodeId)).length;
@@ -1176,7 +1174,7 @@ export function campaignsCsv(results: CampaignResult[], tierCount: number): stri
     "birthplace_outlived",
     "pp_tier",
     "peak_tier",
-    "pp",
+    "invested",
     "focus_actions",
     "bailouts",
     "promotions",
@@ -1201,9 +1199,8 @@ export function campaignsCsv(results: CampaignResult[], tierCount: number): stri
     "deal_income_share",
     "flagship_near_collapse_share",
     "anchor_overtake_years",
-    "nodes_bought",
-    "pp_spent_on_nodes",
-    "nodes",
+    "levels_opened",
+    "levels",
     ...forkIds.map((id) => `fork_${snake(id).replaceAll("-", "_")}`),
     "landmarks",
     "top_countries_by_share",
@@ -1231,7 +1228,7 @@ export function campaignsCsv(results: CampaignResult[], tierCount: number): stri
     r.birthplaceOutlived,
     r.ppTier,
     r.peakTier,
-    Math.round(r.pp),
+    round(r.invested, 1),
     r.focusActions,
     r.bailouts,
     r.promotions,
@@ -1256,9 +1253,8 @@ export function campaignsCsv(results: CampaignResult[], tierCount: number): stri
     round(r.deals.incomeShare, 5),
     round(r.deals.nearCollapseShare, 5),
     r.anchorOvertakeYears,
-    r.nodesBought.length,
-    Math.round(r.ppSpentOnNodes),
-    r.nodesBought.map((bought) => `${bought.nodeId}@${bought.turn}`).join("|"),
+    r.levelsOpened.length,
+    r.levelsOpened.map((opened) => `${opened.nodeId}@${opened.turn}`).join("|"),
     ...forkIds.map((id) => r.forkChoices[id] ?? ""),
     r.landmarks,
     r.topCountriesByShare.join("|"),
@@ -1299,7 +1295,7 @@ export function turnsCsv(rows: TurnRow[]): string {
     "year",
     "quarter_of_year",
     "pp_tier",
-    "pp",
+    "invested",
     "focus",
     "countries_with_fans",
     "leagues",
@@ -1313,7 +1309,6 @@ export function turnsCsv(rows: TurnRow[]): string {
     "player_rank",
     "turns_held",
     "nodes_owned",
-    "pp_spent_on_nodes",
     ...rivalIds.flatMap((id) => [`${id}_anchor_hardcore_share`, `${id}_anchor_level`]),
   ];
   return toCsv(
@@ -1326,7 +1321,7 @@ export function turnsCsv(rows: TurnRow[]): string {
       r.year,
       r.quarterOfYear,
       r.ppTier,
-      Math.round(r.pp),
+      round(r.invested, 1),
       r.focus,
       r.countriesWithFans,
       r.leagues,
@@ -1340,7 +1335,6 @@ export function turnsCsv(rows: TurnRow[]): string {
       r.playerRank,
       r.turnsHeld,
       r.nodesOwned,
-      Math.round(r.ppSpentOnNodes),
       ...rivalIds.flatMap((id) => {
         const rival = r.rivals.find((entry) => entry.sportId === id);
         return [round(rival?.anchorHardcoreShare ?? 0, 5), rival?.anchorLevel ?? ""];

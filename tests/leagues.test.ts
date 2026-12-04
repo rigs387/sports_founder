@@ -19,7 +19,7 @@ import {
   type World,
 } from "../src/sim";
 import { newVenue } from "../src/sim/venues";
-import { countryIndex, funded, setupFor, withConfig, world } from "./helpers";
+import { countryIndex, funded, invested, setupFor, withConfig, world } from "./helpers";
 
 // League promises tested through their consequences (GDD League tiers, Business Layer, League
 // Health Ladder, Loss condition).
@@ -143,7 +143,7 @@ describe("league formation", () => {
         const hardcore = country.fans[PLAYER_INDEX]?.hardcore ?? 0;
         const expected =
           before?.league !== null ||
-          (hardcore >= formationThreshold(world, i, []) &&
+          (hardcore >= formationThreshold(world, i, state) &&
             next.quarter >= (before?.formationReadyQuarter ?? 0));
         expect(country.league !== null, `${country.countryId} at quarter ${next.quarter}`).toBe(
           expected,
@@ -322,7 +322,7 @@ describe("league cash never produces PP", () => {
     const broke = withCountry(start, world, ANCHOR, { league: { cash: -1e6 } });
     const a = stepQuarter(rich, world);
     const b = stepQuarter(broke, world);
-    expect(a.pp).toBe(b.pp);
+    expect(invested(a)).toBe(invested(b));
     expect(a.countries.map((c) => c.fans)).toStrictEqual(b.countries.map((c) => c.fans));
     expect(leagueOf(a, world, ANCHOR)?.cash).not.toBe(leagueOf(b, world, ANCHOR)?.cash);
   });
@@ -335,7 +335,7 @@ describe("league cash never produces PP", () => {
       a = endTurn(a, world);
       b = endTurn(b, world);
     }
-    expect(a.pp).toBe(b.pp);
+    expect(invested(a)).toBe(invested(b));
   });
 });
 

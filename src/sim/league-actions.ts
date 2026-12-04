@@ -92,7 +92,7 @@ export function leagueActions(state: GameState, world: World, index: number): Le
   const league = country?.league;
   if (!country || !league) return null;
   const hardcore = country.fans[PLAYER_INDEX]?.hardcore ?? 0;
-  const promotion = promotionTerms(world, index, league.tier, state.growthNodes);
+  const promotion = promotionTerms(world, index, league.tier, state);
   const to = LEAGUE_TIERS[leagueTierIndex(league.tier) - 1];
   // At the seat, promotion needs the venue (GDD v1.30).
   const atSeat = world.countries[index]?.id === state.flagship.countryId;

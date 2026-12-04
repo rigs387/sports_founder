@@ -4,6 +4,7 @@ import type { EventRecord } from "../../../sim";
 import { useAwardWords } from "../awards/words";
 import { cursedSeasons, useTraditionWords } from "../culture/traditions";
 import { useDealPartnerName } from "../deals/partners";
+import { Effects } from "../growth/GrowthScreen";
 import { PLAIN_TERMS, useTermVars } from "../identity/terms";
 import { variantOf } from "../press/outlet";
 import { useGameStore } from "../state/game-store";
@@ -15,6 +16,8 @@ import { useGameStore } from "../state/game-store";
 interface StarValues {
   candidate?: string;
   cash?: number;
+  /** The fork a growth-fork card offers (GDD v1.44). */
+  fork?: string | null;
 }
 
 export function Effect({ effect, star = {} }: { effect: EventEffect; star?: StarValues }) {
@@ -80,6 +83,16 @@ export function Effect({ effect, star = {} }: { effect: EventEffect; star?: Star
   if (effect.type === "directorAsk") return <li>{t("events.effects.directorAsk")}</li>;
   if (effect.type === "ruleProposal") return <li>{t("events.effects.ruleProposal")}</li>;
   if (effect.type === "clubMove") return <li>{t("events.effects.clubMove")}</li>;
+  // A fork side (GDD v1.44): the level it opens for good, and what that level does.
+  if (effect.type === "growthSide") {
+    const side = snapshot?.growthNodes.filter((node) => node.forkId === star.fork)[effect.side];
+    return (
+      <li data-effect="growthSide">
+        {t("events.effects.growthSide", { node: side ? t(`growth.nodes.${side.nodeId}`) : "" })}
+        {side && <Effects effects={side.effects} />}
+      </li>
+    );
+  }
   return (
     <li className={effect.type === "hardcoreDemotion" ? "event-tradeoff" : undefined}>
       {t(`events.effects.${effect.type === "fanShift" ? effect.target : effect.type}`, {
@@ -189,7 +202,24 @@ export function useEventText() {
   };
   // A relocation ask (GDD v1.41) names the club, both towns and the bad seasons.
   // The founding family's torch (GDD v1.40): the head stepping down and the heir.
+  // A growth fork (GDD v1.44) names its track and its two sides.
+  const forkSides = (event: EventRecord) =>
+    snapshot.growthNodes.filter(
+      (node) => node.forkId !== null && node.forkId === event.facts.growth?.forkId,
+    );
+  const growthText = (event: EventRecord) => {
+    const sides = forkSides(event);
+    const track = sides[0]?.category;
+    return {
+      track: track ? t(`growth.categories.${track}`) : "",
+      first: sides[0] ? t(`growth.nodes.${sides[0].nodeId}`) : "",
+      second: sides[1] ? t(`growth.nodes.${sides[1].nodeId}`) : "",
+    };
+  };
   const familyText = (event: EventRecord) => {
+    const level = event.facts.growth?.nodeId;
+    if (level) return { node: t(`growth.nodes.${level}`) };
+    if (event.facts.growth) return growthText(event);
     if (event.templateId !== "family-handoff") return venueText(event);
     const at = snapshot.family.findIndex((head) => head.tookOver === event.quarter);
     return { from: snapshot.family[at - 1]?.name ?? "", to: snapshot.family[at]?.name ?? "" };
@@ -507,8 +537,9 @@ export function useEventText() {
   const choiceName = (event: EventRecord, choiceId: string) => {
     const rank = ["first", "second", "third"].indexOf(choiceId);
     const league = event.facts.seat?.candidates[rank];
+    const side = forkSides(event)[rank];
     return t(`events.cards.${event.templateId}.choices.${choiceId}`, {
-      choice: league ? country(league) : "",
+      choice: league ? country(league) : side ? t(`growth.nodes.${side.nodeId}`) : "",
     });
   };
   const defaultNote = (event: EventRecord, choice: string) =>

@@ -1,7 +1,8 @@
 import { tierEntry } from "./calendar";
-import { growthFactorsAt } from "./growth";
+import { growthFactorsAt, type Holdings } from "./growth";
 import { landmarks } from "./records";
 import { draggedSeverity } from "./resentment";
+import { shapeFactors } from "./shape";
 import {
   type Config,
   type CountryState,
@@ -42,7 +43,7 @@ export function runningCostPerQuarter(
   world: World,
   countryIndex: number,
   tier: LeagueTierId,
-  owned: readonly string[],
+  owned: Holdings,
 ): number {
   const { costs, tiers } = world.config.leagues;
   const { country, derived } = countryAt(world, countryIndex);
@@ -63,7 +64,7 @@ export function venueCostBasis(
   countryIndex: number,
   tier: LeagueTierId,
   level: number,
-  owned: readonly string[],
+  owned: Holdings,
 ): number {
   const needs = world.config.leagues.venue.promotionLevel;
   const served =
@@ -80,11 +81,16 @@ export function nextVenuePrice(
   countryIndex: number,
   tier: LeagueTierId,
   level: number,
-  owned: readonly string[],
+  owned: Holdings,
 ): number | null {
   const priceQuarters = world.config.leagues.venue.priceQuarters[level - 1];
   if (priceQuarters === undefined) return null;
-  return priceQuarters * venueCostBasis(world, countryIndex, tier, level + 1, owned);
+  // Institutions' efficiency makes venues cheaper (GDD v1.44).
+  return (
+    priceQuarters *
+    venueCostBasis(world, countryIndex, tier, level + 1, owned) *
+    shapeFactors(world, owned).venueCost
+  );
 }
 
 /** Upkeep a quarter on every venue level above 1 (GDD v1.30), each at its own cost basis. */
@@ -93,7 +99,7 @@ export function venueUpkeep(
   countryIndex: number,
   tier: LeagueTierId,
   level: number,
-  owned: readonly string[],
+  owned: Holdings,
 ): number {
   let upkeep = 0;
   for (let built = 2; built <= level; built += 1)
@@ -139,11 +145,7 @@ export function revenuePerQuarter(
 }
 
 /** Player hardcore fans needed for a league to form in a country, with the growth nodes `owned`. */
-export function formationThreshold(
-  world: World,
-  countryIndex: number,
-  owned: readonly string[],
-): number {
+export function formationThreshold(world: World, countryIndex: number, owned: Holdings): number {
   const { formation } = world.config.leagues;
   const { country } = countryAt(world, countryIndex);
   const base = Math.max(
@@ -160,7 +162,7 @@ export function newLeague(
   countryIndex: number,
   quarter: number,
   hardcore: number,
-  owned: readonly string[],
+  owned: Holdings,
 ): LeagueState {
   const cash =
     world.config.leagues.formation.startingCashQuarters *
@@ -198,7 +200,7 @@ export function promotionTerms(
   world: World,
   countryIndex: number,
   from: LeagueTierId,
-  owned: readonly string[],
+  owned: Holdings,
 ): PromotionTerms | null {
   const to = LEAGUE_TIERS[leagueTierIndex(from) + 1];
   if (to === undefined) return null;
@@ -212,7 +214,9 @@ export function promotionTerms(
       promotion.minHardcore,
       Math.ceil(promotion.hardcoreShare * country.population),
     ),
-    investment: promotion.investmentQuarters * cost,
+    // The ownership fork and Institutions' efficiency move investors' money (GDD v1.43, v1.44).
+    investment:
+      promotion.investmentQuarters * cost * shapeFactors(world, owned).promotionInvestment,
   };
 }
 
@@ -226,8 +230,7 @@ export function bailoutTerms(state: GameState, world: World, countryIndex: numbe
   const { bailout } = world.config.leagues;
   return {
     cash: league
-      ? bailout.cashQuarters *
-        runningCostPerQuarter(world, countryIndex, league.tier, state.growthNodes)
+      ? bailout.cashQuarters * runningCostPerQuarter(world, countryIndex, league.tier, state)
       : 0,
   };
 }
@@ -249,7 +252,7 @@ export function stepLeagueQuarter(
   country: CountryState,
   countryIndex: number,
   world: World,
-  state: Pick<GameState, "turn" | "ppTier" | "growthNodes">,
+  state: Pick<GameState, "turn" | "ppTier" | "growthNodes" | "growth">,
   quarter: number,
   /** The league's income this quarter (leagueIncomePerQuarter in src/sim/deals.ts). */
   income: number,
@@ -263,7 +266,7 @@ export function stepLeagueQuarter(
 
   if (country.league === null) {
     if (quarter < country.formationReadyQuarter) return { country, landmark: null, paidOut: 0 };
-    if (fans.hardcore < formationThreshold(world, countryIndex, state.growthNodes)) {
+    if (fans.hardcore < formationThreshold(world, countryIndex, state)) {
       return { country, landmark: null, paidOut: 0 };
     }
     const league = newLeague(world, countryIndex, quarter, fans.hardcore, state.growthNodes);

@@ -12,10 +12,12 @@
 #              and no factor ever goes below minFactor. Negative amounts (fork downsides) raise the
 #              reduced quantity or lower the bonus.
 #
-# Levels: each track has 12, bought in order. A step is one node; levels 4, 8 and 12 are forks, two
-# nodes of which the player takes one for good (no refunds), and the track goes no further until a
-# side is taken (the next level requires either side: requiresAny).
-#   quarters   PP price in quarters of income (see costScaling)
+# Levels: each track has 12, opened in order by investment (GDD v1.44). A step is one node; levels
+# 4, 8 and 12 are forks, two nodes of which the player takes one for good on the growth-fork card,
+# and the track goes no further until a side is taken (the next level requires either side:
+# requiresAny).
+#   quarters   the investment that opens the level, in quarters of base Prestige income, counted
+#              from the level before (a fork's two sides share one threshold)
 #   effects    the closed vocabulary, validated at load. Rates in a country (with optional
 #              conditions, the genome's style): spreadChannel (channel: proximity / language /
 #              media), casualConversion, hardcoreConversion, churnReduction,
@@ -35,8 +37,14 @@
 #                scoring        scoring chances in flagship matches
 #                starPull       a backed star's pull on casual conversion
 #                traditionBirth (with traditionType) divides that type's birth thresholds
-#                puristBacklash once, at purchase: this share of hardcore fans in the anchor turn
-#                               casual
+#                puristBacklash once, when the side is taken: this share of hardcore fans in the
+#                               anchor turn casual
+#                promotionInvestment  investors' money for a promotion, every league
+#                relocationAsks  seat club relocation: 0 or below and owners never ask; above 0,
+#                               each whole step asks a bad season sooner (never below one)
+#                relocationBetrayal   how much a club move betrays the club's traditions
+#                youthCost      youth program build prices and upkeep
+#                venueCost      venue build prices
 
 categories:
   grassroots: { unlockTier: 1 }
@@ -47,12 +55,37 @@ categories:
 limits:
   minFactor: 0.25
 
-# A level's price is its quarters of PP income (config ppPrices: base income per quarter, never
-# below the floor) × (1 + perNodeOwned) ^ levels owned (GDD v1.34). Quarters rise along a track and
-# by track (Grassroots 0.6–2.2, Media 0.8–2.4, Institutions and Culture 1.1–2.7, forks at the top), set so a
-# campaign buys about one level every 2–3 turns (runner: purchases a turn).
-costScaling:
-  perNodeOwned: 0.02
+# Investment dials (GDD v1.44): every quarter the Prestige earned is split across the open tracks
+# by these shares (whole percents adding up to 100), a closed track's share going to the open ones
+# in proportion; card PP goes to its own track. The player sets them (setDials).
+startDials: { grassroots: 40, media: 30, institutions: 15, culture: 15 }
+
+# Efficiency (GDD v1.44): a unit invested (a quarter of base Prestige income) adds each effect's
+# amount once more on the track's everyday rates, read in whole steps of `step` units, and at
+# afterLastLevel of a unit once the track's last level is open. Amounts are per unit; no
+# conditions. Rates: Grassroots casual conversion, proximity spread, league formation; Media
+# media and language reach, media revenue; Institutions running costs, promotion investment,
+# venue costs; Culture tradition strength, reach and protection.
+efficiency:
+  step: 0.5
+  afterLastLevel: 0.25
+  tracks:
+    grassroots:
+      - { type: casualConversion, amount: 0.003 }
+      - { type: spreadChannel, channel: proximity, amount: 0.003 }
+      - { type: formationThresholdReduction, amount: 0.002 }
+    media:
+      - { type: spreadChannel, channel: media, amount: 0.003 }
+      - { type: spreadChannel, channel: language, amount: 0.003 }
+      - { type: mediaRevenue, amount: 0.002 }
+    institutions:
+      - { type: runningCostReduction, amount: 0.002 }
+      - { type: promotionInvestment, amount: 0.003 }
+      - { type: venueCost, amount: -0.003 }
+    culture:
+      - { type: traditionStrength, amount: 0.003 }
+      - { type: traditionReach, amount: 0.003 }
+      - { type: traditionProtection, amount: 0.002 }
 
 forks:
   - { id: gear, nodes: [cheap-gear, premium-gear] }
@@ -63,7 +96,7 @@ forks:
   - { id: coverage, nodes: [star-coverage, club-coverage] }
   - { id: player-market, nodes: [draft, open-market] }
   - { id: league-size, nodes: [expansion, compact-league] }
-  - { id: pay, nodes: [salary-cap, star-pay] }
+  - { id: ownership, nodes: [fan-owned, private-investors] }
   - { id: style, nodes: [attacking-style, defensive-style] }
   - { id: culture-way, nodes: [heritage, living-game] }
   - { id: reach, nodes: [local-pride, global-game] }
@@ -376,37 +409,45 @@ nodes:
     requiresAny: [expansion, compact-league]
     effects:
       - { type: runningCostReduction, amount: 0.05 }
-  - id: youth-academies
+  # The Youth Development Office (GDD v1.43): youth programs cost less to build and keep.
+  - id: youth-office
     category: institutions
     level: 10
     quarters: 2
     requires: [central-purchasing]
     effects:
-      - { type: hardcoreConversion, amount: 0.04 }
+      - { type: youthCost, amount: -0.25 }
   - id: players-liaison
     category: institutions
     level: 11
     quarters: 2.2
-    requires: [youth-academies]
+    requires: [youth-office]
     effects:
       - { type: countermoveResistance, amount: 0.04 }
-  - id: salary-cap
+  # The ownership fork (GDD v1.43): fans who never let a club move and guard its traditions, but
+  # investors put less into promotion; or private money, with owners quicker to ask to move a
+  # failing club and a move that betrays more.
+  - id: fan-owned
     category: institutions
     level: 12
     quarters: 2.7
     requires: [players-liaison]
     effects:
-      - { type: wageFactor, amount: -0.25 }
-      - { type: ratingParity, amount: 0.15 }
-  - id: star-pay
+      - { type: relocationAsks, amount: -1 }
+      - { type: traditionProtection, traditionType: derby, amount: 0.1 }
+      - { type: traditionProtection, traditionType: rite, amount: 0.1 }
+      - { type: traditionProtection, traditionType: venue, amount: 0.1 }
+      - { type: traditionProtection, traditionType: chant, amount: 0.1 }
+      - { type: promotionInvestment, amount: -0.2 }
+  - id: private-investors
     category: institutions
     level: 12
     quarters: 2.7
     requires: [players-liaison]
     effects:
-      - { type: wageFactor, amount: 0.25 }
-      - { type: starMoves, amount: -0.5 }
-      - { type: starPlaces, amount: 1 }
+      - { type: promotionInvestment, amount: 0.2 }
+      - { type: relocationAsks, amount: 1 }
+      - { type: relocationBetrayal, amount: 0.5 }
 
   # Culture
   - id: oral-history

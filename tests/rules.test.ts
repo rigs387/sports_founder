@@ -23,6 +23,7 @@ import { anchorBacklashFactor } from "../src/sim/resentment";
 import {
   awardless,
   crowdless,
+  invested,
   migratedChampionship,
   migratedCulture,
   migratedHall,
@@ -36,9 +37,7 @@ import {
 
 // Rules evolution, first build (GDD v1.20, tech plan 2.9).
 
-const content: World = withConfig(world, (config) => {
-  config.start.startingPP = 100_000;
-});
+const content: World = withConfig(world, (config) => {});
 
 /** Brazil in the offseason after `years` years, with fans to lose. */
 function inWindow(years: number): GameState {
@@ -70,7 +69,7 @@ describe("an amendment's size and price", () => {
     const state = inWindow(2);
     const other = state.genome.contact === "none" ? "full" : "none";
     const after = amend(state, "contact", other);
-    expect(after.pp).toBe(state.pp);
+    expect(invested(after)).toBe(invested(state));
     expect(after.federation.cash).toBe(state.federation.cash);
   });
 });
@@ -82,7 +81,7 @@ describe("when a rule can be amended", () => {
     expect(amendBlocker(state, content, "contact", other)).toBeNull();
     expect(amendBlocker(state, content, "surface", "ice")).toBe("identity");
     expect(amendBlocker(state, content, "contact", state.genome.contact)).toBe("same");
-    expect(amendBlocker({ ...state, pp: 0 }, content, "contact", other)).toBeNull();
+    expect(amendBlocker({ ...state }, content, "contact", other)).toBeNull();
     const amended = amend(state, "contact", other);
     const scoring = amended.genome.scoring === "low" ? "high" : "low";
     expect(amendBlocker(amended, content, "scoring", scoring)).toBe("thisYear");

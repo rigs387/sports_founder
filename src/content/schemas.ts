@@ -411,6 +411,13 @@ export const NODE_EFFECT_TYPES = [
   "starPull",
   "traditionBirth",
   "puristBacklash",
+  // The ownership fork and the Youth Development Office (GDD v1.43), and Institutions'
+  // efficiency (GDD v1.44): global, no conditions.
+  "promotionInvestment",
+  "relocationAsks",
+  "relocationBetrayal",
+  "youthCost",
+  "venueCost",
 ] as const;
 /**
  * The effects that shape the sport (GDD v1.35): global (no conditions), each a factor of
@@ -429,6 +436,11 @@ export const SHAPE_EFFECT_TYPES: readonly NodeEffectType[] = [
   "starPull",
   "traditionBirth",
   "puristBacklash",
+  "promotionInvestment",
+  "relocationAsks",
+  "relocationBetrayal",
+  "youthCost",
+  "venueCost",
 ];
 /** The Culture effects: global (no conditions), optionally limited to one tradition type. */
 export const TRADITION_EFFECT_TYPES: readonly NodeEffectType[] = [
@@ -472,7 +484,10 @@ export const growthNodeSchema = z.strictObject({
   category: growthCategorySchema,
   /** The node's level on its track, 1–12 (GDD v1.35); a fork's two sides share a level. */
   level: z.int().min(1),
-  /** PP price in quarters of income (GDD v1.34). */
+  /**
+   * The investment that opens the level (GDD v1.44): quarters of base Prestige income, counted
+   * from the level before.
+   */
   quarters: z.number().positive(),
   requires: z.array(id).default([]),
   /** At least one of these must be owned (the level after a fork needs either side). */
@@ -483,8 +498,21 @@ export const growthNodeSchema = z.strictObject({
 export const growthTreeFileSchema = z.strictObject({
   categories: z.partialRecord(growthCategorySchema, z.strictObject({ unlockTier: z.int().min(1) })),
   limits: z.strictObject({ minFactor: z.number().gt(0).max(1) }),
-  /** Each node owned raises the next node's price by this share, compounding (GDD v1.34). */
-  costScaling: z.strictObject({ perNodeOwned: z.number().min(0) }),
+  /**
+   * The investment dials a campaign starts with (GDD v1.44): whole percents for every track,
+   * adding up to 100. A closed track's share goes to the open ones in proportion.
+   */
+  startDials: z.partialRecord(growthCategorySchema, z.int().min(0).max(100)),
+  /**
+   * Efficiency (GDD v1.44): every unit invested in a track (a quarter of base Prestige income)
+   * adds its effects' amounts once more, read in whole steps of `step` units; once the track's
+   * last level is open a unit counts `afterLastLevel` of one.
+   */
+  efficiency: z.strictObject({
+    step: z.number().positive(),
+    afterLastLevel: z.number().min(0).max(1),
+    tracks: z.partialRecord(growthCategorySchema, z.array(nodeEffectSchema).min(1)),
+  }),
   forks: z.array(z.strictObject({ id, nodes: z.array(id).min(2) })).default([]),
   nodes: z.array(growthNodeSchema).min(1),
 });
@@ -761,7 +789,6 @@ export const configFileSchema = z.strictObject({
   start: z.strictObject({
     anchorHardcoreFans: z.int().min(0),
     anchorCasualFans: z.int().min(0),
-    startingPP: z.number().min(0),
     startingTier: z.int().min(1),
   }),
   fandomScore: z.strictObject({ casualWeight: unitInterval }),

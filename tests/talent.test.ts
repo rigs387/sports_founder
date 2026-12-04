@@ -16,7 +16,7 @@ import {
   signingOffer,
   updateStandouts,
 } from "../src/sim";
-import { countryIndex, seatFunded, setupFor, withConfig, world } from "./helpers";
+import { countryIndex, invested, seatFunded, setupFor, withConfig, world } from "./helpers";
 
 // Talent pull, the broadcast follow and the signing card (GDD v1.37, tech plan 2.23 step 2).
 
@@ -60,7 +60,6 @@ function offseasonWithOpening() {
   };
   const opened: GameState = {
     ...state,
-    pp: 1e9,
     flagship: {
       ...flagship,
       nextPlayerId: flagship.nextPlayerId + 1,
@@ -212,7 +211,7 @@ describe("talent pull", () => {
       choiceId: "not-now",
     });
     expect(passed.flagship.players).toEqual(offered.flagship.players);
-    expect(passed.pp).toBe(offered.pp);
+    expect(invested(passed)).toBe(invested(offered));
     // Within the cooldown the card is not offered again.
     const again = offerEvents(
       { ...offered, events: { ...offered.events, pending: [], landmarkCursor: cursor } },

@@ -12,14 +12,13 @@ import {
   promotionTerms,
   snapshot,
 } from "../src/sim";
-import { countryIndex, funded, setupFor, world } from "./helpers";
+import { countryIndex, funded, invested, setupFor, world } from "./helpers";
 
 const anchor = "austria";
 const index = countryIndex(world, anchor);
 const initial = createCampaign(world, setupFor(27, anchor));
-const make = (league: Partial<LeagueState> = {}, pp = 10000, hardcore = 100000): GameState => ({
+const make = (league: Partial<LeagueState> = {}, _pp = 10000, hardcore = 100000): GameState => ({
   ...initial,
-  pp,
   flagship: { ...initial.flagship, offseason: true },
   countries: initial.countries.map((country, i) =>
     i !== index
@@ -60,7 +59,7 @@ describe("league action quotes and eligibility", () => {
     const after = applyAction(state, world, action("promoteLeague"));
     expect(view(after)?.cash).toBeCloseTo(5 + (offer?.terms?.investment ?? 0), 8);
     expect(view(after)?.runningCostPerQuarter).toBe(offer?.terms?.runningCostPerQuarter);
-    expect(after.pp).toBe(state.pp);
+    expect(invested(after)).toBe(invested(state));
     expect(after.turn).toBe(state.turn);
     expect(
       view(make({ cash: 5, health: "struggling" }, 0, terms.hardcoreNeeded))?.actions.promoteLeague
@@ -93,7 +92,7 @@ describe("league action quotes and eligibility", () => {
       offer?.terms?.runningCostPerQuarter ?? 0,
       2,
     );
-    expect(after.pp).toBe(state.pp);
+    expect(invested(after)).toBe(invested(state));
     expect(view(after)?.actions.stepDownLeague.blocker?.kind).toBe("notNearCollapse");
   });
 
@@ -107,7 +106,7 @@ describe("league action quotes and eligibility", () => {
     expect(offer.blocker).toBeNull();
     const after = applyAction(state, world, action("bailoutLeague"));
     // The federation fund pays the grant (GDD v1.44).
-    expect(after.pp).toBe(state.pp);
+    expect(invested(after)).toBe(invested(state));
     expect(after.federation.cash).toBeCloseTo(state.federation.cash - offer.terms.cash, 9);
     expect(view(after)?.cash).toBe(1 + offer.terms.cash);
     expect(view(after)?.health).toBe("struggling");

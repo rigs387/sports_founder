@@ -90,7 +90,7 @@ export function directorFactors(
 
 /** A director's salary a quarter: a share of the league's running cost by its tier. */
 export function directorSalary(
-  state: Pick<GameState, "directors" | "flagship" | "growthNodes">,
+  state: Pick<GameState, "directors" | "flagship" | "growthNodes" | "growth">,
   world: World,
   index: number,
   tier: LeagueTierId,
@@ -99,8 +99,7 @@ export function directorSalary(
   if (countryId === undefined || countryId === state.flagship.countryId) return 0;
   if (!directorIn(state, countryId)) return 0;
   return (
-    world.config.directors.salaryShare[tier] *
-    runningCostPerQuarter(world, index, tier, state.growthNodes)
+    world.config.directors.salaryShare[tier] * runningCostPerQuarter(world, index, tier, state)
   );
 }
 
@@ -508,7 +507,7 @@ export function grantAsk(state: GameState, world: World, event: EventRecord): Ga
       const index = world.countries.findIndex((c) => c.id === countryId);
       const country = state.countries[index];
       const league = country?.league;
-      const terms = league ? promotionTerms(world, index, league.tier, state.growthNodes) : null;
+      const terms = league ? promotionTerms(world, index, league.tier, state) : null;
       if (!country || !league || !terms) return state;
       const countries = [...state.countries];
       countries[index] = {

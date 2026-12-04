@@ -410,7 +410,7 @@ function seatBacked(flagship: FlagshipState): Player[] {
 
 /** The seat league's price for backing a star now: quarters of its running cost (GDD v1.44). */
 export function backingPrice(
-  state: Pick<GameState, "countries" | "flagship" | "growthNodes">,
+  state: Pick<GameState, "countries" | "flagship" | "growthNodes" | "growth">,
   world: World,
 ): number {
   return seatPrice(state, world, world.config.flagship.backing.priceQuarters);
@@ -1434,7 +1434,13 @@ export function seatEligible(league: LeagueState | null, world: World): boolean 
 export function seatLeaveShare(
   state: Pick<
     GameState,
-    "anchorCountryId" | "culture" | "growthNodes" | "hallOfFame" | "identity" | "resentment"
+    | "anchorCountryId"
+    | "culture"
+    | "growthNodes"
+    | "growth"
+    | "hallOfFame"
+    | "identity"
+    | "resentment"
   >,
   world: World,
   countryId: string,
@@ -1503,6 +1509,7 @@ export function stepFlagshipQuarter(
     | "flagship"
     | "culture"
     | "growthNodes"
+    | "growth"
     | "identity"
     | "agreement"
   >,
@@ -1514,7 +1521,7 @@ export function stepFlagshipQuarter(
   if (state.flagship.offseason) return { flagship: state.flagship, countries, landmarks: [] };
   const rng = restoreRng(state.flagship.rng);
   const found: Landmark[] = [];
-  const shape = shapeFactors(world, state.growthNodes);
+  const shape = shapeFactors(world, state);
   let flagship: FlagshipState = {
     ...state.flagship,
     quartersPlayed: state.flagship.quartersPlayed + 1,
@@ -1724,7 +1731,7 @@ export function returnSeatIfFolded(state: GameState, world: World): GameState {
       world,
       rng,
       anchorLeague.tier,
-      shapeFactors(world, state.growthNodes),
+      shapeFactors(world, state),
       youthLevels(state.countries),
     );
   // In the offseason the season starts when it closes.
@@ -1825,7 +1832,7 @@ export function settleOrphanedSeat(state: GameState, world: World): GameState {
     world,
     rng,
     league.tier,
-    shapeFactors(world, state.growthNodes),
+    shapeFactors(world, state),
     youthLevels(state.countries),
   );
   next = next.offseason
@@ -1937,7 +1944,7 @@ export function closeOffseason(state: GameState, world: World): GameState {
       world,
       rng,
       seatLeague.tier,
-      shapeFactors(world, state.growthNodes),
+      shapeFactors(world, state),
       youthLevels(countries),
     );
   // Unsigned deal offers lapse (GDD v1.28).
@@ -1994,7 +2001,7 @@ function dormantClubs(state: GameState, world: World): GameState {
     world,
     rng,
     seatLeague.tier,
-    shapeFactors(world, state.growthNodes),
+    shapeFactors(world, state),
     youthLevels(state.countries),
   );
   return {
@@ -2460,8 +2467,7 @@ function starSnapshots(state: GameState, world: World): StarSnapshot[] {
   const shown = new Set([...atSeat, ...backedStars(flagship)]);
   const seat = indexOf(world, flagship.countryId);
   const tier = state.countries[seat]?.league?.tier;
-  const running =
-    tier === undefined ? 0 : runningCostPerQuarter(world, seat, tier, state.growthNodes);
+  const running = tier === undefined ? 0 : runningCostPerQuarter(world, seat, tier, state);
   return [...shown]
     .sort(
       (a, b) =>

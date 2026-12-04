@@ -13,10 +13,16 @@ export async function verifyActions(
     `document.querySelector('[data-testid="game"]').dataset.anchor`,
   );
   const state = () =>
-    evaluate<{ status: string; turn: number; pp: number; fund: number; history: number }>(`(() => {
+    evaluate<{
+      status: string;
+      turn: number;
+      invested: number;
+      fund: number;
+      history: number;
+    }>(`(() => {
     const game = document.querySelector('[data-testid="game"]');
     const card = document.querySelector('[data-testid="country-card"]');
-    return {status:game.dataset.status,turn:Number(game.dataset.turn),pp:Number(game.dataset.pp),fund:Number(game.dataset.fund),history:Number(card?.dataset.historyPoints)};
+    return {status:game.dataset.status,turn:Number(game.dataset.turn),invested:Number(game.dataset.invested),fund:Number(game.dataset.fund),history:Number(card?.dataset.historyPoints)};
   })()`);
   const waitReady = async (turn?: number) => {
     const deadline = Date.now() + 15000;
@@ -42,44 +48,27 @@ export async function verifyActions(
     evaluate(`document.querySelector('.game-nav [data-view=growth]').click()`);
   const close = () => evaluate(`document.querySelector('.game-nav [data-view=world]').click()`);
   const closeDialog = () => evaluate(`document.querySelector('dialog .icon-button').click()`);
-  const purchase = () =>
-    evaluate<{ cost: number; disabled: boolean; owned: boolean }>(`(() => {
-    const row = document.querySelector('[data-node="backyard-clinics"]');
-    return {cost:Number(row.dataset.cost),disabled:document.querySelector('[data-testid="buy-node"]').disabled,owned:row.dataset.status==='owned'};
-  })()`);
 
   await openGrowth();
   await delay();
-  await evaluate(`document.querySelector('[data-node="weekend-leagues"]').click()`);
+  // A level still locked (the earlier steps' cards may have opened some) says why.
+  await evaluate(`document.querySelector('[data-category="grassroots"]').click()`);
+  await evaluate(`document.querySelector('.growth-node.locked').click()`);
   const locked = await evaluate<boolean>(
-    `document.querySelector('[data-testid="buy-node"]').disabled && document.querySelector('[data-testid="growth-reason"]').textContent.includes('Requires Backyard Clinics')`,
+    `/Requires|Choose|tier/.test(document.querySelector('[data-testid="growth-reason"]')?.textContent ?? '')`,
   );
-  if (!locked) throw new Error("Growth prerequisites are not explained and disabled.");
-  await evaluate(`document.querySelector('[data-node="backyard-clinics"]').click()`);
-  let earnedTurns = 0;
-  while ((await purchase()).disabled && earnedTurns++ < 80) {
-    await close();
-    await advance();
-    await openGrowth();
-    await delay();
-  }
-  const price = await purchase();
-  if (price.disabled) throw new Error("Could not earn enough Prestige for the first purchase.");
-  const beforeBuy = await state();
-  await evaluate(
-    `(() => { const button=document.querySelector('[data-testid="buy-node"]');button.click();button.click(); })()`,
-  );
-  const afterBuy = await waitReady();
-  if (
-    !(await purchase()).owned ||
-    Math.abs(afterBuy.pp - (beforeBuy.pp - price.cost)) > 0.000001 ||
-    afterBuy.turn !== beforeBuy.turn ||
-    afterBuy.history !== beforeBuy.history
-  )
+  if (!locked) throw new Error("A locked growth level does not say why.");
+  // Prestige never banks (GDD v1.44): a turn's income is invested by the dials.
+  await close();
+  const beforeTurn = await state();
+  const afterTurn = await advance();
+  if (!(afterTurn.invested > beforeTurn.invested))
     throw new Error(
-      `Purchase did not spend once without advancing time: ${JSON.stringify({ beforeBuy, afterBuy, price })}`,
+      `A turn must invest its Prestige: ${JSON.stringify({ beforeTurn, afterTurn })}`,
     );
-  await screenshot("08-growth-purchase.png");
+  await openGrowth();
+  await delay();
+  await screenshot("08-growth-invested.png");
   const growth = await verifyGrowth(win, screenshot);
   await close();
   await evaluate(
@@ -90,7 +79,7 @@ export async function verifyActions(
     evaluate<{ cost: number; disabled: boolean }>(
       `(() => {const button=document.querySelector('[data-testid="assign-focus"]');return {cost:Number(button.dataset.cost),disabled:button.disabled};})()`,
     );
-  earnedTurns = 0;
+  let earnedTurns = 0;
   while ((await focus()).disabled && earnedTurns++ < 80) await advance();
   const focusPrice = await focus();
   if (focusPrice.disabled) throw new Error("The federation fund could not afford a focus launch.");
@@ -123,7 +112,7 @@ export async function verifyActions(
     `performance.getEntriesByName('map.geometry.validate')[0]?.duration ?? null`,
   );
   return {
-    purchaseCost: price.cost,
+    investedFirstTurn: true,
     focusCost: focusPrice.cost,
     doubleClickSpentOnce: true,
     actionsDidNotAdvanceTime: true,

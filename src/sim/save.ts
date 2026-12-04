@@ -10,6 +10,7 @@ import {
   formatPath,
   GENOME_AXES,
   genomeSchema,
+  growthCategorySchema,
   healthLevelSchema,
   LEAGUE_TIERS,
   leagueTierSchema,
@@ -25,6 +26,7 @@ import { newDirectors } from "./directors";
 import { emptyEvents, eventStateSchema, LEGACY_GOAL_IDS } from "./events-state";
 import { isDaughterName } from "./family";
 import { newFlagship, staffFlagship } from "./flagship";
+import { newGrowth } from "./growth";
 import { inducteeFacts, newHallOfFame } from "./hall-of-fame";
 import { defaultGroundName, defaultIdentitySetup, foundingClubOf } from "./identity";
 import { invariantsOf } from "./invariants";
@@ -37,7 +39,7 @@ import { type FlagshipState, type GameState, type Genome, MIN_WAGES, type World 
 import { newWorldChampionship } from "./world-championship";
 
 /** Bump when the save shape changes, and add a migration from the previous version. */
-export const SAVE_FORMAT_VERSION = 34;
+export const SAVE_FORMAT_VERSION = 35;
 
 export class SaveError extends Error {
   override name = "SaveError";
@@ -128,11 +130,10 @@ const landmarkSchema = z.discriminatedUnion("kind", [
     to: z.int().min(1),
   }),
   z.strictObject({
-    kind: z.literal("nodeBought"),
+    kind: z.literal("levelOpened"),
     turn: z.int().min(1),
     quarter: count,
     nodeId: z.string().min(1),
-    cost: z.number().min(0),
   }),
   z.strictObject({ kind: z.literal("rankOneTaken"), turn: z.int().min(1), quarter: count }),
   z.strictObject({
@@ -654,7 +655,6 @@ const gameStateSchema = z.strictObject({
   genome: genomeSchema,
   turn: z.int().min(1),
   quarter: count,
-  pp: z.number().min(0),
   ppTier: z.int().min(1),
   tierTrack: z.strictObject({
     peakTier: z.int().min(1),
@@ -665,6 +665,17 @@ const gameStateSchema = z.strictObject({
   }),
   focus: z.array(z.string().min(1).nullable()),
   growthNodes: z.array(z.string().min(1)),
+  // Exhaustive over the tracks (GDD v1.44).
+  growth: z.record(
+    growthCategorySchema,
+    z.strictObject({
+      units: z.number().min(0),
+      efficiency: z.number().min(0),
+      sinceLevel: z.number().min(0),
+      dial: z.int().min(0).max(100),
+      waiting: z.string().min(1).nullable(),
+    }),
+  ),
   win: z.strictObject({
     atTop: z.boolean(),
     turnsHeld: count,
@@ -1008,6 +1019,12 @@ const rawCountries = (state: Record<string, unknown>): RawCountry[] =>
  * migrations[N], then migrations[N + 1], ... until it reaches the current version.
  */
 const migrations: Record<number, (save: RawSave, world: World) => RawSave> = {
+  // 34 → 35: investment, not purchases (GDD v1.44). Prestige no longer banks; the tracks start
+  // with nothing invested and the starting dials, the levels already open kept.
+  34: (save, world) => {
+    const { pp: _pp, ...state } = save.state;
+    return { formatVersion: 35, state: { ...state, growth: state.growth ?? newGrowth(world) } };
+  },
   // 33 → 34: league directors (GDD v1.40). None serving yet: focus countries' leagues draw theirs
   // when the next turn ends.
   33: (save) => ({

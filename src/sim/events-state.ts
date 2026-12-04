@@ -149,6 +149,11 @@ export const eventRecordSchema = z.strictObject({
       .default(null),
     /** A World Championship story (GDD v1.37); absent in older records. */
     championship: championshipFactsSchema.nullable().default(null),
+    /** The fork a growth-fork card offers (GDD v1.44). */
+    // The fork a growth-fork card offers, or the level a level-opened toast names (GDD v1.44).
+    growth: z
+      .strictObject({ forkId: z.string().min(1).nullable(), nodeId: z.string().min(1).nullable() })
+      .optional(),
     /** The legacy goal a legacy card tells (GDD v1.38); absent in older records. */
     legacy: z
       .strictObject({ goalId: z.enum(LEGACY_GOAL_IDS) })

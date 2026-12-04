@@ -532,7 +532,7 @@ describe("demands and breaches (step 4)", () => {
     });
     let base = createCampaign(content, setupFor(11, "brazil"));
     while (base.flagship.deals.offers.length === 0) base = step(base, content);
-    base = { ...base, pp: 1_000_000 };
+    base = { ...base };
     const tv = base.flagship.deals.offers.find((o) => o.slot === "tv");
     if (!tv) throw new Error("No TV offer");
     const option = base.genome.matchLength === "short" ? "standard" : "short";

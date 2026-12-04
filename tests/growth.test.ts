@@ -3,6 +3,7 @@ import type { NodeEffect } from "../src/content";
 import {
   type ActiveCountermove,
   applyAction,
+  cardTrack,
   checkAction,
   checkInvariants,
   computeExposure,
@@ -12,24 +13,32 @@ import {
   formationThreshold,
   type GameState,
   growthFactors,
-  IllegalActionError,
+  growthFactorsAt,
+  investCardPP,
+  investIncome,
+  investUnits,
+  levelStatus,
   marketPrice,
   mediaRevenueFactor,
-  nodeCost,
+  offerForkCards,
+  offerLevelCards,
   PLAYER_INDEX,
   priceIncome,
   quarterPpIncome,
   runningCostPerQuarter,
+  sideBlocker,
   snapshot,
   stepQuarter,
+  takeSide,
+  trackShares,
   type World,
 } from "../src/sim";
 import { countryIndex, setupFor, withConfig, withWorld, world } from "./helpers";
 
 // PP growth tree (GDD PP Growth Tree) tested through consequences: each effect type changes the
 // quantity it names by the configured amount with everything else equal, conditions apply only
-// where the attribute matches, and the buying rules (prerequisites, tier unlocks, forks, no
-// refunds, cost multiplier) hold.
+// where the attribute matches, and investment (GDD v1.44) opens levels by threshold, waits at
+// forks and raises efficiency.
 
 const TEST_NODE = "test-node";
 const ANCHOR = "austria";
@@ -41,7 +50,8 @@ function treeWorld(effects: NodeEffect[], base: World = world): World {
     content.growthTree = {
       categories: { grassroots: { unlockTier: 1 } },
       limits: { minFactor: 0.25 },
-      costScaling: base.growthTree.costScaling,
+      startDials: { grassroots: 100 },
+      efficiency: { ...base.growthTree.efficiency, tracks: { grassroots: [] } },
       forks: [],
       nodes: [
         {
@@ -382,181 +392,222 @@ describe("conditions apply only where the country attribute matches", () => {
   });
 });
 
-describe("buying growth nodes", () => {
-  // A fresh campaign earns less than the price floor, so a node costs its quarters × the floor.
-  const baseCost = (id: string) =>
-    (world.growthTree.nodes.find((node) => node.id === id)?.quarters ?? Number.NaN) *
-    world.config.ppPrices.minIncomePerQuarter;
-  const rise = (owned: number) => (1 + world.growthTree.costScaling.perNodeOwned) ** owned;
+describe("investing in the growth tracks (GDD v1.44)", () => {
   const start = createCampaign(world, setupFor(1));
-  const rich: GameState = { ...start, pp: 100_000 };
-  const buy = (state: GameState, nodeId: string) =>
-    applyAction(state, world, { type: "buyNode", nodeId });
-  /** The first three Grassroots levels, so the gear fork is next (GDD v1.35). */
-  const toFork = (state: GameState) =>
-    buy(buy(buy(state, "backyard-clinics"), "weekend-leagues"), "word-of-mouth");
-  const reason = (state: GameState, nodeId: string) =>
-    checkAction(state, world, { type: "buyNode", nodeId });
   const atTier = (state: GameState, tier: number, peak = tier): GameState => ({
     ...state,
     ppTier: tier,
     tierTrack: { ...state.tierTrack, peakTier: peak },
   });
+  const quarters = (id: string) =>
+    world.growthTree.nodes.find((node) => node.id === id)?.quarters ?? Number.NaN;
+  const dials = (grassroots: number, media: number, institutions = 0, culture = 0) => ({
+    grassroots,
+    media,
+    institutions,
+    culture,
+  });
+  /** Enough Grassroots investment to reach the gear fork, plus `extra`. */
+  const toFork = (state: GameState, extra = 0) =>
+    investUnits(
+      state,
+      world,
+      "grassroots",
+      ["backyard-clinics", "weekend-leagues", "word-of-mouth", "cheap-gear"]
+        .map(quarters)
+        .reduce((sum, q) => sum + q, 0) + extra,
+    );
 
-  it("a purchase deducts its quarters of income, records a landmark, and stays valid", () => {
-    const bought = buy(rich, "backyard-clinics");
-    expect(bought.growthNodes).toStrictEqual(["backyard-clinics"]);
-    expect(bought.pp).toBe(100_000 - baseCost("backyard-clinics"));
-    expect(bought.landmarks.at(-1)).toStrictEqual({
-      kind: "nodeBought",
+  it("the dials are whole percents for every track adding up to 100, and cost nothing", () => {
+    const set = applyAction(start, world, { type: "setDials", dials: dials(70, 30) });
+    expect(set.growth.grassroots.dial).toBe(70);
+    expect(set.growth.media.dial).toBe(30);
+    expect(checkInvariants(set, world)).toEqual([]);
+    expect(checkAction(start, world, { type: "setDials", dials: dials(70, 20) })).toMatch(/100/);
+    expect(checkAction(start, world, { type: "setDials", dials: dials(70.5, 29.5) })).toMatch(
+      /whole percent/,
+    );
+    expect(set.federation).toStrictEqual(start.federation);
+  });
+
+  it("income is split by the dials across the open tracks; a closed track's share goes to them", () => {
+    const tier2 = applyAction(atTier(start, 2), world, { type: "setDials", dials: dials(60, 40) });
+    const ten = priceIncome(tier2, world) * 10;
+    const split = investIncome(tier2, world, ten);
+    expect(split.growth.grassroots.units).toBeCloseTo(6, 9);
+    expect(split.growth.media.units).toBeCloseTo(4, 9);
+    // At tier 1 Media is closed: all of it goes to Grassroots.
+    const tier1 = { ...tier2, ppTier: 1 };
+    const closed = investIncome(tier1, world, ten);
+    expect(closed.growth.grassroots.units).toBeCloseTo(10, 9);
+    expect(closed.growth.media.units).toBe(0);
+  });
+
+  it("a quarter's income is invested, and Prestige never banks", () => {
+    const next = stepQuarter(start, world);
+    expect("pp" in next).toBe(false);
+    // At tier 1 only Grassroots is open, so the whole quarter's income goes there.
+    expect(next.growth.grassroots.units).toBeGreaterThan(0);
+    expect(
+      next.growth.media.units + next.growth.institutions.units + next.growth.culture.units,
+    ).toBe(0);
+  });
+
+  it("a level opens when its threshold is reached, the rest carrying to the next", () => {
+    const opened = investUnits(start, world, "grassroots", quarters("backyard-clinics") + 0.3);
+    expect(opened.growthNodes).toStrictEqual(["backyard-clinics"]);
+    expect(opened.growth.grassroots.sinceLevel).toBeCloseTo(0.3, 9);
+    expect(opened.landmarks.at(-1)).toStrictEqual({
+      kind: "levelOpened",
       turn: 1,
       quarter: 0,
       nodeId: "backyard-clinics",
-      cost: baseCost("backyard-clinics"),
     });
-    expect(checkInvariants(bought, world)).toEqual([]);
+    const short = investUnits(start, world, "grassroots", quarters("backyard-clinics") - 0.1);
+    expect(short.growthNodes).toStrictEqual([]);
+    expect(checkInvariants(opened, world)).toEqual([]);
   });
 
-  it("a track is bought in order, and the level after a fork needs either side (GDD v1.35)", () => {
-    expect(reason(rich, "weekend-leagues")).toBe(
-      '"weekend-leagues" needs "backyard-clinics" first',
+  it("a fork holds its track until a side is taken; investment still raises efficiency", () => {
+    const waiting = toFork(start, 2);
+    expect(waiting.growthNodes).toStrictEqual([
+      "backyard-clinics",
+      "weekend-leagues",
+      "word-of-mouth",
+    ]);
+    expect(waiting.growth.grassroots.waiting).toBe("gear");
+    const held = investUnits(waiting, world, "grassroots", 5);
+    expect(held.growth.grassroots.sinceLevel).toBe(waiting.growth.grassroots.sinceLevel);
+    expect(held.growth.grassroots.efficiency).toBeCloseTo(
+      waiting.growth.grassroots.efficiency + 5,
+      9,
     );
-    const clinics = buy(rich, "backyard-clinics");
-    expect(reason(clinics, "weekend-leagues")).toBeNull();
-    expect(() => buy(rich, "weekend-leagues")).toThrow(IllegalActionError);
-    const fork = toFork(rich);
-    expect(reason(fork, "fan-meetups")).toBe(
-      '"fan-meetups" needs "cheap-gear" or "premium-gear" first (the fork before it)',
+    expect(held.growthNodes).toStrictEqual(waiting.growthNodes);
+  });
+
+  it("the fork's card takes one side for good, and the other is closed", () => {
+    const waiting = toFork(start, 1);
+    const events = offerForkCards(waiting, world, waiting.events);
+    const card = events.pending.find((event) => event.facts.growth?.forkId === "gear");
+    expect(card).toBeDefined();
+    // A second offer while the card is pending adds nothing.
+    expect(offerForkCards(waiting, world, events).pending).toHaveLength(events.pending.length);
+    const chosen = applyAction({ ...waiting, events }, world, {
+      type: "chooseEvent",
+      eventId: card?.id ?? -1,
+      choiceId: "second",
+    });
+    expect(chosen.growthNodes).toContain("premium-gear");
+    expect(chosen.growthNodes).not.toContain("cheap-gear");
+    expect(chosen.growth.grassroots.waiting).toBeNull();
+    expect(levelStatus(chosen, world, "cheap-gear")).toBe("excluded");
+    expect(sideBlocker(chosen, world, "cheap-gear")).not.toBeNull();
+    // Declining (later) leaves the track waiting; a later turn offers the card again.
+    const later = applyAction({ ...waiting, events }, world, {
+      type: "chooseEvent",
+      eventId: card?.id ?? -1,
+      choiceId: "later",
+    });
+    expect(later.growth.grassroots.waiting).toBe("gear");
+  });
+
+  it("a level investment opens is a toast; a side taken on its card is not told again", () => {
+    const opened = investUnits(start, world, "grassroots", quarters("backyard-clinics"));
+    const recent = opened.landmarks.slice(start.landmarks.length);
+    const toasts = offerLevelCards(opened, world, recent, opened.events).pending.filter(
+      (event) => event.templateId === "level-opened",
     );
-    expect(reason(buy(fork, "premium-gear"), "fan-meetups")).toBeNull();
-  });
-
-  it("Grassroots is open at tier 1; Media unlocks at tier 2", () => {
-    expect(reason(rich, "backyard-clinics")).toBeNull();
-    expect(reason(rich, "local-radio")).toBe("media nodes unlock at PP tier 2 (you are at tier 1)");
-    expect(reason(atTier(rich, 2), "local-radio")).toBeNull();
-  });
-
-  it("a fork locks out the other side for good", () => {
-    const cheap = buy(toFork(rich), "cheap-gear");
-    expect(reason(cheap, "premium-gear")).toBe(
-      '"premium-gear" is locked out: "cheap-gear" was chosen in the gear fork',
-    );
-    // Still locked many turns later.
-    const later = endTurn(endTurn(cheap, world), world);
-    expect(reason({ ...later, pp: 100_000 }, "premium-gear")).toMatch(/locked out/);
-  });
-
-  it("no refunds: an owned node cannot be bought again, and no action sells one", () => {
-    const owned = buy(rich, "backyard-clinics");
-    expect(reason(owned, "backyard-clinics")).toMatch(/already owned/);
+    expect(toasts.map((event) => event.facts.growth)).toStrictEqual([
+      { forkId: null, nodeId: "backyard-clinics" },
+    ]);
+    const waiting = toFork(start, 0);
+    const side = takeSide(waiting, world, "cheap-gear");
+    const sideLandmarks = side.landmarks.slice(waiting.landmarks.length);
+    expect(sideLandmarks.map((l) => l.kind)).toStrictEqual(["levelOpened"]);
     expect(
-      checkAction(owned, world, { type: "sellNode", nodeId: "backyard-clinics" } as never),
-    ).toMatch(/unknown action type/);
-    expect(endTurn(owned, world).growthNodes).toStrictEqual(["backyard-clinics"]);
+      offerLevelCards(side, world, sideLandmarks, side.events).pending.filter(
+        (event) => event.templateId === "level-opened",
+      ),
+    ).toHaveLength(0);
   });
 
-  it("rejects an unknown node and a node the player cannot afford", () => {
-    expect(reason(rich, "hall-of-fame")).toBe('unknown growth node "hall-of-fame"');
-    const price = baseCost("backyard-clinics");
-    expect(reason({ ...start, pp: price - 1 }, "backyard-clinics")).toBe(
-      `not enough PP: costs ${price.toFixed(1)}, you have ${(price - 1).toFixed(1)}`,
-    );
-  });
-
-  it("the PP tier no longer multiplies prices (GDD v1.34)", () => {
-    expect(world.config.ppPrices.minIncomePerQuarter).toBeGreaterThan(
-      priceIncome(rich, world) - 1e-9,
-    );
-    const price = nodeCost(rich, world, "local-radio");
-    expect(nodeCost(atTier(rich, 3), world, "local-radio")).toBe(price);
-    expect(nodeCost(atTier(rich, 5), world, "local-radio")).toBe(price);
-  });
-
-  it("a price is its quarters of income, however big the sport (GDD v1.34)", () => {
-    // A sport followed by 30% of every country, as late in a campaign.
-    const big: GameState = {
-      ...rich,
-      countries: rich.countries.map((country, index) => ({
-        ...country,
-        fans: country.fans.map((f, i) =>
-          i === PLAYER_INDEX
-            ? {
-                ...f,
-                casual: 0.2 * (world.countries[index]?.population ?? 0),
-                hardcore: 0.1 * (world.countries[index]?.population ?? 0),
-              }
-            : f,
-        ),
-      })),
+  it("efficiency raises the track's rates per unit, at a lower rate after the last level", () => {
+    const amount =
+      world.growthTree.efficiency.tracks.grassroots?.find((e) => e.type === "casualConversion")
+        ?.amount ?? 0;
+    expect(amount).toBeGreaterThan(0);
+    const index = countryIndex(world, ANCHOR);
+    const efficient: GameState = {
+      ...start,
+      growth: { ...start.growth, grassroots: { ...start.growth.grassroots, efficiency: 10 } },
     };
-    const income = priceIncome(big, world);
-    expect(income).toBeGreaterThan(100 * world.config.ppPrices.minIncomePerQuarter);
-    const quarters = world.growthTree.nodes.find((n) => n.id === "local-radio")?.quarters ?? 0;
-    expect(nodeCost(big, world, "local-radio") / income).toBeCloseTo(quarters, 9);
-  });
-
-  it("each node owned raises the next node's price by perNodeOwned, compounding", () => {
-    const one = buy(rich, "backyard-clinics");
-    const two = buy(one, "weekend-leagues");
-    expect(nodeCost(one, world, "word-of-mouth")).toBeCloseTo(
-      baseCost("word-of-mouth") * rise(1),
-      9,
-    );
-    expect(nodeCost(two, world, "word-of-mouth")).toBeCloseTo(
-      baseCost("word-of-mouth") * rise(2),
-      9,
-    );
-    expect(two.pp).toBeCloseTo(
-      100_000 - baseCost("backyard-clinics") - baseCost("weekend-leagues") * rise(1),
+    expect(growthFactorsAt(world, start, index).casualConversion).toBeCloseTo(1, 9);
+    expect(growthFactorsAt(world, efficient, index).casualConversion).toBeCloseTo(
+      1 + 10 * amount,
       6,
     );
+    const all = world.growthTree.nodes
+      .filter((node) => node.category === "grassroots")
+      .filter((node) => {
+        const fork = world.growthTree.forks.find((f) => f.nodes.includes(node.id));
+        return !fork || fork.nodes[0] === node.id;
+      })
+      .map((node) => node.id);
+    const done: GameState = { ...start, growthNodes: all };
+    const after = investUnits(done, world, "grassroots", 4);
+    expect(after.growth.grassroots.efficiency).toBeCloseTo(
+      4 * world.growthTree.efficiency.afterLastLevel,
+      9,
+    );
+    expect(after.growth.grassroots.units).toBeCloseTo(4, 9);
   });
 
-  it("a demoted sport keeps its Media levels but cannot buy more until it is back at tier 2", () => {
-    const tier2 = buy(buy(atTier(rich, 2), "backyard-clinics"), "local-radio");
+  it("card Prestige goes to the card's own track, or the biggest open dial while it is closed", () => {
+    const pp = priceIncome(start, world) * 3;
+    const season = investCardPP(start, world, "season", pp);
+    expect(season.growth.grassroots.units).toBeCloseTo(3, 9);
+    const tier2 = atTier(start, 2);
+    expect(investCardPP(tier2, world, "season", pp).growth.media.units).toBeCloseTo(3, 9);
+    expect(investCardPP(tier2, world, "sport", pp).growth.grassroots.units).toBeCloseTo(3, 9);
+    expect(cardTrack(atTier(start, 3), world, "hall")).toBe("culture");
+    expect(cardTrack(atTier(start, 3), world, "business")).toBe("institutions");
+  });
+
+  it("a demoted sport keeps its Media levels, and Media gets nothing more until tier 2", () => {
+    const tier2 = investUnits(atTier(start, 2), world, "media", quarters("local-radio"));
+    expect(tier2.growthNodes).toContain("local-radio");
     const demoted = atTier(tier2, 1, 2);
+    expect(trackShares(demoted, world).media).toBe(0);
     expect(demoted.growthNodes).toContain("local-radio");
-    expect(reason(demoted, "highlight-reels")).toMatch(/unlock at PP tier 2/);
-    expect(reason(demoted, "weekend-leagues")).toBeNull();
   });
 
-  it("the snapshot shows owned, available and locked levels with prices, reasons and previews", () => {
-    const state = buy(toFork(rich), "cheap-gear");
-    const nodes = snapshot(state, world).growthNodes;
-    const byId = (id: string) => nodes.find((node) => node.nodeId === id);
-    expect(nodes.map((n) => n.nodeId)).toStrictEqual(world.growthTree.nodes.map((n) => n.id));
-    expect(byId("cheap-gear")).toMatchObject({ status: "owned", lock: null, level: 4 });
+  it("the snapshot shows each track's dial, progress and levels, and each level's status", () => {
+    const waiting = toFork(start, 0.5);
+    const view = snapshot(waiting, world);
+    const grassroots = view.growth.find((track) => track.track === "grassroots");
+    expect(grassroots).toMatchObject({
+      dial: waiting.growth.grassroots.dial,
+      open: true,
+      levelsOpen: 3,
+      waiting: "gear",
+      next: ["cheap-gear", "premium-gear"],
+    });
+    expect(view.growth.find((track) => track.track === "media")).toMatchObject({
+      open: false,
+      unlockTier: 2,
+    });
+    const byId = (id: string) => view.growthNodes.find((node) => node.nodeId === id);
+    expect(view.growthNodes.map((n) => n.nodeId)).toStrictEqual(
+      world.growthTree.nodes.map((n) => n.id),
+    );
+    expect(byId("word-of-mouth")).toMatchObject({ status: "open", level: 3 });
+    expect(byId("cheap-gear")).toMatchObject({ status: "waiting", forkId: "gear" });
     expect(byId("fan-meetups")).toMatchObject({
-      status: "available",
-      cost: baseCost("fan-meetups") * rise(4),
-      affordable: true,
-      lock: null,
-      requiresAny: ["cheap-gear", "premium-gear"],
-    });
-    expect(byId("premium-gear")).toMatchObject({
       status: "locked",
-      forkId: "gear",
-      lock: { kind: "fork", forkId: "gear", takenBy: "cheap-gear" },
-      forkSiblings: ["cheap-gear"],
+      threshold: quarters("fan-meetups"),
     });
-    expect(byId("local-radio")).toMatchObject({
-      status: "locked",
-      cost: baseCost("local-radio") * rise(4),
-      lock: { kind: "tier", unlockTier: 2 },
-    });
-    expect(byId("coaching-badges")).toMatchObject({
-      status: "locked",
-      lock: { kind: "prerequisites", missing: ["fan-meetups"] },
-    });
-    // The preview reads each effect in the player's top markets.
+    expect(byId("local-radio")?.status).toBe("locked");
     const preview = byId("fan-meetups")?.preview;
     expect(preview?.markets.length).toBeGreaterThan(0);
-    expect(preview?.markets[0]?.values).toEqual([
-      world.growthTree.nodes.find((n) => n.id === "fan-meetups")?.effects[0]?.amount,
-    ]);
-    expect(
-      snapshot({ ...state, pp: 1 }, world).growthNodes.find((n) => n.nodeId === "fan-meetups"),
-    ).toMatchObject({ status: "available", affordable: false });
   });
 });

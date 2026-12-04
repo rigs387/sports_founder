@@ -207,7 +207,10 @@ export function takesNoSlot(card: EventTemplate | undefined): boolean {
     card?.trigger === "countermove" ||
     card?.trigger === "championship" ||
     card?.trigger === "legacy" ||
-    card?.trigger === "stoppage"
+    card?.trigger === "stoppage" ||
+    // A growth fork (GDD v1.44) holds its track until answered: it never waits for a slot.
+    card?.trigger === "growthFork" ||
+    card?.trigger === "growthLevel"
   );
 }
 
@@ -290,7 +293,7 @@ export function keepCost(state: GameState, world: World, countryId: string): num
   const league = state.countries[index]?.league;
   if (!league) return 0;
   const quarters = world.config.flagship.stars.keepCashQuarters;
-  return quarters * runningCostPerQuarter(world, index, league.tier, state.growthNodes);
+  return quarters * runningCostPerQuarter(world, index, league.tier, state);
 }
 
 /** The breakout moment's PP by league tier. */

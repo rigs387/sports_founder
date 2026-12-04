@@ -47,7 +47,19 @@ export function invariantsOf(state: GameState, world: World): string[] {
   if (!Number.isInteger(state.quarter) || state.quarter < 0) {
     problems.push(`quarter ${state.quarter} is invalid`);
   }
-  if (!Number.isFinite(state.pp) || state.pp < 0) problems.push(`pp ${state.pp} is invalid`);
+  // The growth tracks (GDD v1.44): dials add up to 100, investment is never negative, and a
+  // waiting fork is the track's next level.
+  const tracks = Object.entries(state.growth);
+  if (tracks.reduce((sum, [, track]) => sum + track.dial, 0) !== 100)
+    problems.push("the growth dials do not add up to 100");
+  for (const [name, track] of tracks) {
+    if (
+      ![track.units, track.efficiency, track.sinceLevel].every((n) => Number.isFinite(n) && n >= 0)
+    )
+      problems.push(`growth track ${name} has invalid investment`);
+    if (track.waiting !== null && !world.growthTree.forks.some((f) => f.id === track.waiting))
+      problems.push(`growth track ${name} waits on an unknown fork "${track.waiting}"`);
+  }
   const fund = state.federation.cash;
   if (!Number.isFinite(fund) || fund < 0) problems.push(`federation cash ${fund} is invalid`);
   const { resentment } = state;

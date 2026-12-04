@@ -10,7 +10,7 @@ import {
   settleEvents,
   settleProposal,
 } from "../src/sim";
-import { setupFor, world } from "./helpers";
+import { invested, setupFor, world } from "./helpers";
 
 // Deal partners' rule proposals (GDD v1.41, tech plan 2.26 step 3): one anchor, direct calls.
 
@@ -92,7 +92,7 @@ describe("partner rule proposals", () => {
     });
     const axis = told.facts.proposal.axis as keyof GameState["genome"];
     expect(accepted.genome[axis]).toBe(told.facts.proposal.to);
-    expect(accepted.pp).toBe(offered.pp);
+    expect(invested(accepted)).toBe(invested(offered));
     const settled = settleProposal(accepted);
     expect(settled.flagship.deals.signed[0]?.clauseMisses).toBe(0);
     expect(settled.rules.proposal?.open).toBe(false);

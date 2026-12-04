@@ -55,13 +55,13 @@ function seatIndex(state: Pick<GameState, "flagship">, world: World): number {
 
 /** `quarters` of the seat league's running cost at its tier (Amateur if it has none). */
 export function seatPrice(
-  state: Pick<GameState, "flagship" | "countries" | "growthNodes">,
+  state: Pick<GameState, "flagship" | "countries" | "growthNodes" | "growth">,
   world: World,
   quarters: number,
 ): number {
   const index = seatIndex(state, world);
   const tier = state.countries[index]?.league?.tier ?? "amateur";
-  return quarters * runningCostPerQuarter(world, index, tier, state.growthNodes);
+  return quarters * runningCostPerQuarter(world, index, tier, state);
 }
 
 /**

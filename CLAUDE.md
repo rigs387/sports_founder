@@ -97,16 +97,25 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   Player decisions cross the worker's `applyAction` endpoint; prices and legality stay in the sim.
 - The genome, affinity, spread, league, cash, health, PP tier, poaching, rival defense, growth tree
   and generational turnover models follow the GDD; their numbers are tuning.
-- The growth tracks (GDD v1.35) live in `src/sim/growth.ts` and `content/growth-tree.yaml`:
-  four tracks (grassroots, media, institutions, culture) of 12 levels, a fork of two sides at
-  levels 4, 8 and 12 that the track waits on (`requiresAny`). Owned levels (`GameState.growthNodes`,
-  purchase order) become per-country factors on rates, costs and countermove effects; the
-  shaping effects (`SHAPE_EFFECT_TYPES`) are global and read through `src/sim/shape.ts`; every
-  effect type is a closed vocabulary validated at load. Buying is the `buyNode` action: track
-  open at the current PP tier, levels before owned, no fork sibling owned, price = the level's
-  quarters of income × 1.02 (config) per level owned. No refunds. Every PP price is `ppPrice` (`src/sim/prices.ts`,
-  GDD v1.34): base PP income per quarter, never below `ppPrices.minIncomePerQuarter`, × quarters;
-  the PP tier multiplies no price. Purchases are landmarks; the snapshot lists every node's status.
+- The growth tracks (GDD v1.35, on investment since v1.44) live in `src/sim/growth.ts`,
+  `src/sim/tracks.ts` and `content/growth-tree.yaml`: four tracks (grassroots, media,
+  institutions, culture) of 12 levels, a fork of two sides at levels 4, 8 and 12 that the track
+  waits on (`requiresAny`). Prestige never banks (`GameState.pp` is gone): each quarter's income
+  ÷ `priceIncome` is units, split by the dials (`GameState.growth`, whole percents adding up to
+  100, `setDials`) over the open tracks (`investIncome`). A level opens when the track's
+  `sinceLevel` reaches its `quarters` (overflow carries; a `levelOpened` landmark and the minor
+  `level-opened` toast, no slot). A fork sets `waiting` and offers the `growth-fork` card
+  (`src/sim/growth-cards.ts`, no slot, offered again each turn until answered); its
+  `growthSide` effect opens a side (`takeSide`, with any purist backlash). Every unit also
+  raises the track's efficiency (`growthTree.efficiency`: unconditioned effects per unit, read
+  in whole `step`s, at `afterLastLevel` of the rate once level 12 is open). Card PP is invested
+  in the card's track by `eventFamily` (`investCardPP`). Opened levels (`GameState.growthNodes`)
+  and efficiency are `Holdings`: per-country factors on rates, costs and countermove effects
+  (`growthFactors`, cached by the levels list's identity and the efficiency steps, so pass the
+  state, never a fresh list); the shaping effects (`SHAPE_EFFECT_TYPES`) are global and read
+  through `src/sim/shape.ts`; every effect type is a closed vocabulary validated at load.
+  `priceIncome` (`src/sim/prices.ts`, GDD v1.34) is base PP income per quarter, never below
+  `ppPrices.minIncomePerQuarter`.
 - Generational turnover runs each quarter in `src/sim/quarter.ts`: every sport's hardcore fans above
   a floor age out at an annual rate and demote to casual about the same sport. The player and the
   rivals age out; the "other sports" bucket does not. Rivals recruit replacements for their aging
@@ -606,6 +615,9 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
 - Save format 31 adds world titles to Hall inductees' facts (GDD v1.37). Format 30 migrates
   with none.
 - `LeagueState.youth` joined format 34 without a bump (GDD v1.40): older leagues load with none.
+- Save format 35 puts the growth tracks on investment (GDD v1.44): `GameState.growth`, no
+  `GameState.pp`, `levelOpened` landmarks. Format 34 migrates dropping the PP balance with
+  nothing invested and the starting dials (levels already open stay open).
 - Save format 34 adds league directors (GDD v1.40): `GameState.directors`. Format 33 migrates
   with none serving; focus countries' leagues draw theirs when the next turn ends.
 - Save format 33 adds the players' agreement (GDD v1.39): `GameState.agreement`. Format 32

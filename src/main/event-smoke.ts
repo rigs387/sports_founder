@@ -34,7 +34,7 @@ export async function verifyEvents(
     wait(`document.querySelector('[data-testid="game"]').dataset.status === 'ready'`);
   const read = () =>
     evaluate<{ pp: number; turn: number; quarter: number; history: number }>(
-      `(() => { const g=document.querySelector('[data-testid="game"]'); return {pp:Number(g.dataset.pp),turn:Number(g.dataset.turn),quarter:Number(g.dataset.quarter),history:Number(document.querySelector('[data-testid="country-card"]')?.dataset.historyPoints)}; })()`,
+      `(() => { const g=document.querySelector('[data-testid="game"]'); return {pp:Number(g.dataset.invested),turn:Number(g.dataset.turn),quarter:Number(g.dataset.quarter),history:Number(document.querySelector('[data-testid="country-card"]')?.dataset.historyPoints)}; })()`,
     );
   const menu = () => click('[data-testid="campaign-files"]');
   const closeMenu = () => click(".save-dialog header button");

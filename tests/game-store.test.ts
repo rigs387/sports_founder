@@ -13,9 +13,7 @@ const sim = {
   loadCampaign: vi.fn<GameClient["loadCampaign"]>(),
 };
 let useGameStore = createGameStore(sim, 160);
-const funded = withConfig(world, (config) => {
-  config.start.startingPP = 1000;
-});
+const funded = world;
 let api = createSimWorkerApi(funded);
 beforeEach(async () => {
   vi.resetAllMocks();
@@ -41,7 +39,10 @@ describe("UI decision serialization", () => {
           resolve = done;
         }),
     );
-    const action = { type: "buyNode", nodeId: "backyard-clinics" } as const;
+    const action = {
+      type: "setDials",
+      dials: { grassroots: 100, media: 0, institutions: 0, culture: 0 },
+    } as const;
     const selected = useGameStore.getState().selectedCountryId;
     const pending = useGameStore.getState().dispatchAction(action);
     expect(useGameStore.getState().status).toBe("acting");
@@ -59,20 +60,27 @@ describe("UI decision serialization", () => {
   });
 
   it("keeps rules rejections recoverable and accepts the next legal decision", async () => {
-    await useGameStore.getState().dispatchAction({ type: "buyNode", nodeId: "word-of-mouth" });
+    await useGameStore.getState().dispatchAction({
+      type: "setDials",
+      dials: { grassroots: 90, media: 0, institutions: 0, culture: 0 },
+    });
     expect(useGameStore.getState().status).toBe("ready");
     expect(useGameStore.getState().actionError).toBe("rejected");
-    await useGameStore.getState().dispatchAction({ type: "buyNode", nodeId: "backyard-clinics" });
+    const legal = {
+      type: "setDials",
+      dials: { grassroots: 100, media: 0, institutions: 0, culture: 0 },
+    } as const;
+    await useGameStore.getState().dispatchAction(legal);
     expect(useGameStore.getState().actionError).toBeNull();
-    expect(useGameStore.getState().lastAction).toEqual({
-      type: "buyNode",
-      nodeId: "backyard-clinics",
-    });
+    expect(useGameStore.getState().lastAction).toEqual(legal);
   });
 
   it("stops further mutations when the worker cannot confirm an action", async () => {
     vi.mocked(sim.applyAction).mockRejectedValueOnce(new Error("Worker disconnected"));
-    await useGameStore.getState().dispatchAction({ type: "buyNode", nodeId: "backyard-clinics" });
+    await useGameStore.getState().dispatchAction({
+      type: "setDials",
+      dials: { grassroots: 100, media: 0, institutions: 0, culture: 0 },
+    });
     expect(useGameStore.getState().actionError).toBe("unavailable");
     await useGameStore.getState().endTurn();
     expect(sim.endTurn).not.toHaveBeenCalled();

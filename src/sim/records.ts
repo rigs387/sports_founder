@@ -96,12 +96,11 @@ export const landmarks = {
     from,
     to,
   }),
-  nodeBought: (turn: number, quarter: number, nodeId: string, cost: number): Landmark => ({
-    kind: "nodeBought",
+  levelOpened: (turn: number, quarter: number, nodeId: string): Landmark => ({
+    kind: "levelOpened",
     turn,
     quarter,
     nodeId,
-    cost,
   }),
   rivalEscalated: (
     turn: number,

@@ -66,7 +66,7 @@ function leagueCash(state: GameState, world: World, countryId: string | null): E
   const country = world.countries[index];
   if (!league || !country) return null;
   const quarters = world.events.settings.lateRewards.cashQuarters;
-  const amount = quarters * runningCostPerQuarter(world, index, league.tier, state.growthNodes);
+  const amount = quarters * runningCostPerQuarter(world, index, league.tier, state);
   return amount > 0 ? { type: "leagueCash", countryId: country.id, amount } : null;
 }
 

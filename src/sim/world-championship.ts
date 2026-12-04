@@ -332,8 +332,7 @@ function playTournament(state: GameState, world: World, season: number): GameSta
       };
     if (country.countryId === hostId && next.league) {
       hostGain =
-        rules.hostCashQuarters *
-        runningCostPerQuarter(world, index, next.league.tier, state.growthNodes);
+        rules.hostCashQuarters * runningCostPerQuarter(world, index, next.league.tier, state);
       next = { ...next, league: { ...next.league, cash: next.league.cash + hostGain } };
     }
     return next;

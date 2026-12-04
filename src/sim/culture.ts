@@ -1,6 +1,13 @@
-import { type Config, RULE_AXES, TRADITION_TYPES, type TraditionType } from "../content";
+import {
+  type Config,
+  type NodeEffect,
+  RULE_AXES,
+  TRADITION_TYPES,
+  type TraditionType,
+} from "../content";
 import { yearOfQuarter } from "./calendar";
 import { localRank } from "./fandom";
+import { type Holdings, heldEffects, holdingsCache } from "./growth";
 import { chooseBuilders, chooseClass, classLandmark, shrineWeights } from "./hall-of-fame";
 import { tidyName } from "./identity";
 import { demoteHardcore } from "./leagues";
@@ -130,53 +137,41 @@ const NO_CULTURE: CultureFactors = {
   hold: 1,
 };
 
-/** The owned Culture nodes' factors on a tradition type (global: Culture effects take no conditions). */
-const cultureCache = new WeakMap<
-  World,
-  WeakMap<readonly string[], Map<TraditionType, CultureFactors>>
->();
+/**
+ * The open levels' Culture factors on a tradition type, with Culture's efficiency (GDD v1.44).
+ * Global: Culture effects take no conditions.
+ */
+const cultureCache = holdingsCache<Map<TraditionType, CultureFactors>>();
 
 export function cultureFactors(
   world: World,
-  owned: readonly string[],
+  holdings: Holdings,
   type: TraditionType,
 ): CultureFactors {
-  if (owned.length === 0) return NO_CULTURE;
-  // Read for every tradition many times a turn: remembered per owned list and type.
-  let lists = cultureCache.get(world);
-  if (!lists) {
-    lists = new WeakMap();
-    cultureCache.set(world, lists);
-  }
-  let byType = lists.get(owned);
-  if (!byType) {
-    byType = new Map();
-    lists.set(owned, byType);
-  }
+  if (Array.isArray(holdings) && holdings.length === 0) return NO_CULTURE;
+  // Read for every tradition many times a turn: remembered per holdings and type.
+  const byType = cultureCache(world, holdings, "", () => new Map());
   const known = byType.get(type);
   if (known) return known;
-  const factors = computeCultureFactors(world, owned, type);
+  const factors = computeCultureFactors(world, heldEffects(world, holdings), type);
   byType.set(type, factors);
   return factors;
 }
 
 function computeCultureFactors(
   world: World,
-  owned: readonly string[],
+  effects: readonly NodeEffect[],
   type: TraditionType,
 ): CultureFactors {
   const totals = { strength: 0, proximity: 0, language: 0, protection: 0, hold: 0 };
-  for (const nodeId of owned) {
-    const node = world.growthTree.nodes.find((n) => n.id === nodeId);
-    for (const effect of node?.effects ?? []) {
-      if (effect.traditionType !== undefined && effect.traditionType !== type) continue;
-      if (effect.type === "traditionStrength") totals.strength += effect.amount;
-      else if (effect.type === "traditionReach") {
-        if (effect.channel !== "language") totals.proximity += effect.amount;
-        if (effect.channel !== "proximity") totals.language += effect.amount;
-      } else if (effect.type === "traditionProtection") totals.protection += effect.amount;
-      else if (effect.type === "traditionHold") totals.hold += effect.amount;
-    }
+  for (const effect of effects) {
+    if (effect.traditionType !== undefined && effect.traditionType !== type) continue;
+    if (effect.type === "traditionStrength") totals.strength += effect.amount;
+    else if (effect.type === "traditionReach") {
+      if (effect.channel !== "language") totals.proximity += effect.amount;
+      if (effect.channel !== "proximity") totals.language += effect.amount;
+    } else if (effect.type === "traditionProtection") totals.protection += effect.amount;
+    else if (effect.type === "traditionHold") totals.hold += effect.amount;
   }
   const floor = world.growthTree.limits.minFactor;
   return {
@@ -359,7 +354,7 @@ class CultureUpdate {
   threshold(type: TraditionType, base: number, min = 1, eased = true): number {
     const { state, world } = this;
     const ease = eased ? birthEase(world, state.identity, type) : 1;
-    const factor = birthFactor(shapeFactors(world, state.growthNodes), type);
+    const factor = birthFactor(shapeFactors(world, state), type);
     return Math.max(min, Math.round(base / (ease * factor)));
   }
 
@@ -423,7 +418,7 @@ class CultureUpdate {
   }
 
   renew(tradition: Tradition, year: number, weight = 1): void {
-    const { strength } = cultureFactors(this.world, this.state.growthNodes, tradition.type);
+    const { strength } = cultureFactors(this.world, this.state, tradition.type);
     tradition.strength = Math.min(1, tradition.strength + this.config.renewal * strength * weight);
     tradition.renewedYear = Math.max(tradition.renewedYear, year);
   }
@@ -909,7 +904,7 @@ class CultureUpdate {
         }
       }
       if (tradition.renewedYear < year) {
-        const { strength } = cultureFactors(world, state.growthNodes, tradition.type);
+        const { strength } = cultureFactors(world, state, tradition.type);
         // An old rivalry is harder to kill (GDD v1.36): its decay shrinks as the meetings pile up.
         const { matureMeetings, matureDecayCut } = this.config.derby;
         const mature =
@@ -992,7 +987,7 @@ class CultureUpdate {
     if (!weighs(tradition.type) || tradition.type === "nationalName") return;
     if (tradition.strength < minStrength) return;
     if (chant && tradition.followers.length >= chants.maxFollowers) return;
-    const bonus = cultureFactors(world, state.growthNodes, tradition.type).reach;
+    const bonus = cultureFactors(world, state, tradition.type).reach;
     // Chants spread with their fans without nodes (GDD v1.31); the rest only through nodes.
     if (!chant && bonus.proximity <= 1 && bonus.language <= 1) return;
     const roll = nextFloat(this.rng);
@@ -1154,7 +1149,7 @@ export function cultureProblems(state: GameState, world: World): string[] {
  * of Fame's shrine weight, capped.
  */
 export function traditionWeights(
-  state: Pick<GameState, "culture" | "growthNodes" | "hallOfFame">,
+  state: Pick<GameState, "culture" | "growthNodes" | "growth" | "hallOfFame">,
   world: World,
 ): number[] {
   const { weightCap } = world.config.culture;
@@ -1265,7 +1260,13 @@ export function betrayClub(state: GameState, world: World, clubId: number): Game
       (t.type === "derby" || t.type === "chant" || t.type === "rite" || t.type === "venue") &&
       t.clubIds.includes(clubId),
   );
-  return betrayGrounds(state, world, seat, betrayed, world.config.flagship.relocation.betrayal);
+  // Private investors' moves betray more (GDD v1.43).
+  const { betrayal } = world.config.flagship.relocation;
+  const factor = shapeFactors(world, state).relocationBetrayal;
+  return betrayGrounds(state, world, seat, betrayed, {
+    hardcoreDemotionShare: betrayal.hardcoreDemotionShare * factor,
+    traditionWear: Math.min(1, betrayal.traditionWear * factor),
+  });
 }
 
 /**
@@ -1316,14 +1317,14 @@ export function venueStrength(state: Pick<GameState, "culture">, countryId: stri
  */
 export function heldStrength(
   traditions: readonly Tradition[],
-  state: Pick<GameState, "growthNodes">,
+  state: Pick<GameState, "growthNodes" | "growth">,
   world: World,
 ): number[] {
   const held = world.countries.map(() => 0);
   const index = new Map(world.countries.map((country, i) => [country.id, i]));
   for (const tradition of traditions) {
     if (!living(tradition) || !weighs(tradition.type)) continue;
-    const { hold } = cultureFactors(world, state.growthNodes, tradition.type);
+    const { hold } = cultureFactors(world, state, tradition.type);
     tradition.followers.forEach((countryId, f) => {
       const i = index.get(countryId);
       if (i === undefined) return;
@@ -1348,7 +1349,7 @@ export function wearTraditions(
   const found: Landmark[] = [];
   const traditions = state.culture.traditions.map((tradition) => {
     if (!ids.includes(tradition.id) || !living(tradition)) return tradition;
-    const { protection } = cultureFactors(world, state.growthNodes, tradition.type);
+    const { protection } = cultureFactors(world, state, tradition.type);
     const strength = Math.max(0, tradition.strength - damage(tradition) * protection);
     if (strength > 1e-9) return { ...tradition, strength };
     found.push(

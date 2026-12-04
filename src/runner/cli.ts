@@ -120,7 +120,7 @@ Usage: npm run sim -- [options]
 
 Writes summary.json, campaigns.csv, countries.csv, turns.csv (plain runs and differentiation only),
 options.csv and nodes.csv (options experiment) and one JSON file per experiment. Every run also
-prints the growth tree report: nodes bought, fork choices, PP banked vs spent. Exits with code 1 if any
+prints the growth tracks report: levels opened, fork choices, units invested. Exits with code 1 if any
 campaign produced an invalid state. Experiment misses are reported, not treated as errors.`;
 
 function wholeNumber(value: string, name: string, min: number, max: number): number {
@@ -297,10 +297,10 @@ function printOptions(report: OptionsReport): void {
 function printGrowth(growth: ReturnType<typeof growthAggregate>, campaigns: number): void {
   const d = growth.nodesBoughtPerCampaign;
   console.log(
-    `  Growth tree: nodes bought per campaign min ${fmt(d.min)}, median ${fmt(d.median)}, max ${fmt(d.max)}; PP spent on nodes median ${fmt(growth.ppSpentOnNodes.median)}; final PP banked median ${fmt(growth.finalPpBanked.median)}`,
+    `  Growth tracks: levels opened per campaign min ${fmt(d.min)}, median ${fmt(d.median)}, max ${fmt(d.max)}; units invested at the end median ${fmt(growth.finalInvested.median)} (a unit is a quarter of base Prestige income)`,
   );
   console.log(
-    `  Nodes owned at each tier-up (median, target): ${growth.nodesAtTier
+    `  Levels open at each tier-up (median, target): ${growth.nodesAtTier
       .map(
         (t) =>
           `tier ${t.tier} ${t.median === null ? "-" : fmt(t.median)} [${t.target[0]}-${t.target[1]}]${t.median === null ? "" : t.within ? "" : " MISS"} (${t.campaigns})`,
@@ -318,16 +318,16 @@ function printGrowth(growth: ReturnType<typeof growthAggregate>, campaigns: numb
       .join("; ")}`,
   );
   console.log(
-    `  Nodes bought (campaigns of ${campaigns}, median turn): ${growth.nodes
+    `  Levels opened (campaigns of ${campaigns}, median turn): ${growth.nodes
       .map((node) => `${node.nodeId} ${node.boughtIn} (t${fmt(node.medianTurnBought)})`)
       .join("; ")}`,
   );
   console.log(
-    `  PP banked vs spent on nodes (medians): ${growth.timeline
+    `  Invested and levels open (medians): ${growth.timeline
       .filter((point) => point.campaigns > 0)
       .map(
         (point) =>
-          `turn ${point.turn}: banked ${fmt(point.medianBanked)}, spent ${fmt(point.medianSpentOnNodes)} (${point.campaigns})`,
+          `turn ${point.turn}: ${fmt(point.medianInvested)} units, ${fmt(point.medianLevels)} levels (${point.campaigns})`,
       )
       .join("; ")}`,
   );
@@ -771,7 +771,7 @@ function main(): number {
     printGrowth(growth, results.length);
     // The growth tracks' pace (GDD v1.35): a level every 2–3 turns.
     const pace = results
-      .map((r) => r.nodesBought.length / Math.max(1, r.turnsPlayed))
+      .map((r) => r.levelsOpened.length / Math.max(1, r.turnsPlayed))
       .sort((x, y) => x - y);
     const turnsPerLevel = 1 / Math.max(1e-9, pace[Math.floor(pace.length / 2)] ?? 0);
     console.log(
@@ -917,7 +917,7 @@ function main(): number {
     );
     const remembers = remembersAggregate(results);
     console.log(
-      `  Remembers: Hall of Fame players per campaign median ${fmt(remembers.players.median)} (max ${fmt(remembers.players.max)}; in ${remembers.withPlayers}/${results.length} campaigns, the first at turn median ${fmt(remembers.firstPlayerTurn)}), a season from Professional on median ${(remembers.perProSeason ?? 0).toFixed(2)} (target about 1); anchor shrine weight median ${fmt(remembers.anchorShrine.median)}; chants per campaign median ${fmt(remembers.chants.median)}, ${remembers.chantsSpread} spread abroad; Culture nodes bought in ${remembers.boughtCulture}/${results.length} campaigns (median ${fmt(remembers.cultureNodes.median)})`,
+      `  Remembers: Hall of Fame players per campaign median ${fmt(remembers.players.median)} (max ${fmt(remembers.players.max)}; in ${remembers.withPlayers}/${results.length} campaigns, the first at turn median ${fmt(remembers.firstPlayerTurn)}), a season from Professional on median ${(remembers.perProSeason ?? 0).toFixed(2)} (target about 1); anchor shrine weight median ${fmt(remembers.anchorShrine.median)}; chants per campaign median ${fmt(remembers.chants.median)}, ${remembers.chantsSpread} spread abroad; Culture levels opened in ${remembers.boughtCulture}/${results.length} campaigns (median ${fmt(remembers.cultureNodes.median)})`,
     );
     console.log(
       `  Builders: per campaign median ${fmt(remembers.builders.median)} (max ${fmt(remembers.builders.max)}; in ${remembers.withBuilders}/${results.length} campaigns); ${remembers.longTerms} terms long enough, ${remembers.builderTerms} that can earn, points min ${fmt(remembers.builderPoints.min)} / median ${fmt(remembers.builderPoints.median)} / p90 ${fmt(remembers.builderPoints.p90)} / max ${fmt(remembers.builderPoints.max)} against a bar of ${world.config.hallOfFame.builders.bar}`,

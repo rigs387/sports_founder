@@ -252,7 +252,7 @@ describe("pressure and club strength", () => {
       expect.objectContaining({ ...drain, effect: expect.objectContaining({ factor: 0.8 }) }),
     );
     const before = new Map(activeClubs(state.flagship).map((c) => [c.id, c.rating]));
-    const paid = applyAction({ ...state, pp: 100 }, world, {
+    const paid = applyAction({ ...state }, world, {
       type: "chooseEvent",
       eventId: event.id,
       choiceId: "revenue-sharing",
@@ -276,7 +276,6 @@ describe("pressure and club strength", () => {
     const event = pressureCard(state);
     const gone = {
       ...state,
-      pp: 100,
       flagship: {
         ...state.flagship,
         clubs: state.flagship.clubs.map((c) => (c.id === 5 ? { ...c, active: false } : c)),
@@ -288,7 +287,7 @@ describe("pressure and club strength", () => {
       choiceId: "revenue-sharing",
     } as const;
     expect(checkAction(gone, world, action)).not.toBeNull();
-    expect(checkAction({ ...state, pp: 100 }, world, action)).toBeNull();
+    expect(checkAction({ ...state }, world, action)).toBeNull();
   });
 });
 

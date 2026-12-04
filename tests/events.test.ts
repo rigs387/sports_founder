@@ -21,7 +21,7 @@ import {
   stepQuarter,
   takesNoSlot,
 } from "../src/sim";
-import { funded, setupFor, venueless, withConfig, world } from "./helpers";
+import { funded, invested, ppInvested, setupFor, venueless, withConfig, world } from "./helpers";
 
 const start = () => createCampaign(world, setupFor(424242, "brazil"));
 function firstDecision() {
@@ -31,7 +31,7 @@ function firstDecision() {
   return { state, event };
 }
 function templateEvent(templateId: string, edit?: (state: GameState) => GameState) {
-  const initial = { ...start(), turn: 20, quarter: 40, pp: 1000 };
+  const initial = { ...start(), turn: 20, quarter: 40 };
   const index = world.countries.findIndex((c) => c.id === "brazil");
   const country = initial.countries[index];
   if (!country?.league) throw new Error("No founding league");
@@ -53,7 +53,7 @@ function templateEvent(templateId: string, edit?: (state: GameState) => GameStat
 
 describe("event content", () => {
   it("ships translated cards with real triggers and a neutral decision default", () => {
-    expect(world.events.cards).toHaveLength(60);
+    expect(world.events.cards).toHaveLength(62);
     expect(eventsFileSchema.safeParse(world.events).success).toBe(true);
     const text = en.events.cards as unknown as Record<
       string,
@@ -105,9 +105,11 @@ describe("event triggers and settlement", () => {
     let current = state;
     for (let i = 0; i < 40 && !current.outcome; i++) {
       expect(
-        current.events.pending.filter(
-          (e) => world.events.cards.find((c) => c.id === e.templateId)?.kind === "decision",
-        ).length,
+        current.events.pending.filter((e) => {
+          const card = world.events.cards.find((c) => c.id === e.templateId);
+          // The growth fork (GDD v1.44) takes no slot.
+          return card?.kind === "decision" && !takesNoSlot(card);
+        }).length,
       ).toBeLessThanOrEqual(world.events.settings.maxDecisions);
       // Slot-free cards (the champion, deal news, firsts: GDD v1.34) sit outside the caps.
       expect(
@@ -135,7 +137,7 @@ describe("event triggers and settlement", () => {
     const before = serializeSave(rich);
     const chosen = applyAction(rich, world, action);
     expect(chosen.federation.cash).toBe(1000 - (quote?.cost ?? 0));
-    expect(chosen.pp).toBe(rich.pp);
+    expect(invested(chosen)).toBe(invested(rich));
     expect(chosen.turn).toBe(rich.turn);
     expect(chosen.quarter).toBe(rich.quarter);
     expect(serializeSave(rich)).toBe(before);
@@ -148,7 +150,7 @@ describe("event triggers and settlement", () => {
       .flatMap((e) => e.effects)
       .reduce((sum, e) => sum + (e.type === "pp" ? e.amount : 0), 0);
     const collected = settleEvents(state, world);
-    expect(collected.pp).toBe(state.pp + reward);
+    expect(ppInvested(state, collected)).toBeCloseTo(reward);
     expect(collected.events.pending).toEqual([]);
     expect(settleEvents(collected, world)).toStrictEqual(collected);
     const decision = firstDecision().state;
@@ -236,7 +238,7 @@ describe("local event effects and saves", () => {
       eventId: event.id,
       choiceId: "fundraise",
     });
-    expect(after.pp).toBe(state.pp + 12);
+    expect(ppInvested(state, after)).toBeCloseTo(12);
     expect(after.events.history.at(-1)?.resolution?.ppGained).toBe(12);
     expect(eventFactors(after, world, "brazil").casual).toBe(0.85);
   });

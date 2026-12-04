@@ -13,7 +13,7 @@ import {
   priceIncome,
   runTurns,
 } from "../src/sim";
-import { countryIndex, firstAnchor, funded, setupFor, world } from "./helpers";
+import { countryIndex, firstAnchor, funded, invested, setupFor, world } from "./helpers";
 
 describe("focus slot actions go through one validated function", () => {
   const start = createCampaign(world, setupFor(1));
@@ -31,7 +31,7 @@ describe("focus slot actions go through one validated function", () => {
   });
 
   it("rejects a slot the current tier does not have (too many slots)", () => {
-    const rich = { ...start, pp: 10_000 };
+    const rich = { ...start };
     const action = { type: "assignFocus" as const, slot: 1, countryId: "czechia" };
     expect(checkAction(rich, world, action)).toMatch(/slot 1 does not exist/);
     expect(() => applyAction(rich, world, action)).toThrow(IllegalActionError);
@@ -39,7 +39,7 @@ describe("focus slot actions go through one validated function", () => {
   });
 
   it("rejects an unknown country and a country that already holds a slot", () => {
-    const rich = { ...start, pp: 10_000 };
+    const rich = { ...start };
     expect(
       checkAction(rich, world, { type: "assignFocus", slot: 0, countryId: "atlantis" }),
     ).toMatch(/unknown country/);
@@ -54,7 +54,7 @@ describe("focus slot actions go through one validated function", () => {
     const moved = applyAction(rich, world, { type: "assignFocus", slot: 0, countryId: "czechia" });
     expect(moved.focus).toStrictEqual(["czechia"]);
     expect(moved.federation.cash).toBeCloseTo(10_000 - cost, 6);
-    expect(moved.pp).toBe(rich.pp);
+    expect(invested(moved)).toBe(invested(rich));
     expect(checkInvariants(moved, world)).toEqual([]);
   });
 

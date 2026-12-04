@@ -6,6 +6,7 @@ import type {
   DirectorAsk,
   EscalationLevel,
   Genome,
+  GrowthCategory,
   HealthLevel,
   LeagueTierId,
   TicketStance,
@@ -493,7 +494,8 @@ export type Landmark =
       leagueTier: LeagueTierId;
     }
   | { kind: "ppTierUp" | "ppTierDown"; turn: number; quarter: number; from: number; to: number }
-  | { kind: "nodeBought"; turn: number; quarter: number; nodeId: string; cost: number }
+  /** A growth level opened by investment, or a fork side taken on its card (GDD v1.44). */
+  | { kind: "levelOpened"; turn: number; quarter: number; nodeId: string }
   /** The player's sport became #1 by global Fandom Score; the win hold starts (or #1 is regained). */
   | { kind: "rankOneTaken"; turn: number; quarter: number }
   /** The player's sport fell from #1; `sportId` is the rival now first. */
@@ -1016,6 +1018,21 @@ export interface CultureState {
   naming: number | null;
 }
 
+/** One growth track's investment (GDD v1.44). Units are quarters of base Prestige income. */
+export interface TrackState {
+  /** Units invested in all. */
+  units: number;
+  /** Efficiency units: a unit counts `afterLastLevel` of one once the last level is open. */
+  efficiency: number;
+  /** Units toward the next level since the last one opened (held while a fork waits). */
+  sinceLevel: number;
+  /** The track's dial, a whole percent; every track's dials add up to 100. */
+  dial: number;
+  /** The fork the track waits on, its card offered and unanswered; null when none. */
+  waiting: string | null;
+}
+export type GrowthState = Record<GrowthCategory, TrackState>;
+
 export interface GameState {
   seed: number;
   /** Seeded generator state; part of the save so a resumed game rolls identically. */
@@ -1027,13 +1044,14 @@ export interface GameState {
   turn: number;
   /** Quarters simulated since the campaign began. */
   quarter: number;
-  pp: number;
   ppTier: number;
   tierTrack: TierTrack;
   /** Focus slots: the country each slot is on, or null if empty. */
   focus: (string | null)[];
-  /** Growth tree nodes owned, in purchase order (GDD PP Growth Tree). No refunds. */
+  /** Growth levels open, in the order they opened (GDD v1.35, v1.44). Permanent. */
   growthNodes: string[];
+  /** The growth tracks' investment and dials (GDD v1.44). */
+  growth: GrowthState;
   win: WinTrack;
   /** Set once the campaign has ended; nothing may be played after that. */
   outcome: GameOutcome | null;

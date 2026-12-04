@@ -794,6 +794,29 @@ function checkGrowthTree(world: World, sources: ContentSources, issues: ContentI
     }
   }
 
+  // Investment dials (GDD v1.44): a whole percent for every track, adding up to 100.
+  const tracks = Object.keys(tree.categories);
+  const dials = tracks.map((track) => tree.startDials[track as keyof typeof tree.startDials]);
+  if (dials.some((dial) => dial === undefined))
+    issue("startDials", `every track needs a starting dial (${tracks.join(", ")})`);
+  else if (dials.reduce<number>((sum, dial) => sum + (dial ?? 0), 0) !== 100)
+    issue("startDials", "the starting dials must add up to 100");
+  // Efficiency (GDD v1.44): global, unconditioned rates on the track's own systems.
+  for (const track of tracks) {
+    const effects = tree.efficiency.tracks[track as keyof typeof tree.efficiency.tracks];
+    if (!effects) {
+      issue(`efficiency.tracks.${track}`, "every track needs its efficiency effects");
+      continue;
+    }
+    effects.forEach((effect, j) => {
+      const field = `efficiency.tracks.${track}[${j}]`;
+      if (effect.conditions !== undefined) issue(`${field}.conditions`, "efficiency takes none");
+      if (effect.type === "puristBacklash") issue(`${field}.type`, "efficiency is no backlash");
+      if (effect.type === "spreadChannel" && effect.channel === undefined)
+        issue(`${field}.channel`, "a spreadChannel effect needs a channel");
+    });
+  }
+
   const byId = new Map<string, number>();
   tree.nodes.forEach((node, i) => {
     if (byId.has(node.id)) issue(`nodes[${i}].id`, `duplicate node id "${node.id}"`);
@@ -833,7 +856,9 @@ function checkGrowthTree(world: World, sources: ContentSources, issues: ContentI
         issue(`${field}.channel`, "a spreadChannel effect needs a channel");
       }
       const culture = TRADITION_EFFECT_TYPES.includes(effect.type);
-      if (culture && node.category !== "culture")
+      // Culture effects belong to Culture levels, but for the ownership fork (GDD v1.43): fans
+      // who own their clubs protect the club traditions.
+      if (culture && node.category !== "culture" && !(effect.type === "traditionProtection"))
         issue(`${field}.type`, `${effect.type} belongs to Culture nodes only`);
       // Shaping effects are global (GDD v1.35): they act on one system, not on a country.
       if (SHAPE_EFFECT_TYPES.includes(effect.type) && effect.conditions !== undefined)
@@ -902,6 +927,11 @@ function checkGrowthTree(world: World, sources: ContentSources, issues: ContentI
       inFork.set(nodeId, fork.id);
     });
     if (categories.size > 1) issue(`${at}.nodes`, "a fork's nodes must share one category");
+    // A fork arrives as one card with two sides (GDD v1.44), opening at one threshold.
+    if (fork.nodes.length !== 2) issue(`${at}.nodes`, "a fork has exactly two sides");
+    const sides = fork.nodes.map((nodeId) => tree.nodes[byId.get(nodeId) ?? -1]);
+    if (new Set(sides.map((side) => `${side?.level}:${side?.quarters}`)).size > 1)
+      issue(`${at}.nodes`, "a fork's sides share one level and one threshold");
     // A fork node that needs a sibling could never be bought.
     for (const nodeId of fork.nodes) {
       const ancestors = prerequisiteClosure(tree.nodes, byId, nodeId);

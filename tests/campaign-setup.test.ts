@@ -63,7 +63,10 @@ describe("campaign setup", () => {
     const pending = store.getState().startCampaign(setup);
     await store.getState().startCampaign(setupFor(9));
     await store.getState().endTurn();
-    await store.getState().dispatchAction({ type: "buyNode", nodeId: "backyard-clinics" });
+    await store.getState().dispatchAction({
+      type: "setDials",
+      dials: { grassroots: 100, media: 0, institutions: 0, culture: 0 },
+    });
     expect(client.newCampaign).toHaveBeenCalledTimes(1);
     expect(client.endTurn).not.toHaveBeenCalled();
     expect(client.applyAction).not.toHaveBeenCalled();

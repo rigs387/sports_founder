@@ -207,6 +207,9 @@ function effectValue(
       return proposal
         ? amendmentValue(state, world, proposal.axis as AxisId, proposal.to) * weights.hardcore
         : 0;
+    // A fork side (GDD v1.44): bots answer growth-fork cards by their own rules (policy.ts).
+    case "growthSide":
+      return 0;
     case "clubMove": {
       // A club relocation (GDD v1.41): a stronger failing club and the owners' losses avoided,
       // against the hardcore fans it costs at the seat.
@@ -319,7 +322,7 @@ export function chooseEvents(
   const actions: Action[] = [];
   for (const event of state.events.pending) {
     const card = world.events.cards.find((c) => c.id === event.templateId);
-    if (card?.kind !== "decision") continue;
+    if (card?.kind !== "decision" || card.trigger === "growthFork") continue;
     let best: { choiceId: string; value: number } | null = null;
     for (const choice of card.choices) {
       if (eventBlocker(current, world, event.id, choice.id) !== null) continue;

@@ -22,6 +22,7 @@ import { shapeFactors } from "./shape";
 import { type CountryExposure, computeExposure } from "./spread";
 import { ticketFactors } from "./tickets";
 import { activeTournament, type Tournament, tournamentsStarting } from "./tournaments";
+import { investIncome } from "./tracks";
 import {
   type Config,
   type Country,
@@ -104,10 +105,10 @@ export function stepQuarter(
   const { config } = world;
   const rng = restoreRng(state.rng);
   const exposure = computeExposure(state, world);
-  const growth = growthFactors(world, state.growthNodes);
+  const growth = growthFactors(world, state);
   const quarter = state.quarter + 1;
   const found: Landmark[] = [];
-  const shape = shapeFactors(world, state.growthNodes);
+  const shape = shapeFactors(world, state);
   const backing = backingEffects(state.flagship, world, shape.starPull);
   const broadcast = broadcastEffects(state, world);
   const traditions = traditionWeights(state, world);
@@ -245,7 +246,8 @@ export function stepQuarter(
     quarterPpIncome(countries, growth, config, ppWeights(world)) * lateIncomeFactor(state, world);
   const yearEnded = quarter % QUARTERS_PER_YEAR === 0;
 
-  return {
+  // Prestige never banks (GDD v1.44): the quarter's income is invested in the tracks.
+  const stepped: GameState = {
     ...state,
     rng: saveRng(rng),
     quarter,
@@ -253,7 +255,6 @@ export function stepQuarter(
       ...state.events,
       modifiers: state.events.modifiers.filter((m) => m.endQuarter > quarter),
     },
-    pp: state.pp + ppIncome,
     rivals: defended.rivals,
     countries,
     flagship: flagshipQuarter.flagship,
@@ -264,6 +265,7 @@ export function stepQuarter(
       ? [...state.yearly, yearlySnapshot({ countries }, yearOfQuarter(quarter - 1, config))]
       : state.yearly,
   };
+  return investIncome(stepped, world, ppIncome);
 }
 
 /** Per-quarter turnover rate that compounds to the configured annual rate. */

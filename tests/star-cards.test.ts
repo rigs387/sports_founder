@@ -15,7 +15,7 @@ import {
   serializeSave,
   type World,
 } from "../src/sim";
-import { countryIndex, setupFor, withConfig, world } from "./helpers";
+import { countryIndex, ppInvested, setupFor, withConfig, world } from "./helpers";
 
 // Flagship stars as cards (GDD v1.16, tech plan 2.6 step 6).
 
@@ -60,7 +60,7 @@ function toSeason(state: GameState, seasons: number, content: World): GameState 
 function backedStar(): GameState {
   let state = toSeason(createCampaign(base, setupFor(11, "brazil")), 1, base);
   while (!offseasonOpen(state)) state = turn(state, base);
-  state = { ...state, pp: 10_000 };
+  state = { ...state };
   const star = seatStars(state.flagship)[0];
   if (!star) throw new Error("No star");
   return applyAction(state, base, { type: "backStar", playerId: star.id });
@@ -96,7 +96,7 @@ describe("star cards", () => {
     });
     expect(card?.facts.star?.clubScores).toBeGreaterThanOrEqual(line?.scores ?? 0);
     const collected = applyAction(state, base, { type: "collectMoment", eventId: card?.id ?? 0 });
-    expect(collected.pp - state.pp).toBe(base.config.flagship.stars.breakoutPP.amateur);
+    expect(ppInvested(state, collected)).toBeCloseTo(base.config.flagship.stars.breakoutPP.amateur);
   });
 
   it("names the champion's leading player and the top scorer on season cards", () => {

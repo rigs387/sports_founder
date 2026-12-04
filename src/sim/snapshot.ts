@@ -12,12 +12,18 @@ import { fandomScore, localRank, type SportTotals, sportTotals } from "./fandom"
 import { activeClubs, broadcastEffects, type FlagshipSnapshot, flagshipSnapshot } from "./flagship";
 import { leverMultipliers, similarityEffect } from "./genome";
 import {
+  categoryUnlockTier,
   effectValue,
+  efficiencyUnits,
+  GROWTH_TRACKS,
   type GrowthFactors,
   growthFactors,
-  type NodeBlocker,
-  nodeBlocker,
-  nodeCost,
+  growthNode,
+  type LevelStatus,
+  levelStatus,
+  nextLevel,
+  trackLevels,
+  trackOpen,
 } from "./growth";
 import { type HallSnapshot, hallSnapshot } from "./hall-of-fame";
 import { type IdentitySnapshot, identitySnapshot } from "./identity";
@@ -26,7 +32,7 @@ import { bulkPromotable, type LeagueActions, leagueActions } from "./league-acti
 import { type LeagueCosts, leagueCosts, leagueReserve } from "./league-costs";
 import { type LegacySnapshot, legacySnapshot } from "./legacy";
 import { type NationalTeamSnapshot, nationalTeamSnapshots } from "./national-teams";
-import { ppWeights, quarterPpIncome } from "./prices";
+import { ppWeights, priceIncome, quarterPpIncome } from "./prices";
 import { type ResentmentSnapshot, resentmentSnapshot } from "./resentment";
 import { type RetrospectiveSnapshot, retrospectiveSnapshot } from "./retrospective";
 import { type RulesSnapshot, rulesSnapshot } from "./rules";
@@ -41,6 +47,7 @@ import {
 } from "./standings";
 import { standoutsIn } from "./standouts";
 import { tierStatus } from "./tiers";
+import { trackShares } from "./tracks";
 import {
   type EscalationLevel,
   type FederationState,
@@ -209,19 +216,43 @@ export interface GrowthNodeSnapshot {
   /** Either of these opens this level (the fork before it). */
   requiresAny: string[];
   preview: GrowthPreview;
-  /** owned; available (every rule met, whether or not the PP is there); locked. */
-  status: "owned" | "available" | "locked";
-  /** Price right now: quarters of PP income, risen per node owned (GDD v1.34). */
-  cost: number;
-  affordable: boolean;
-  /** Why it cannot be bought (null when available or owned). */
-  lock: Exclude<NodeBlocker, { kind: "owned" }> | null;
+  /** How the level stands (GDD v1.44): open, excluded, next, waiting (a fork's card) or locked. */
+  status: LevelStatus;
+  /** The investment that opens it, in quarters of base Prestige income (GDD v1.44). */
+  threshold: number;
   requires: string[];
   /** Fork siblings this node would lock out, or that lock it out. */
   forkSiblings: string[];
   /** Base modifiers; country conditions and stacking still apply in the simulation. */
   effects: NodeEffect[];
   unlockTier: number;
+}
+
+/** A growth track's investment (GDD v1.44). Units are quarters of base Prestige income. */
+export interface TrackSnapshot {
+  track: GrowthCategory;
+  /** The dial, a whole percent; every track's add up to 100. */
+  dial: number;
+  /** The track's share of Prestige income now (0 while closed). */
+  share: number;
+  open: boolean;
+  unlockTier: number;
+  units: number;
+  levelsOpen: number;
+  levels: number;
+  /** Units toward the next level, and its threshold (null once every level is open). */
+  sinceLevel: number;
+  threshold: number | null;
+  /** The next level's node ids (a fork's two sides), or null. */
+  next: string[] | null;
+  /** The fork the track waits on, and its card on the board (null when none). */
+  waiting: string | null;
+  forkEventId: number | null;
+  /** Turns to the next level at today's income and dials, or null when nothing flows. */
+  turnsToNext: number | null;
+  /** Efficiency in units, and what it adds now (each effect at its full size). */
+  efficiency: number;
+  efficiencyEffects: NodeEffect[];
 }
 
 /** What the UI shows after a turn. Plain data, cheap to send across the worker boundary. */
@@ -235,9 +266,10 @@ export interface TurnSnapshot {
   quarterOfYear: number;
   ppTier: number;
   turnLengthQuarters: number;
-  pp: number;
-  /** PP earned a turn at today's fans, growth tree included (GDD v1.34: prices read in turns). */
+  /** PP earned a turn at today's fans, growth tree included, all invested (GDD v1.44). */
   ppIncomePerTurn: number;
+  /** The growth tracks' investment, in content order (GDD v1.44). */
+  growth: TrackSnapshot[];
   /** Bulk promotion (GDD v1.34): each tier some leagues could be promoted into now, and which. */
   bulkPromotions: { to: LeagueTierId; countryIds: string[] }[];
   /** Dollars per unit of the simulation's cash, for display only (GDD v1.34). */
@@ -252,7 +284,7 @@ export interface TurnSnapshot {
   sports: SportTotals[];
   /** Same order as content. */
   countries: CountrySnapshot[];
-  /** Every growth tree node in content order, with its status and current price. */
+  /** Every growth level in content order, with its status and threshold. */
   growthNodes: GrowthNodeSnapshot[];
   /** What the growth tracks have done so far, in the player's top markets (GDD v1.35). */
   growthDone: GrowthDone;
@@ -346,7 +378,7 @@ function topMarkets(state: GameState, world: World, count = 3): number[] {
 
 /** What the growth tracks have done so far (GDD v1.35). */
 export function growthDone(state: GameState, world: World): GrowthDone {
-  const factors = growthFactors(world, state.growthNodes);
+  const factors = growthFactors(world, state);
   return {
     markets: topMarkets(state, world).map((index) => ({
       countryId: world.countries[index]?.id ?? "",
@@ -358,10 +390,8 @@ export function growthDone(state: GameState, world: World): GrowthDone {
 export function growthNodeSnapshots(state: GameState, world: World): GrowthNodeSnapshot[] {
   const top = topMarkets(state, world);
   const seat = state.countries.find((c) => c.countryId === state.flagship.countryId)?.league;
-  const now = shapeFactors(world, state.growthNodes);
+  const now = shapeFactors(world, state);
   return world.growthTree.nodes.map((node): GrowthNodeSnapshot => {
-    const blocker = nodeBlocker(state, world, node.id);
-    const cost = nodeCost(state, world, node.id);
     const fork = world.growthTree.forks.find((candidate) => candidate.nodes.includes(node.id));
     // Only a level that moves the club count or star places needs its shape after.
     const discreteEffect = node.effects.some(
@@ -401,14 +431,57 @@ export function growthNodeSnapshots(state: GameState, world: World): GrowthNodeS
       forkId: fork?.id ?? null,
       requiresAny: [...node.requiresAny],
       preview,
-      status: blocker === null ? "available" : blocker.kind === "owned" ? "owned" : "locked",
-      cost,
-      affordable: state.pp >= cost,
-      lock: blocker === null || blocker.kind === "owned" ? null : blocker,
+      status: levelStatus(state, world, node.id),
+      threshold: node.quarters,
       requires: [...node.requires],
       forkSiblings: fork ? fork.nodes.filter((id) => id !== node.id) : [],
       effects: node.effects,
       unlockTier: world.growthTree.categories[node.category]?.unlockTier ?? 1,
+    };
+  });
+}
+
+/** The tracks' investment, levels and efficiency (GDD v1.44). */
+export function trackSnapshots(state: GameState, world: World): TrackSnapshot[] {
+  const shares = trackShares(state, world);
+  const unitsPerTurn =
+    (quarterPpIncome(state.countries, growthFactors(world, state), world.config, ppWeights(world)) *
+      lateIncomeFactor(state, world) *
+      turnLengthQuarters(state.ppTier, world.config)) /
+    priceIncome(state, world);
+  const units = efficiencyUnits(world, state);
+  return GROWTH_TRACKS.map((track): TrackSnapshot => {
+    const here = state.growth[track];
+    const next = nextLevel(state, world, track);
+    const first = next?.[0];
+    const threshold = first ? growthNode(world, first).quarters : null;
+    const flow = unitsPerTurn * shares[track];
+    const levels = trackLevels(world, track);
+    return {
+      track,
+      dial: here.dial,
+      share: shares[track],
+      open: trackOpen(state, world, track),
+      unlockTier: categoryUnlockTier(world, track) ?? 1,
+      units: here.units,
+      levelsOpen: levels.filter((ids) => ids.some((id) => state.growthNodes.includes(id))).length,
+      levels: levels.length,
+      sinceLevel: here.sinceLevel,
+      threshold,
+      next,
+      waiting: here.waiting,
+      forkEventId:
+        state.events.pending.find((event) => event.facts.growth?.forkId === here.waiting)?.id ??
+        null,
+      turnsToNext:
+        threshold === null || here.waiting !== null || flow <= 0
+          ? null
+          : Math.max(0, threshold - here.sinceLevel) / flow,
+      efficiency: here.efficiency,
+      efficiencyEffects: (world.growthTree.efficiency.tracks[track] ?? []).map((effect) => ({
+        ...effect,
+        amount: effect.amount * units[track],
+      })),
     };
   });
 }
@@ -426,7 +499,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
   const exposure = computeExposure(state, world);
   const broadcast = broadcastEffects(state, world);
   const { casualWeight } = world.config.fandomScore;
-  const shape = shapeFactors(world, state.growthNodes);
+  const shape = shapeFactors(world, state);
   // Leading players of the seat's active clubs who were born in another market (GDD v1.37).
   const seatClubs = new Set(activeClubs(state.flagship).map((club) => club.id));
   const abroad = state.flagship.players.filter(
@@ -531,7 +604,6 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
     quarterOfYear: (state.quarter % QUARTERS_PER_YEAR) + 1,
     ppTier: state.ppTier,
     turnLengthQuarters: turnLengthQuarters(state.ppTier, world.config),
-    pp: state.pp,
     dollarsPerCash: world.config.money.dollarsPerCash,
     federation: { ...state.federation, duesShare: world.config.federation.duesShare },
     bulkPromotions: offseasonOpen(state)
@@ -542,12 +614,13 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
     ppIncomePerTurn:
       quarterPpIncome(
         state.countries,
-        growthFactors(world, state.growthNodes),
+        growthFactors(world, state),
         world.config,
         ppWeights(world),
       ) *
       lateIncomeFactor(state, world) *
       turnLengthQuarters(state.ppTier, world.config),
+    growth: trackSnapshots(state, world),
     offseasonOpen: offseasonOpen(state),
     tierTrack: {
       peakTier: track.peakTier,

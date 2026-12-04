@@ -21,7 +21,6 @@ export function ActionFeedback() {
   return (
     <p className="action-feedback" role="status">
       {t(`actions.success.${lastAction.type}`, {
-        node: lastAction.type === "buyNode" ? t(`growth.nodes.${lastAction.nodeId}`) : "",
         country:
           "countryId" in lastAction
             ? (names?.countries[lastAction.countryId] ?? lastAction.countryId)

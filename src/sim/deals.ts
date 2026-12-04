@@ -135,7 +135,7 @@ export function ordinaryDealValue(state: GameState, world: World, ref: DealSlotR
   // Premium gear and a compact league make sponsors pay more (GDD v1.35).
   const lockout =
     (hasCountermove(country, "sponsorLockout") ? deals.sponsorLockout.value : 1) *
-    shapeFactors(world, state.growthNodes).sponsorValue;
+    shapeFactors(world, state).sponsorValue;
   let quarter: number;
   if (ref.slot === "tv") {
     // A rival's broadcast deal makes TV offers smaller, never impossible (GDD v1.34).
@@ -165,7 +165,7 @@ export function dealCap(state: GameState, world: World): number {
   if (!league) return 0;
   const { capByPpTier } = world.config.flagship.deals;
   const share = capByPpTier[state.ppTier - 1] ?? capByPpTier[capByPpTier.length - 1] ?? 0;
-  return share * 4 * runningCostPerQuarter(world, seat, league.tier, state.growthNodes);
+  return share * 4 * runningCostPerQuarter(world, seat, league.tier, state);
 }
 
 /**
@@ -473,7 +473,7 @@ export function exclusiveTv(flagship: FlagshipState): boolean {
 export function leagueIncomePerQuarter(
   state: Pick<
     GameState,
-    "countries" | "flagship" | "ppTier" | "growthNodes" | "agreement" | "directors"
+    "countries" | "flagship" | "ppTier" | "growthNodes" | "growth" | "agreement" | "directors"
   >,
   world: World,
   index: number,
@@ -494,8 +494,8 @@ export function leagueIncomePerQuarter(
     mediaRevenueFactor(
       country,
       world.config,
-      growthFactorsAt(world, state.growthNodes, index).countermoveEffect,
-    ) * shapeFactors(world, state.growthNodes).mediaRevenue,
+      growthFactorsAt(world, state, index).countermoveEffect,
+    ) * shapeFactors(world, state).mediaRevenue,
   );
   // A league director's trait bends income away from the seat (GDD v1.40).
   if (!atSeat) return revenue.total * directorFactors(state, world, country.countryId).income;

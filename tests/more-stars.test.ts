@@ -9,7 +9,7 @@ import {
   type GameState,
   type World,
 } from "../src/sim";
-import { seatFunded, setupFor, withConfig, world } from "./helpers";
+import { ppInvested, seatFunded, setupFor, withConfig, world } from "./helpers";
 
 // More stars than slots (GDD v1.35, topic 3): several stars a season, every star after the first
 // a breakout decision that offers Back; unbacked stars wander.
@@ -26,7 +26,7 @@ const allStars = (edit: (config: World["config"]) => void = () => {}) =>
 function toSeason(content: World, seasons: number, seed = 11): GameState {
   let state = createCampaign(content, setupFor(seed, "brazil"));
   while (state.flagship.seasons.length < seasons) state = endTurn(state, content);
-  return { ...state, pp: 1e6 };
+  return { ...state };
 }
 
 describe("breakout cards", () => {
@@ -62,7 +62,7 @@ describe("breakout cards", () => {
     const star = backed.flagship.players.find((p) => p.id === card.facts.star?.playerId);
     expect(star?.backing).toMatchObject({ influence: 0 });
     // The seat league pays the backing (GDD v1.44); the breakout's PP comes either way.
-    expect(backed.pp).toBeCloseTo(state.pp + pp);
+    expect(ppInvested(state, backed)).toBeCloseTo(pp);
     expect(seatCash(backed)).toBeCloseTo(seatCash(state) - backingPrice(state, content));
     const passed = applyAction(state, content, {
       type: "chooseEvent",
@@ -70,7 +70,7 @@ describe("breakout cards", () => {
       choiceId: "not-now",
     });
     expect(passed.flagship.players.find((p) => p.id === star?.id)?.backing).toBeNull();
-    expect(passed.pp).toBeCloseTo(state.pp + pp);
+    expect(ppInvested(state, passed)).toBeCloseTo(pp);
   });
 
   it("cannot back from the card when every backing slot is taken", () => {

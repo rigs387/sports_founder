@@ -133,6 +133,13 @@ window.SF_PROGRESS = {
     {
       date: "2026-12-03",
       type: "Build",
+      title: "Tracks on investment (tech plan 2.35 step 3)",
+      text: "Built: Prestige never banks. Each quarter's income, in units of base income, is split by four dials (whole percents adding up to 100; closed tracks pass their share on) and a level opens when its track's investment reaches the level's threshold, with a minor toast. A fork holds its track and arrives as a decision card (no slot; later, the default, brings it back next turn). Every unit also raises the track's efficiency on its own rates (a quarter of the rate after level 12), and card PP is invested in the card's track by family. Buying is gone; the ownership fork (fan-owned clubs or private investors) and the Youth Development Office replace the pay fork and youth academies. Save format 35 (34 migrates with nothing invested). The Growth screen shows the dials, each track's progress and efficiency, and the top bar shows Prestige a turn. Bots set dials by type and answer forks by their old rules. A cache miss (focus prices passed a fresh empty list) had made campaigns three times slower; fixed, a 200-turn campaign is back to about 9.5 s. npm run check passed (729 tests in 85 files); the UI smoke test passed, setting the dials and taking a fork side on its card. Five builder campaigns (Albania, 200 turns): every level open by turn 100, levels at the tier-ups 12/15/43/48 against targets of 2–5, 4–7, 6–10, 8–13; the win at turn 129 and #1 never lost before it. Pacing (12 anchors × 3 seeds, 200 turns) FAILED on the tiers, which come early: tier 2 at turn 25 (allowed 28–52), tier 3 at 32 (35–65), tier 4 at 54 (63–117), tier 5 at 88 (91–169); the win at 128 (passes); #1 lost before the win in 6 of 36 (target about half). Threshold tuning is step 5.",
+      system: "growth",
+    },
+    {
+      date: "2026-12-03",
+      type: "Build",
       title: "Money prices (tech plan 2.35 step 2)",
       text: "Built: only growth levels still cost PP. The federation fund pays for focus launches (quarters of the target country's Amateur running cost, 3 cold to 0.6 exposed), bailouts (the grant itself, cooldown kept), founding the World Championship (6 quarters of the fund's income) and cards abroad (quarters of that country's running cost). The seat league pays for backing, signings and season, star and business cards (quarters of its running cost). Rule amendments are free. A choice the payer cannot afford is greyed out and says which purse is short; the offseason screen shows both purses. Bots keep 4 quarters of the seat league's running cost in reserve; the runner counts cards with a choice the payer could not afford. npm run check passed (729 tests in 85 files). Pacing (12 anchors × 2 seeds, 200 turns; 3 seeds was projected at 5.9 min) passed: second focus country at turn median 26, third at 33 (target 22–34); 0 collapses, 0% of league-turns at Near-Collapse; the fund could not afford a card choice 103 times in 24 campaigns, the seat league never. The game is faster: tier 5 at 93 (110 before), the win at 138 (161) and #1 lost before the win in 9 of 24 (20 of 35), because PP no longer spent elsewhere all buys nodes; step 3 replaces node buying, so PP pace is tuned there. The UI smoke test passed (late-game seed 7).",
       system: "growth",
@@ -933,8 +940,8 @@ window.SF_PROGRESS = {
       gdd: "GDD system 3",
       icon: "04",
       summary:
-        "Four tracks of permanent global investments, with forks that shape the sport, local conditions and rising prices.",
-      next: "Tech plan 2.35 (GDD v1.44), the next build: the federation fund and money prices are built; next, tracks on investment dials with fork cards and efficiency (2.34 content rides along), then how-much cards and tuning.",
+        "Four tracks that Prestige is invested in by dials: levels open at thresholds, forks arrive as cards, and efficiency rises with every unit.",
+      next: "Tech plan 2.35 (GDD v1.44): steps 1–3 are built. Next, how-much cards (step 4), then tuning (step 5): every level is open by turn 100 and tiers come early, so thresholds need raising and the #1 contest needs checking.",
       depends: ["world"],
       sources: [
         ["Playable growth board", "../growth-tree/production.md"],
@@ -945,8 +952,14 @@ window.SF_PROGRESS = {
           "built",
           "Four tracks (Grassroots, Media, Institutions, Culture) of 12 levels, each with a two-sided fork at levels 4, 8 and 12 (GDD v1.35)",
         ],
-        ["built", "Levels in order, tier locks and prices in quarters of PP income (GDD v1.34)"],
-        ["built", "Live board with effect previews in the top markets and fork confirmation"],
+        [
+          "built",
+          "Levels in order, tier locks and thresholds in quarters of PP income (GDD v1.34, v1.44)",
+        ],
+        [
+          "built",
+          "Live board with dials, track progress, efficiency and effect previews in the top markets",
+        ],
         [
           "partial",
           "Meaningful build diversity: bots buy nearly every level, so the forks carry the choice; fork side shares not yet recorded",
@@ -961,12 +974,16 @@ window.SF_PROGRESS = {
           "Forced-side fork measurement: each side the better pick for about a third of starts (GDD v1.43)",
         ],
         [
-          "planned",
+          "built",
           "Ownership fork (fan-owned clubs or private investors) and the Youth Development Office replace the pay fork and youth academies (GDD v1.43)",
         ],
         [
-          "planned",
+          "built",
           "Investment dials split Prestige income across the tracks; levels unlock at thresholds, forks arrive as cards, efficiency rises between levels (GDD v1.44)",
+        ],
+        [
+          "planned",
+          "Thresholds tuned so the tracks fill across a campaign, and the dial check (tech plan 2.35 step 5)",
         ],
         [
           "partial",

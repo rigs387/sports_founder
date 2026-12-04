@@ -10,7 +10,7 @@ import {
   updateCulture,
 } from "../src/sim";
 import { clubIds, fresh, withSeason } from "./culture-helpers";
-import { world } from "./helpers";
+import { invested, world } from "./helpers";
 
 // Late card rewards by kind (GDD v1.39, decision 8a): from lateRewards.fromTier a card's PP is
 // paid in cash or tradition weight, and the PP becomes base income.
@@ -50,7 +50,7 @@ describe("late card rewards", () => {
     );
     const collected = applyAction(offered, world, { type: "collectMoment", eventId: born.id });
     const after = collected.culture.traditions.find((t) => t.id === before?.id);
-    expect(collected.pp).toBe(offered.pp);
+    expect(invested(collected)).toBe(invested(offered));
     expect(after?.strength).toBeCloseTo((before?.strength ?? 0) + late.traditionStrength);
     const settled = collected.events.history.find((e) => e.id === born.id);
     expect(settled?.resolution?.reward).toEqual({

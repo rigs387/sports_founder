@@ -607,3 +607,143 @@
   font-size: 13px;
   opacity: 0.85;
 }
+
+/* Investment dials (GDD v1.44). */
+.growth-dials {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  background: white;
+  border: 1px solid #c8d9e2;
+  border-radius: 12px;
+  box-shadow: 0 3px #d9e6ec;
+}
+.growth-dials-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.growth-dials-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+.growth-dials-head p,
+.growth-dials-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #526d80;
+}
+.growth-dials ul {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+.growth-track {
+  padding: 10px 12px;
+  border: 1px solid #c8d9e2;
+  border-radius: 10px;
+  background: #f7fbfc;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.growth-track.closed {
+  border-style: dashed;
+  background: #eef3f5;
+}
+.growth-track.waiting {
+  border-color: #d48a1f;
+  background: #fff8ec;
+}
+.growth-track-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.growth-dial {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.growth-dial button {
+  width: 26px;
+  height: 26px;
+  border: 1px solid #9cb3c3;
+  border-radius: 6px;
+  background: white;
+  color: var(--ink);
+  font-weight: 800;
+}
+.growth-dial button:disabled {
+  opacity: 0.4;
+}
+.growth-dial output {
+  min-width: 44px;
+  text-align: center;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.growth-track-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: #dde8ee;
+  overflow: hidden;
+}
+.growth-track-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.growth-track.waiting .growth-track-bar i {
+  background: #d48a1f;
+}
+.growth-track-status {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.growth-track-efficiency .eyebrow {
+  font-size: 10px;
+}
+.growth-track-efficiency p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #6b8193;
+}
+.growth-track-efficiency .growth-effects {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+.growth-dials-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.growth-dials-actions span {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.growth-dials-actions span.off {
+  color: #b3401f;
+}
+.growth-dials-actions .growth-buy {
+  width: auto;
+}
+.growth-node.next {
+  border-color: #245bdb;
+}
+.growth-node.waiting {
+  background: #fff8ec;
+  border-color: #d48a1f;
+}

@@ -1303,3 +1303,44 @@ cards:
     effects: []
     choices: []
     defaultChoice: null
+  # A growth fork (GDD v1.44): a track's investment reached a fork level and waits for a side.
+  # Offered by the simulation while the track waits, again each turn until answered; later is
+  # free and changes nothing. The sides are the fork's two levels, in content order.
+  - id: growth-fork
+    kind: decision
+    tone: positive
+    priority: 85
+    trigger: growthFork
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownTurns: null
+    health: []
+    effects: []
+    defaultChoice: later
+    choices:
+      - { id: first, quarters: 0, effects: [{ type: growthSide, side: 0 }] }
+      - { id: second, quarters: 0, effects: [{ type: growthSide, side: 1 }] }
+      - { id: later, quarters: 0, effects: [] }
+  # A level investment opened (GDD v1.44): a toast, no slot. Fork sides are told by their card.
+  - id: level-opened
+    kind: moment
+    weight: minor
+    tone: positive
+    priority: 200
+    trigger: growthLevel
+    noSlot: true
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownTurns: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null

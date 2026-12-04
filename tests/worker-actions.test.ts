@@ -4,33 +4,32 @@ import { applyAction, createCampaign, endTurn, focusCost, snapshot } from "../sr
 import { setupFor, withConfig, world } from "./helpers";
 
 const funded = withConfig(world, (config) => {
-  config.start.startingPP = 1000;
   config.federation.seedQuarters = 1000;
 });
 
 describe("worker action boundary", () => {
-  it("buys once, rejects duplicates, and carries the purchase into the next simulated turn", () => {
+  it("sets the dials, rejects a bad split, and invests by them in the next turn", () => {
     const api = createSimWorkerApi(funded);
     const before = api.newCampaign(setupFor(12));
-    const action = { type: "buyNode", nodeId: "backyard-clinics" } as const;
-    const bought = api.applyAction(action);
-    expect(bought.ok).toBe(true);
-    expect(bought.snapshot.turn).toBe(before.turn);
-    expect(bought.snapshot.quarter).toBe(before.quarter);
-    expect(bought.snapshot.pp).toBe(
-      before.pp - (before.growthNodes.find((node) => node.nodeId === action.nodeId)?.cost ?? 0),
-    );
-    expect(bought.snapshot.landmarkCount).toBe(before.landmarkCount + 1);
-    expect(
-      bought.snapshot.growthNodes.find((node) => node.nodeId === "weekend-leagues")?.status,
-    ).toBe("available");
-    expect(api.applyAction(action)).toEqual({
+    const dials = { grassroots: 100, media: 0, institutions: 0, culture: 0 };
+    const action = { type: "setDials", dials } as const;
+    const set = api.applyAction(action);
+    expect(set.ok).toBe(true);
+    expect(set.snapshot.turn).toBe(before.turn);
+    expect(set.snapshot.growth.map((track) => track.dial)).toEqual([100, 0, 0, 0]);
+    const bad = { type: "setDials", dials: { ...dials, media: 5 } } as const;
+    expect(api.applyAction(bad)).toEqual({
       ok: false,
       reason: "illegal-action",
-      snapshot: bought.snapshot,
+      snapshot: set.snapshot,
     });
     const expected = applyAction(createCampaign(funded, setupFor(12)), funded, action);
-    expect(api.endTurn()).toEqual(snapshot(endTurn(expected, funded), funded));
+    const turned = api.endTurn();
+    expect(turned).toEqual(snapshot(endTurn(expected, funded), funded));
+    const units = (track: string) =>
+      turned.growth.find((entry) => entry.track === track)?.units ?? 0;
+    expect(units("grassroots")).toBeGreaterThan(0);
+    expect(units("media")).toBe(0);
   });
 
   it("quotes authoritative focus costs, replaces the selected slot, and rejects a duplicate", () => {
@@ -56,39 +55,26 @@ describe("worker action boundary", () => {
     expect(assigned.snapshot.federation.cash).toBe(
       before.federation.cash - focusCost(state, funded, "tuvalu"),
     );
-    expect(assigned.snapshot.pp).toBe(before.pp);
+    expect(assigned.snapshot.growth).toEqual(before.growth);
     expect(assigned.snapshot.turn).toBe(before.turn);
     expect(api.applyAction(action).ok).toBe(false);
     expect(api.applyAction({ ...action, slot: 999 }).snapshot).toEqual(assigned.snapshot);
     expect(api.endTurn().focus).toEqual(["tuvalu"]);
   });
 
-  it("enforces prerequisite, tier, fork and budget rules without damaging the campaign", () => {
+  it("refuses fork sides and spending without money, without damaging the campaign", () => {
     const api = createSimWorkerApi(funded);
     const start = api.newCampaign(setupFor(3));
-    for (const nodeId of ["word-of-mouth", "local-radio", "not-a-node"])
-      expect(api.applyAction({ type: "buyNode", nodeId })).toEqual({
-        ok: false,
-        reason: "illegal-action",
-        snapshot: start,
-      });
-    for (const nodeId of ["backyard-clinics", "weekend-leagues", "word-of-mouth"])
-      api.applyAction({ type: "buyNode", nodeId });
-    const fork = api.applyAction({ type: "buyNode", nodeId: "cheap-gear" });
-    expect(fork.ok).toBe(true);
-    expect(api.applyAction({ type: "buyNode", nodeId: "premium-gear" }).snapshot).toEqual(
-      fork.snapshot,
-    );
+    // No growth level can be bought; a fork side is taken only on its card (GDD v1.44).
+    expect(
+      api.applyAction({ type: "chooseEvent", eventId: 999_999, choiceId: "first" }).snapshot,
+    ).toEqual(start);
     const poor = createSimWorkerApi(
       withConfig(world, (config) => {
-        config.start.startingPP = 0;
         config.federation.seedQuarters = 0;
       }),
     );
     const empty = poor.newCampaign(setupFor(4));
-    expect(poor.applyAction({ type: "buyNode", nodeId: "backyard-clinics" }).snapshot).toEqual(
-      empty,
-    );
     expect(
       poor.applyAction({ type: "assignFocus", slot: 0, countryId: "tuvalu" }).snapshot,
     ).toEqual(empty);
@@ -110,13 +96,16 @@ describe("worker action boundary", () => {
     expect(dropped.ok).toBe(true);
     expect(dropped.snapshot.focus).toEqual(["tuvalu"]);
     expect(dropped.snapshot.tierTrack.slotsToDrop).toBe(0);
-    expect(dropped.snapshot.pp).toBe(demoted.pp);
+    expect(dropped.snapshot.growth).toEqual(demoted.growth);
     expect(api.applyAction({ type: "dropFocusSlot", slot: 0 }).ok).toBe(false);
   });
 
   it("refuses an action before any campaign exists", () => {
     expect(() =>
-      createSimWorkerApi(world).applyAction({ type: "buyNode", nodeId: "backyard-clinics" }),
+      createSimWorkerApi(world).applyAction({
+        type: "setDials",
+        dials: { grassroots: 100, media: 0, institutions: 0, culture: 0 },
+      }),
     ).toThrow("No campaign");
   });
 });

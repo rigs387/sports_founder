@@ -3,6 +3,7 @@ import { uniformInt } from "pure-rand/distribution/uniformInt";
 import { xoroshiro128plus } from "pure-rand/generator/xoroshiro128plus";
 import {
   GENOME_AXES,
+  type GrowthCategory,
   type NodeEffect,
   RULE_AXES,
   SHAPE_EFFECT_TYPES,
@@ -24,6 +25,7 @@ import {
   effectValue,
   foundingPrice,
   type GameState,
+  GROWTH_TRACKS,
   growthNode,
   heldStrength,
   leagueCosts,
@@ -31,7 +33,6 @@ import {
   leagueReserve,
   leverMultipliers,
   nationalTeams,
-  nodeCost,
   offseasonOpen,
   PLAYER_INDEX,
   promotionTerms,
@@ -61,39 +62,35 @@ import {
 // Bot playtesters (tech plan 2.1). Bots act only through checkAction/applyAction, the same legal
 // actions as the player. The thresholds here shape bot behavior only; they are not game balance.
 //   greedy-spread  moves focus to the most exposed markets, promotes every league the moment it is
-//                  legal, never steps down or bails out. Nodes: buys every node it can afford,
-//                  cheapest first (ties in content order), keeping no PP back. The naive strategy.
+//                  legal, never steps down or bails out. Growth: dials on Grassroots and Media,
+//                  each fork's first side. The naive strategy.
 //   builder        plays to its genome: moves focus like greedy-spread, but ranks markets by
 //                  exposure × genome fit² (fit: affinity × mean of accessibility and depth there),
 //                  so it pushes where the sport both is spreading and suits the country. Promotes a
 //                  league only when its current fans would
 //                  already pay the new tier's running cost and the cash covers reserve plus cost;
 //                  rescues any league in trouble with a bailout, or a step-down at Near-Collapse.
-//                  Nodes: keeps one bailout's PP in reserve, then buys the node with the best value
-//                  per PP (value: each effect's size in every country, weighted by its Fandom
-//                  Score there), skipping nodes worth nothing to it. Amends a rule in the
+//                  Growth: leans on Institutions, the other tracks even; at each fork the side
+//                  with the best value (each effect's size in every country, weighted by its
+//                  Fandom Score there). Amends a rule in the
 //                  offseason when the change's fit gain across its fans' markets beats the
 //                  backlash by a margin (GDD v1.20); no other bot amends. The competent bot used
 //                  for pacing.
 //   anchor-turtle  keeps a slot on the anchor, fills the rest next door, promotes the anchor only
-//                  with a wide margin, rescues the anchor with bailouts and step-downs. Nodes: keeps
-//                  two bailouts' PP in reserve, then buys the cheapest node worth something in the
-//                  anchor.
+//                  with a wide margin, rescues the anchor with bailouts and step-downs. Growth:
+//                  Grassroots and Institutions; at each fork the side worth more in the anchor.
 //   media-rush     focus on the largest media markets (then exposure); builder's promotions and
-//                  rescues. Nodes: Media first, cheapest first, choosing at each fork the side with
-//                  the most reach (media and language spread plus casual conversion); once Media is
-//                  unlocked it saves for the next Media node and buys Grassroots only when it owns
-//                  every Media node it wants. Before Media unlocks it buys Grassroots, cheapest
-//                  first.
-//   random         each turn, maybe one random legal action, and a random legal answer to each
-//                  decision card. Its dice are separate from the simulation's RNG, so it never
+//                  rescues. Growth: Media most, at each fork the side with the most reach (media
+//                  and language spread plus casual conversion).
+//   random         each turn, maybe one random legal action (random dials among them), a random
+//                  side at each fork, and a random legal answer to each decision card. Its dice are separate from the simulation's RNG, so it never
 //                  changes the world's random sequence.
 // Every bot except random and none signs flagship deals in the offseason (GDD v1.28): the
 // highest-value offer in each slot, demands included, then plays on as usual.
 // Every bot except random and none first answers decision cards (event-policy.ts): greedy-spread
 // values any upside and spends freely, builder weighs effects evenly, anchor-turtle prizes hardcore
 // fans and league health, media-rush prizes casual fans and media and language spread. They keep
-// the same PP reserve as for growth nodes.
+// money in reserve in the purse that pays (GDD v1.44).
 //   none           does nothing.
 
 export type BotId =
@@ -230,19 +227,6 @@ function countriesByExposure(state: GameState, world: World) {
 
 // ---- Growth tree helpers --------------------------------------------------------------------
 
-/** Nodes every rule allows right now (ignoring PP), in content order. */
-function buyableNodes(state: GameState, world: World): string[] {
-  return world.growthTree.nodes
-    .map((node) => node.id)
-    .filter((nodeId) => {
-      const reason = checkAction({ ...state, pp: Number.POSITIVE_INFINITY }, world, {
-        type: "buyNode",
-        nodeId,
-      });
-      return reason === null;
-    });
-}
-
 /**
  * A shaping effect's worth to a bot (GDD v1.35), per unit of Fandom Score: a quarter of its size,
  * whichever way the sport changes, except that higher wages and a purist backlash are costs.
@@ -301,38 +285,45 @@ export function nodeValue(
   return value;
 }
 
-/**
- * Buys nodes one at a time: each round, `pick` chooses among the buyable nodes it can afford while
- * keeping `reserve` PP; stops when it returns null.
- */
-function buyNodes(
+// ---- Growth tracks (GDD v1.44) -------------------------------------------------------------
+
+/** Each bot's dials: whole percents for every track, adding up to 100. */
+const BOT_DIALS: Record<Exclude<BotId, "random" | "none">, Record<GrowthCategory, number>> = {
+  "greedy-spread": { grassroots: 50, media: 50, institutions: 0, culture: 0 },
+  builder: { grassroots: 20, media: 20, institutions: 40, culture: 20 },
+  "anchor-turtle": { grassroots: 45, media: 5, institutions: 45, culture: 5 },
+  "media-rush": { grassroots: 20, media: 70, institutions: 5, culture: 5 },
+};
+
+/** Sets the dials when they differ from the ones wanted. */
+function setBotDials(step: BotStep, world: World, dials: Record<GrowthCategory, number>): void {
+  if (GROWTH_TRACKS.every((track) => step.state.growth[track].dial === dials[track])) return;
+  attempt(step, world, { type: "setDials", dials });
+}
+
+/** Answers every growth-fork card on the board with the side `pick` chooses. */
+function answerForks(
   step: BotStep,
   world: World,
-  reserve: number,
-  pick: (candidates: string[]) => string | null,
+  pick: (sides: readonly string[]) => string | undefined,
 ): void {
-  for (;;) {
-    const candidates = buyableNodes(step.state, world).filter(
-      (nodeId) => step.state.pp - nodeCost(step.state, world, nodeId) >= reserve,
-    );
-    const choice = candidates.length > 0 ? pick(candidates) : null;
-    if (choice === null || !attempt(step, world, { type: "buyNode", nodeId: choice })) return;
+  for (const event of step.state.events.pending) {
+    const forkId = event.facts.growth?.forkId;
+    const fork = world.growthTree.forks.find((candidate) => candidate.id === forkId);
+    if (!fork) continue;
+    const side = pick(fork.nodes);
+    const choiceId = side === fork.nodes[0] ? "first" : side === fork.nodes[1] ? "second" : null;
+    if (choiceId) attempt(step, world, { type: "chooseEvent", eventId: event.id, choiceId });
   }
 }
 
-function cheapest(step: BotStep, world: World) {
-  return (candidates: string[]): string | null => {
-    let best: string | null = null;
-    for (const nodeId of candidates) {
-      if (
-        best === null ||
-        nodeCost(step.state, world, nodeId) < nodeCost(step.state, world, best)
-      ) {
-        best = nodeId;
-      }
-    }
-    return best;
-  };
+/** The side worth most by `value` (the first on a tie). */
+function bestSide(value: (nodeId: string) => number) {
+  return (sides: readonly string[]) =>
+    sides.reduce<string | undefined>(
+      (best, side) => (best === undefined || value(side) > value(best) ? side : best),
+      undefined,
+    );
 }
 
 function bailoutReserve(state: GameState, world: World, bailouts: number): number {
@@ -364,7 +355,8 @@ function greedySpreadTurn(state: GameState, world: World): BotStep {
   signDeals(step, world);
   negotiate(step, world, AGREEMENT_RISK.greedySpread);
   runChampionship(step, world);
-  buyNodes(step, world, 0, cheapest(step, world));
+  setBotDials(step, world, BOT_DIALS["greedy-spread"]);
+  answerForks(step, world, (sides) => sides[0]);
   return step;
 }
 
@@ -652,18 +644,12 @@ function builderTurn(state: GameState, world: World, options: BotOptions): BotSt
   signDeals(step, world);
   negotiate(step, world, AGREEMENT_RISK.builder, BUILDER_CAP_WORTH);
   runChampionship(step, world);
-  buyNodes(step, world, 0, (candidates) => {
-    let best: string | null = null;
-    let bestValue = 0;
-    for (const nodeId of candidates) {
-      const value = nodeValue(step.state, world, nodeId) / nodeCost(step.state, world, nodeId);
-      if (value > bestValue) {
-        best = nodeId;
-        bestValue = value;
-      }
-    }
-    return best;
-  });
+  setBotDials(step, world, BOT_DIALS.builder);
+  answerForks(
+    step,
+    world,
+    bestSide((nodeId) => nodeValue(step.state, world, nodeId)),
+  );
   return step;
 }
 
@@ -698,7 +684,7 @@ function anchorTurtleTurn(state: GameState, world: World): BotStep {
   }
   const current = step.state.countries[anchorIndex];
   const terms = current?.league
-    ? promotionTerms(world, anchorIndex, current.league.tier, step.state.growthNodes)
+    ? promotionTerms(world, anchorIndex, current.league.tier, step.state)
     : null;
   const hardcore = current?.fans[PLAYER_INDEX]?.hardcore ?? 0;
   if (
@@ -710,14 +696,16 @@ function anchorTurtleTurn(state: GameState, world: World): BotStep {
     attempt(step, world, { type: "promoteLeague", countryId: anchor });
   }
 
-  const pickCheapest = cheapest(step, world);
   backStars(step, world, seatPrice(step.state, world, SEAT_RESERVE_QUARTERS));
   buildVenues(step, world, VENUE_FULL.other, VENUE_RESERVE_QUARTERS.other);
   signDeals(step, world);
   negotiate(step, world, AGREEMENT_RISK.anchorTurtle);
   runChampionship(step, world);
-  buyNodes(step, world, 0, (candidates) =>
-    pickCheapest(candidates.filter((id) => nodeValue(step.state, world, id, anchorIndex) > 0)),
+  setBotDials(step, world, BOT_DIALS["anchor-turtle"]);
+  answerForks(
+    step,
+    world,
+    bestSide((nodeId) => nodeValue(step.state, world, nodeId, anchorIndex)),
   );
   return step;
 }
@@ -744,34 +732,17 @@ function mediaRushTurn(state: GameState, world: World): BotStep {
   const step = spreadFocus(state, world, byMarket, true);
   manageLeagues(step, world);
 
-  // The Media nodes it wants: every Media node except a fork side with less reach than a sibling.
-  const wanted = world.growthTree.nodes
-    .filter((node) => node.category === "media")
-    .map((node) => node.id)
-    .filter((nodeId) => {
-      const fork = world.growthTree.forks.find((f) => f.nodes.includes(nodeId));
-      if (!fork) return true;
-      const best = [...fork.nodes].sort((a, b) => reachScore(world, b) - reachScore(world, a))[0];
-      return best === nodeId;
-    });
   backStars(step, world, seatPrice(step.state, world, SEAT_RESERVE_QUARTERS));
   buildVenues(step, world, VENUE_FULL.other, VENUE_RESERVE_QUARTERS.other);
   signDeals(step, world);
   negotiate(step, world, AGREEMENT_RISK.mediaRush);
   runChampionship(step, world);
-  const pickCheapest = cheapest(step, world);
-  buyNodes(step, world, 0, (candidates) =>
-    pickCheapest(candidates.filter((id) => wanted.includes(id))),
+  setBotDials(step, world, BOT_DIALS["media-rush"]);
+  answerForks(
+    step,
+    world,
+    bestSide((nodeId) => reachScore(world, nodeId) + 1e-12 * nodeValue(step.state, world, nodeId)),
   );
-
-  const mediaTier = categoryUnlockTier(world, "media");
-  const mediaOpen = mediaTier !== null && step.state.ppTier >= mediaTier;
-  const stillWanted = wanted.some((id) => !step.state.growthNodes.includes(id));
-  if (!mediaOpen || !stillWanted) {
-    buyNodes(step, world, 0, (candidates) =>
-      pickCheapest(candidates.filter((id) => growthNode(world, id).category !== "media")),
-    );
-  }
   return step;
 }
 
@@ -794,8 +765,11 @@ function randomBotTurn(state: GameState, world: World): BotStep {
   const country = world.countries[uniformInt(rng, 0, world.countries.length - 1)];
   if (!country) return step;
   const kind = uniformInt(rng, 0, 4);
-  const nodes = world.growthTree.nodes;
-  const node = nodes[uniformInt(rng, 0, nodes.length - 1)];
+  // Random dials: one track at 40%, the others at 20%.
+  const leaning = GROWTH_TRACKS[uniformInt(rng, 0, GROWTH_TRACKS.length - 1)];
+  const dials = Object.fromEntries(
+    GROWTH_TRACKS.map((track) => [track, track === leaning ? 40 : 20]),
+  ) as Record<GrowthCategory, number>;
   const action: Action =
     kind === 0
       ? {
@@ -809,7 +783,7 @@ function randomBotTurn(state: GameState, world: World): BotStep {
           ? { type: "stepDownLeague", countryId: country.id }
           : kind === 3
             ? { type: "bailoutLeague", countryId: country.id }
-            : { type: "buyNode", nodeId: node?.id ?? "" };
+            : { type: "setDials", dials };
   attempt(step, world, action);
   return step;
 }

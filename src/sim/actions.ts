@@ -1,4 +1,4 @@
-import { AXIS_IDS, GENOME_AXES, type TicketStance } from "../content";
+import { AXIS_IDS, GENOME_AXES, type GrowthCategory, type TicketStance } from "../content";
 import { agreementBlocker, proposeAgreement } from "./agreement";
 import { offseasonOpen } from "./calendar";
 import {
@@ -22,7 +22,7 @@ import {
   seatLost,
   settleOrphanedSeat,
 } from "./flagship";
-import { growthFactorsAt, growthNode, nodeBlocker, nodeCost } from "./growth";
+import { growthFactorsAt } from "./growth";
 import { bulkPromotable, leagueActionReason, leagueActions } from "./league-actions";
 import {
   bailoutTerms,
@@ -36,6 +36,7 @@ import { amendBlocker, amendRule } from "./rules";
 import { puristBacklash } from "./shape";
 import { computeExposure } from "./spread";
 import { setTickets, ticketsBlocker } from "./tickets";
+import { dialsBlocker, setDials } from "./tracks";
 import {
   type AgreementTerms,
   type AxisId,
@@ -62,8 +63,8 @@ import { buildYouth, youthBlocker } from "./youth";
 //   dropFocusSlot   give up a slot owed after a PP tier demotion
 //   promoteLeague   promote a qualifying league, in the offseason only (GDD League tiers)
 //   stepDownLeague  restructure a Near-Collapse league one tier down
-//   bailoutLeague   emergency PP → cash for a league in trouble, with a cooldown
-//   buyNode         buy a growth tree node (GDD PP Growth Tree); permanent, no refunds
+//   bailoutLeague   the federation fund's cash for a league in trouble, with a cooldown
+//   setDials        split Prestige income across the growth tracks (GDD v1.44)
 //   moveSeat        ask to move the commissioner's seat to a Professional or Elite league, in the
 //                   offseason; it moves when the offseason closes (GDD v1.13, v1.24). Asking for
 //                   the current seat's country cancels a pending move.
@@ -94,7 +95,8 @@ export type Action =
   | { type: "collectMoment"; eventId: number }
   | { type: "collectMinorMoments" }
   | { type: "chooseEvent"; eventId: number; choiceId: string }
-  | { type: "buyNode"; nodeId: string }
+  /** The investment dials (GDD v1.44): whole percents for every track, adding up to 100. */
+  | { type: "setDials"; dials: Record<GrowthCategory, number> }
   | { type: "assignFocus"; slot: number; countryId: string }
   | { type: "dropFocusSlot"; slot: number }
   | { type: "promoteLeague"; countryId: string }
@@ -136,13 +138,13 @@ export class IllegalActionError extends Error {
  */
 export function focusCostFromExposure(
   organicExposure: number,
-  state: Pick<GameState, "countries" | "growthNodes">,
+  state: Pick<GameState, "countries" | "growthNodes" | "growth">,
   world: World,
   countryIndex: number,
 ): number {
   const { focus } = world.config;
   const level = Math.min(1, organicExposure / focus.costSaturationExposure);
-  const premium = growthFactorsAt(world, state.growthNodes, countryIndex).coldLaunchPremium;
+  const premium = growthFactorsAt(world, state, countryIndex).coldLaunchPremium;
   const quarters =
     focus.exposedQuarters +
     (focus.coldLaunchQuarters - focus.exposedQuarters) * (1 - level) * premium;
@@ -177,29 +179,7 @@ export function checkAction(state: GameState, world: World, action: Action): str
       action.type === "chooseEvent" ? action.choiceId : null,
     );
 
-  if (action.type === "buyNode") {
-    if (!world.growthTree.nodes.some((node) => node.id === action.nodeId)) {
-      return `unknown growth node "${action.nodeId}"`;
-    }
-    const blocker = nodeBlocker(state, world, action.nodeId);
-    if (blocker !== null) {
-      switch (blocker.kind) {
-        case "owned":
-          return `"${action.nodeId}" is already owned (nodes are permanent)`;
-        case "fork":
-          return `"${action.nodeId}" is locked out: "${blocker.takenBy}" was chosen in the ${blocker.forkId} fork`;
-        case "tier":
-          return `${growthNode(world, action.nodeId).category} nodes unlock at PP tier ${blocker.unlockTier} (you are at tier ${state.ppTier})`;
-        case "prerequisites":
-          return `"${action.nodeId}" needs ${blocker.missing.map((id) => `"${id}"`).join(" and ")} first`;
-        case "forkFirst":
-          return `"${action.nodeId}" needs ${blocker.options.map((id) => `"${id}"`).join(" or ")} first (the fork before it)`;
-      }
-    }
-    const cost = nodeCost(state, world, action.nodeId);
-    if (state.pp < cost) return `not enough PP: costs ${money(cost)}, you have ${money(state.pp)}`;
-    return null;
-  }
+  if (action.type === "setDials") return dialsBlocker(action.dials);
 
   if (action.type === "dropFocusSlot") {
     if (state.tierTrack.slotsToDrop <= 0) return "no focus slot needs to be dropped";
@@ -454,35 +434,8 @@ function applyLegal(state: GameState, world: World, action: Action): GameState {
       );
     case "chooseEvent":
       return resolveEvent(state, world, action.eventId, action.choiceId);
-    case "buyNode": {
-      const cost = nodeCost(state, world, action.nodeId);
-      // Broadcast breaks cost the anchor's purists once (GDD v1.35).
-      const backlash = puristBacklash(world, action.nodeId);
-      const anchor = state.countries.findIndex((c) => c.countryId === state.anchorCountryId);
-      const countries =
-        backlash > 0
-          ? state.countries.map((country, i) =>
-              i === anchor
-                ? {
-                    ...country,
-                    fans: country.fans.map((fans, f) =>
-                      f === PLAYER_INDEX ? demoteHardcore(fans, backlash) : fans,
-                    ),
-                  }
-                : country,
-            )
-          : state.countries;
-      return {
-        ...state,
-        countries,
-        pp: state.pp - cost,
-        growthNodes: [...state.growthNodes, action.nodeId],
-        landmarks: [
-          ...state.landmarks,
-          landmarks.nodeBought(state.turn, state.quarter, action.nodeId, cost),
-        ],
-      };
-    }
+    case "setDials":
+      return setDials(state, action.dials);
     case "assignFocus": {
       const cost = focusCost(state, world, action.countryId);
       const focus = [...state.focus];
@@ -498,7 +451,7 @@ function applyLegal(state: GameState, world: World, action: Action): GameState {
     case "promoteLeague":
       return updateLeague(state, world, action.countryId, (country, index) => {
         const league = country.league;
-        const terms = league ? promotionTerms(world, index, league.tier, state.growthNodes) : null;
+        const terms = league ? promotionTerms(world, index, league.tier, state) : null;
         if (!league || !terms) throw new Error("unreachable: promotion was checked");
         return {
           country: {
@@ -662,5 +615,5 @@ function updateLeague(
 export function leagueRunningCost(state: GameState, world: World, countryId: string): number {
   const index = countryIndexOf(world, countryId);
   const league = state.countries[index]?.league;
-  return league ? runningCostPerQuarter(world, index, league.tier, state.growthNodes) : 0;
+  return league ? runningCostPerQuarter(world, index, league.tier, state) : 0;
 }

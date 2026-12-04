@@ -194,7 +194,7 @@ describe("A country with no neighbors, language links or media reach", () => {
     const reached = unfocused.countries.filter((c) => (c.fans[PLAYER_INDEX]?.casual ?? 0) > 0);
     expect(reached.length).toBeGreaterThan(10);
 
-    const focused = applyAction({ ...unfocused, pp: 10_000 }, isolated, {
+    const focused = applyAction({ ...unfocused }, isolated, {
       type: "assignFocus",
       slot: 0,
       countryId: ISOLATED,

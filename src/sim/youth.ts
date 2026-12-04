@@ -1,6 +1,8 @@
 import { offseasonOpen } from "./calendar";
+import type { Holdings } from "./growth";
 import { runningCostPerQuarter } from "./leagues";
 import { landmarks } from "./records";
+import { shapeFactors } from "./shape";
 import type { CountryState, GameState, Landmark, LeagueTierId, World, YouthState } from "./types";
 
 // Youth programs (GDD v1.40, v1.42; tech plan 2.28). The seat's league and focus countries'
@@ -41,11 +43,15 @@ export function youthUpkeep(
   countryIndex: number,
   tier: LeagueTierId,
   level: number,
-  owned: readonly string[],
+  owned: Holdings,
 ): number {
   if (level <= 0) return 0;
+  // The Youth Development Office (GDD v1.43) cuts upkeep and build prices.
   return (
-    world.config.youth.upkeepShare * level * runningCostPerQuarter(world, countryIndex, tier, owned)
+    world.config.youth.upkeepShare *
+    level *
+    runningCostPerQuarter(world, countryIndex, tier, owned) *
+    shapeFactors(world, owned).youthCost
   );
 }
 
@@ -93,12 +99,13 @@ export function youthTerms(state: GameState, world: World, countryId: string): Y
   const settings = world.config.youth;
   const quarters = settings.priceQuarters[level - 1];
   if (quarters === undefined || level > youthCap(world, league.tier)) return null;
-  const running = runningCostPerQuarter(world, index, league.tier, state.growthNodes);
+  const running = runningCostPerQuarter(world, index, league.tier, state);
+  const office = shapeFactors(world, state).youthCost;
   return {
     level,
-    price: quarters * running,
+    price: quarters * running * office,
     opensSeason: state.flagship.season + settings.buildSeasons,
-    upkeep: settings.upkeepShare * running,
+    upkeep: settings.upkeepShare * running * office,
     conversion: settings.conversionBoost,
   };
 }
@@ -162,7 +169,7 @@ export function settleYouth(state: GameState, world: World): GameState {
     let youth = league.youth;
     if (youth.level === 0 && !youth.building) return country;
     const countryId = country.countryId;
-    const upkeep = youthUpkeep(world, index, league.tier, youth.level, state.growthNodes);
+    const upkeep = youthUpkeep(world, index, league.tier, youth.level, state);
     if (upkeep > 0 && league.cash < 4 * settings.lossYears * upkeep) {
       youth = { level: youth.level - 1, building: null, opened: youth.opened.slice(0, -1) };
       found.push(landmarks.youthLost(state.turn, state.quarter, countryId, youth.level, "upkeep"));
@@ -231,7 +238,7 @@ export function youthRows(state: GameState, world: World): YouthRow[] {
       level: youth.level,
       cap: youthCap(world, league.tier),
       building: youth.building,
-      upkeep: youthUpkeep(world, index, league.tier, youth.level, state.growthNodes),
+      upkeep: youthUpkeep(world, index, league.tier, youth.level, state),
       conversion: youthConversion(state, world, index) - 1,
       operated: youthOperated(state, countryId),
       terms: youthTerms(state, world, countryId),

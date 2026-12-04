@@ -19,7 +19,7 @@ import {
   unionAsk,
   unionRead,
 } from "../src/sim";
-import { countryIndex, setupFor, world } from "./helpers";
+import { countryIndex, setupFor, withWorld, world } from "./helpers";
 
 // The players' agreement and the talks (GDD v1.39, tech plan 2.25 step 2).
 
@@ -212,9 +212,21 @@ describe("what the levers do", () => {
 
   it("the growth tree's salary cap leaves the negotiated share alone from Professional up", () => {
     const state = withTerms(firstOffseason(), rules.default);
-    const noded = { ...state, growthNodes: [...state.growthNodes, "salary-cap"] };
-    expect(leagueCosts(noded, world, brazil).payroll).toBeCloseTo(
-      leagueCosts(state, world, brazil).payroll,
+    // No shipped level scales wages since GDD v1.44: a test level does.
+    const capped = withWorld(world, (content) => {
+      content.growthTree.nodes.push({
+        id: "test-wages",
+        category: "institutions",
+        level: 13,
+        quarters: 1,
+        requires: [],
+        requiresAny: [],
+        effects: [{ type: "wageFactor", amount: -0.3 }],
+      });
+    });
+    const noded = { ...state, growthNodes: [...state.growthNodes, "test-wages"] };
+    expect(leagueCosts(noded, capped, brazil).payroll).toBeCloseTo(
+      leagueCosts(state, capped, brazil).payroll,
       9,
     );
   });

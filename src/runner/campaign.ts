@@ -42,7 +42,7 @@ import { type BotId, runBot } from "./policy";
 import {
   type CampaignResult,
   type CountryRow,
-  PP_TIMELINE_TURNS,
+  GROWTH_TIMELINE_TURNS,
   type RivalCampaignReport,
   type TurnRow,
   type WhereAndWhen,
@@ -127,8 +127,7 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
     peakAnchorLevel: 0,
   }));
   let peakPlayerShare = lowest(0);
-  const nodesBought: CampaignResult["nodesBought"] = [];
-  let ppSpentOnNodes = 0;
+  const levelsOpened: CampaignResult["levelsOpened"] = [];
   /** Decision answers by "card/choice"; a decision left to End Turn counts as its default. */
   const eventAnswers: Record<string, number> = {};
   let ppSpentOnEvents = 0;
@@ -155,7 +154,9 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
       if (late) lateRewards.latePP += event.resolution?.ppGained ?? 0;
     }
   };
-  const ppTimeline: CampaignResult["ppTimeline"] = [];
+  const growthTimeline: CampaignResult["growthTimeline"] = [];
+  const invested = (s: GameState) =>
+    Object.values(s.growth).reduce((sum, track) => sum + track.units, 0);
   let anchorOvertakeYears: number | null = null;
   let firstTopTurn: number | null = null;
   let longestTopStreak = 0;
@@ -440,15 +441,14 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
       const card = world.events.cards.find((c) => c.id === event.templateId);
       if (card?.kind === "decision") tally(`${card.id}/${card.defaultChoice}`);
     }
-    for (const landmark of step.state.landmarks.slice(landmarksBefore)) {
-      if (landmark.kind !== "nodeBought") continue;
-      nodesBought.push({ nodeId: landmark.nodeId, turn: t + 1, cost: landmark.cost });
-      ppSpentOnNodes += landmark.cost;
-    }
     tallyRewards(step.state, lateTier(step.state));
     const tierBefore = step.state.ppTier;
     const before = step.state;
     state = endTurn(step.state, world);
+    // Levels open by investment in the quarters and by fork cards answered (GDD v1.44).
+    for (const landmark of state.landmarks.slice(landmarksBefore))
+      if (landmark.kind === "levelOpened")
+        levelsOpened.push({ nodeId: landmark.nodeId, turn: t + 1 });
     tallyRewards(state, lateTier(before));
     // Clause judgements this turn: changes on deals still running, the final judgement of a
     // deal that ended at its term (judged just before it expired, in the same turn), walks.
@@ -486,9 +486,12 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
     }
     for (const problem of checkInvariants(state, world)) violations.add(problem);
     observe(state, t + 1);
-    if (PP_TIMELINE_TURNS.includes(t + 1)) {
-      ppTimeline.push({ turn: t + 1, banked: state.pp, spentOnNodes: ppSpentOnNodes });
-    }
+    if (GROWTH_TIMELINE_TURNS.includes(t + 1))
+      growthTimeline.push({
+        turn: t + 1,
+        invested: invested(state),
+        levels: state.growthNodes.length,
+      });
 
     const snap = snapshot(state, world);
     // The PP the late income share adds a turn, at this turn's income (GDD v1.39).
@@ -510,7 +513,7 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
       year: snap.year,
       quarterOfYear: snap.quarterOfYear,
       ppTier: snap.ppTier,
-      pp: snap.pp,
+      invested: invested(state),
       focus: snap.focus.map((id) => id ?? "-").join("|"),
       countriesWithFans: snap.countries.filter((c) => c.casual + c.hardcore > 0).length,
       leagues: snap.countries.filter((c) => c.league !== null).length,
@@ -524,7 +527,6 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
       playerRank: snap.win.rank,
       turnsHeld: snap.win.turnsHeld,
       nodesOwned: state.growthNodes.length,
-      ppSpentOnNodes,
       rivals: rivalSports.map((sport, r) => ({
         sportId: sport.id,
         anchorHardcoreShare:
@@ -633,7 +635,7 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
       birthplaceOutlived: count("birthplaceOutlived"),
       ppTier: state.ppTier,
       peakTier: state.tierTrack.peakTier,
-      pp: state.pp,
+      invested: invested(state),
       focusActions: actions.filter((a) => a.type === "assignFocus").length,
       bailouts: actions.filter((a) => a.type === "bailoutLeague").length,
       promotions: count("leaguePromoted"),
@@ -658,8 +660,7 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
         Math.max(1, broadcastShares.length),
       broadcastReaches,
       anchorOvertakeYears,
-      nodesBought,
-      ppSpentOnNodes,
+      levelsOpened,
       eventAnswers,
       ppSpentOnEvents,
       lateRewards,
@@ -962,7 +963,7 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
           fork.nodes.find((id) => state.growthNodes.includes(id)) ?? null,
         ]),
       ),
-      ppTimeline,
+      growthTimeline,
       rivalReports,
       landmarks: state.landmarks.length,
       tierReached,

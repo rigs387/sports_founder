@@ -131,6 +131,7 @@ export function EventLayer({
             const star = {
               candidate: text.player(current.facts.star?.candidateId),
               cash: option.leagueCash,
+              fork: current.facts.growth?.forkId,
             };
             return (
               <div className="event-popup-choice" key={option.id}>

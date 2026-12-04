@@ -1,6 +1,5 @@
 import { parse } from "yaml";
 import { z } from "zod";
-import type { GrowthNodeSnapshot } from "../../../sim";
 
 export const growthIcons = [
   "ball",
@@ -44,9 +43,4 @@ const schema = z
 
 export function parseGrowthView(text: string) {
   return schema.parse(parse(text));
-}
-
-/** Interaction gating only. The worker rechecks price and legality for every action. */
-export function canPurchase(node: GrowthNodeSnapshot, busy: boolean, ended: boolean) {
-  return !busy && !ended && node.status === "available" && node.affordable;
 }

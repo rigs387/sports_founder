@@ -1,5 +1,5 @@
-import type { TraditionType } from "../content";
-import { growthNode } from "./growth";
+import type { NodeEffect, TraditionType } from "../content";
+import { growthNode, type Holdings, heldEffects, holdingsCache, levelsOf } from "./growth";
 import type { World } from "./types";
 
 // Shaping the sport (GDD v1.35). The growth tracks' fork sides change what the sport is: where it
@@ -16,8 +16,14 @@ import type { World } from "./types";
 //   scoring        scoring chances in flagship matches (flagship.ts)
 //   starPull       a backed star's casual conversion lift (flagship.ts backingEffects)
 //   traditionBirth divides a tradition type's birth thresholds (culture.ts)
-// puristBacklash is no factor: it turns hardcore fans in the anchor casual once, at purchase
-// (actions.ts). No factor goes below growthTree.limits.minFactor.
+//   promotionInvestment  investors' money for a promotion (leagues.ts promotionTerms)
+//   relocationBetrayal   a club move's betrayal (relocation.ts)
+//   youthCost      youth program build prices and upkeep (youth.ts)
+//   venueCost      venue build prices (venues.ts)
+// relocationAsks is a total, not a factor (relocation.ts): at or below -1 owners never ask; each
+// whole step above 0 asks a bad season sooner. puristBacklash is no factor: it turns hardcore fans
+// in the anchor casual once, when the side is taken (tracks.ts). Efficiency (GDD v1.44) adds its
+// shaping effects with the levels'. No factor goes below growthTree.limits.minFactor.
 
 export interface ShapeFactors {
   climateFit: number;
@@ -30,11 +36,17 @@ export interface ShapeFactors {
   starMoves: number;
   scoring: number;
   starPull: number;
+  promotionInvestment: number;
+  relocationBetrayal: number;
+  youthCost: number;
+  venueCost: number;
+  /** A total, not a factor: see relocationAsks above. */
+  relocationAsks: number;
   /** By tradition type; "all" for effects naming none. */
   traditionBirth: Partial<Record<TraditionType | "all", number>>;
 }
 
-type ShapeKey = Exclude<keyof ShapeFactors, "traditionBirth">;
+type ShapeKey = Exclude<keyof ShapeFactors, "traditionBirth" | "relocationAsks">;
 const SHAPE_KEYS: ShapeKey[] = [
   "climateFit",
   "sponsorValue",
@@ -46,62 +58,51 @@ const SHAPE_KEYS: ShapeKey[] = [
   "starMoves",
   "scoring",
   "starPull",
+  "promotionInvestment",
+  "relocationBetrayal",
+  "youthCost",
+  "venueCost",
 ];
 
 export const NEUTRAL_SHAPE: Readonly<ShapeFactors> = Object.freeze({
   ...(Object.fromEntries(SHAPE_KEYS.map((key) => [key, 1])) as Record<ShapeKey, number>),
+  relocationAsks: 0,
   traditionBirth: {},
 });
 
-const cache = new WeakMap<World, Map<string, ShapeFactors>>();
-/** The same owned list is read for every country every quarter: remember it by identity too. */
-const byList = new WeakMap<World, WeakMap<readonly string[], ShapeFactors>>();
+const shapeCache = holdingsCache<ShapeFactors>();
 
-/** The sport's shape from the owned growth levels (cached per world and node set). */
-export function shapeFactors(world: World, owned: readonly string[]): ShapeFactors {
-  if (owned.length === 0) return NEUTRAL_SHAPE;
-  let lists = byList.get(world);
-  if (!lists) {
-    lists = new WeakMap();
-    byList.set(world, lists);
-  }
-  const known = lists.get(owned);
-  if (known) return known;
-  let byNodes = cache.get(world);
-  if (!byNodes) {
-    byNodes = new Map();
-    cache.set(world, byNodes);
-  }
-  const key = [...owned].sort().join("|");
-  const cached = byNodes.get(key);
-  if (cached) {
-    lists.set(owned, cached);
-    return cached;
-  }
+/** The sport's shape from the open growth levels and the efficiency (cached). */
+export function shapeFactors(world: World, holdings: Holdings): ShapeFactors {
+  const growth = Array.isArray(holdings) ? null : holdings;
+  if (levelsOf(holdings).length === 0 && growth === null) return NEUTRAL_SHAPE;
+  return shapeCache(world, holdings, "", () => computeShape(world, heldEffects(world, holdings)));
+}
+
+function computeShape(world: World, effects: readonly NodeEffect[]): ShapeFactors {
   const totals = Object.fromEntries(SHAPE_KEYS.map((k) => [k, 0])) as Record<ShapeKey, number>;
   const births: Partial<Record<TraditionType | "all", number>> = {};
-  for (const id of owned)
-    for (const effect of growthNode(world, id).effects) {
-      if (effect.type === "traditionBirth") {
-        const type = effect.traditionType ?? "all";
-        births[type] = (births[type] ?? 0) + effect.amount;
-      } else if ((SHAPE_KEYS as string[]).includes(effect.type))
-        totals[effect.type as ShapeKey] += effect.amount;
-    }
+  let relocationAsks = 0;
+  for (const effect of effects) {
+    if (effect.type === "traditionBirth") {
+      const type = effect.traditionType ?? "all";
+      births[type] = (births[type] ?? 0) + effect.amount;
+    } else if (effect.type === "relocationAsks") relocationAsks += effect.amount;
+    else if ((SHAPE_KEYS as string[]).includes(effect.type))
+      totals[effect.type as ShapeKey] += effect.amount;
+  }
   const floor = world.growthTree.limits.minFactor;
   const factor = (total: number) => Math.max(floor, 1 + total);
-  const shape: ShapeFactors = {
+  return {
     ...(Object.fromEntries(SHAPE_KEYS.map((k) => [k, factor(totals[k])])) as Record<
       ShapeKey,
       number
     >),
+    relocationAsks,
     traditionBirth: Object.fromEntries(
       Object.entries(births).map(([type, total]) => [type, factor(total)]),
     ),
   };
-  byNodes.set(key, shape);
-  lists.set(owned, shape);
-  return shape;
 }
 
 /** How much easier a tradition type's births are: its own factor × the all-types factor. */

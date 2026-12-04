@@ -8,6 +8,7 @@ import { askBlocker, grantAsk } from "./directors";
 import type { EventRecord, EventState } from "./events-state";
 import { marketPrice, type Payer, pay, purseCash, seatPrice } from "./federation";
 import { activeClubs, backingPrice, moveClubRatings } from "./flagship";
+import { offerForkCards, offerLevelCards, takeForkSide } from "./growth-cards";
 import { offerAwardCards, offerHallCards } from "./hall-cards";
 import { classHeadline, classPP } from "./hall-of-fame";
 import { eventFamily, lateReward, lateRewardsOn, rewardRecord } from "./late-rewards";
@@ -24,6 +25,7 @@ import {
   starEffectBlocker,
   takesNoSlot,
 } from "./star-cards";
+import { investCardPP } from "./tracks";
 import { birthPP, offerTraditionCards } from "./tradition-cards";
 import { type GameState, HEALTH_LEVELS, type Landmark, PLAYER_INDEX, type World } from "./types";
 import { offerVenueCards } from "./venue-cards";
@@ -307,35 +309,46 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
   // A season lost to a stoppage (GDD v1.39) takes none either.
   // A league director's ask (GDD v1.41), one an offseason, takes none either.
   // Nor does a deal partner's rule proposal (GDD v1.41).
-  const dealEvents = offerProposalCards(
+  // A growth track waiting on a fork (GDD v1.44) offers its card, again each turn until answered;
+  // a level investment opened is a toast. Neither takes a slot.
+  const dealEvents = offerForkCards(
     state,
     world,
-    recent,
-    offerDirectorAskCards(
+    offerLevelCards(
       state,
       world,
       recent,
-      offerStoppageCards(
+      offerProposalCards(
         state,
         world,
         recent,
-        offerLegacyCards(
+        offerDirectorAskCards(
           state,
           world,
           recent,
-          offerChampionshipCards(
+          offerStoppageCards(
             state,
             world,
             recent,
-            offerCountermoveCards(
+            offerLegacyCards(
               state,
               world,
               recent,
-              offerVenueCards(
+              offerChampionshipCards(
                 state,
                 world,
                 recent,
-                offerDealCards(state, world, recent, traditionEvents),
+                offerCountermoveCards(
+                  state,
+                  world,
+                  recent,
+                  offerVenueCards(
+                    state,
+                    world,
+                    recent,
+                    offerDealCards(state, world, recent, traditionEvents),
+                  ),
+                ),
               ),
             ),
           ),
@@ -360,7 +373,9 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
       card.trigger === "legacy" ||
       card.trigger === "stoppage" ||
       card.trigger === "directorAsk" ||
-      card.trigger === "ruleProposed"
+      card.trigger === "ruleProposed" ||
+      card.trigger === "growthFork" ||
+      card.trigger === "growthLevel"
     )
       continue;
     if (state.quarter < card.minQuarter || state.ppTier < card.minTier) continue;
@@ -617,8 +632,14 @@ function applyEffects(
   const population = world.countries[index]?.population;
   if (population === undefined) throw new Error("Unknown event market");
   for (const effect of effects) {
+    // Card PP is invested in the card's own track (GDD v1.44).
     if (effect.type === "pp") {
-      next = { ...next, pp: next.pp + effect.amount };
+      next = investCardPP(next, world, eventFamily(event), effect.amount);
+      continue;
+    }
+    // A fork side taken on the growth-fork card (GDD v1.44).
+    if (effect.type === "growthSide") {
+      next = takeForkSide(next, world, event, effect.side);
       continue;
     }
     if (

@@ -165,7 +165,8 @@ export function App() {
       data-turn={snapshot?.turn}
       data-quarter={snapshot?.quarter}
       data-player-fandom-score={player?.fandomScore}
-      data-pp={snapshot?.pp}
+      data-pp-income={snapshot?.ppIncomePerTurn}
+      data-invested={snapshot?.growth.reduce((sum, track) => sum + track.units, 0)}
       data-fund={snapshot?.federation.cash}
       data-anchor={snapshot.anchorCountryId}
       data-seed={snapshot.seed}
@@ -244,7 +245,9 @@ export function App() {
             <span aria-hidden="true">&#10022;</span>
             <div>
               <small>{t("map.prestige")}</small>
-              <b>{compact(snapshot?.pp ?? 0)}</b>
+              <b title={t("map.prestigeNote")}>
+                {t("map.prestigeIncome", { value: compact(snapshot?.ppIncomePerTurn ?? 0) })}
+              </b>
             </div>
           </div>
           <div

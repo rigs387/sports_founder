@@ -48,7 +48,7 @@ const NO_COSTS: LeagueCosts = {
 
 type CostState = Pick<
   GameState,
-  "countries" | "flagship" | "growthNodes" | "ppTier" | "agreement" | "directors"
+  "countries" | "flagship" | "growthNodes" | "growth" | "ppTier" | "agreement" | "directors"
 >;
 
 /** The flagship's agreement in force (GDD v1.39), or the default before the first. */
@@ -93,10 +93,10 @@ export function leagueCosts(
   if (!league || tier === undefined) return NO_COSTS;
   const countryId = world.countries[index]?.id ?? "";
   const running =
-    runningCostPerQuarter(world, index, tier, state.growthNodes) *
+    runningCostPerQuarter(world, index, tier, state) *
     directorFactors(state, world, countryId).runningCost;
   const upkeep = venueUpkeep(world, index, tier, league.venue.level, state.growthNodes);
-  const youth = youthUpkeep(world, index, tier, league.youth.level, state.growthNodes);
+  const youth = youthUpkeep(world, index, tier, league.youth.level, state);
   const atSeat = countryId === state.flagship.countryId;
   const director = directorSalary(state, world, index, tier);
   const share = playersShare(state, world, index, tier);
@@ -144,7 +144,7 @@ export function leagueCosts(
   // The growth tree's salary cap or star pay scales star wages, and the payroll baseline below
   // Professional (GDD v1.35); from Professional up the agreement's share is what is paid
   // (GDD v1.39). The agreement's own cap limits each star's wage.
-  const wage = shapeFactors(world, state.growthNodes).wageFactor;
+  const wage = shapeFactors(world, state).wageFactor;
   const payroll = share === null ? players * wage : players;
   const capped = capInForce(state, world);
   const wages =

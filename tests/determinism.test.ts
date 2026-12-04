@@ -57,16 +57,14 @@ describe("determinism", () => {
     ["media-rush", mediaRush],
   ] as const)("is deterministic while %s buys growth nodes turn after turn", (_name, bot) => {
     // An anchor and genome that fit, so both bots survive and keep buying nodes over many turns.
-    // Long enough that a bot buys several nodes at growth-tree prices, which rise with the sport.
+    // Long enough that investment opens several levels.
     const setup = setupFor(31, "austria", presetGenome("long-innings"));
     const a = runWithPolicy(createCampaign(world, setup), 160, bot);
     const b = runWithPolicy(createCampaign(world, setup), 160, bot);
     expect(b).toStrictEqual(a);
     expect(serializeSave(b)).toBe(serializeSave(a));
-    // Several purchases spread over separate turns: enough to exercise buying repeatedly without
-    // the guard tracking what the tree happens to cost. Since prices became quarters of income
-    // (GDD v1.34), greedy-spread spends more of its PP moving focus, so three purchases is enough.
-    const purchases = a.landmarks.filter((l) => l.kind === "nodeBought");
+    // Several levels opened over separate turns (GDD v1.44): investment opens them repeatedly.
+    const purchases = a.landmarks.filter((l) => l.kind === "levelOpened");
     expect(purchases.length).toBeGreaterThanOrEqual(3);
     expect(new Set(purchases.map((l) => l.turn)).size).toBeGreaterThan(2);
   });
@@ -103,7 +101,7 @@ describe("determinism", () => {
   });
 
   it("ending a turn and applying an action do not mutate the previous state", () => {
-    const state = funded({ ...createCampaign(world, setupFor(7)), pp: 1000 });
+    const state = funded({ ...createCampaign(world, setupFor(7)) });
     const before = structuredClone(state);
     endTurn(state, world);
     applyAction(state, world, { type: "assignFocus", slot: 0, countryId: "czechia" });

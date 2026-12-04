@@ -6,6 +6,7 @@ import { newDirectors } from "./directors";
 import { emptyEvents } from "./events-state";
 import { newFederation } from "./federation";
 import { newFlagship } from "./flagship";
+import { newGrowth } from "./growth";
 import { newHallOfFame } from "./hall-of-fame";
 import { defaultIdentitySetup, foundSport, identityProblems } from "./identity";
 import { newLeague } from "./leagues";
@@ -122,7 +123,6 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     genome: genome.data,
     turn: 1,
     quarter: 0,
-    pp: start.startingPP,
     ppTier: start.startingTier,
     tierTrack: {
       peakTier: start.startingTier,
@@ -133,6 +133,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     },
     focus,
     growthNodes: [],
+    growth: newGrowth(world),
     win: { atTop: false, turnsHeld: 0, won: null },
     outcome: null,
     sports,

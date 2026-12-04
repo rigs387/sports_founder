@@ -13,7 +13,7 @@ import {
   updateCulture,
 } from "../src/sim";
 import { clubIds, fresh, ofType, withSeason, withTradition } from "./culture-helpers";
-import { withConfig, world } from "./helpers";
+import { ppInvested, withConfig, world } from "./helpers";
 
 // Culture, first build (GDD v1.22): traditions as cards.
 
@@ -36,7 +36,7 @@ describe("tradition moments", () => {
       { type: "pp", amount: world.config.culture.birthPP.trophy },
     ]);
     const collected = applyAction(offered, world, { type: "collectMoment", eventId: born.id });
-    expect(collected.pp).toBeCloseTo(offered.pp + world.config.culture.birthPP.trophy);
+    expect(ppInvested(offered, collected)).toBeCloseTo(world.config.culture.birthPP.trophy);
   });
 
   it("every loss is a moment with no reward", () => {

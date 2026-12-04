@@ -151,7 +151,7 @@ const campaigns = ["senegal", "tuvalu"].map((anchorCountryId) => {
       turn: current.turn,
       year: current.year,
       quarterOfYear: current.quarterOfYear,
-      pp: Math.round(current.pp),
+      pp: Math.round(current.ppIncomePerTurn),
       ppTier: current.ppTier,
       outcome: current.outcome,
       countries: current.countries.map((country) => ({

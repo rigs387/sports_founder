@@ -4,6 +4,7 @@ import type { EventRecord } from "./events-state";
 import { activeClubs } from "./flagship";
 import { demoteHardcore, runningCostPerQuarter } from "./leagues";
 import { landmarks } from "./records";
+import { shapeFactors } from "./shape";
 import { type GameState, PLAYER_INDEX, type World } from "./types";
 
 // Club relocation (GDD v1.41, tech plan 2.33): a seat club in the bottom two of the table for
@@ -26,12 +27,16 @@ export function relocationAsk(
   if (flagship.relocation?.open) return null;
   const seat = state.countries.find((c) => c.countryId === flagship.countryId);
   if (!seat?.league) return null;
+  // The ownership fork (GDD v1.43): fan-owned clubs never ask; private owners ask sooner.
+  const asks = shapeFactors(world, state).relocationAsks;
+  if (asks <= -1) return null;
+  const badSeasons = Math.max(1, config.badSeasons - Math.max(0, Math.floor(asks + 1e-9)));
   // Lost seasons are gaps: the last summaries played at the seat count as running.
   const summaries = flagship.seasons
     .filter((s) => s.countryId === flagship.countryId)
-    .slice(-config.badSeasons);
+    .slice(-badSeasons);
   const last = summaries.at(-1);
-  if (summaries.length < config.badSeasons || !last) return null;
+  if (summaries.length < badSeasons || !last) return null;
   // Asked once an offseason, and again only after a further bad season.
   if (flagship.relocation !== null && flagship.relocation.season >= last.season) return null;
   const bottom = (clubId: number) =>
@@ -183,8 +188,7 @@ export function ownersLoss(state: GameState, world: World): number {
   const tier = state.countries[index]?.league?.tier;
   if (tier === undefined) return 0;
   return (
-    world.config.flagship.relocation.ownersLoss *
-    runningCostPerQuarter(world, index, tier, state.growthNodes)
+    world.config.flagship.relocation.ownersLoss * runningCostPerQuarter(world, index, tier, state)
   );
 }
 

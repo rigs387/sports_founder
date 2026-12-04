@@ -16,7 +16,7 @@ import {
   updateCulture,
 } from "../src/sim";
 import { clubIds, fresh, withSeason } from "./culture-helpers";
-import { setupFor, withConfig, world } from "./helpers";
+import { invested, setupFor, withConfig, world } from "./helpers";
 
 // Playtest follow-ups (GDD v1.32, tech plan 2.19 step 1).
 
@@ -224,7 +224,7 @@ describe("presentation (tech plan 2.19 step 2)", () => {
     const after = applyAction(state, world, { type: "collectMinorMoments" });
     expect(minorMomentIds(after, world)).toEqual([]);
     expect(after.events.pending.map((e) => e.id)).toEqual(others);
-    expect(after.pp).toBeGreaterThan(state.pp);
+    expect(invested(after)).toBeGreaterThan(invested(state));
     expect(checkAction(after, world, { type: "collectMinorMoments" })).not.toBeNull();
   });
 

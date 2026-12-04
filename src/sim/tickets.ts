@@ -32,7 +32,7 @@ export function ticketFactors(
  * per step up × (1 + the seat's tradition weight), at most all of them; nothing for a cut.
  */
 export function raiseShare(
-  state: Pick<GameState, "culture" | "growthNodes" | "hallOfFame" | "flagship">,
+  state: Pick<GameState, "culture" | "growthNodes" | "growth" | "hallOfFame" | "flagship">,
   world: World,
   from: TicketStance,
   to: TicketStance,

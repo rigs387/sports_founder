@@ -9,6 +9,7 @@ import {
   PLAYER_INDEX,
   serializeSave,
   shapeFactors,
+  takeSide,
   updateCulture,
 } from "../src/sim";
 import { clubIds, fresh, ofType, withSeason } from "./culture-helpers";
@@ -57,7 +58,7 @@ describe("shaping the sport", () => {
     expect(clubTarget("elite", world)).toBe(20);
   });
 
-  it("broadcast breaks cost the anchor's purists once, at purchase", () => {
+  it("broadcast breaks cost the anchor's purists once, when the side is taken", () => {
     const base = createCampaign(world, setupFor(4, "brazil"));
     const anchor = countryIndex(world, base.anchorCountryId);
     const media = [
@@ -73,7 +74,6 @@ describe("shaping the sport", () => {
     const ready: GameState = {
       ...base,
       ppTier: 2,
-      pp: 1e6,
       growthNodes: media,
       countries: base.countries.map((country, i) =>
         i === anchor
@@ -86,7 +86,12 @@ describe("shaping the sport", () => {
           : country,
       ),
     };
-    const bought = applyAction(ready, world, { type: "buyNode", nodeId: "broadcast-breaks" });
+    // The media track waits on its fork; taking the side opens it (GDD v1.44).
+    const waiting = {
+      ...ready,
+      growth: { ...ready.growth, media: { ...ready.growth.media, waiting: "breaks" } },
+    };
+    const bought = takeSide(waiting, world, "broadcast-breaks");
     const fans = (s: GameState) => s.countries[anchor]?.fans[PLAYER_INDEX];
     expect(fans(bought)?.hardcore).toBe(97_000);
     expect((fans(bought)?.casual ?? 0) - (fans(ready)?.casual ?? 0)).toBe(3_000);

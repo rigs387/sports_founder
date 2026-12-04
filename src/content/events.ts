@@ -49,6 +49,8 @@ export const eventEffectSchema = z.union([
   z.strictObject({ type: z.literal("directorAsk") }),
   /** Makes the rule change a deal partner proposed (GDD v1.41), with no PP price. */
   z.strictObject({ type: z.literal("ruleProposal") }),
+  /** Takes a side of the fork the growth-fork card offers (GDD v1.44): 0 or 1, as listed. */
+  z.strictObject({ type: z.literal("growthSide"), side: z.union([z.literal(0), z.literal(1)]) }),
   /** Moves the failing seat club the card names to its bigger town (GDD v1.41). */
   z.strictObject({ type: z.literal("clubMove") }),
   // The repeat-final card only (GDD v1.22): one extra meeting toward a derby between the two clubs.
@@ -183,6 +185,10 @@ const template = z
       "relocation",
       /** The founding family's torch passed (GDD v1.40), told from the landmark. */
       "familyHandoff",
+      /** A growth track reached a fork (GDD v1.44): a side, or later, offered each turn. */
+      "growthFork",
+      /** Investment opened a growth level (GDD v1.44): a toast, told from the landmark. */
+      "growthLevel",
     ]),
     /** directorAsk cards only: the ask the card tells. */
     ask: z.enum(DIRECTOR_ASKS).nullable().default(null),
@@ -326,6 +332,32 @@ const template = z
         card.cooldownTurns !== null
       )
         issue("A director's ask follows its own fact: campaign scope, no filters or cooldown");
+    }
+    // A growth fork (GDD v1.44): the first side, the second, or later (free, the default).
+    if (
+      (card.trigger === "growthFork") !==
+      card.choices.some((c) => c.effects.some((e) => e.type === "growthSide"))
+    )
+      issue("Only the growth-fork card takes a fork side");
+    if (card.trigger === "growthFork") {
+      const ids = card.choices.map((c) => c.id).join();
+      const side = (id: string) =>
+        card.choices.find((c) => c.id === id)?.effects.find((e) => e.type === "growthSide");
+      if (
+        card.kind !== "decision" ||
+        ids !== "first,second,later" ||
+        card.defaultChoice !== "later"
+      )
+        issue("A growth fork is a decision: first, second or later, later by default");
+      if (
+        (side("first") as { side?: number } | undefined)?.side !== 0 ||
+        (side("second") as { side?: number } | undefined)?.side !== 1 ||
+        card.choices.some((c) => c.quarters !== 0) ||
+        (card.choices.find((c) => c.id === "later")?.effects.length ?? 1) !== 0
+      )
+        issue("A growth fork's sides are free and in order; later has no effect");
+      if (card.scope !== "campaign" || card.health.length || card.cooldownTurns !== null)
+        issue("A growth fork follows its track: campaign scope, no filters or cooldown");
     }
     // A partner's rule proposal (GDD v1.41): accept or decline, declining by default.
     if (card.trigger === "ruleProposed") {

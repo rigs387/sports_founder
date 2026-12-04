@@ -8,7 +8,7 @@ import {
   runTurns,
   stepQuarter,
 } from "../src/sim";
-import { presetGenome, setupFor, sweepAnchors, withConfig, world } from "./helpers";
+import { invested, presetGenome, setupFor, sweepAnchors, withConfig, world } from "./helpers";
 
 const setup = setupFor(11);
 const UNREACHABLE = Number.MAX_SAFE_INTEGER;
@@ -50,7 +50,7 @@ describe("turn = N quarters, with N set by PP tier", () => {
     // health bookkeeping on top.
     expect(turned.quarter).toBe(byQuarter.quarter);
     expect(turned.rng).toStrictEqual(byQuarter.rng);
-    expect(turned.pp).toBe(byQuarter.pp);
+    expect(invested(turned)).toBe(invested(byQuarter));
     expect(turned.yearly).toStrictEqual(byQuarter.yearly);
     expect(turned.countries.map((c) => c.fans)).toStrictEqual(
       byQuarter.countries.map((c) => c.fans),
@@ -59,7 +59,7 @@ describe("turn = N quarters, with N set by PP tier", () => {
       byQuarter.countries.map((c) => c.league?.cash),
     );
     expect(turned.turn).toBe(start.turn + 1);
-    expect(byQuarter.pp).toBeGreaterThan(start.pp);
+    expect(invested(byQuarter)).toBeGreaterThan(invested(start));
     expect(byQuarter.yearly).toHaveLength(1);
   });
 

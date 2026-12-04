@@ -47,10 +47,10 @@ nodes:
   expansion: { x: 1300, y: 20, icon: shield }
   compact-league: { x: 1300, y: 240, icon: trophy }
   central-purchasing: { x: 1484, y: 130, icon: flag }
-  youth-academies: { x: 1668, y: 130, icon: club }
+  youth-office: { x: 1668, y: 130, icon: club }
   players-liaison: { x: 1852, y: 130, icon: shield }
-  salary-cap: { x: 2036, y: 20, icon: trophy }
-  star-pay: { x: 2036, y: 240, icon: flag }
+  fan-owned: { x: 2036, y: 20, icon: fans }
+  private-investors: { x: 2036, y: 240, icon: trophy }
   oral-history: { x: 12, y: 130, icon: fans }
   supporters-clubs: { x: 196, y: 130, icon: voice }
   club-museums: { x: 380, y: 130, icon: trophy }

@@ -21,9 +21,7 @@ import { countryIndex, setupFor, withConfig, world } from "./helpers";
 
 // Culture, first build (GDD v1.22): betrayal — amendments, the seat move and the trophy's name.
 
-const content: World = withConfig(world, (config) => {
-  config.start.startingPP = 100_000;
-});
+const content: World = withConfig(world, (config) => {});
 const ANCHOR = "brazil";
 
 /** Brazil in the offseason after two years, with fans to lose, under this ethos. */

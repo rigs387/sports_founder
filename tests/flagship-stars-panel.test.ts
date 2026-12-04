@@ -18,7 +18,7 @@ import {
   type TurnSnapshot,
   type World,
 } from "../src/sim";
-import { seatFunded, setupFor, withConfig, world } from "./helpers";
+import { invested, seatFunded, setupFor, withConfig, world } from "./helpers";
 
 // The Stars panel's data (GDD v1.16, tech plan 2.6 step 8): recorded facts, backing and the
 // reasons an action is blocked. Skill and star strength never reach the snapshot.
@@ -27,7 +27,6 @@ import { seatFunded, setupFor, withConfig, world } from "./helpers";
 const content: World = withConfig(world, (config) => {
   config.flagship.players.credit = { base: 1, perSkill: 0, pivot: 50, min: 1, max: 1 };
   config.flagship.stars.moveChance = 0;
-  config.start.startingPP = 10_000;
 });
 
 /** Brazil after its first season, in the next offseason, with a star. */
@@ -209,7 +208,7 @@ describe("the worker round-trip", () => {
     expect(dropped.ok).toBe(true);
     expect(panelStar(dropped.snapshot, star.id).backing).toBeNull();
     expect(dropped.snapshot.flagship.backing.used).toBe(0);
-    expect(dropped.snapshot.pp).toBe(backed.snapshot.pp);
+    expect(invested(dropped.snapshot)).toBe(invested(backed.snapshot));
     expect(api.applyAction({ type: "dropStar", playerId: star.id }).ok).toBe(false);
   });
 });

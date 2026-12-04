@@ -71,6 +71,7 @@ export function computeExposure(
     | "countries"
     | "focus"
     | "growthNodes"
+    | "growth"
     | "events"
     | "quarter"
     | "flagship"
@@ -81,7 +82,7 @@ export function computeExposure(
 ): CountryExposure[] {
   const { exposure: settings, focus: focusSettings } = world.config;
   const strengths = outboundStrengths(state, world);
-  const growth = growthFactors(world, state.growthNodes);
+  const growth = growthFactors(world, state);
   const focused = new Set(state.focus.filter((id): id is string => id !== null));
   const backing = backingEffects(state.flagship, world);
   const backingSource = world.countries.findIndex((country) => country.id === backing.countryId);

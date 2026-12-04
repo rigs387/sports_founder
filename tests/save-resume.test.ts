@@ -120,7 +120,7 @@ describe("save and resume", () => {
 
   it("a loaded save re-serializes byte-identically, including RNG, genome and focus", () => {
     let state = runTurns(createCampaign(world, setupFor(3)), world, 25);
-    state = applyAction(funded({ ...state, pp: 500 }), world, {
+    state = applyAction(funded({ ...state }), world, {
       type: "assignFocus",
       slot: 0,
       countryId: "czechia",
@@ -308,7 +308,7 @@ describe("save and resume", () => {
 
 describe("saves with the growth tree (format 5)", () => {
   const setup = setupFor(4471, firstAnchor, presetGenome("long-innings"));
-  const bought = (state: GameState) => state.landmarks.filter((l) => l.kind === "nodeBought");
+  const bought = (state: GameState) => state.landmarks.filter((l) => l.kind === "levelOpened");
 
   it("resumes identically when the bot bought nodes before the save and keeps buying after", () => {
     let midway = createCampaign(world, setup);
@@ -345,7 +345,7 @@ describe("saves with the growth tree (format 5)", () => {
     const withoutTree: GameState = {
       ...current,
       growthNodes: [],
-      landmarks: current.landmarks.filter((l) => l.kind !== "nodeBought"),
+      landmarks: current.landmarks.filter((l) => l.kind !== "levelOpened"),
     };
     const {
       growthNodes: _g,

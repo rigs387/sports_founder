@@ -15,6 +15,7 @@ import {
   newLegacy,
   newStandouts,
   newWorldChampionship,
+  priceIncome,
 } from "../src/sim";
 
 export const world = loadWorldFromDisk();
@@ -160,7 +161,8 @@ export function crowdless(seasons: GameState["flagship"]["seasons"]) {
 
 /**
  * The world without the flagship's ways of reaching fans: no season, star or tradition cards, no
- * tradition effects, no broadcast and no star wages (GDD v1.15, v1.16, v1.22, v1.23, v1.30). Its matches alone must
+ * tradition effects, no broadcast, no star wages and no growth from investment (GDD v1.15, v1.16,
+ * v1.22, v1.23, v1.30, v1.44). Its matches alone must
  * leave the world as it was.
  */
 export function cardless(base: World): World {
@@ -185,6 +187,16 @@ export function cardless(base: World): World {
         broadcast: { ...flagship.broadcast, ceiling: silent },
         payroll: { ...flagship.payroll, wageShare: 0 },
       },
+    },
+    // Card Prestige is invested (GDD v1.44), and the flagship decides which cards come: with no
+    // efficiency and no level ever reached, investment leaves the world alone.
+    growthTree: {
+      ...base.growthTree,
+      efficiency: {
+        ...base.growthTree.efficiency,
+        tracks: { grassroots: [], media: [], institutions: [], culture: [] },
+      },
+      nodes: base.growthTree.nodes.map((node) => ({ ...node, quarters: 1e9 })),
     },
     events: {
       ...base.events,
@@ -240,4 +252,15 @@ export function seatFunded(state: GameState, cash = 1e9): GameState {
         : country,
     ),
   };
+}
+
+/** Units invested in all growth tracks (GDD v1.44), from a state or a snapshot. */
+export function invested(state: { growth: GameState["growth"] | { units: number }[] }): number {
+  const tracks = Array.isArray(state.growth) ? state.growth : Object.values(state.growth);
+  return tracks.reduce((sum, track) => sum + track.units, 0);
+}
+
+/** The Prestige invested between two states, at the earlier state's base income (GDD v1.44). */
+export function ppInvested(before: GameState, after: GameState, at: World = world): number {
+  return (invested(after) - invested(before)) * priceIncome(before, at);
 }

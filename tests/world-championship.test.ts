@@ -15,7 +15,7 @@ import {
   snapshot,
   yearOfQuarter,
 } from "../src/sim";
-import { funded as fundedWith, setupFor, world } from "./helpers";
+import { funded as fundedWith, invested, setupFor, world } from "./helpers";
 
 // The World Championship's founding, calendar and hosts (GDD v1.37, tech plan 2.23 step 5).
 
@@ -39,7 +39,7 @@ function withTeams(state: GameState, count: number): GameState {
 function firstOffseason(): GameState {
   let state = createCampaign(world, setupFor(7, "brazil"));
   while (!state.flagship.offseason) state = endTurn(state, world);
-  return { ...withTeams(state, rules.foundingTeams), pp: 1e9 };
+  return { ...withTeams(state, rules.foundingTeams) };
 }
 
 const found = (state: GameState, name = "  The   World Cup ") =>
@@ -67,7 +67,7 @@ describe("the World Championship", () => {
     expect(ready.federation.cash - founded.federation.cash).toBeCloseTo(
       foundingPrice(ready, world),
     );
-    expect(founded.pp).toBe(ready.pp);
+    expect(invested(founded)).toBe(invested(ready));
     expect(championship.founded).toEqual({
       name: "The World Cup",
       turn: ready.turn,
@@ -167,7 +167,7 @@ describe("the World Championship", () => {
     // No bids until the offseason before the next tournament.
     expect(state.worldChampionship.bids).toEqual([]);
     while (state.worldChampionship.bids.length === 0) {
-      state = { ...endTurn(state, world), pp: 1e9 };
+      state = { ...endTurn(state, world) };
       expect(state.outcome).toBeNull();
     }
     expect(state.flagship.offseason).toBe(true);

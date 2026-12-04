@@ -39,7 +39,7 @@ export function venueTerms(state: GameState, world: World): VenueTerms | null {
   const price = nextVenuePrice(world, index, league.tier, league.venue.level, state.growthNodes);
   const seasons = settings.buildSeasons[level - 2];
   if (price === null || seasons === undefined) return null;
-  const basis = venueCostBasis(world, index, league.tier, level, state.growthNodes);
+  const basis = venueCostBasis(world, index, league.tier, level, state);
   return {
     level,
     price,

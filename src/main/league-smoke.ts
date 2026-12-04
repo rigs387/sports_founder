@@ -39,7 +39,7 @@ export async function verifyLeagues(
       hardcore: number;
     }>(`(() => {
     const game=document.querySelector('[data-testid="game"]');const league=document.querySelector('${scope}');
-    return {pp:Number(game.dataset.pp),fund:Number(game.dataset.fund),turn:Number(game.dataset.turn),status:game.dataset.status,tier:league?.dataset.tier,cash:Number(league?.dataset.cash),hardcore:Number(league?.dataset.hardcore)};
+    return {pp:Number(game.dataset.invested),fund:Number(game.dataset.fund),turn:Number(game.dataset.turn),status:game.dataset.status,tier:league?.dataset.tier,cash:Number(league?.dataset.cash),hardcore:Number(league?.dataset.hardcore)};
   })()`);
   const wait = async (turn?: number) => {
     const deadline = Date.now() + 15000;

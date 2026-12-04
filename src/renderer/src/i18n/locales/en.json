@@ -92,7 +92,8 @@
     "effects": {
       "conversion": "{{value, number(style: percent; signDisplay: always; maximumFractionDigits: 1)}} {{target}} conversion for {{quarters}} quarters.",
       "spread": "{{value, number(style: percent; signDisplay: always; maximumFractionDigits: 1)}} incoming {{target}} spread for {{quarters}} quarters.",
-      "pp": "Gain {{amount, number(maximumFractionDigits: 1)}} PP.",
+      "pp": "{{amount, number(maximumFractionDigits: 1)}} Prestige invested in this card's growth track.",
+      "growthSide": "Open {{node}} for good:",
       "uninterestedToCasual": "{{share, number(style: percent; maximumFractionDigits: 3)}} of locally uninterested people become casual fans, rounded down.",
       "casualToHardcore": "Up to {{share, number(style: percent; maximumFractionDigits: 1)}} of local casual fans become hardcore, limited by people without a hardcore sport.",
       "hardcoreDemotion": "{{share, number(style: percent; maximumFractionDigits: 1)}} of local hardcore fans become casual, rounded down.",
@@ -172,6 +173,19 @@
         "choices": {
           "move": "Let them move to {{to}}",
           "stay": "Keep the club in {{from}}"
+        }
+      },
+      "level-opened": {
+        "title": "{{node}} opens",
+        "body": "Your investment has opened {{node}}. It works from now on; see the Growth tab for what it does."
+      },
+      "growth-fork": {
+        "title": "{{track}} reaches a fork",
+        "body": "Your investment in {{track}} has reached a choice that shapes the sport for good: {{first}} or {{second}}. The track goes no further until you choose, though what you put in still raises its efficiency. You can leave it for now; the choice comes back next turn.",
+        "choices": {
+          "first": "{{choice}}",
+          "second": "{{choice}}",
+          "later": "Decide later"
         }
       },
       "seat-orphaned": {
@@ -955,7 +969,7 @@
   },
   "growth": {
     "heading": "Growth tree",
-    "owned": "Owned",
+    "owned": "Open",
     "available": "Available now",
     "noneOwned": "Nothing bought yet",
     "noneAvailable": "Nothing to buy right now",
@@ -963,6 +977,28 @@
     "lockedCount_other": "{{count}} nodes still locked",
     "nodeWithCategory": "{{name}} ({{category}})",
     "cost": "{{cost, number(maximumFractionDigits: 1)}} PP",
+    "threshold": "{{value, number(maximumFractionDigits: 1)}} q",
+    "dials": {
+      "title": "Where your Prestige goes",
+      "income": "{{pp, number(maximumFractionDigits: 0)}} Prestige a turn, all of it invested. A level opens when its track's investment reaches the level's threshold, in quarters of income (q).",
+      "closed": "Opens at tier {{tier}}: {{name}}. Until then its share goes to the open tracks.",
+      "waiting": "A choice waits: {{nodes}}. Answer its card on the map.",
+      "complete": "Every level open. Investment still raises efficiency, more slowly.",
+      "next_one": "Next: {{name}}, in about {{count, number(maximumFractionDigits: 1)}} turn",
+      "next_other": "Next: {{name}}, in about {{count, number(maximumFractionDigits: 1)}} turns",
+      "nextIdle": "Next: {{name}}. Nothing is invested here now.",
+      "dialLabel": "{{track}} dial",
+      "less": "Less",
+      "more": "More",
+      "percent": "{{value, number(style: percent; maximumFractionDigits: 0)}}",
+      "levels": "Level {{open}} of {{total}}",
+      "efficiency": "Efficiency",
+      "noEfficiency": "Nothing invested yet.",
+      "total": "Total {{value, number(style: percent; maximumFractionDigits: 0)}}",
+      "apply": "Set the dials",
+      "mustTotal": "The dials must add up to 100%",
+      "note": "Every unit invested raises its track's efficiency on its everyday rates, after the last level at a quarter of the rate. Card Prestige goes to the card's own track."
+    },
     "tooExpensive": "{{cost, number(maximumFractionDigits: 1)}} PP (not enough PP)",
     "categories": {
       "grassroots": "Grassroots",
@@ -1012,10 +1048,10 @@
       "expansion": "Expansion",
       "compact-league": "Compact League",
       "central-purchasing": "Central Purchasing",
-      "youth-academies": "Youth Academies",
+      "youth-office": "Youth Development Office",
       "players-liaison": "Players' Liaison",
-      "salary-cap": "Salary Cap",
-      "star-pay": "Star Pay",
+      "fan-owned": "Fan-Owned Clubs",
+      "private-investors": "Private Investors",
       "oral-history": "Oral History",
       "supporters-clubs": "Supporters' Clubs",
       "club-museums": "Club Museums",
@@ -1040,7 +1076,7 @@
       "tier": "Tier {{tier}}",
       "find": "Find upgrade",
       "paths": "Upgrade paths",
-      "ownedCount": "{{owned}} / {{total}} owned",
+      "ownedCount": "{{owned}} / {{total}} open",
       "nodeLabel": "{{name}}. {{status}} {{cost}}",
       "choiceTag": "↔ CHOICE",
       "permanentChoice": "↔ Permanent choice",
@@ -1059,19 +1095,23 @@
       "conditional": "Base effect; varies with {{attributes}}.",
       "baseEffects": "Effects are base modifiers. Country conditions and existing upgrades affect the final result.",
       "ended": "The campaign has ended. Your growth choices remain visible.",
+      "investNote": "Prestige never banks: it is invested across the tracks by your dials, and levels open as investment reaches them.",
+      "waitingCard": "A permanent choice waits on the map: answer the fork's card.",
+      "nextLevel": "Next on this track: opens at {{threshold, number(maximumFractionDigits: 1)}} q invested ({{since, number(maximumFractionDigits: 1)}} so far).",
+      "forkCard": "A permanent choice: when the track reaches it, a card offers this or {{nodes}}.",
       "chooseTitle": "Choose your path.",
       "confirmWarning": "Choosing {{name}} permanently closes {{nodes}}. Purchases have no refunds.",
       "yourSelection": "Your selection",
       "otherPath": "The other path",
       "cancel": "Keep thinking",
       "confirm": "Choose {{name}} · {{cost}}",
-      "footer": "Invest in your sport. Every purchase is permanent.",
+      "footer": "Prestige is invested every quarter. Fork choices are permanent.",
       "states": {
-        "owned": "Owned",
-        "available": "Available",
+        "owned": "Open",
+        "next": "Next",
+        "waiting": "Choose on its card",
         "locked": "Locked",
-        "excluded": "Path closed",
-        "saving": "Save PP"
+        "excluded": "Path closed"
       },
       "taglines": {
         "grassroots": "Local people. Lasting roots.",
@@ -1116,7 +1156,13 @@
         "scoring": "{{value, number(style: percent; signDisplay: always; maximumFractionDigits: 1)}} scoring chances in flagship games",
         "starPull": "{{value, number(style: percent; signDisplay: always; maximumFractionDigits: 1)}} pull of backed stars on new fans",
         "traditionBirth": "{{value, number(style: percent; signDisplay: always; maximumFractionDigits: 1)}} sooner births for {{traditions}}",
-        "puristBacklash": "{{value, number(style: percent; maximumFractionDigits: 1)}} of hardcore fans at home turn casual, once"
+        "puristBacklash": "{{value, number(style: percent; maximumFractionDigits: 1)}} of hardcore fans at home turn casual, once",
+        "promotionInvestment": "{{value, number(style: percent; signDisplay: always; maximumFractionDigits: 1)}} investors' money for every promotion",
+        "relocationAsks_never": "Owners never ask to move a flagship club",
+        "relocationAsks_sooner": "Owners ask to move a failing flagship club a season sooner",
+        "relocationBetrayal": "{{value, number(style: percent; signDisplay: always; maximumFractionDigits: 1)}} how much a club move betrays its traditions",
+        "youthCost": "{{value, number(style: percent; signDisplay: always; maximumFractionDigits: 1)}} youth program prices and upkeep",
+        "venueCost": "{{value, number(style: percent; signDisplay: always; maximumFractionDigits: 1)}} venue build prices"
       },
       "summaries": {
         "backyard-clinics": "Turn curious neighbors into first-time players.",
@@ -1160,10 +1206,10 @@
         "expansion": "More clubs in the flagship league: more seats, more gate.",
         "compact-league": "Fewer, richer clubs who meet more often.",
         "central-purchasing": "Buy together, spend less.",
-        "youth-academies": "Grow the fans who grow up with the game.",
+        "youth-office": "Youth programs cost less to build and to keep.",
         "players-liaison": "Keep the peace between clubs and players.",
-        "salary-cap": "Lower wages and evener clubs.",
-        "star-pay": "Pay stars what they are worth: they stay, and more of them shine.",
+        "fan-owned": "Supporters own their clubs: no club ever moves, and its traditions are guarded, but investors put less into promotion.",
+        "private-investors": "Money for every promotion, but owners ask to move a failing club a season sooner, and a move betrays more.",
         "oral-history": "Old fans tell the stories, young fans listen.",
         "supporters-clubs": "Fans organize to protect what is theirs.",
         "club-museums": "Keep the trophies and the shirts where people can see them.",
@@ -1558,7 +1604,7 @@
     "chooseDrops_other": "Choose {{count}} focus slots to give up",
     "dropSlot": "Give up slot {{slot}}",
     "inspect": "Show on map",
-    "growthBudget": "{{pp, number(maximumFractionDigits: 1)}} Prestige available. Purchases are permanent; there are no refunds.",
+
     "lockTier": "Requires tier {{tier}}: {{name}}.",
     "lockPrerequisites": "Requires {{nodes}} first.",
     "lockFork": "Locked by your choice of {{node}}.",
@@ -1569,7 +1615,7 @@
       "collectMoment": "Moment collected. Its reward is now part of your campaign.",
       "collectMinorMoments": "Minor stories collected. Their rewards are now part of your campaign.",
       "chooseEvent": "Decision made. Your campaign has been updated.",
-      "buyNode": "Purchased {{node}}.",
+      "setDials": "Investment dials set.",
       "assignFocus": "Slot {{slot}} now focuses on {{country}}.",
       "dropFocusSlot": "Gave up focus slot {{slot}}.",
       "promoteLeague": "Promoted the league in {{country}}.",
@@ -1611,6 +1657,8 @@
       "retrospective": "Retrospective"
     },
     "prestige": "Prestige",
+    "prestigeIncome": "+{{value}} a turn",
+    "prestigeNote": "Prestige earned a turn. It never banks: the growth dials invest all of it.",
     "fund": "Federation fund",
     "fundValue": "{{value, money}}",
     "fundNote": "Last turn: dues {{dues, money}} · payout levy {{levy, money}} · World Championship {{championship, money}}.",

@@ -275,6 +275,7 @@ export function EventBoard() {
                                   star={{
                                     candidate: player(current.facts.star?.candidateId),
                                     cash: option.leagueCash,
+                                    fork: current.facts.growth?.forkId,
                                   }}
                                 />
                               ))
