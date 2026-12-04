@@ -10,7 +10,7 @@ describe("standings", () => {
     while (state.yearly.length < 2) state = endTurn(state, world);
     const view = snapshot(state, world);
     const ids = view.standings.sports.map((s) => s.sportId);
-    expect([...ids].sort()).toEqual(["cricket", "player", "soccer"]);
+    expect([...ids].sort()).toEqual(["player", ...world.rivals.map((r) => r.id)].sort());
     const scores = view.standings.sports.map((s) => s.fandomScore);
     expect(scores).toEqual([...scores].sort((a, b) => b - a));
     const leads = view.standings.sports.reduce((sum, s) => sum + s.numberOne, 0);
@@ -42,6 +42,6 @@ describe("standings", () => {
     expect(japan?.localRank).toBe(1);
     expect(japan?.leaderSportId).toBe("player");
     expect(japan?.sports.map((s) => s.sportId)[0]).toBe("player");
-    expect(japan?.sports).toHaveLength(3);
+    expect(japan?.sports).toHaveLength(1 + world.rivals.length);
   });
 });

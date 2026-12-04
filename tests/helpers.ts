@@ -6,17 +6,7 @@ import {
   type WorldContent,
 } from "../src/content";
 import { loadWorldFromDisk } from "../src/runner/content-from-disk";
-import {
-  type CampaignSetup,
-  defaultGenome,
-  type GameState,
-  newCulture,
-  newHallOfFame,
-  newLegacy,
-  newStandouts,
-  newWorldChampionship,
-  priceIncome,
-} from "../src/sim";
+import { type CampaignSetup, defaultGenome, type GameState, priceIncome } from "../src/sim";
 
 export const world = loadWorldFromDisk();
 
@@ -80,85 +70,6 @@ export function countryIndex(w: World, id: string): number {
   return index;
 }
 
-/** The culture an older save gains on loading (format 18): none yet, facts counted from now. */
-export function migratedCulture(state: GameState) {
-  return newCulture(
-    state.seed,
-    state.flagship.season,
-    state.landmarks.length,
-    state.quarter,
-    world,
-  );
-}
-
-/** The Hall of Fame an older save gains on loading (format 23): empty, counting from now. */
-export function migratedHall(state: GameState) {
-  return newHallOfFame(state.flagship.season);
-}
-
-/** The standouts an older save gains on loading (format 27): none yet, aged from now. */
-export function migratedStandouts(state: GameState) {
-  return newStandouts(state.seed, state.flagship.season);
-}
-
-/** The legacy record an older save gains on loading (format 32): nothing met yet. */
-export function migratedLegacy() {
-  return newLegacy();
-}
-
-/** The World Championship an older save gains on loading (format 29): not founded. */
-export function migratedChampionship(state: GameState) {
-  return newWorldChampionship(state.seed);
-}
-
-/** Awards as an older save gains them on loading (format 24): no winners and no award facts. */
-export function awardless(state: GameState): GameState {
-  const told = (list: GameState["events"]["pending"]) =>
-    list.map((event) =>
-      event.facts.season
-        ? {
-            ...event,
-            facts: { ...event.facts, season: { ...event.facts.season, playerOfSeasonId: null } },
-          }
-        : event,
-    );
-  return {
-    ...state,
-    events: {
-      ...state.events,
-      pending: told(state.events.pending),
-      history: told(state.events.history),
-    },
-    flagship: {
-      ...state.flagship,
-      seasons: state.flagship.seasons.map((summary) => ({ ...summary, playerOfSeason: null })),
-    },
-    hallOfFame: {
-      ...state.hallOfFame,
-      inductees: state.hallOfFame.inductees.map((inductee) =>
-        inductee.facts ? { ...inductee, facts: { ...inductee.facts, awards: 0 } } : inductee,
-      ),
-    },
-  };
-}
-
-/** Leagues as an older save gains them on loading (format 22): level 1, nothing built, no record. */
-export function venueless(state: GameState): GameState["countries"] {
-  return state.countries.map((country) =>
-    country.league
-      ? {
-          ...country,
-          league: { ...country.league, venue: { level: 1, building: null, record: null } },
-        }
-      : country,
-  );
-}
-
-/** Seasons as an older save gains them on loading (format 22): no crowd, no record. */
-export function crowdless(seasons: GameState["flagship"]["seasons"]) {
-  return seasons.map((season) => ({ ...season, crowd: null, recordCrowd: false }));
-}
-
 /**
  * The world without the flagship's ways of reaching fans: no season, star or tradition cards, no
  * tradition effects, no broadcast, no star wages and no growth from investment (GDD v1.15, v1.16,
@@ -206,35 +117,6 @@ export function cardless(base: World): World {
       ),
     },
   };
-}
-
-/** The events without tradition cards: what a save older than format 18 could hold. */
-/**
- * The events without Hall of Fame cards: what a save older than format 23 could hold (since GDD
- * v1.35 the first star, and so a Hall class with it, comes in the first season).
- */
-export function withoutHallEvents(state: GameState): GameState {
-  const keep = (list: GameState["events"]["pending"]) =>
-    list.filter((event) => event.facts.hall === null);
-  const { events } = state;
-  return {
-    ...state,
-    events: { ...events, pending: keep(events.pending), history: keep(events.history) },
-  };
-}
-
-/** The events without star cards: what a save older than format 15 could hold (GDD v1.35 makes
- * stars from the first season, so short campaigns now have them). */
-export function withoutStarEvents(events: GameState["events"]): GameState["events"] {
-  const keep = (list: GameState["events"]["pending"]) =>
-    list.filter((event) => event.facts.star === null);
-  return { ...events, pending: keep(events.pending), history: keep(events.history) };
-}
-
-export function withoutTraditionEvents(events: GameState["events"]): GameState["events"] {
-  const keep = (list: GameState["events"]["pending"]) =>
-    list.filter((event) => event.facts.tradition === null);
-  return { ...events, pending: keep(events.pending), history: keep(events.history) };
 }
 
 /** The state with the federation fund holding `cash` (GDD v1.44): money for focus and fund cards. */

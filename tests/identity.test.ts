@@ -142,13 +142,6 @@ describe("saves", () => {
     const state = createCampaign(world, brazil(custom()));
     expect(deserializeSave(serializeSave(state), world)).toEqual(state);
   });
-
-  it("migrate a version 15 save to the seed's defaults, the oldest club founding the sport", () => {
-    const state = createCampaign(world, setupFor(7, "brazil"));
-    const { identity: _i, ...v15 } = state;
-    const loaded = deserializeSave(JSON.stringify({ formatVersion: 15, state: v15 }), world);
-    expect(serializeSave(loaded)).toBe(serializeSave(state));
-  });
 });
 
 describe("content", () => {

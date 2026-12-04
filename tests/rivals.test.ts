@@ -136,10 +136,14 @@ describe("rivals hold their ground", () => {
     for (const [i, sport] of before.entries()) {
       if (sport.kind !== "rival") continue;
       const now = after[i];
-      // Rounding whole fans can land a handful above home; never more than that.
-      expect((now?.hardcore ?? 0) / sport.hardcore, sport.sportId).toBeLessThan(1.000001);
+      // Rounding whole fans can land one fan above home in a market; never more than that.
+      const markets = start.countries.filter((c) => (c.fans[i]?.hardcore ?? 0) > 0).length;
+      expect((now?.hardcore ?? 0) - sport.hardcore, sport.sportId).toBeLessThanOrEqual(markets);
       expect((now?.hardcore ?? 0) / sport.hardcore, sport.sportId).toBeGreaterThan(0.99);
-      expect((now?.fandomScore ?? 0) / sport.fandomScore, sport.sportId).toBeCloseTo(1, 2);
+      // Hardcore holds exactly; casual drifts with exposure, both ways by market (measured with
+      // eight rivals, GDD v1.45: at most 1.7% of a rival's casual fans, 0.6% of its score).
+      const scoreRatio = (now?.fandomScore ?? 0) / sport.fandomScore;
+      expect(Math.abs(scoreRatio - 1), sport.sportId).toBeLessThan(0.01);
     }
     // No rival spreads into countries where the real data gives it nobody.
     state.countries.forEach((country, index) => {

@@ -10,7 +10,6 @@ import {
   eventSnapshots,
   type GameState,
   landmarks,
-  newDeals,
   offerEvents,
   PLAYER_INDEX,
   runTurns,
@@ -20,18 +19,7 @@ import {
   settleEvents,
   type TableRow,
 } from "../src/sim";
-import {
-  awardless,
-  countryIndex,
-  crowdless,
-  migratedCulture,
-  migratedHall,
-  setupFor,
-  sweepAnchors,
-  venueless,
-  withWorld,
-  world,
-} from "./helpers";
+import { countryIndex, setupFor, sweepAnchors, withWorld, world } from "./helpers";
 
 // The flagship season as cards (GDD v1.15).
 
@@ -362,58 +350,5 @@ describe("season cards in play", () => {
     const state = offerEvents(seasonEnded([summary(1, 5, 6, 10)]), world, 1);
     const text = serializeSave(state);
     expect(serializeSave(deserializeSave(text, world))).toBe(text);
-  });
-
-  it("migrates a version 8 save: start ratings now, no season facts, nothing offered", () => {
-    const noSeasonCards = withWorld(world, (content) => {
-      content.events.cards = content.events.cards.filter(
-        // Star cards too: stars come from season 1 since GDD v1.35, and format 8 had none.
-        (c) => !["seasonEnd", "tradition", "venue", "hall", "award", "star"].includes(c.trigger),
-      );
-    });
-    const played = runTurns(createCampaign(world, setupFor(5, "brazil")), noSeasonCards, 14);
-    const { seasonOffered: _offered, ...events } = played.events;
-    const strip = (records: GameState["events"]["pending"]) =>
-      records.map(({ facts: { season: _season, ...facts }, ...record }) => ({ ...record, facts }));
-    const {
-      startRatings: _ratings,
-      scoring: _scoring,
-      deals: _deals,
-      ...flagship
-    } = played.flagship;
-    const v8 = {
-      ...played,
-      events: { ...events, pending: strip(events.pending), history: strip(events.history) },
-      flagship: {
-        ...flagship,
-        seasons: flagship.seasons.map(({ startRatings: _r, scoring: _s, ...season }) => season),
-      },
-    };
-    const loaded = deserializeSave(JSON.stringify({ formatVersion: 8, state: v8 }), world);
-    // Ratings never moved mid-season before format 9: today's ratings are the start ratings.
-    expect(loaded.flagship.startRatings).toEqual(played.flagship.startRatings);
-    expect(loaded.flagship.seasons.every((s) => s.startRatings.length === 0)).toBe(true);
-    expect(loaded.events.seasonOffered).toEqual({});
-    expect(serializeSave(loaded)).toBe(
-      serializeSave(
-        awardless({
-          ...played,
-          countries: venueless(played),
-          flagship: {
-            ...played.flagship,
-            scoring: "medium",
-            seasons: crowdless(played.flagship.seasons).map((s) => ({
-              ...s,
-              scoring: "medium",
-              startRatings: [],
-            })),
-            // Deals came with format 20: none signed or offered (GDD v1.28).
-            deals: newDeals(played.seed),
-          },
-          culture: migratedCulture(played),
-          hallOfFame: migratedHall(played),
-        }),
-      ),
-    );
   });
 });

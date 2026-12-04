@@ -2137,7 +2137,7 @@ designer plays, 2026-10-08); older saves are refused with the usual message.
 
 ### 2.36 Build Plan: The Remaining Rival Sports (GDD v1.45)
 
-Designed 2026-12-04; steps 1 and 2 built 2026-12-04. Basketball, American football, baseball, ice hockey, rugby and
+Designed 2026-12-04; steps 1–3 built 2026-12-04. Basketball, American football, baseball, ice hockey, rugby and
 the combat sports bucket join soccer and cricket as rivals that work as rivals do today;
 rival-to-rival competition is a later design session. Every turn becomes one quarter (GDD v1.45
 topic 4b). It takes over 2.35 step 5's deferred checks (step 9).
@@ -2203,6 +2203,43 @@ no migration (only the designer plays); older saves are refused with the usual m
    `docs/data/rival-fans-review.md` (the ten spot-check markets per sport, sources, reasons,
    markets near the cap); the designer approves it before any balance run uses the data.
    Save format 37.
+   *Built 2026-12-04* (the review approved as drafted). The figures live in
+   `docs/data/rival-fans-data.yaml`; `scripts/build-rival-fans.ts` writes them into
+   `countries.yaml` and `sources.yaml` and regenerates the review, and a second run changes
+   nothing. Each market keeps `otherHardcoreBefore` (the share before the split) beside
+   `otherHardcoreShare`, and `residualOtherShare` (`src/content/derive.ts`), shared by the
+   script, the loader and `--rivals`, gives max(before − the split rivals' hardcore,
+   min(before, floor)): the floor stops the subtraction, it never adds fans. Rivals carry
+   `fromOther` (the six) and `copiesRules` (false on combat sports; read by the sim in step 4).
+   Floors: `otherSports.residualFloorByContinent` (about half the old defaults) and
+   `otherHardcoreFloor` for Australia 0.12 (Australian rules), Ireland 0.14 (Gaelic games),
+   Denmark and Iceland 0.08 and the Faroe Islands 0.06 (handball), India 0.02 (kabaddi); only
+   Australia's and Ireland's bind. Coverage: basketball and combat sports in all 213 markets
+   (markets without a figure copy a neighbor; a stronghold above `fillMaxCasual` 0.10 is never
+   copied), American football 59, baseball 32, ice hockey 30, rugby 62; 13 markets' researched
+   hardcore exceeds the old share (the research wins); the highest sport culture is New Zealand's
+   0.564, none within 0.05 of 0.75. Validation: every figure sourced; an estimate is `proxy: …`
+   or `modeled on <market>` (`, scaled` when the hand-written figure differs), the market real
+   and, for the six, listing the sport (seven older cricket estimates name a market without
+   cricket, so soccer and cricket are exempt from that half); casual at least
+   `rivalFans.minCasualShare`; the stored other share equals the recompute; a country floor no
+   higher than the share before; every rival has a name, a voice (`names.yaml voices`, "the
+   fight promoters") and 2–4 flavor traditions; tournament names for the four with
+   championships (config in step 4). The 2027 rugby World Cup runs 1 October–13 November:
+   quarter 4, as designed. Save format 37 has no migration and the chain before it was
+   removed with its tests (a format 36 save is refused). `--rivals` rebuilds other from
+   `otherHardcoreBefore`, so `--rivals soccer,cricket` restores every market's old share
+   (tested): baseline pacing reproduced step 2 exactly (year 66.0, turn 264, #1 lost before
+   the win 20 of 36, levels 6 / 10 / 20 / 28 / 36; 64 s on 15 threads). The 5-campaign line
+   (Albania, builder, 100 turns) plays all eight with no elimination at 2.92 s per 100 turns.
+   Tests: the century hold now bounds hardcore rounding at one fan a market and casual drift at
+   1% of a rival's score (measured: hardcore exact, casual drifting up to 1.7% both ways, as
+   soccer's did at 0.4%); the poaching floor test checks sports present in England. The map's
+   #1 sport view greys a sport with no color yet (step 5 gives the palette). The smoke passed
+   once its standings step expected nine sports and its agreement and stoppage steps waited up
+   to eight seasons for talks (the late-game campaign now plays seed 6, as seed 4 no longer
+   wins); step 5 should space the standings chart's end labels, where the four smallest sports
+   overlap.
 4. **Sim** (topics 4 and 5). Championships for basketball, baseball, ice hockey (half size) and
    rugby (full size) in `rivalAI.tournaments`, with a `weight` that makes half-size editions a
    minor moment without a slot; the card is told in the player's biggest market where that sport

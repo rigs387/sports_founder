@@ -390,6 +390,11 @@ worldChecks:
   # than a real place (decided 2026-09-15).
   maxSportCulture: 0.75
 
+# Rival fan data (GDD v1.45 topic 2): a rival split out of "other sports" is listed in a market only
+# where its casual share is at least this; below it the market has none of that sport.
+rivalFans:
+  minCasualShare: 0.01
+
 # Leagues (GDD League tiers, Business Layer Phase 0 subset, League Health Ladder). Cash is per
 # country and never produces PP.
 leagues:

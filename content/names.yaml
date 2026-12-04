@@ -220,12 +220,33 @@ countries:
 sports:
   soccer: Soccer
   cricket: Cricket
+  basketball: Basketball
+  american-football: American football
+  baseball: Baseball
+  ice-hockey: Ice hockey
+  rugby: Rugby
+  combat-sports: Combat sports
 
 # Each rival's world championship (GDD v1.17). Generic names: real tournaments are never named
 # (GDD naming boundary).
 tournaments:
   soccer: the soccer world championship
   cricket: the cricket world championship
+  basketball: the basketball world championship
+  baseball: the baseball world championship
+  ice-hockey: the ice hockey world championship
+  rugby: the rugby world championship
+
+# Each rival's voice in its cards and countermoves (GDD v1.45 topic 5): generic, never a real body.
+voices:
+  soccer: the soccer establishment
+  cricket: the cricket establishment
+  basketball: the basketball establishment
+  american-football: the football establishment
+  baseball: the baseball establishment
+  ice-hockey: the hockey establishment
+  rugby: the rugby establishment
+  combat-sports: the fight promoters
 
 # Generated default names for the player's sport (GDD v1.18): a first part and a second part
 # joined into one word ("Crossball"), and a default for the founding club's ground: the club's town
@@ -325,6 +346,31 @@ traditions:
       - { id: ember-urn, type: trophy, countryId: australia, name: the Ember Urn }
       - { id: border-derby, type: derby, countryId: india, name: the Border Derby }
       - { id: maidan-game, type: nationalName, countryId: india, name: the Maidan Game }
+    basketball:
+      - { id: hardwood-hall, type: venue, countryId: lithuania, name: the Hardwood Hall }
+      - { id: barangay-court, type: rite, countryId: philippines, name: the Barangay Court Night }
+      - { id: eternal-derby-court, type: derby, countryId: serbia, name: the Capital Court Derby }
+    american-football:
+      - { id: thanksgiving-game, type: rite, countryId: united-states, name: the Harvest Day Game }
+      - { id: prairie-cup, type: trophy, countryId: canada, name: the Prairie Cup }
+      - { id: friday-floodlights, type: rite, countryId: united-states, name: the Friday Floodlights }
+    baseball:
+      - { id: summer-koshien, type: rite, countryId: japan, name: the Summer Schools Tournament }
+      - { id: sugar-league, type: nationalName, countryId: dominican-republic, name: the Sugar League }
+      - { id: old-diamond, type: venue, countryId: united-states, name: the Old Diamond }
+    ice-hockey:
+      - { id: frozen-pond, type: rite, countryId: canada, name: the Frozen Pond Game }
+      - { id: lake-derby, type: derby, countryId: finland, name: the Lake Derby }
+      - { id: northern-crown, type: trophy, countryId: canada, name: the Northern Crown }
+    rugby:
+      - { id: war-dance, type: rite, countryId: new-zealand, name: the War Dance }
+      - { id: valley-ground, type: venue, countryId: wales, name: the Valley Ground }
+      - { id: southern-shield, type: trophy, countryId: south-africa, name: the Southern Shield }
+      - { id: islands-sevens, type: legacy, countryId: fiji, name: the Islands Sevens }
+    combat-sports:
+      - { id: festival-wrestling, type: rite, countryId: mongolia, name: the Summer Festival Bouts }
+      - { id: temple-ring, type: venue, countryId: thailand, name: the Temple Ring }
+      - { id: belt-of-the-plains, type: trophy, countryId: kazakhstan, name: the Belt of the Plains }
 
 # Press (GDD v1.33, v1.34, v1.40): each country's invented outlet is its biggest place and one of
 # these words ("Houston Sports Desk"), picked by a stable key: modern, neutral and digital (v1.34

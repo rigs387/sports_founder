@@ -3,27 +3,13 @@ import { GENOME_AXES } from "../src/content";
 import {
   closeOffseason,
   createCampaign,
-  deserializeSave,
   type GameState,
   runTurns,
   type ScoringOption,
   scoringRate,
   stepQuarter,
 } from "../src/sim";
-import {
-  awardless,
-  baseGenome,
-  cardless,
-  crowdless,
-  migratedChampionship,
-  migratedCulture,
-  migratedHall,
-  migratedLegacy,
-  migratedStandouts,
-  setupFor,
-  venueless,
-  world,
-} from "./helpers";
+import { baseGenome, cardless, setupFor, world } from "./helpers";
 
 // Scoring frequency in the flagship's matches (GDD v1.16, tech plan 2.6 step 1).
 
@@ -139,37 +125,5 @@ describe("the season's scoring rule", () => {
       expect(other.countries).toStrictEqual(medium.countries);
       expect(other.flagship.seasons).not.toStrictEqual(medium.flagship.seasons);
     }
-  });
-});
-
-describe("save format 10", () => {
-  it("migrates a version 9 save: seasons so far are medium, the genome's rule starts next season", () => {
-    // Saved one quarter into the third season, so a season is under way.
-    const played = stepQuarter(playSeasons(withScoring("high", 3), 2), world);
-    const { scoring: _s, ...flagship } = played.flagship;
-    const v9 = {
-      ...played,
-      flagship: { ...flagship, seasons: flagship.seasons.map(({ scoring: _r, ...s }) => s) },
-    };
-    const loaded = deserializeSave(JSON.stringify({ formatVersion: 9, state: v9 }), world);
-    expect(loaded).toStrictEqual(
-      awardless({
-        ...played,
-        countries: venueless(played),
-        flagship: {
-          ...played.flagship,
-          scoring: "medium",
-          seasons: crowdless(played.flagship.seasons).map((s) => ({ ...s, scoring: "medium" })),
-        },
-        culture: migratedCulture(played),
-        hallOfFame: migratedHall(played),
-        standouts: migratedStandouts(played),
-        worldChampionship: migratedChampionship(played),
-        legacy: migratedLegacy(),
-      }),
-    );
-    const next = closeOffseason(playSeasons(loaded, 3), world);
-    expect(next.flagship.seasons.at(-1)?.scoring).toBe("medium");
-    expect(next.flagship.scoring).toBe("high");
   });
 });

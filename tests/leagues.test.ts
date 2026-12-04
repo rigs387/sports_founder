@@ -3,9 +3,7 @@ import {
   applyAction,
   CampaignOverError,
   checkAction,
-  checkInvariants,
   createCampaign,
-  deserializeSave,
   endTurn,
   formationThreshold,
   type GameState,
@@ -13,7 +11,6 @@ import {
   type LeagueState,
   PLAYER_INDEX,
   runningCostPerQuarter,
-  serializeSave,
   stepLeagueQuarter,
   stepQuarter,
   type World,
@@ -473,16 +470,5 @@ describe("offseasons", () => {
     let state = createCampaign(world, setupFor(3));
     while (!state.flagship.offseason) state = endTurn(state, world);
     expect(state.events.pending.map((card) => card.templateId)).toContain("season-champion");
-  });
-
-  it("migrates a version 18 save with the season under way and the offseason closed", () => {
-    let state = createCampaign(world, setupFor(3));
-    for (let i = 0; i < 5; i += 1) state = endTurn(state, world);
-    const { offseason: _o, ...flagship } = state.flagship;
-    const v18 = { ...state, flagship };
-    const loaded = deserializeSave(JSON.stringify({ formatVersion: 18, state: v18 }), world);
-    expect(loaded.flagship.offseason).toBe(false);
-    expect(checkInvariants(loaded, world)).toEqual([]);
-    expect(deserializeSave(serializeSave(loaded), world)).toEqual(loaded);
   });
 });

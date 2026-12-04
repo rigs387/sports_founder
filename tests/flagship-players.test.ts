@@ -5,7 +5,6 @@ import {
   checkInvariants,
   closeOffseason,
   createCampaign,
-  deserializeSave,
   endTurn,
   type GameState,
   type LeagueTierId,
@@ -14,18 +13,9 @@ import {
   PLAYER_INDEX,
   type Player,
   runTurns,
-  serializeSave,
   stepQuarter,
 } from "../src/sim";
-import {
-  cardless,
-  countryIndex,
-  setupFor,
-  withConfig,
-  withoutStarEvents,
-  withoutTraditionEvents,
-  world,
-} from "./helpers";
+import { cardless, countryIndex, setupFor, withConfig, world } from "./helpers";
 
 // Leading players (GDD v1.16, tech plan 2.6 step 2).
 
@@ -142,30 +132,5 @@ describe("leading players", () => {
     expect(b.flagship.players).not.toStrictEqual(a.flagship.players);
     expect(b.rng).toStrictEqual(a.rng);
     expect(b.countries).toStrictEqual(a.countries);
-  });
-});
-
-describe("save format 11", () => {
-  it("migrates a version 10 save: fresh players at active clubs, none at dormant ones", () => {
-    let played = withLeague(start("brazil", 3), "argentina", "professional");
-    while (!offseasonOpen(played)) played = stepQuarter(played, world);
-    played = endTurn(
-      applyAction(played, world, { type: "moveSeat", countryId: "argentina" }),
-      world,
-    );
-    // A format 10 save has no players, tallies or top scorers.
-    const { players: _p, nextPlayerId: _n, tallies: _t, ...rest } = played.flagship;
-    const flagship = { ...rest, seasons: rest.seasons.map(({ topScorer: _s, ...s }) => s) };
-    const events = withoutStarEvents(withoutTraditionEvents(played.events));
-    const v10 = JSON.stringify({ formatVersion: 10, state: { ...played, flagship, events } });
-    const loaded = deserializeSave(v10, world);
-    const active = activeClubs(loaded.flagship).map((club) => club.id);
-    expect(loaded.flagship.players.map((p) => p.clubId)).toEqual(active);
-    expect(loaded.flagship.players.every((p) => p.countryId === "argentina")).toBe(true);
-    expect(checkInvariants(loaded, world)).toEqual([]);
-    // Deterministic, and it re-saves byte for byte.
-    expect(deserializeSave(v10, world)).toStrictEqual(loaded);
-    const text = serializeSave(loaded);
-    expect(serializeSave(deserializeSave(text, world))).toBe(text);
   });
 });

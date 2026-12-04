@@ -1,11 +1,19 @@
 import { parse } from "yaml";
 import type { ZodType } from "zod";
-import { deriveWorld, startingRivalFanCounts, startingSportCulture, type World } from "./derive";
+import {
+  deriveWorld,
+  otherHardcoreFloor,
+  residualOtherShare,
+  startingRivalFanCounts,
+  startingSportCulture,
+  type World,
+} from "./derive";
 import { eventsFileSchema } from "./events";
 import { optionNetDeltaAt } from "./genome";
 import { AXIS_IDS, type AxisId, GENOME_AXES } from "./genome-axes";
 import {
   COUNTERMOVES,
+  type Country,
   configFileSchema,
   countriesFileSchema,
   ESCALATION_LEVELS,
@@ -287,6 +295,9 @@ function checkCrossReferences(world: World, sources: ContentSources, issues: Con
       }
       rivalHardcore += startingRivalFanCounts(country.population, shares).hardcore;
     }
+    checkOtherSplit(world, country, at, (field, message) =>
+      issue(sources.countries, field, message),
+    );
     const sportCulture = startingSportCulture(country, world.otherSports);
     if (sportCulture > 1) {
       issue(
@@ -339,6 +350,17 @@ function checkCrossReferences(world: World, sources: ContentSources, issues: Con
   }
   for (const nameId of Object.keys(world.names.sports)) {
     if (!rivalIds.has(nameId)) issue(sources.names, `sports.${nameId}`, "unknown sport id");
+  }
+  // Each rival speaks in its own voice and keeps two to four flavor traditions (GDD v1.45).
+  for (const rivalId of rivalIds) {
+    if (world.names.voices[rivalId] === undefined)
+      issue(sources.names, `voices.${rivalId}`, "missing the rival's voice");
+    const count = world.names.traditions.rivals[rivalId]?.length ?? 0;
+    if (count < 2 || count > 4)
+      issue(sources.names, `traditions.rivals.${rivalId}`, `has ${count} traditions, not 2 to 4`);
+  }
+  for (const nameId of Object.keys(world.names.voices)) {
+    if (!rivalIds.has(nameId)) issue(sources.names, `voices.${nameId}`, "unknown sport id");
   }
   // Every club in the largest flagship needs its own place and nickname (GDD v1.14).
   const mostClubs = Math.max(...Object.values(world.config.flagship.clubs));
@@ -668,6 +690,52 @@ function checkCrossReferences(world: World, sources: ContentSources, issues: Con
 }
 
 /**
+ * The rivals split out of "other sports" (GDD v1.45 topics 2 and 6): each listed figure clears
+ * the casual floor, and the stored "other" share is the share before less their hardcore, never
+ * below the floor (`residualOtherShare`), so rerunning scripts/build-rival-fans.ts changes nothing.
+ */
+function checkOtherSplit(
+  world: World,
+  country: Country,
+  at: string,
+  issue: (field: string, message: string) => void,
+): void {
+  const { minCasualShare } = world.config.rivalFans;
+  let split = 0;
+  for (const rival of world.rivals) {
+    if (!rival.fromOther) continue;
+    const shares = country.startingRivalFans[rival.id];
+    if (!shares) continue;
+    split += shares.hardcore;
+    if (shares.casual < minCasualShare)
+      issue(
+        `${at}.startingRivalFans.${rival.id}`,
+        `casual share ${shares.casual} is below config rivalFans.minCasualShare (${minCasualShare}): leave the market out`,
+      );
+  }
+  const before = country.otherHardcoreBefore;
+  const floor = otherHardcoreFloor(country, world.otherSports);
+  if (before === undefined) {
+    if (split > 0)
+      issue(
+        `${at}.otherHardcoreBefore`,
+        "missing: a rival split out of other sports lists fans here (run scripts/build-rival-fans.ts)",
+      );
+    return;
+  }
+  if (country.otherHardcoreFloor !== undefined && country.otherHardcoreFloor > before)
+    issue(`${at}.otherHardcoreFloor`, `floor ${floor} is above the share before (${before})`);
+  const expected = residualOtherShare(before, split, floor);
+  const actual =
+    country.otherHardcoreShare ?? world.otherSports.hardcoreShareByContinent[country.continent];
+  if (Math.abs(actual - expected) > 1e-9)
+    issue(
+      `${at}.otherHardcoreShare`,
+      `is ${actual}, but ${before} less the split rivals' hardcore (${split.toFixed(4)}), floor ${floor}, is ${expected} (run scripts/build-rival-fans.ts)`,
+    );
+}
+
+/**
  * The sources file (GDD "Real-world data": every field records its source and year). Every market
  * needs a source for every sourced field and for every rival fan bucket it lists, either from
  * `defaults` or from its own entry, and every entry must name a listed dataset or say what its
@@ -690,6 +758,30 @@ function checkSources(world: World, sources: ContentSources, issues: ContentIssu
     if (entry.dataset !== undefined && !datasetIds.has(entry.dataset)) {
       issue(field, `unknown dataset "${entry.dataset}" (not listed under datasets)`);
     }
+  };
+
+  // An estimated fan figure names its signal or the market it copies (GDD v1.45 topic 2). For the
+  // rivals split out of "other" the copied market must list the same sport (seven older cricket
+  // estimates name a market without cricket, so the soccer and cricket figures are exempt).
+  const splitIds = new Set(
+    world.rivals.filter((rival) => rival.fromOther).map((rival) => rival.id),
+  );
+  const byId = new Map(world.countries.map((country) => [country.id, country]));
+  const checkFanEstimate = (countryId: string, rivalId: string, estimate: string) => {
+    const field = `countries.${countryId}.${fanField(rivalId)}`;
+    if (estimate.startsWith("proxy: ")) return;
+    const modeled = /^modeled on ([a-z-]+)(, scaled)?$/.exec(estimate);
+    if (!modeled) {
+      issue(
+        field,
+        `estimate "${estimate}" names neither a "proxy: " signal nor "modeled on <market>"`,
+      );
+      return;
+    }
+    const market = byId.get(modeled[1] ?? "");
+    if (!market) issue(field, `modeled on "${modeled[1]}", which is not a market`);
+    else if (splitIds.has(rivalId) && !market.startingRivalFans[rivalId])
+      issue(field, `modeled on ${modeled[1]}, which lists no ${rivalId} fans`);
   };
 
   for (const [name, entry] of Object.entries(defaults)) {
@@ -717,7 +809,9 @@ function checkSources(world: World, sources: ContentSources, issues: ContentIssu
   for (const country of world.countries) {
     for (const rivalId of Object.keys(country.startingRivalFans)) {
       const field = fanField(rivalId);
-      if (defaults[field] !== undefined || countries[country.id]?.[field] !== undefined) continue;
+      const entry = countries[country.id]?.[field];
+      if (entry?.estimate !== undefined) checkFanEstimate(country.id, rivalId, entry.estimate);
+      if (defaults[field] !== undefined || entry !== undefined) continue;
       issue(
         `countries.${country.id}.${field}`,
         `no source for the ${rivalId} fan figures in countries.yaml (a survey dataset or an estimate saying what it was modeled on)`,

@@ -3,31 +3,16 @@ import {
   activeClubs,
   checkInvariants,
   createCampaign,
-  deserializeSave,
   finalSeasonChance,
   type GameState,
   type Player,
   runTurns,
   seatStars,
-  serializeSave,
   starStrength,
   stepQuarter,
   type World,
 } from "../src/sim";
-import {
-  awardless,
-  cardless,
-  crowdless,
-  migratedChampionship,
-  migratedCulture,
-  migratedHall,
-  migratedLegacy,
-  migratedStandouts,
-  setupFor,
-  venueless,
-  withConfig,
-  world,
-} from "./helpers";
+import { cardless, setupFor, withConfig, world } from "./helpers";
 
 // Stars and careers (GDD v1.16, tech plan 2.6 step 4).
 
@@ -162,43 +147,5 @@ describe("careers", () => {
     expect(b.flagship.seasons).not.toStrictEqual(a.flagship.seasons);
     expect(b.rng).toStrictEqual(a.rng);
     expect(b.countries).toStrictEqual(a.countries);
-  });
-});
-
-describe("save format 13", () => {
-  it("migrates a version 12 save: no stars, no final seasons, nobody retired", () => {
-    // After one season nobody has retired yet, as in any real version 12 save.
-    const played = playSeasons(start(), 1);
-    expect(played.flagship.players.every((p) => p.retiredSeason === null)).toBe(true);
-    const plain = played.flagship.players.map((p) => ({
-      ...p,
-      starSince: null,
-      finalSeason: false,
-      retiredSeason: null,
-    }));
-    const v12 = {
-      ...played,
-      flagship: {
-        ...played.flagship,
-        players: plain.map(({ starSince: _s, finalSeason: _f, retiredSeason: _r, ...p }) => p),
-        seasons: played.flagship.seasons.map(({ newStarIds: _n, ...s }) => s),
-      },
-    };
-    const loaded = deserializeSave(JSON.stringify({ formatVersion: 12, state: v12 }), world);
-    const expected: GameState = {
-      ...played,
-      countries: venueless(played),
-      flagship: {
-        ...played.flagship,
-        players: plain,
-        seasons: crowdless(played.flagship.seasons).map((s) => ({ ...s, newStarIds: [] })),
-      },
-      culture: migratedCulture(played),
-      hallOfFame: migratedHall(played),
-      standouts: migratedStandouts(played),
-      worldChampionship: migratedChampionship(played),
-      legacy: migratedLegacy(),
-    };
-    expect(serializeSave(loaded)).toBe(serializeSave(awardless(expected)));
   });
 });

@@ -60,13 +60,14 @@ export async function verifyAgreement(
     await click(".save-dialog header button");
     await click(".game-nav [data-view=world]");
 
-    // Agreements run three to seven seasons: play on until talks open, at most eight turns.
+    // Agreements run three to seven seasons of four quarter turns (GDD v1.45 topic 4b): play on
+    // until talks open, at most eight seasons.
     const talks = () =>
       evaluate<boolean>(
         `document.querySelector('${OFFSEASON}')?.dataset.open === 'true' && document.querySelector('${CARD}')?.dataset.talks === 'true'`,
       );
     let turnsPlayed = 0;
-    while (!(await talks()) && turnsPlayed < 8) {
+    while (!(await talks()) && turnsPlayed < 32) {
       const next =
         Number(
           await evaluate<string>(`document.querySelector('[data-testid="game"]').dataset.turn`),

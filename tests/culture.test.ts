@@ -3,15 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CONTENT_FILES, type ContentSources, loadWorld } from "../src/content";
 import { DEFAULT_CONTENT_DIR } from "../src/runner/content-from-disk";
-import {
-  clubGround,
-  createCampaign,
-  cultureProblems,
-  deserializeSave,
-  endTurn,
-  serializeSave,
-} from "../src/sim";
-import { setupFor, withoutTraditionEvents, world } from "./helpers";
+import { clubGround, createCampaign, cultureProblems } from "../src/sim";
+import { setupFor, world } from "./helpers";
 
 // Culture, first build (GDD v1.22).
 
@@ -60,18 +53,6 @@ describe("state and saves", () => {
     expect(state.culture.traditions).toEqual([]);
     expect(state.culture.startSeason).toBe(1);
     expect(cultureProblems(state, world)).toEqual([]);
-  });
-
-  it("migrates a version 17 save with no traditions and no retroactive history", () => {
-    let state = createCampaign(world, setupFor(7));
-    for (let i = 0; i < 12; i += 1) state = endTurn(state, world);
-    const { culture: _c, ...rest } = state;
-    const v17 = { ...rest, events: withoutTraditionEvents(state.events) };
-    const loaded = deserializeSave(JSON.stringify({ formatVersion: 17, state: v17 }), world);
-    expect(loaded.culture.traditions).toEqual([]);
-    expect(loaded.culture.startSeason).toBe(state.flagship.season);
-    expect(loaded.culture.landmarkCursor).toBe(state.landmarks.length);
-    expect(deserializeSave(serializeSave(loaded), world)).toEqual(loaded);
   });
 
   it("names every club's ground from the club itself; the founding club keeps its own", () => {

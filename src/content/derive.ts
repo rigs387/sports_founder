@@ -103,6 +103,22 @@ export function otherHardcoreShare(country: Country, otherSports: WorldContent["
   return country.otherHardcoreShare ?? otherSports.hardcoreShareByContinent[country.continent];
 }
 
+/** The floor "other sports" never falls below in a country (GDD v1.45 topic 6). */
+export function otherHardcoreFloor(country: Country, otherSports: WorldContent["otherSports"]) {
+  return country.otherHardcoreFloor ?? otherSports.residualFloorByContinent[country.continent];
+}
+
+/**
+ * The "other sports" share once rivals split out of it hold `splitHardcore` of a country (GDD
+ * v1.45 topic 6): the share before less their hardcore, never below the floor, and the floor
+ * never raises it above what it was. Shared by the loader's check, the --rivals sweep and
+ * scripts/build-rival-fans.ts. Rounded to the precision content figures use.
+ */
+export function residualOtherShare(before: number, splitHardcore: number, floor: number): number {
+  const share = Math.max(before - splitHardcore, Math.min(before, floor));
+  return Math.round(share * 1e6) / 1e6;
+}
+
 /** Share of the population already hardcore about any sport (rivals + other) at the start. */
 export function startingSportCulture(
   country: Country,

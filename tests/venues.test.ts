@@ -6,7 +6,6 @@ import {
   checkInvariants,
   closeOffseason,
   createCampaign,
-  deserializeSave,
   endTurn,
   type GameState,
   groundSize,
@@ -18,7 +17,6 @@ import {
   PLAYER_INDEX,
   runningCostPerQuarter,
   seatedCrowd,
-  serializeSave,
   snapshot,
   starWage,
   updateCulture,
@@ -28,17 +26,7 @@ import {
   venueTerms,
 } from "../src/sim";
 import { clubIds, fresh, ofType, withSeason, withTradition } from "./culture-helpers";
-import {
-  awardless,
-  countryIndex,
-  crowdless,
-  migratedHall,
-  setupFor,
-  venueless,
-  withConfig,
-  withoutHallEvents,
-  world,
-} from "./helpers";
+import { countryIndex, setupFor, withConfig, world } from "./helpers";
 
 // Venues and payroll (GDD v1.30, tech plan 2.17).
 
@@ -78,36 +66,6 @@ describe("venue state (tech plan 2.17 step 1)", () => {
     expect(summary?.crowd).toBeGreaterThan(0);
     const hardcore = state.countries[brazil]?.fans[PLAYER_INDEX]?.hardcore ?? 0;
     expect(summary?.crowd).toBeLessThanOrEqual(Math.max(hardcore, venueCapacity(world, brazil, 1)));
-  });
-
-  it("a format 21 save migrates to level 1 venues and crowdless seasons", () => {
-    const played = withoutHallEvents(afterFirstSeason());
-    const v21 = {
-      ...played,
-      countries: played.countries.map((c) => {
-        if (!c.league) return c;
-        const { venue: _v, ...league } = c.league;
-        return { ...c, league };
-      }),
-      flagship: {
-        ...played.flagship,
-        seasons: played.flagship.seasons.map(({ crowd: _c, recordCrowd: _r, ...season }) => season),
-      },
-    };
-    const loaded = deserializeSave(JSON.stringify({ formatVersion: 21, state: v21 }), world);
-    expect(serializeSave(loaded)).toBe(
-      serializeSave(
-        awardless({
-          ...played,
-          countries: venueless(played),
-          flagship: {
-            ...played.flagship,
-            seasons: crowdless(played.flagship.seasons),
-          },
-          hallOfFame: migratedHall(played),
-        }),
-      ),
-    );
   });
 });
 

@@ -322,17 +322,6 @@ describe("saves", () => {
     const text = serializeSave(signed);
     expect(serializeSave(deserializeSave(text, world))).toBe(text);
   });
-
-  it("migrate a version 19 save with no deals; the cut waits for the first offers", () => {
-    const state = atOffers();
-    const { deals: _deals, ...flagship } = state.flagship;
-    const loaded = deserializeSave(
-      JSON.stringify({ formatVersion: 19, state: { ...state, flagship } }),
-      world,
-    );
-    expect(loaded.flagship.deals).toEqual(newDeals(state.seed));
-    expect(loaded.flagship.deals.offeredSeason).toBeNull();
-  });
 });
 
 describe("revenue (step 3)", () => {
@@ -738,26 +727,6 @@ describe("news and the snapshot (step 5)", () => {
     while (!(next.flagship.offseason && next.flagship.season === due)) next = step(next, content);
     expect(flag(next)).toMatchObject({ ruleOpen: true, ruleDueNow: true });
   });
-
-  it("a version 19 save's events tell no deal", () => {
-    const state = atOffers();
-    const { deals: _deals, ...flagship } = state.flagship;
-    const strip = (list: GameState["events"]["pending"]) =>
-      list.map(({ facts: { deal: _deal, ...facts }, ...event }) => ({ ...event, facts }));
-    const v19 = {
-      ...state,
-      flagship,
-      events: {
-        ...state.events,
-        pending: strip(state.events.pending),
-        history: strip(state.events.history),
-      },
-    };
-    const loaded = deserializeSave(JSON.stringify({ formatVersion: 19, state: v19 }), world);
-    const all = [...loaded.events.pending, ...loaded.events.history];
-    expect(all.length).toBeGreaterThan(0);
-    expect(all.every((event) => event.facts.deal === null)).toBe(true);
-  });
 });
 
 describe("bots (step 6)", () => {
@@ -812,7 +781,7 @@ describe("clauses (GDD v1.29, tech plan 2.16 step 1)", () => {
     expect(seen.get("namingRights")).toEqual(new Set(["fans"]));
   });
 
-  it("clauses never break a deal; a format 20 save's deals start with no clause record", () => {
+  it("clauses never break a deal", () => {
     const base = atOffers();
     const tv = base.flagship.deals.offers.find((o) => o.slot === "tv");
     if (!tv) throw new Error("No TV offer");
@@ -830,26 +799,6 @@ describe("clauses (GDD v1.29, tech plan 2.16 step 1)", () => {
     expect(breakDeals({ ...signed, countries: folded }, world).flagship.deals.signed).toHaveLength(
       1,
     );
-
-    const v20 = {
-      ...signed,
-      flagship: {
-        ...signed.flagship,
-        deals: {
-          ...signed.flagship.deals,
-          signed: signed.flagship.deals.signed.map(
-            ({ clauseMet: _m, clauseMisses: _x, fansMark: _f, ...deal }) => deal,
-          ),
-        },
-      },
-    };
-    const loaded = deserializeSave(JSON.stringify({ formatVersion: 20, state: v20 }), world);
-    const fans = signed.countries[brazil]?.fans[PLAYER_INDEX];
-    expect(loaded.flagship.deals.signed[0]).toMatchObject({
-      clauseMet: 0,
-      clauseMisses: 0,
-      fansMark: (fans?.casual ?? 0) + (fans?.hardcore ?? 0),
-    });
   });
 });
 

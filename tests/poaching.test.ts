@@ -198,10 +198,16 @@ describe("hardcore poaching", () => {
     const brutal = withConfig(frozen, (config) => {
       config.poaching.rate = 1;
     });
-    let state = pressuredBy(Math.round(0.4 * population), brutal);
+    const start = pressuredBy(Math.round(0.4 * population), brutal);
+    let state = start;
     for (let q = 0; q < 40; q += 1) state = stepQuarter(state, brutal);
     const floor = Math.ceil(brutal.config.poaching.floorShare * population);
-    for (const sportId of [...brutal.rivals.map((r) => r.id), OTHER_SPORT_ID]) {
+    // Every sport that starts above the floor here (England has no baseball, for one).
+    const above = [...brutal.rivals.map((r) => r.id), OTHER_SPORT_ID].filter(
+      (sportId) => fansOf(start, brutal, sportId).hardcore > floor,
+    );
+    expect(above).toContain(RIVAL);
+    for (const sportId of above) {
       expect(fansOf(state, brutal, sportId).hardcore, sportId).toBe(floor);
     }
   });

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   createCampaign,
-  deserializeSave,
   endTurn,
   eventSnapshots,
   type GameState,
@@ -12,9 +11,8 @@ import {
   type PlayerTally,
   playerOfSeason,
   scoreUnit,
-  serializeSave,
 } from "../src/sim";
-import { awardless, setupFor, world } from "./helpers";
+import { setupFor, world } from "./helpers";
 
 // Awards (GDD v1.33, tech plan 2.20).
 
@@ -103,20 +101,6 @@ describe("Player of the Season", () => {
     expect(hallPoints(facts, world) - hallPoints({ ...facts, awards: 0 }, world)).toBe(
       world.config.hallOfFame.points.playerOfSeason,
     );
-  });
-
-  it("a format 23 save migrates with no winners and no award facts", () => {
-    const played = afterFirstSeason();
-    const v23 = awardless(played);
-    const raw = JSON.parse(JSON.stringify(v23));
-    for (const summary of raw.flagship.seasons) delete summary.playerOfSeason;
-    for (const list of [raw.events.pending, raw.events.history])
-      for (const event of list) if (event.facts.season) delete event.facts.season.playerOfSeasonId;
-    for (const inductee of raw.hallOfFame.inductees)
-      if (inductee.facts) delete inductee.facts.awards;
-    const loaded = deserializeSave(JSON.stringify({ formatVersion: 23, state: raw }), world);
-    expect(serializeSave(loaded)).toBe(serializeSave(awardless(played)));
-    expect(loaded.flagship.seasons.every((s) => s.playerOfSeason === null)).toBe(true);
   });
 });
 

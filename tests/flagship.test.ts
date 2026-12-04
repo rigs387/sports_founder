@@ -23,7 +23,7 @@ import {
   totalRounds,
 } from "../src/sim";
 import { anchorSeatLeaveShare } from "../src/sim/resentment";
-import { cardless, countryIndex, setupFor, venueless, withConfig, world } from "./helpers";
+import { cardless, countryIndex, setupFor, withConfig, world } from "./helpers";
 
 const start = (format: "european" | "american" = "european", anchor = "brazil", seed = 11) =>
   createCampaign(world, { ...setupFor(seed, anchor), seasonFormat: format });
@@ -269,19 +269,5 @@ describe("the commissioner's seat", () => {
     expect(state.flagship.countryId).toBe("brazil");
     expect(activeClubs(state.flagship).map((club) => club.id)).toEqual(homeClubs);
     expect(checkInvariants(state, world)).toEqual([]);
-  });
-});
-
-describe("saves before the flagship", () => {
-  it("migrates a version 7 save: the anchor holds the seat with a season starting now", () => {
-    // A version 7 campaign never saw a season card.
-    const played = runTurns(start(), withoutSeasonCards, 12);
-    const { seasonFormat: _s, flagship: _f, ...v7State } = played;
-    const loaded = deserializeSave(JSON.stringify({ formatVersion: 7, state: v7State }), world);
-    expect(loaded.seasonFormat).toBe("european");
-    expect(loaded.flagship.countryId).toBe(played.anchorCountryId);
-    expect(loaded.flagship.seasons).toEqual([]);
-    expect(loaded.countries).toStrictEqual(venueless(played));
-    expect(checkInvariants(runTurns(loaded, world, 8), world)).toEqual([]);
   });
 });

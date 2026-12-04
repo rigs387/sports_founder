@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  checkInvariants,
   createCampaign,
-  deserializeSave,
-  endTurn,
   eventSnapshots,
   type GameState,
   hallPoints,
@@ -16,29 +13,13 @@ import {
   offerEvents,
   type Player,
   scoreUnit,
-  serializeSave,
   traditionWeights,
   updateCulture,
 } from "../src/sim";
 import { clubIds, fresh, withSeason, withTradition } from "./culture-helpers";
-import {
-  awardless,
-  countryIndex,
-  migratedHall,
-  setupFor,
-  withConfig,
-  withoutHallEvents,
-  world,
-} from "./helpers";
+import { countryIndex, setupFor, withConfig, world } from "./helpers";
 
 // The Hall of Fame (GDD v1.31, tech plan 2.18; careers, the ballot and history, GDD v1.35).
-
-/** Brazil's campaign played until its first flagship season has ended. */
-function afterFirstSeason(): GameState {
-  let state = createCampaign(world, setupFor(5, "brazil"));
-  while (state.flagship.seasons.length === 0) state = endTurn(state, world);
-  return state;
-}
 
 /**
  * The state with a leading player's career rewritten: a star from `starSince`, retired after
@@ -103,26 +84,6 @@ describe("Hall of Fame state (tech plan 2.18 step 1)", () => {
     const state = createCampaign(world, setupFor(5, "brazil"));
     expect(state.hallOfFame).toEqual(newHallOfFame(1));
     expect(world.config.hallOfFame.firsts.length).toBeGreaterThan(0);
-  });
-
-  it("a format 22 save migrates to an empty Hall counting from now, with no class facts", () => {
-    const played = withoutHallEvents(afterFirstSeason());
-    const strip = (list: GameState["events"]["pending"]) =>
-      list.map(({ facts: { hall: _h, ...facts }, ...event }) => ({ ...event, facts }));
-    const { hallOfFame: _hall, ...rest } = played;
-    const v22 = {
-      ...rest,
-      events: {
-        ...played.events,
-        pending: strip(played.events.pending),
-        history: strip(played.events.history),
-      },
-    };
-    const loaded = deserializeSave(JSON.stringify({ formatVersion: 22, state: v22 }), world);
-    expect(loaded.hallOfFame).toEqual(newHallOfFame(played.flagship.season));
-    expect(serializeSave(loaded)).toBe(
-      serializeSave(awardless({ ...played, hallOfFame: migratedHall(played) })),
-    );
   });
 });
 

@@ -1,13 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  applyAction,
   clubTarget,
   createCampaign,
-  deserializeSave,
   type GameState,
   leverMultipliers,
   PLAYER_INDEX,
-  serializeSave,
   shapeFactors,
   takeSide,
   updateCulture,
@@ -106,22 +103,5 @@ describe("shaping the sport", () => {
     expect(
       ofType(twice({ ...base, growthNodes: ["club-coverage", "compact-league"] }), "derby"),
     ).toHaveLength(1);
-  });
-});
-
-describe("saves", () => {
-  it("a format 25 save keeps old nodes the tracks still have, while their rules hold", () => {
-    const base = JSON.parse(serializeSave(createCampaign(world, setupFor(3))));
-    const old = {
-      formatVersion: 25,
-      state: {
-        ...base.state,
-        // The old tree let word-of-mouth follow backyard-clinics; the tracks put weekend-leagues
-        // between them, so word-of-mouth goes, as do the old tree's nodes.
-        growthNodes: ["backyard-clinics", "word-of-mouth", "pay-tv-exclusivity", "local-radio"],
-      },
-    };
-    const loaded = deserializeSave(JSON.stringify(old), world);
-    expect(loaded.growthNodes).toEqual(["backyard-clinics", "local-radio"]);
   });
 });

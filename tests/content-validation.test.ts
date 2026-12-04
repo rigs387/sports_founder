@@ -209,6 +209,41 @@ describe("content validation", () => {
     expect(loadError(dir).message).toContain("countries[0].startingRivalFans");
   });
 
+  it("the remaining rivals' fan data holds its rules (GDD v1.45 topics 2 and 6)", () => {
+    const dir = copyOfContent();
+    const albania = ["countries", 0];
+    editYaml(dir, "countries.yaml", [...albania, "startingRivalFans", "basketball"], (p, k) => {
+      p[k] = { casual: 0.005, hardcore: 0.006 };
+    });
+    editYaml(dir, "countries.yaml", [...albania, "otherHardcoreFloor"], setValue(0.5));
+    editYaml(
+      dir,
+      "sources.yaml",
+      ["countries", "albania", "startingRivalFans.combat-sports"],
+      setValue({ estimate: "a guess" }),
+    );
+    editYaml(
+      dir,
+      "sources.yaml",
+      ["countries", "andorra", "startingRivalFans.rugby"],
+      setValue({ estimate: "modeled on atlantis" }),
+    );
+    editYaml(dir, "names.yaml", ["voices", "rugby"], remove);
+    editYaml(dir, "names.yaml", ["traditions", "rivals", "baseball"], (p, k) => {
+      p[k] = (p[k] as unknown[]).slice(0, 1);
+    });
+    const message = loadError(dir).message;
+    expect(message).toContain("below config rivalFans.minCasualShare");
+    expect(message).toContain(
+      "countries[0].otherHardcoreFloor: floor 0.5 is above the share before",
+    );
+    expect(message).toContain("countries[0].otherHardcoreShare");
+    expect(message).toContain('estimate "a guess" names neither');
+    expect(message).toContain('modeled on "atlantis", which is not a market');
+    expect(message).toContain("voices.rugby");
+    expect(message).toContain("traditions.rivals.baseball");
+  });
+
   it("a missing continent in the other-sports table is rejected", () => {
     const dir = copyOfContent();
     editYaml(dir, "sports.yaml", ["otherSports", "hardcoreShareByContinent", "oceania"], remove);

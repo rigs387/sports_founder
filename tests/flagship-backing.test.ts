@@ -9,31 +9,14 @@ import {
   closeOffseason,
   computeExposure,
   createCampaign,
-  deserializeSave,
   type GameState,
   offseasonOpen,
   PLAYER_INDEX,
   seatStars,
-  serializeSave,
   stepQuarter,
   type World,
 } from "../src/sim";
-import {
-  awardless,
-  countryIndex,
-  crowdless,
-  invested,
-  migratedChampionship,
-  migratedCulture,
-  migratedHall,
-  migratedLegacy,
-  migratedStandouts,
-  seatFunded,
-  setupFor,
-  venueless,
-  withConfig,
-  world,
-} from "./helpers";
+import { countryIndex, invested, seatFunded, setupFor, withConfig, world } from "./helpers";
 
 // Backing stars (GDD v1.16, tech plan 2.6 step 5).
 
@@ -191,31 +174,5 @@ describe("bots and saves", () => {
     const state = withStar();
     const played = builder(state, content);
     expect(played.actions).toContainEqual({ type: "backStar", playerId: starOf(state).id });
-  });
-
-  it("migrates a version 13 save: nobody is backed", () => {
-    const state = withStar();
-    const v13 = {
-      ...state,
-      flagship: {
-        ...state.flagship,
-        players: state.flagship.players.map(({ backing: _b, ...p }) => p),
-      },
-    };
-    const loaded = deserializeSave(JSON.stringify({ formatVersion: 13, state: v13 }), content);
-    expect(serializeSave(loaded)).toBe(
-      serializeSave(
-        awardless({
-          ...state,
-          countries: venueless(state),
-          flagship: { ...state.flagship, seasons: crowdless(state.flagship.seasons) },
-          culture: migratedCulture(state),
-          hallOfFame: migratedHall(state),
-          standouts: migratedStandouts(state),
-          worldChampionship: migratedChampionship(state),
-          legacy: migratedLegacy(),
-        }),
-      ),
-    );
   });
 });

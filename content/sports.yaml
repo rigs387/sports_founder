@@ -30,12 +30,104 @@ rivals:
       scoring: high
       complexity: intricate
       structure: innings
+  # The remaining modeled rivals (GDD v1.45 topic 3): each formalized around its primary version;
+  # fans of its variants count toward it in the fan data. `fromOther`: their hardcore fans were
+  # split out of the "other sports" bucket (topic 6).
+  - id: basketball
+    fromOther: true
+    genome:
+      surface: indoor
+      equipment: ball-only
+      physical: speed
+      footprint: small
+      contact: incidental
+      teamSize: small
+      matchLength: standard
+      scoring: high
+      complexity: moderate
+      structure: stop-start
+  - id: american-football
+    fromOther: true
+    genome:
+      surface: grass
+      equipment: protective-gear
+      physical: strength
+      footprint: large
+      contact: full
+      teamSize: large
+      matchLength: standard
+      scoring: medium
+      complexity: intricate
+      structure: stop-start
+  - id: baseball
+    fromOther: true
+    genome:
+      surface: grass
+      equipment: stick-or-bat
+      physical: precision
+      footprint: large
+      contact: none
+      teamSize: medium
+      matchLength: standard
+      scoring: low
+      complexity: intricate
+      structure: innings
+  - id: ice-hockey
+    fromOther: true
+    genome:
+      surface: ice
+      equipment: stick-or-bat
+      physical: speed
+      footprint: medium
+      contact: full
+      teamSize: medium
+      matchLength: standard
+      scoring: low
+      complexity: moderate
+      structure: continuous
+  # Rugby union; league and sevens fans count toward it.
+  - id: rugby
+    fromOther: true
+    genome:
+      surface: grass
+      equipment: ball-only
+      physical: strength
+      footprint: large
+      contact: full
+      teamSize: large
+      matchLength: standard
+      scoring: medium
+      complexity: intricate
+      structure: continuous
+  # A bucket (boxing, MMA, wrestling, the martial arts) with the boxing and MMA shape. A full rival
+  # with no rule copying: a bucket of several sports has no one rulebook (topic 5).
+  - id: combat-sports
+    fromOther: true
+    copiesRules: false
+    genome:
+      surface: indoor
+      equipment: protective-gear
+      physical: strength
+      footprint: small
+      contact: full
+      teamSize: small
+      matchLength: short
+      scoring: low
+      complexity: simple
+      structure: stop-start
 
 # The "other sports" bucket (GDD Real-world data): the hardcore share held by every sport that is
-# not modeled - basketball, American football, baseball, ice hockey, rugby, combat sports and the
-# rest. It occupies part of each country's exclusive hardcore pie and never defends. A country
-# overrides its share in countries.yaml (`otherHardcoreShare`) wherever another sport clearly
-# dominates; these are the per-continent defaults for everywhere else.
+# not modeled (tennis, motorsport, volleyball, handball, cycling, golf, field hockey, Australian
+# rules, Gaelic games, kabaddi and the rest). It occupies part of each country's exclusive
+# hardcore pie and never defends. A country overrides its share in countries.yaml
+# (`otherHardcoreShare`) wherever another sport clearly dominates; these are the per-continent
+# defaults for everywhere else.
+#
+# Since GDD v1.45 (topic 6) a market's share is its share before the six rivals marked
+# `fromOther` were split out (`otherHardcoreBefore`) less their hardcore there, never below its
+# floor: a country's `otherHardcoreFloor` where one sport left in "other" clearly dominates, else
+# the continent's `residualFloorByContinent` (about half the old defaults). The floor never raises
+# a share above what it was. scripts/build-rival-fans.ts writes the figures; the loader checks them.
 otherSports:
   hardcoreShareByContinent:
     africa: 0.05
@@ -44,3 +136,10 @@ otherSports:
     north-america: 0.15
     south-america: 0.07
     oceania: 0.14
+  residualFloorByContinent:
+    africa: 0.025
+    asia: 0.03
+    europe: 0.05
+    north-america: 0.075
+    south-america: 0.035
+    oceania: 0.07

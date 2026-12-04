@@ -10,7 +10,6 @@ import {
   type GameState,
   leagueCosts,
   leagueIncomePerQuarter,
-  newAgreement,
   PLAYER_INDEX,
   pullChance,
   serializeSave,
@@ -250,13 +249,10 @@ describe("what the levers do", () => {
 });
 
 describe("saves", () => {
-  it("round-trips, and a format 32 save migrates with no union on record", () => {
+  it("round-trips", () => {
     const signed = propose(firstOffseason(), unionAsk(firstOffseason(), world));
     expect(serializeSave(deserializeSave(serializeSave(signed), world))).toBe(
       serializeSave(signed),
     );
-    const { agreement: _a, ...v32 } = createCampaign(world, setupFor(5, "brazil"));
-    const loaded = deserializeSave(JSON.stringify({ formatVersion: 32, state: v32 }), world);
-    expect(loaded.agreement).toEqual(newAgreement(5));
   });
 });

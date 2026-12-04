@@ -3,78 +3,15 @@ import { builder } from "../src/runner/policy";
 import {
   applyAction,
   createCampaign,
-  defaultGenome,
-  defaultGroundName,
-  defaultIdentitySetup,
   deserializeSave,
-  emptyEvents,
   endTurn,
-  foundingClubOf,
   type GameState,
-  isDaughterName,
-  newAgreement,
-  newDirectors,
-  newFlagship,
   runTurns,
   SAVE_FORMAT_VERSION,
   SaveError,
   serializeSave,
 } from "../src/sim";
-import {
-  firstAnchor,
-  funded,
-  migratedChampionship,
-  migratedCulture,
-  migratedHall,
-  migratedLegacy,
-  migratedStandouts,
-  presetGenome,
-  setupFor,
-  venueless,
-  world,
-} from "./helpers";
-
-/** What a format 7 → 8 migration adds: a European flagship at the anchor, starting now. */
-function migratedFlagship(
-  state: GameState,
-): Pick<GameState, "seasonFormat" | "flagship" | "identity"> {
-  const anchor = state.countries.find((c) => c.countryId === state.anchorCountryId);
-  const flagship = newFlagship(
-    world,
-    state.seed,
-    state.anchorCountryId,
-    anchor?.league?.tier ?? "amateur",
-    state.quarter,
-    state.genome.scoring,
-  );
-  // Format 16 identity defaults: the anchor's oldest club founds the sport under its own name.
-  const club = foundingClubOf(flagship.clubs, state.anchorCountryId);
-  const defaults = defaultIdentitySetup(world, state.seed, state.anchorCountryId);
-  return {
-    seasonFormat: "european",
-    flagship,
-    identity: {
-      sportName: defaults.sportName,
-      foundingClubId: club?.id ?? 0,
-      groundName: defaultGroundName(world, state.seed, club?.place ?? ""),
-      birthplace: defaults.birthplace,
-      ethos: defaults.ethos,
-      terms: defaults.terms,
-      emblem: defaults.emblem,
-      family: {
-        name: defaults.familyName,
-        heads: [
-          {
-            given: defaults.founderName,
-            daughter: isDaughterName(world, state.anchorCountryId, defaults.founderName),
-            tookOver: 0,
-            handedOver: null,
-          },
-        ],
-      },
-    },
-  };
-}
+import { firstAnchor, funded, presetGenome, setupFor, world } from "./helpers";
 
 const TOTAL_TURNS = 90;
 
@@ -165,60 +102,6 @@ describe("save and resume", () => {
     ).toBe(true);
   });
 
-  /** A saved state reduced to the version 2 shape: no leagues, tier track, outcome or history. */
-  function asVersion2(state: GameState) {
-    const { tierTrack: _t, outcome: _o, landmarks: _l, yearly: _y, rivals: _r, ...rest } = state;
-    return {
-      ...rest,
-      countries: state.countries.map((country) => ({
-        countryId: country.countryId,
-        fans: country.fans,
-      })),
-    };
-  }
-
-  /** A saved state reduced to the version 3 shape: no rival state, fronts or countermoves. */
-  function asVersion3(state: GameState) {
-    const { rivals: _r, ...rest } = state;
-    return {
-      ...rest,
-      countries: state.countries.map(({ defense: _d, countermoves: _c, ...country }) => country),
-    };
-  }
-
-  it("migrates a version 3 save: rival genomes come from content, budgets start empty, nobody is watching", () => {
-    const current = playWithPolicy(
-      createCampaign(world, setupFor(8, firstAnchor, presetGenome("long-innings"))),
-      70,
-    );
-    expect(current.landmarks.some((l) => l.kind === "rivalEscalated")).toBe(true);
-    const v3 = JSON.stringify({ formatVersion: 3, state: asVersion3(current) });
-    const loaded = deserializeSave(v3, world);
-    expect(loaded.rivals).toStrictEqual(
-      world.rivals.map((rival) => ({
-        sportId: rival.id,
-        genome: rival.genome,
-        budget: 0,
-        budgetSpent: 0,
-        ruleCopyReadyQuarter: 0,
-      })),
-    );
-    for (const country of loaded.countries) {
-      expect(country.defense.map((front) => front.level)).toEqual(world.rivals.map(() => "none"));
-      expect(country.countermoves).toEqual([]);
-    }
-    expect(loaded.countries.map((c) => c.fans)).toStrictEqual(current.countries.map((c) => c.fans));
-    expect(loaded.countries.map((c) => c.league)).toStrictEqual(
-      venueless(current).map((c) => c.league),
-    );
-    expect(loaded.landmarks).toStrictEqual(current.landmarks);
-    expect(loaded.tierTrack).toStrictEqual(current.tierTrack);
-    expect(loaded.rng).toStrictEqual(current.rng);
-    // A migrated campaign keeps playing, and re-saves in the current format.
-    const later = playWithPolicy(loaded, 6);
-    expect(JSON.parse(serializeSave(later)).formatVersion).toBe(SAVE_FORMAT_VERSION);
-  });
-
   it("rejects a save with an unknown escalation level or a countermove by a sport that is not a rival", () => {
     const save = JSON.parse(serializeSave(createCampaign(world, setupFor(3))));
     save.state.countries[0].defense[0].level = "furious";
@@ -232,34 +115,6 @@ describe("save and resume", () => {
     expect(() => deserializeSave(JSON.stringify(save2), world)).toThrow(/curling/);
   });
 
-  it("migrates a version 1 save (no genome, no focus, no leagues) to the current format", () => {
-    const current = runTurns(createCampaign(world, setupFor(5)), world, 10);
-    const { genome: _genome, focus: _focus, ...v1State } = asVersion2(current);
-    const v1 = JSON.stringify({ formatVersion: 1, state: v1State });
-    const loaded = deserializeSave(v1, world);
-    expect(loaded.genome).toStrictEqual(defaultGenome(world));
-    expect(loaded.focus).toStrictEqual([firstAnchor]);
-    expect(loaded.countries.map((c) => c.fans)).toStrictEqual(current.countries.map((c) => c.fans));
-    expect(loaded.rng).toStrictEqual(current.rng);
-  });
-
-  it("migrates a version 2 save: the anchor gets its founding league, history starts empty", () => {
-    const current = runTurns(createCampaign(world, setupFor(6)), world, 12);
-    const v2 = JSON.stringify({ formatVersion: 2, state: asVersion2(current) });
-    const loaded = deserializeSave(v2, world);
-    expect(loaded.genome).toStrictEqual(current.genome);
-    expect(loaded.focus).toStrictEqual(current.focus);
-    expect(loaded.countries.map((c) => c.fans)).toStrictEqual(current.countries.map((c) => c.fans));
-    const anchor = loaded.countries.find((c) => c.countryId === firstAnchor);
-    expect(anchor?.league).toMatchObject({ tier: "amateur", health: "healthy" });
-    expect(loaded.countries.filter((c) => c.league !== null)).toHaveLength(1);
-    expect(loaded.outcome).toBeNull();
-    expect(loaded.landmarks).toEqual([]);
-    expect(loaded.yearly).toEqual([]);
-    // A migrated campaign keeps playing.
-    expect(() => runTurns(loaded, world, 4)).not.toThrow();
-  });
-
   it("rejects a save from a newer format version", () => {
     const text = serializeSave(createCampaign(world, setupFor(3)));
     const future = JSON.stringify({ ...JSON.parse(text), formatVersion: SAVE_FORMAT_VERSION + 1 });
@@ -267,6 +122,17 @@ describe("save and resume", () => {
     expect(() => deserializeSave(future, world)).toThrow(
       new RegExp(`format version ${SAVE_FORMAT_VERSION + 1}`),
     );
+  });
+
+  it("refuses every save older than format 37, with no migration (GDD v1.45)", () => {
+    expect(SAVE_FORMAT_VERSION).toBe(37);
+    const text = serializeSave(createCampaign(world, setupFor(3)));
+    for (const version of [1, 36]) {
+      const old = JSON.stringify({ ...JSON.parse(text), formatVersion: version });
+      expect(() => deserializeSave(old, world)).toThrow(
+        new RegExp(`format version ${version}; this build reads version 37 and has no migration`),
+      );
+    }
   });
 
   it("rejects a save whose league is invalid, naming the field", () => {
@@ -337,80 +203,6 @@ describe("saves with the growth tree (format 5)", () => {
     expect(serializeSave(resumed)).toBe(serializeSave(uninterrupted));
     expect(bought(uninterrupted).length).toBeGreaterThan(bought(midway).length);
     expect(uninterrupted.growthNodes).toStrictEqual(bought(uninterrupted).map((l) => l.nodeId));
-  });
-
-  it("migrates a version 4 save: no nodes owned, everything else kept, same key order", () => {
-    const current = playWithPolicy(createCampaign(world, setup), 60);
-    expect(current.growthNodes.length).toBeGreaterThan(0);
-    const withoutTree: GameState = {
-      ...current,
-      growthNodes: [],
-      landmarks: current.landmarks.filter((l) => l.kind !== "levelOpened"),
-    };
-    const {
-      growthNodes: _g,
-      win: _w,
-      events: _e,
-      seasonFormat: _s,
-      flagship: _f,
-      identity: _i,
-      rules: _r,
-      ...v4State
-    } = withoutTree;
-    const loaded = deserializeSave(JSON.stringify({ formatVersion: 4, state: v4State }), world);
-    expect(loaded.growthNodes).toStrictEqual([]);
-    expect(serializeSave(loaded)).toBe(
-      serializeSave({
-        ...withoutTree,
-        countries: venueless(withoutTree),
-        events: emptyEvents(withoutTree.landmarks.length),
-        ...migratedFlagship(withoutTree),
-        rules: { amendments: [], proposal: null },
-        culture: migratedCulture({ ...withoutTree, ...migratedFlagship(withoutTree) }),
-        hallOfFame: migratedHall({ ...withoutTree, ...migratedFlagship(withoutTree) }),
-        standouts: migratedStandouts({ ...withoutTree, ...migratedFlagship(withoutTree) }),
-        worldChampionship: migratedChampionship({
-          ...withoutTree,
-          ...migratedFlagship(withoutTree),
-        }),
-        legacy: migratedLegacy(),
-        agreement: newAgreement(withoutTree.seed),
-        directors: newDirectors(withoutTree.seed),
-      }),
-    );
-    const later = playWithPolicy(loaded, 6);
-    expect(JSON.parse(serializeSave(later)).formatVersion).toBe(SAVE_FORMAT_VERSION);
-  });
-
-  it("migrates a version 5 save: the win hold starts from nothing, same key order", () => {
-    const current = playWithPolicy(createCampaign(world, setup), 40);
-    expect(current.win).toStrictEqual({ atTop: false, turnsHeld: 0, won: null });
-    const {
-      win: _w,
-      events: _e,
-      seasonFormat: _s,
-      flagship: _f,
-      identity: _i,
-      rules: _r,
-      ...v5State
-    } = current;
-    const loaded = deserializeSave(JSON.stringify({ formatVersion: 5, state: v5State }), world);
-    expect(loaded.win).toStrictEqual({ atTop: false, turnsHeld: 0, won: null });
-    const migrated = {
-      ...current,
-      countries: venueless(current),
-      events: emptyEvents(current.landmarks.length),
-      ...migratedFlagship(current),
-      rules: { amendments: [], proposal: null },
-      culture: migratedCulture({ ...current, ...migratedFlagship(current) }),
-      hallOfFame: migratedHall({ ...current, ...migratedFlagship(current) }),
-      standouts: migratedStandouts({ ...current, ...migratedFlagship(current) }),
-      worldChampionship: migratedChampionship({ ...current, ...migratedFlagship(current) }),
-      legacy: migratedLegacy(),
-      directors: newDirectors(current.seed),
-    };
-    expect(serializeSave(loaded)).toBe(serializeSave(migrated));
-    expect(playWithPolicy(loaded, 6)).toStrictEqual(playWithPolicy(migrated, 6));
   });
 
   it("rejects a save with an unknown node, both sides of a fork, or a node before its prerequisite", () => {

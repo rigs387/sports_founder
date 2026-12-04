@@ -73,7 +73,7 @@ export async function verifyStoppage(
         `document.querySelector('${OFFSEASON}')?.dataset.open === 'true' && document.querySelector('${CARD}')?.dataset.talks === 'true'`,
       );
     let turnsPlayed = 0;
-    while (!(await talks()) && turnsPlayed < 8) {
+    while (!(await talks()) && turnsPlayed < 32) {
       await endTurn();
       turnsPlayed += 1;
     }

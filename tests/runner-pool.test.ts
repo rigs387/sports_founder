@@ -55,6 +55,25 @@ describe("the rival sweep", () => {
     );
   });
 
+  it("with only soccer and cricket, gives every market its other sports share from before the split", () => {
+    // GDD v1.45 topic 6: the sweep's first step is the world as it was before the six rivals.
+    const two = loadWorldFromDisk(DEFAULT_CONTENT_DIR, ["soccer", "cricket"]);
+    expect(two.rivals.map((rival) => rival.id)).toEqual(["soccer", "cricket"]);
+    const continent = world.otherSports.hardcoreShareByContinent;
+    two.countries.forEach((country, i) => {
+      const before = world.countries[i]?.otherHardcoreBefore ?? continent[country.continent];
+      expect(two.derived[i]?.otherHardcoreShare, country.id).toBe(before);
+      expect(
+        Object.keys(country.startingRivalFans).every((id) => id === "soccer" || id === "cricket"),
+      ).toBe(true);
+    });
+    // With all eight, "other" has lost the six sports' hardcore somewhere.
+    const us = world.countries.findIndex((country) => country.id === "united-states");
+    expect(world.derived[us]?.otherHardcoreShare).toBeLessThan(
+      two.derived[us]?.otherHardcoreShare ?? 0,
+    );
+  });
+
   it("rejects an unknown rival", () => {
     expect(() => loadWorldFromDisk(DEFAULT_CONTENT_DIR, ["soccer", "quidditch"])).toThrow(
       /unknown rival/,

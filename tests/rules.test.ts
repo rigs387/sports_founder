@@ -13,27 +13,13 @@ import {
   type GameState,
   offseasonOpen,
   PLAYER_INDEX,
-  priceIncome,
   serializeSave,
   snapshot,
   stepQuarter,
   type World,
 } from "../src/sim";
 import { anchorBacklashFactor } from "../src/sim/resentment";
-import {
-  awardless,
-  crowdless,
-  invested,
-  migratedChampionship,
-  migratedCulture,
-  migratedHall,
-  migratedLegacy,
-  migratedStandouts,
-  setupFor,
-  venueless,
-  withConfig,
-  world,
-} from "./helpers";
+import { invested, setupFor, withConfig, world } from "./helpers";
 
 // Rules evolution, first build (GDD v1.20, tech plan 2.9).
 
@@ -199,7 +185,7 @@ describe("the review and saves", () => {
     }
   });
 
-  it("round-trips amendments and migrates a version 16 save with none", () => {
+  it("round-trips amendments", () => {
     const state = inWindow(5);
     const amended = amend(
       state,
@@ -207,22 +193,6 @@ describe("the review and saves", () => {
       state.genome.structure === "innings" ? "continuous" : "innings",
     );
     expect(deserializeSave(serializeSave(amended), content)).toEqual(amended);
-    const { rules: _r, ...v16 } = state;
-    const loaded = deserializeSave(JSON.stringify({ formatVersion: 16, state: v16 }), content);
-    expect(serializeSave(loaded)).toBe(
-      serializeSave(
-        awardless({
-          ...state,
-          countries: venueless(state),
-          flagship: { ...state.flagship, seasons: crowdless(state.flagship.seasons) },
-          culture: migratedCulture(state),
-          hallOfFame: migratedHall(state),
-          standouts: migratedStandouts(state),
-          worldChampionship: migratedChampionship(state),
-          legacy: migratedLegacy(),
-        }),
-      ),
-    );
   });
 
   it("rejects a save whose genome disagrees with its last amendment", () => {

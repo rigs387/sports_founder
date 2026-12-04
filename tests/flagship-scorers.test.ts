@@ -1,13 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  activeClubs,
   checkInvariants,
   createCampaign,
   creditChance,
-  deserializeSave,
   type GameState,
   runTurns,
-  serializeSave,
   stepQuarter,
   totalRounds,
   type World,
@@ -105,38 +102,5 @@ describe("credited scores", () => {
     expect(b.flagship.players).not.toStrictEqual(a.flagship.players);
     expect(b.rng).toStrictEqual(a.rng);
     expect(b.countries).toStrictEqual(a.countries);
-  });
-});
-
-describe("save format 12", () => {
-  it("migrates a version 11 save: the season under way is never tallied, the next one is", () => {
-    let played = playSeasons(start(), 1);
-    played = stepQuarter(played, world);
-    expect(played.flagship.round).toBeGreaterThan(0);
-    const v11 = {
-      ...played,
-      flagship: {
-        ...played.flagship,
-        players: played.flagship.players.map(({ career: _c, ...player }) => player),
-        tallies: undefined,
-        seasons: played.flagship.seasons.map(({ topScorer: _t, ...summary }) => summary),
-      },
-    };
-    const text = JSON.stringify({ formatVersion: 11, state: v11 });
-    const loaded = deserializeSave(text, world);
-    expect(loaded.flagship.tallies).toBeNull();
-    expect(loaded.flagship.players.every((p) => p.career.length === 0)).toBe(true);
-    expect(loaded.flagship.seasons.every((s) => s.topScorer === null)).toBe(true);
-    expect(serializeSave(deserializeSave(serializeSave(loaded), world))).toBe(
-      serializeSave(loaded),
-    );
-    const untallied = playSeasons(loaded, 2);
-    expect(untallied.flagship.seasons.at(-1)?.topScorer).toBeNull();
-    expect(untallied.flagship.players.every((p) => p.career.length === 0)).toBe(true);
-    const tallied = playSeasons(untallied, 3);
-    expect(tallied.flagship.seasons.at(-1)?.topScorer).not.toBeNull();
-    const clubs = activeClubs(tallied.flagship).length;
-    expect(tallied.flagship.players.filter((p) => p.career.length === 1)).toHaveLength(clubs);
-    expect(checkInvariants(tallied, world)).toEqual([]);
   });
 });

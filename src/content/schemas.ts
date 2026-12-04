@@ -47,6 +47,14 @@ export const countrySchema = z.strictObject({
   neighbors: z.array(id).default([]),
   seaLinks: z.array(id).default([]),
   otherHardcoreShare: unitInterval.optional(),
+  /**
+   * The "other sports" share before the six rivals of GDD v1.45 were split out of it (topic 6):
+   * `otherHardcoreShare` is this less their hardcore, never below the floor (`residualOtherShare`).
+   * Written by scripts/build-rival-fans.ts; the loader checks the two agree.
+   */
+  otherHardcoreBefore: unitInterval.optional(),
+  /** A country floor for "other" where a sport it holds clearly dominates (GDD v1.45 topic 6). */
+  otherHardcoreFloor: unitInterval.optional(),
   startingRivalFans: z.record(z.string(), fanSharesSchema).default({}),
 });
 
@@ -67,6 +75,8 @@ export const SOURCED_FIELDS = [
   "neighbors",
   "seaLinks",
   "otherHardcoreShare",
+  "otherHardcoreBefore",
+  "otherHardcoreFloor",
 ] as const;
 export type SourcedField = (typeof SOURCED_FIELDS)[number];
 /** Starting fan buckets are sourced per rival sport: "startingRivalFans.<rival id>". */
@@ -172,12 +182,24 @@ export const genomeFileSchema = z.strictObject({
 
 // ---- Sports --------------------------------------------------------------------------------
 
-export const rivalSportSchema = z.strictObject({ id, genome: genomeSchema });
+export const rivalSportSchema = z.strictObject({
+  id,
+  genome: genomeSchema,
+  /**
+   * The rival's hardcore fans were split out of the "other sports" bucket (GDD v1.45 topic 6), so
+   * "other" is recomputed less them. False for soccer and cricket, modeled from the start.
+   */
+  fromOther: z.boolean().default(false),
+  /** Whether the rival may copy the player's rules (GDD v1.45 topic 5: combat sports never do). */
+  copiesRules: z.boolean().default(true),
+});
 
 export const sportsFileSchema = z.strictObject({
   rivals: z.array(rivalSportSchema).min(1),
   otherSports: z.strictObject({
     hardcoreShareByContinent: z.record(continentSchema, unitInterval),
+    /** "Other" never falls below this once the six rivals are split out (GDD v1.45 topic 6). */
+    residualFloorByContinent: z.record(continentSchema, unitInterval),
   }),
 });
 
@@ -288,6 +310,11 @@ export const namesFileSchema = z.strictObject({
   sports: z.record(z.string(), z.string().min(1)),
   /** Each rival's world championship (GDD v1.17): generic names, never the real tournament's. */
   tournaments: z.record(z.string(), z.string().min(1)),
+  /**
+   * Each rival's voice in cards and countermoves (GDD v1.45 topic 5): "the soccer establishment",
+   * "the fight promoters". Generic, never a real body.
+   */
+  voices: z.record(z.string(), z.string().min(1)),
   /** Generated default sport names (GDD v1.18): a first part and a second part joined. */
   sportNameParts: z.strictObject({
     first: z.array(z.string().min(1)).min(1),
@@ -970,6 +997,8 @@ export const configFileSchema = z.strictObject({
     /** A country's hardcore shares across every sport may not exceed this (data sanity). */
     maxSportCulture: z.number().gt(0).max(1),
   }),
+  /** Rival fan data (GDD v1.45 topic 2): a sport is listed in a market only at this casual share. */
+  rivalFans: z.strictObject({ minCasualShare: unitInterval }),
   leagues: z.strictObject({
     tiers: z.strictObject({
       amateur: leagueTierConfigSchema,

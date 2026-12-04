@@ -8,7 +8,6 @@ import {
   computeExposure,
   createCampaign,
   deserializeSave,
-  emptyEvents,
   endTurn,
   eventFactors,
   eventSnapshots,
@@ -21,7 +20,7 @@ import {
   stepQuarter,
   takesNoSlot,
 } from "../src/sim";
-import { funded, invested, ppInvested, setupFor, venueless, withConfig, world } from "./helpers";
+import { funded, invested, ppInvested, setupFor, withConfig, world } from "./helpers";
 
 const start = () => createCampaign(world, setupFor(424242, "brazil"));
 function firstDecision() {
@@ -161,18 +160,13 @@ describe("event triggers and settlement", () => {
       held.events.history.find((e) => e.templateId === "open-doors")?.resolution?.choiceId,
     ).toBe("hold");
   });
-  it("uses only new landmark facts and skips historical promotions when migrating a save", () => {
+  it("uses only new landmark facts", () => {
     const state = start();
     const noPromotion = {
       ...world,
       events: { ...world.events, cards: world.events.cards.filter((c) => c.id === "moving-up") },
     };
     expect(offerEvents(state, noPromotion, 1).events.pending).toEqual([]);
-    const old = runTurns(state, world, 3);
-    const { events: _events, ...rest } = old;
-    const loaded = deserializeSave(JSON.stringify({ formatVersion: 6, state: rest }), world);
-    expect(loaded.events).toStrictEqual(emptyEvents(loaded.landmarks.length));
-    expect(loaded.countries).toStrictEqual(venueless(old));
   });
 });
 

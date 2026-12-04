@@ -5,14 +5,12 @@ import {
   backingEffects,
   checkInvariants,
   createCampaign,
-  deserializeSave,
   endTurn,
   type GameState,
   keepCost,
   offseasonOpen,
   PLAYER_INDEX,
   seatStars,
-  serializeSave,
   type World,
 } from "../src/sim";
 import { countryIndex, ppInvested, setupFor, withConfig, world } from "./helpers";
@@ -245,60 +243,5 @@ describe("star cards", () => {
       const value = choiceValue(state, base, card?.id ?? 0, choiceId, EVENT_WEIGHTS.builder);
       expect(Number.isFinite(value)).toBe(true);
     }
-  });
-});
-
-describe("save format 15", () => {
-  it("migrates a version 14 save: no star facts, no honors or mentees, moves never backed", () => {
-    const state = toSeason(backedStar(), 2, base);
-    const raw = JSON.parse(serializeSave(state));
-    raw.formatVersion = 14;
-    const flagship = raw.state.flagship;
-    for (const player of flagship.players) {
-      if (player.backing) {
-        delete player.backing.honors;
-        delete player.backing.mentee;
-      }
-    }
-    for (const landmark of raw.state.landmarks)
-      if (landmark.kind === "starMoved") delete landmark.backed;
-    for (const list of [raw.state.events.pending, raw.state.events.history]) {
-      for (const record of list) {
-        delete record.facts.star;
-        if (record.facts.season) {
-          delete record.facts.season.championPlayerId;
-          delete record.facts.season.topScorerId;
-          delete record.facts.season.topScorerScores;
-        }
-      }
-    }
-    // A version 14 save has no star cards and no star landmarks it could not have made.
-    raw.state.events.pending = raw.state.events.pending.filter(
-      (e: { templateId: string }) =>
-        !e.templateId.startsWith("star-") && !e.templateId.startsWith("tradition-"),
-    );
-    raw.state.events.history = raw.state.events.history.filter(
-      (e: { templateId: string }) =>
-        !e.templateId.startsWith("star-") && !e.templateId.startsWith("tradition-"),
-    );
-    raw.state.landmarks = raw.state.landmarks.filter(
-      (l: { kind: string }) =>
-        !["starFinalSeason", "scoringRecord", "starDropped"].includes(l.kind),
-    );
-    raw.state.events.landmarkCursor = Math.min(
-      raw.state.events.landmarkCursor,
-      raw.state.landmarks.length,
-    );
-    const loaded = deserializeSave(JSON.stringify(raw), base);
-    const all = [...loaded.events.pending, ...loaded.events.history];
-    expect(all.every((e) => e.facts.star === null)).toBe(true);
-    expect(all.every((e) => e.facts.season === null || e.facts.season.topScorerId === null)).toBe(
-      true,
-    );
-    const backed = loaded.flagship.players.filter((p) => p.backing !== null);
-    expect(backed.every((p) => p.backing?.honors === false && p.backing.mentee === null)).toBe(
-      true,
-    );
-    expect(serializeSave(deserializeSave(serializeSave(loaded), base))).toBe(serializeSave(loaded));
   });
 });

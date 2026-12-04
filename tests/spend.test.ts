@@ -6,14 +6,12 @@ import {
   backingPrice,
   checkAction,
   createCampaign,
-  deserializeSave,
   type EventRecord,
   endTurn,
   eventBlocker,
   eventChoiceCost,
   eventSnapshots,
   type GameState,
-  serializeSave,
   spendEffects,
   type World,
 } from "../src/sim";
@@ -161,23 +159,6 @@ describe("spend levels", () => {
       passed.flagship.players.find((p) => p.id === card.facts.star?.playerId)?.backing,
     ).toBeNull();
     expect(eventChoiceCost(state, world, drive, driveEvent, "decline")).toBe(0);
-  });
-
-  it("load an older save's backings at full weight", () => {
-    const state = seatFunded(afterSeason());
-    const card = backableCard(state);
-    const backed = applyAction(state, allStars, {
-      type: "chooseEvent",
-      eventId: card.id,
-      choiceId: "back",
-    });
-    const text = serializeSave(backed)
-      .replace(/"formatVersion":\d+/, '"formatVersion":35')
-      .replaceAll(/"influence":0,"weight":1,/g, '"influence":0,');
-    expect(text).not.toContain('"influence":0,"weight"');
-    const loaded = deserializeSave(text, allStars);
-    const star = loaded.flagship.players.find((p) => p.id === card.facts.star?.playerId);
-    expect(star?.backing?.weight).toBe(1);
   });
 });
 

@@ -24,7 +24,8 @@ export async function verifyStandings(
   const rows = await evaluate<number>(
     `document.querySelectorAll('[data-testid="standings"] tbody tr').length`,
   );
-  if (rows !== 3) throw new Error(`Standings should list three sports, not ${rows}`);
+  // The player's sport and the eight rivals (GDD v1.45).
+  if (rows !== 9) throw new Error(`Standings should list nine sports, not ${rows}`);
   const text = await evaluate<string>(
     `document.querySelector('[data-testid="standings"]').textContent`,
   );

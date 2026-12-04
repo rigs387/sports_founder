@@ -413,8 +413,10 @@ function MapScene(props: SceneProps) {
           entry.pattern = pattern;
         }
         const leader = current.topSport ? country?.leaderSportId : undefined;
+        // A sport without its own color yet (the six rivals of GDD v1.45 until the palette,
+        // tech plan 2.36 step 5) is grey, as in the standings.
         entry.face.tint = leader
-          ? color(`--sport-${leader}`)
+          ? color(`--sport-${leader}`) || color("--muted")
           : current.topSport
             ? color("--neutral-land")
             : (palette[bin] ?? palette[0] ?? "#b8d89c");

@@ -13,9 +13,9 @@ window.SF_PROGRESS = {
     "Recognizable teams, an emerging star, a consequential choice, and a recorded achievement that helps the sport spread.",
   verification: {
     date: "2026-12-04",
-    tests: 749,
+    tests: 729,
     files: 89,
-    note: "npm run check passed after quarter turns at every tier (type checks, Biome, purity, 749 tests in 89 files). Lint has existing visual-study warnings.",
+    note: "npm run check passed after the six new rivals' fan data (type checks, Biome, purity, 729 tests in 89 files, about 70 s; the format 1–36 migration tests were removed with the chain). Lint has existing visual-study warnings.",
     smokeDate: "2026-12-04",
     smoke:
       "UI smoke passed: after a star card it opens the flagship's Stars panel in both layouts (no overflow, every table row naming its leading player), plays to the offseason, backs a star through the review step, sees the influence bar, and finds the backed star named in Brazil's map tooltip; it founds the sport on the new second setup page (name, club in a real town, terms, emblem), opens the Rulebook in both layouts, sees star cards in the sport's terms, opens the soccer world championship card, and amends a rule through the review step late in the campaign; it then finds traditions in the Rulebook, the trophy card and tradition tags on the flagship screen, and the seat country's traditions with map pennants, in both layouts with no overflow; save/resume continued identically. On the world map a decision pops up with its country outlined and the selection untouched; hover shows the full effects, a paid choice asks first, a free one answers at once, Decide later answers nothing and a moment toast collects; the next offseason opens its own screen on the season in review, with no overflow in either layout. The flagship screen shows its Broadcast card, and the United States tooltip names the broadcast from Brazil's seat. On the offseason screen it signs a deal through the review (a demand states what a breach costs), sees it in its slot in both layouts with no overflow, and finds the Flagship tab's Deals card read-only. It then reviews and builds the next venue level on the offseason screen (the review states the price and when it opens), checks the narrow layout, and finds the Flagship tab's venue card read-only. Last, it plays on until a Hall of Fame class is inducted, shoots the class card, opens the Almanac (plaques, the Moments wing, the Waiting list, records) in both layouts with no overflow, and follows a plaque to its country, whose card names its Hall of Fame players. The pop-up step also sees a minor story collected automatically (Auto-collect on by default) and, with it off, a toast collected by click. On the late-game save's offseason it opens the director's ask on the board (declining states the patience it costs), finds five league directors, reviews a candidate (the review states the severance), appoints them, and checks the narrow layout. On the late-game save the Almanac shows a Builders plaque (one builder inducted). On the offseason screen it reviews a ticket price raise (the review states the hardcore fans it costs) and asks for cheap prices, then puts them back. The founding page names the founder and family (side by side, the launch control still fits), the season in review is signed by the head of the family, and the late-game Almanac shows the Family wing (two heads handed over). On the late-game offseason the Youth programs card lists the seat and focus leagues (Amateur ones say they need a promotion, programs kept after focus left are read-only), reviews and funds a level (the review states the price, when it opens and that only later players benefit), checks the narrow layout and the Flagship tab's read-only card, and the seat's country card shows its youth level.. The flagship step first puts a focus slot back on the anchor (resentment, GDD v1.40) and plays on until the broadcast reaches the United States, and the late-game anchor's country card shows its resentment and why. The backable star's card shows three spend levels in dollars on the board, and on a staged late-game save a community drive pops up with its three levels side by side, cheap naming its catch and lavish greyed out naming the federation fund; the cheap drive is funded through the confirmation.",
@@ -51,7 +51,7 @@ window.SF_PROGRESS = {
     {
       system: "rivals",
       title: "The remaining rival sports",
-      text: "Tech plan 2.36 (GDD v1.45), designed 2026-12-04, not built: basketball, American football, baseball, ice hockey, rugby and a combat sports bucket join soccer and cricket as rivals that work as rivals do today (rival-to-rival competition is a later design session). Nine steps (steps 1 and 2 built 2026-12-04): (1) a parallel runner, a --rivals sweep option, pacing that stops at the win, a 4 s per 100 turns ceiling; (2) one quarter per turn at every tier, turn-counted numbers restated in quarters; (3) researched fan data and the shrunken other-sports bucket, approved by the designer from a review file before balance runs (save format 37); (4) championships and combat sports' rules; (5) a palette and a glyph per sport, the #1 view, standings, escalation rings and the country card's rival list; (6) runner reports; (7) a sweep adding one sport per pacing run; (8) one retune against bands in years; (9) 2.35's deferred checks.",
+      text: "Tech plan 2.36 (GDD v1.45), designed 2026-12-04, not built: basketball, American football, baseball, ice hockey, rugby and a combat sports bucket join soccer and cricket as rivals that work as rivals do today (rival-to-rival competition is a later design session). Nine steps (steps 1–3 built 2026-12-04): (1) a parallel runner, a --rivals sweep option, pacing that stops at the win, a 4 s per 100 turns ceiling; (2) one quarter per turn at every tier, turn-counted numbers restated in quarters; (3) researched fan data and the shrunken other-sports bucket, approved by the designer from a review file before balance runs (save format 37); (4) championships and combat sports' rules; (5) a palette and a glyph per sport, the #1 view, standings, escalation rings and the country card's rival list; (6) runner reports; (7) a sweep adding one sport per pacing run; (8) one retune against bands in years; (9) 2.35's deferred checks.",
       tag: "Next build",
     },
     {
@@ -136,6 +136,13 @@ window.SF_PROGRESS = {
     },
   ],
   history: [
+    {
+      date: "2026-12-04",
+      type: "Built",
+      title: "The six new rivals' fan data (GDD v1.45 topics 2, 3 and 6, tech plan 2.36 step 3)",
+      text: "Basketball, American football, baseball, ice hockey, rugby and combat sports are rivals in every campaign, with the topic 3 genomes (combat sports marked copiesRules: false; the sim reads it in step 4). Fan figures from docs/data/rival-fans-review.md, approved by the designer: basketball and combat sports in all 213 markets (a stronghold above 10% casual never copied by the neighbor fill), American football 59, baseball 32, ice hockey 30, rugby 62; every figure sourced (surveys, proxy: signals, modeled on a market, or modeled on a market, scaled). Other sports is each market's share before the split less the six sports' hardcore, never below its floor (continent floors about half the old defaults; country floors for Australian rules, Gaelic games, handball and kabaddi), written by scripts/build-rival-fans.ts, which can be rerun and changes nothing on a second run; the loader checks every rule. No market is within 0.05 of maxSportCulture (highest New Zealand 0.564). Names, tournament names, voices (the fight promoters) and three or four flavor traditions each. Save format 37 refuses older saves; the migration chain and its tests were removed. --rivals soccer,cricket restores every market's old share: baseline pacing reproduced exactly (year 66.0, turn 264, #1 lost before the win 20 of 36, levels 6 / 10 / 20 / 28 / 36). The 5-campaign line plays all eight rivals with no elimination at 2.92 s per 100 turns. The #1 sport map greys sports without a color until step 5. No balance run uses the new rivals yet (step 7). npm run check passed (729 tests in 89 files); the smoke passed after two fixes: the standings step expects nine sports, and the agreement and stoppage steps wait up to eight seasons (32 quarter turns) for talks, since the late-game campaign moved to seed 6. In the standings chart the four smallest sports' labels overlap (step 5).",
+      system: "rivals",
+    },
     {
       date: "2026-12-04",
       type: "Built",
@@ -1168,10 +1175,12 @@ window.SF_PROGRESS = {
       icon: "07",
       summary:
         "Incumbents defend their territory, win fans back near global #1 and swing with their world championships.",
-      next: "Tech plan 2.36 (GDD v1.45, designed 2026-12-04): six more rivals, researched fan data reviewed before balance runs, a sweep adding one sport per pacing run, then one retune of the #1 contest.",
+      next: "Tech plan 2.36 (GDD v1.45): the six rivals play with approved fan data (step 3, 2026-12-04); next their championships and combat sports' no-copy rule (step 4), then the UI, runner reports, the sweep adding one sport per pacing run, and one retune of the #1 contest.",
       depends: ["world"],
       sources: [
         ["Rival simulation", "../../src/sim/rivals.ts"],
+        ["Rival fan data review", "../data/rival-fans-review.md"],
+        ["Fan data build script", "../../scripts/build-rival-fans.ts"],
         ["World championships", "../../src/sim/tournaments.ts"],
         ["Contest tests", "../../tests/contest.test.ts"],
         [
@@ -1191,8 +1200,8 @@ window.SF_PROGRESS = {
         ["built", "Contested victory hold: about half lose #1 before the win (53%)"],
         ["built", "Rivals escalate sooner and spend first in big rich markets"],
         [
-          "planned",
-          "Basketball, American football, baseball, ice hockey, rugby and combat sports as rivals (GDD v1.45, tech plan 2.36)",
+          "partial",
+          "Basketball, American football, baseball, ice hockey, rugby and combat sports as rivals (GDD v1.45, tech plan 2.36): playing with researched fan data and their genomes since step 3; their championships, combat sports' no-copy rule, colors and glyphs, runner reports, the sweep and the retune remain",
         ],
         ["built", "One quarter per turn at every tier (GDD v1.45 topic 4b)"],
         ["planned", "Rival-to-rival competition (its own design session)"],

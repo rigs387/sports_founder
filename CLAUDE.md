@@ -12,7 +12,7 @@ content/              Game content and balance config (YAML data only; validated
   genome.yaml         Genome option modifiers and quick-start presets
   growth-tree.yaml    PP growth tree: categories and unlock tiers, nodes, effects, forks
   events.yaml         Fact-based moments and decisions, effects, cooldowns and queue limits
-  sports.yaml         Rival sports (soccer, cricket) and the "other sports" bucket
+  sports.yaml         The eight rival sports and the "other sports" bucket with its floors
   identity.yaml       Sport identity option lists; founding character's culture multipliers
   names.yaml          All display names for countries and sports, invented club nicknames,
                       tradition name pools, rivals' flavor traditions and invented deal partners
@@ -26,8 +26,10 @@ src/runner/           Headless Node CLI: plays seeded campaigns and writes JSON/
 src/main/             Electron main process (window, security; later save file I/O and the
                       Steam adapter)
 src/renderer/         React UI. The sim runs in a Web Worker (src/renderer/src/worker) via Comlink
-scripts/              Purity check for src/sim and src/content; Electron smoke-test launcher
-docs/                 Documentation index; world-map/README.md records the current visual direction
+scripts/              Purity check for src/sim and src/content; Electron smoke-test launcher;
+                      build-rival-fans.ts (the six new rivals' fans and the "other" recompute)
+docs/                 Documentation index; world-map/README.md records the current visual direction;
+                      data/ holds the rival fan data (rival-fans-data.yaml) and its approved review
 tests/                Vitest tests
 runs/                 Runner and smoke-test output (git-ignored)
 ```
@@ -40,7 +42,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
 213 countries, in tests or the runner.
 
 - `npm run check`: type check, Biome, purity check, and tests. Run this before calling anything done.
-  The suite takes about half a minute. Each test has a 30 s timeout and tests over 5 s are reported
+  The suite takes about a minute (70 s on 2026-12-04). Each test has a 30 s timeout and tests over 5 s are reported
   as slow (`vitest.config.ts`); a test that needs more is too big. Per-anchor sweeps run on at most
   the 11 `sweepAnchors` in `tests/helpers.ts`; new tests use two anchors or fewer and as few turns
   as prove the point.
@@ -53,7 +55,9 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   function), the pool plays them all, and the jobs read them back through `play`, so results are
   identical at any thread count and no experiment may choose a campaign from another's result.
   `--rivals <ids>` keeps only those rivals (the GDD v1.45 sweep, `src/runner/rival-filter.ts`:
-  a left-out rival's hardcore fans return to "other sports"; content on disk is untouched). Every
+  a left-out rival's hardcore fans return to "other sports", which is rebuilt from
+  `otherHardcoreBefore` with `residualOtherShare`, so `--rivals soccer,cricket` is exactly the
+  world before the six new rivals; content on disk is untouched). Every
   run prints its plan (campaign count and threads) first and progress every 15 s, and stops after its first campaign if it is projected to run past
   `--max-minutes` (default 5), saying how to shrink it (`src/runner/budget.ts`). Raise the budget
   only when the user asks for a long run. Bots answer event decisions by their own weights
@@ -97,6 +101,22 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   urban share are World Bank 2024 figures; land borders are GeoNames; climate, language spheres, sea
   links and fan buckets are hand calls. Every field has an entry in `content/sources.yaml`, and
   content validation fails if one is missing or cites an unlisted dataset.
+- The rival sports (GDD v1.45): soccer, cricket, basketball, American football, baseball, ice
+  hockey, rugby and combat sports (a bucket). The last six are `fromOther`: their fan figures
+  were split out of the "other sports" bucket (topic 6). They come from
+  `docs/data/rival-fans-data.yaml` (approved by the designer 2026-12-04) through
+  `scripts/build-rival-fans.ts`, which writes their fans, each market's `otherHardcoreBefore`,
+  `otherHardcoreShare` = `residualOtherShare(before, their hardcore, floor)` (the floor stops the
+  subtraction, never adds fans) and the sources, and regenerates
+  `docs/data/rival-fans-review.md`. Never hand-edit those figures: edit the data file and rerun
+  the script (a second run changes nothing). Floors are `otherSports.residualFloorByContinent`
+  and a country's `otherHardcoreFloor`. Validation: a split rival is listed only where casual is
+  at least `rivalFans.minCasualShare`; the stored other share equals the recompute; a fan
+  estimate is `proxy: <signal>` or `modeled on <market>` (`, scaled` when it differs), the market
+  real and, for the six, listing that sport; every rival has a name, a voice (`names.yaml
+  voices`: "the soccer establishment", "the fight promoters") and 2–4 flavor traditions.
+  `copiesRules: false` marks combat sports (read by the sim from tech plan 2.36 step 4).
+  Sports with no color yet are grey on the map and in the standings until step 5's palette.
 - All player-facing strings go through i18next. Never concatenate sentence fragments.
 - All Steam calls go through the single Steam adapter file.
 - The purity check (`npm run check:purity`, also run by `build` and the tests) fails if src/sim or
@@ -583,87 +603,16 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   decisions with their content-defined free, no-effect default before simulating quarters.
   New cards are offered after the turn from real audience, league and rival facts. Choices and
   collections go through `applyAction`; temporary effects are local and expire by quarter.
-- Save format 7 carries pending cards, recent receipts, cooldowns and active effects. Format 6
-  migrates to an empty journal with the landmark cursor at the current end (no retroactive rewards).
-- Save format 8 adds the season format and the flagship. Format 7 migrates to a European flagship
-  at the anchor with fresh clubs and a season starting now (no invented past seasons).
-- Save format 9 adds season cards (GDD v1.15): each season's start ratings, season facts on event
-  records and season-counted cooldowns (`events.seasonOffered`). Format 8 migrates with today's
-  ratings as the current season's start and no season card offered.
-- Save format 10 adds the flagship's scoring rule (GDD v1.16): `FlagshipState.scoring`, fixed at
-  each season's start from the genome, and on every season summary. Format 9 migrates with every
-  season so far, and the one in progress, on the medium rule (the old single rule).
-- Save format 11 adds leading players (GDD v1.16): `FlagshipState.players` and `nextPlayerId`.
-  Format 10 migrates with a fresh leading player at every active club (founding ages, the
-  flagship's own stream); dormant clubs get theirs when they return.
-- Save format 12 adds credited scores: each player's career lines, the season's tallies
-  (`FlagshipState.tallies`) and each season summary's top scorer. Format 11 migrates with empty
-  careers and the season under way untallied (`tallies: null`, no partial career lines).
-- Save format 13 adds stars and careers: each player's star season, final-season flag and
-  retirement season, and each season summary's new star. Format 12 migrates with no stars, no
-  final seasons announced and nobody retired.
-- Save format 14 adds backing (`Player.backing`: season backed and influence). Format 13 migrates
-  with nobody backed.
-- Save format 15 adds star cards: star facts on event records, the champion's leading player and
-  top scorer on season facts, honors and mentee on backings, and the backed flag on star moves.
-  Format 14 migrates with no star facts, no players named, no honors or mentees, moves unbacked.
-- Save format 16 adds sport identity (GDD v1.18): `GameState.identity`. Format 15 migrates to
-  the seed's defaults with the anchor's oldest club founding the sport under its own name.
-- Save format 17 adds rules evolution (GDD v1.20): `GameState.rules.amendments`. Format 16
-  migrates with no amendments.
-- Save format 18 adds culture (GDD v1.22): `GameState.culture` and tradition facts on event
-  records. Format 17 migrates with no traditions, facts counted from the season under way and only
-  landmarks recorded from then on read; older event records tell no tradition.
-- Save format 19 adds the offseason (GDD v1.24): `FlagshipState.offseason`. Format 18 migrates with
-  it closed and the season under way playing on (open only if the saved season had run out).
-- Save format 20 adds flagship deals (GDD v1.28): `FlagshipState.deals` (signed deals, offers on
-  the table, shunned partners, the deals' own random stream). Format 19 migrates with none and no
-  offers made, so the media baseline cut waits for the next offseason's offers.
-- Save format 21 adds deal clauses (GDD v1.29): each signed deal's `clauseMet`, `clauseMisses`
-  and `fansMark`. Format 20 migrates with no record, judged against the seat country's fans now.
-- Save format 22 adds venues (GDD v1.30): each league's `venue`, each season summary's `crowd` and
-  `recordCrowd`, venue facts on event records. Format 21 migrates with level 1 venues, nothing
-  building, no record, crowdless seasons and no venue facts.
-- Save format 23 adds the Hall of Fame (GDD v1.31): `GameState.hallOfFame` and class facts on
-  event records. Format 22 migrates with an empty Hall and no retroactive inductions: only players
-  retiring from the season under way, and firsts recorded from then on, count.
-- Save format 24 adds awards (GDD v1.33): each season summary's `playerOfSeason`, the champion's
-  season facts' `playerOfSeasonId`, and Hall of Fame inductees' award counts. Format 23 migrates
-  with no winners and no award facts (no retroactive awards).
-- Save format 26 replaces the growth tree with the tracks (GDD v1.35). Format 25 migrates keeping
-  old nodes the tracks still have while their rules hold, dropping the rest without a refund.
-- Save format 25 makes the Hall players only (GDD v1.35): ballots, near-misses, career units and
-  all-time rank on inductee facts. Format 24 migrates with the Moments wing dropped, nobody passed
-  over and no near-misses.
-- Save format 27 adds standouts (GDD v1.37): `GameState.standouts`. Format 26 migrates with none;
-  leagues fill their places at the next turn's end.
-- Save format 28 adds Player of the Year (GDD v1.37): `StandoutsState.playersOfYear`. Format 27
-  migrates with no winners.
-- Save format 29 adds the World Championship (GDD v1.37): `GameState.worldChampionship`.
-  Format 28 migrates with it unfounded.
-- Save format 30 adds played tournaments (GDD v1.37): each tournament's field, rounds and
-  champion, and `WorldChampionshipState.lifts`. Format 29 migrates with no tournaments.
-- Save format 31 adds world titles to Hall inductees' facts (GDD v1.37). Format 30 migrates
-  with none.
-- `LeagueState.youth` joined format 34 without a bump (GDD v1.40): older leagues load with none.
-- Save format 36 adds each backing's `weight` (GDD v1.44, "How much?" cards). Format 35
-  migrates every backing at weight 1.
-- Save format 35 puts the growth tracks on investment (GDD v1.44): `GameState.growth`, no
-  `GameState.pp`, `levelOpened` landmarks. Format 34 migrates dropping the PP balance with
-  nothing invested and the starting dials (levels already open stay open).
-- Save format 34 adds league directors (GDD v1.40): `GameState.directors`. Format 33 migrates
-  with none serving; focus countries' leagues draw theirs when the next turn ends.
-- Save format 33 adds the players' agreement (GDD v1.39): `GameState.agreement`. Format 32
-  migrates with no union and the default terms. `LeagueState.paidOut` joined format 32
-  without a bump (it defaults to 0).
-- Save format 32 adds legacy goals (GDD v1.38): `GameState.legacy`. Format 31 migrates with
-  nothing met. The `retired` outcome kind joined format 32 without a bump (older saves stay
-  valid).
+- Save format 37 (GDD v1.45, tech plan 2.36 step 3: the six new rivals) has no migration, and
+  the chain from formats 1–36 was removed with its tests: a world of eight rivals cannot be read
+  into a campaign begun with two, so every older save is refused with the usual "no migration"
+  message. The next format bump adds its migration from 37 in `migrations` (`src/sim/save.ts`).
 - The saves folder (GDD v1.35) is `savesFolder` in `src/main/save-files.ts`: Saved Games\Sports
   Founder on Windows. Each session save carries a `header` for the Load screen (the Campaign
   menu's list, `campaign:list` / `campaign:open-named`); an autosave after each turn keeps
   `autosave-1..3`. No path ever crosses to or from the renderer, only file names in the folder.
-- Every save includes a format version. Format changes require a migration step.
+- Every save includes a format version. Format changes require a migration step, unless the
+  designer decides a format refuses older saves (as 37 did).
 - Saves are written atomically (temp file, then swap). Never use formats that break when code
   changes.
 

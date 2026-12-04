@@ -1,11 +1,14 @@
 import { parse, stringify } from "yaml";
-import type { ContentSources } from "../content";
+import { type ContentSources, residualOtherShare } from "../content";
 
 // The rival sweep (GDD v1.45 topic 1, tech plan 2.36 step 1): a runner run can leave rivals out
 // with --rivals. The content stays whole on disk; only the texts handed to the loader change. A
 // left-out rival's hardcore fans return to the "other sports" bucket in each market and its
 // casual fans vanish (the bucket holds no casual fans), its world championship and names go, and
-// the game itself always plays every rival.
+// the game itself always plays every rival. A market's "other" share is recomputed the way
+// scripts/build-rival-fans.ts made it (GDD v1.45 topic 6): the share before the split, plus any
+// left-out rival that was never part of it (soccer, cricket), less the kept split rivals' hardcore,
+// never below the floor. With no split rival kept, every market has its old share back exactly.
 
 type Yaml = Record<string, unknown>;
 type Shares = { casual: number; hardcore: number };
@@ -40,20 +43,40 @@ export function restrictRivals(sources: ContentSources, keep: readonly string[])
   if (dropped.size === 0) return sources;
 
   const sports = asRecord(parse(sources.sports.text));
+  const fromOther = new Set(
+    (sports.rivals as Yaml[]).filter((rival) => rival.fromOther === true).map((r) => String(r.id)),
+  );
   sports.rivals = (sports.rivals as Yaml[]).filter((rival) => !dropped.has(String(rival.id)));
-  const byContinent = asRecord(asRecord(sports.otherSports).hardcoreShareByContinent);
+  const otherSports = asRecord(sports.otherSports);
+  const byContinent = asRecord(otherSports.hardcoreShareByContinent);
+  const floorByContinent = asRecord(otherSports.residualFloorByContinent);
 
   const countriesFile = asRecord(parse(sources.countries.text));
   for (const country of (countriesFile.countries as Yaml[]) ?? []) {
     const fans = asRecord(country.startingRivalFans);
     let returned = 0;
+    let returnedFromOutside = 0;
     for (const id of dropped) {
       const shares = fans[id] as Shares | undefined;
       if (shares === undefined) continue;
       returned += shares.hardcore;
+      if (!fromOther.has(id)) returnedFromOutside += shares.hardcore;
       delete fans[id];
     }
     if (returned === 0) continue;
+    if (typeof country.otherHardcoreBefore === "number") {
+      const before = tidy(country.otherHardcoreBefore + returnedFromOutside);
+      let split = 0;
+      for (const [id, shares] of Object.entries(fans))
+        if (fromOther.has(id)) split += (shares as Shares).hardcore;
+      const floor =
+        typeof country.otherHardcoreFloor === "number"
+          ? country.otherHardcoreFloor
+          : Number(floorByContinent[String(country.continent)] ?? 0);
+      country.otherHardcoreBefore = before;
+      country.otherHardcoreShare = residualOtherShare(before, split, floor);
+      continue;
+    }
     const other =
       typeof country.otherHardcoreShare === "number"
         ? country.otherHardcoreShare
@@ -68,7 +91,13 @@ export function restrictRivals(sources: ContentSources, keep: readonly string[])
   );
 
   const names = asRecord(parse(sources.names.text));
-  for (const section of [names.sports, names.tournaments, asRecord(names.traditions).rivals]) {
+  const sections = [
+    names.sports,
+    names.tournaments,
+    names.voices,
+    asRecord(names.traditions).rivals,
+  ];
+  for (const section of sections) {
     const record = asRecord(section);
     for (const id of dropped) delete record[id];
   }
