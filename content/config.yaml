@@ -362,9 +362,20 @@ rivalAI:
   # quarter for `quarters` quarters the rival's casual and hardcore conversion in every country are
   # × (1 + boost) and the level it rebuilds toward is home × (1 + homeLift); that ground ages away
   # afterward. Stacks with the rival's own countermoves.
+  # The remaining rivals (GDD v1.45 topic 4): basketball's World Cup in late August–September
+  # (from 2027), baseball's classic in March (2026, then 2030), ice hockey's Olympic tournament in
+  # February (2026), rugby's World Cup from October (2027). Baseball's and ice hockey's 2026
+  # editions are under way at the start. `weight` is what the event means to the sport: full where
+  # it is the pinnacle (soccer's numbers; the big rival-championship card, in a moment slot), half
+  # where a domestic league is (half the boosts and lift; the minor card, no slot). American
+  # football and combat sports have none: neither has a real global pinnacle.
   tournaments:
-    - { sportId: soccer, firstYear: 2026, everyYears: 4, startQuarterOfYear: 2, quarters: 4, casualConversionBoost: 0.12, hardcoreConversionBoost: 0.4, homeLift: 0.012 }
-    - { sportId: cricket, firstYear: 2027, everyYears: 4, startQuarterOfYear: 4, quarters: 4, casualConversionBoost: 0.12, hardcoreConversionBoost: 0.4, homeLift: 0.012 }
+    - { sportId: soccer, weight: full, firstYear: 2026, everyYears: 4, startQuarterOfYear: 2, quarters: 4, casualConversionBoost: 0.12, hardcoreConversionBoost: 0.4, homeLift: 0.012 }
+    - { sportId: cricket, weight: full, firstYear: 2027, everyYears: 4, startQuarterOfYear: 4, quarters: 4, casualConversionBoost: 0.12, hardcoreConversionBoost: 0.4, homeLift: 0.012 }
+    - { sportId: basketball, weight: half, firstYear: 2027, everyYears: 4, startQuarterOfYear: 3, quarters: 4, casualConversionBoost: 0.06, hardcoreConversionBoost: 0.2, homeLift: 0.006 }
+    - { sportId: baseball, weight: half, firstYear: 2026, everyYears: 4, startQuarterOfYear: 1, quarters: 4, casualConversionBoost: 0.06, hardcoreConversionBoost: 0.2, homeLift: 0.006 }
+    - { sportId: ice-hockey, weight: half, firstYear: 2026, everyYears: 4, startQuarterOfYear: 1, quarters: 4, casualConversionBoost: 0.06, hardcoreConversionBoost: 0.2, homeLift: 0.006 }
+    - { sportId: rugby, weight: full, firstYear: 2027, everyYears: 4, startQuarterOfYear: 4, quarters: 4, casualConversionBoost: 0.12, hardcoreConversionBoost: 0.4, homeLift: 0.012 }
 
 # Anchor genome hints (GDD Campaign setup): an option's net lever delta at the anchor country
 # (affinity + accessibility + depth) maps to ++ / + / − by these thresholds.

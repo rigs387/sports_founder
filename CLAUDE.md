@@ -115,8 +115,18 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   estimate is `proxy: <signal>` or `modeled on <market>` (`, scaled` when it differs), the market
   real and, for the six, listing that sport; every rival has a name, a voice (`names.yaml
   voices`: "the soccer establishment", "the fight promoters") and 2–4 flavor traditions.
-  `copiesRules: false` marks combat sports (read by the sim from tech plan 2.36 step 4).
-  Sports with no color yet are grey on the map and in the standings until step 5's palette.
+  `copiesRules: false` marks combat sports: its rival skips rule copying (`rivals.ts`) and an
+  invariant keeps its genome as written. Rival cards speak in the rival's voice (`voice`/`Voice`
+  in `event-text.tsx`), written in the past tense or with "will" so the verb fits a singular or
+  plural voice.
+  On screen (GDD v1.45 topic 9) every sport has a color (`--sport-<id>` in `styles.css`, an
+  `-ink` where a glyph needs dark ink) and a glyph (`src/renderer/src/sports/`: `SPORT_ORDER`,
+  `SPORT_GLYPHS`, `SPORT_HATCH`, `SportChip`; the player's glyph is its emblem's icon), so
+  color never carries a sport alone. The palette was validated with the dataviz validator on
+  the pairs that lead neighboring countries (`palette.ts` records the checks): a new sport or
+  color is checked the same way, never eyeballed. The standings chart colors the player and the
+  top three rivals, the rest grey (`standings/chart-layout.ts`); the country card's rival list
+  labels `CountrySnapshot.dominantRivalId`.
 - All player-facing strings go through i18next. Never concatenate sentence fragments.
 - All Steam calls go through the single Steam adapter file.
 - The purity check (`npm run check:purity`, also run by `build` and the tests) fails if src/sim or
@@ -448,7 +458,11 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   championship lift a rival above home while they run, and that ground ages away after).
 - Rivals win ground back (GDD v1.17): world championships (`src/sim/tournaments.ts`, real
   quadrennial cycles in `rivalAI.tournaments`, generic names in `names.yaml`) lift a rival
-  everywhere for a year; reclaim, a countermove near #1 where the rival was the incumbent, turns
+  everywhere for a year. Six have one (none for American football or combat sports); `weight`
+  full (the pinnacle: the big `rival-championship` card in a moment slot) or half (half the
+  boosts: the minor `rival-championship-minor`, no slot), told once an edition in the player's
+  biggest market where that sport has fans, or not at all (`src/sim/rival-championship-cards.ts`,
+  before the generic cards; GDD v1.45 topic 4); reclaim, a countermove near #1 where the rival was the incumbent, turns
   the player's hardcore fans there into the rival's (they stay casual about the player's sport).
 - Culture (GDD v1.22) lives in `src/sim/culture.ts` and `GameState.culture`. Traditions (derby,
   club rite, star legacy, national name, famous venue, trophy) are born only from recorded facts:

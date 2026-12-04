@@ -1,0 +1,158 @@
+/* Sport chips and the "#1 sport" legend (GDD v1.45 topic 9). */
+.sport-chip {
+  flex: none;
+  display: inline-block;
+  vertical-align: -3px;
+}
+.top-sport-legend {
+  position: absolute;
+  left: 25px;
+  bottom: 150px;
+  z-index: 1;
+  min-width: 190px;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 3px 0 rgba(33, 61, 97, 0.12);
+  font-size: 12px;
+}
+.top-sport-legend header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.top-sport-legend ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+.top-sport-legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.top-sport-legend li b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.quick-leader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+@media (max-width: 850px) {
+  .top-sport-legend {
+    top: 128px;
+    bottom: auto;
+    left: 12px;
+    min-width: 0;
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+}
+.top-sport-key {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+/* The country card's rival sports (GDD v1.45 topic 9). */
+.country-rivals {
+  margin: 12px 0;
+}
+.country-rivals h3 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.country-rivals ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.country-rivals li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.country-rivals li > div {
+  min-width: 0;
+  flex: 1;
+}
+.country-rival-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0;
+  font-size: 12px;
+}
+.country-rivals small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.country-rivals .country-rival-moves {
+  color: var(--warning);
+}
+.dominant-badge,
+.escalation-pill {
+  padding: 1px 6px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+}
+.dominant-badge {
+  color: #fff;
+  background: var(--second);
+  border-color: var(--second);
+  cursor: help;
+}
+.escalation-pill {
+  margin-left: auto;
+  color: var(--muted);
+  background: #f3f6fa;
+}
+.escalation-pill.defending {
+  color: var(--warning);
+  background: #fff4f1;
+  border-color: #e9b9b1;
+}
+.escalation-pill.entrenched {
+  color: #fff;
+  background: var(--warning);
+  border-color: var(--warning);
+}
+.more-rivals {
+  margin-top: 8px;
+  padding: 3px 10px;
+  color: var(--second);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  background: #edf3ff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}

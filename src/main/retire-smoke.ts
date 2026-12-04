@@ -145,6 +145,15 @@ export async function verifyRetirement(
     if (kinds[0] !== "founded" || kinds.at(-1) !== "retired" || !kinds.includes("won"))
       throw new Error(`The timeline is missing its ends or the win: ${kinds.join(", ")}`);
     if (sections.chart !== 1) throw new Error("The retrospective has no fan chart.");
+    // The same chart as the standings (GDD v1.45 topic 9): four colored lines, a toggle a sport.
+    const chartParts = {
+      colored: await count('[data-testid="retrospective-chart"] g[data-colored="true"]'),
+      toggles: await count('[data-testid="retrospective-chart-toggle"]'),
+    };
+    if (chartParts.colored !== 4 || chartParts.toggles !== 9)
+      throw new Error(
+        `The retrospective's chart is not the standings': ${JSON.stringify(chartParts)}`,
+      );
     await screenshot("63-retrospective.png");
     await evaluate(
       `document.getElementById("retrospective-timeline-heading").scrollIntoView({ block: "start" })`,

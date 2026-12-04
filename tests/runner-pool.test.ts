@@ -59,6 +59,7 @@ describe("the rival sweep", () => {
     // GDD v1.45 topic 6: the sweep's first step is the world as it was before the six rivals.
     const two = loadWorldFromDisk(DEFAULT_CONTENT_DIR, ["soccer", "cricket"]);
     expect(two.rivals.map((rival) => rival.id)).toEqual(["soccer", "cricket"]);
+    expect(two.config.rivalAI.tournaments.map((t) => t.sportId)).toEqual(["soccer", "cricket"]);
     const continent = world.otherSports.hardcoreShareByContinent;
     two.countries.forEach((country, i) => {
       const before = world.countries[i]?.otherHardcoreBefore ?? continent[country.continent];

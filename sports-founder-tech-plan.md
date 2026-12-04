@@ -2137,7 +2137,7 @@ designer plays, 2026-10-08); older saves are refused with the usual message.
 
 ### 2.36 Build Plan: The Remaining Rival Sports (GDD v1.45)
 
-Designed 2026-12-04; steps 1–3 built 2026-12-04. Basketball, American football, baseball, ice hockey, rugby and
+Designed 2026-12-04; steps 1–5 built 2026-12-04. Basketball, American football, baseball, ice hockey, rugby and
 the combat sports bucket join soccer and cricket as rivals that work as rivals do today;
 rival-to-rival competition is a later design session. Every turn becomes one quarter (GDD v1.45
 topic 4b). It takes over 2.35 step 5's deferred checks (step 9).
@@ -2247,6 +2247,31 @@ no migration (only the designer plays); older saves are refused with the usual m
    text per sport through i18next. Tests: championship timing for the new cycles (2026 editions
    under way at the start), no rule copying from combat sports, the card's market, `--rivals`
    restoring "other".
+   *Built 2026-12-04.* `rivalAI.tournaments` has six editions, each with `weight: full | half`:
+   rugby full (soccer's numbers, from 2027 quarter 4, starting with cricket's), basketball half
+   (2027 quarter 3), baseball and ice hockey half (2026 quarter 1, so the first quarter's step
+   records both). Half halves both conversion boosts and the home lift (0.06 / 0.2 / 0.006), all
+   written out in config. The cards are `offerRivalChampionshipCards`
+   (`src/sim/rival-championship-cards.ts`), run before the generic cards: each edition's
+   landmark is told once (two editions in one quarter both are), a full one as
+   `rival-championship` in a moment slot left (none left, not told), a half one as the new
+   `rival-championship-minor` (minor, `noSlot`); the market is `championshipMarket`, the player's
+   biggest by fans among those where the sport has any, or no card at all. The loader requires
+   exactly one `rivalTournament` card per weight. Combat sports' `copiesRules: false` skips
+   rule copying in the rival's move loop (it buys its next preference instead), and an
+   invariant checks such a rival's genome never changes. Rival cards speak in the rival's voice
+   (`voice`, `Voice` for a sentence start, from `names.yaml voices`): countermove, reclaim and
+   pushback text in the past tense or with "will", so the verb fits "the soccer establishment"
+   and "the fight promoters" alike. The 5-campaign line: no elimination, combat sports copies no
+   rules (one copy before), 2.60 s per 100 turns. Baseline pacing on soccer and cricket moved a
+   little because the full card now takes its slot ahead of the generic cards: win year 66.0,
+   turn 264, levels as before, #1 lost before the win 19 of 36 (20), p90 win turn 306 (300); the
+   sweep starts from this. The deck is 63 cards, above its 40–60 target. Tests: the new cycles
+   and sizes; three editions told in quarter 2 (baseball in Brazil, ice hockey in the biggest
+   market with hockey fans, soccer in Brazil) and nothing twice; with no slot only the half
+   ones; no fans anywhere, no card; combat sports copying no rule where a copying sport would;
+   `--rivals soccer,cricket` keeping only their championships. The smoke opens a minor card from
+   the history.
 5. **UI** (topic 9). The rival palette (dataviz validator, the US and Canada leaders
    contrasting), a glyph per sport (the game's own SVG; the player's is its emblem) in legends,
    tables, the country card and the map; the patterns toggle hatches the "#1 sport" view. The
@@ -2255,6 +2280,45 @@ no migration (only the designer plays); older saves are refused with the usual m
    level with a count for two or more; the country card lists every rival with fans there (top
    three, "+N more", the dominant rival labeled). Smoke screenshots the "#1 sport" view, the
    standings and a card with several rivals, in both layouts.
+   *Built 2026-12-04.* Leaders were read from three builder campaigns (Nigeria, Portugal, the
+   US; 300 turns, every 50): the US is led by American football and Canada by ice hockey until
+   the player passes them; soccer neighbors every sport, rugby and combat sports rarely anything
+   but soccer and the player. The palette (`--sport-<id>` in `styles.css`, order and checks in
+   `src/renderer/src/sports/palette.ts`) was searched with the dataviz validator over every
+   assignment of candidate hues, judged on the pairs that lead neighboring countries: player
+   blue #2a6fd6, cricket green #008a17, soccer gold #f2a600, baseball red #ec4647, American
+   football plum #a63d9a, ice hockey olive #8a8f00, combat sports crimson #c2185b, basketball pink
+   #ee7fac, rugby brown #a0622d. In that order all nine pass every categorical check (worst
+   adjacent CVD ΔE 12.3, normal-vision 19.3); every neighboring pair clears CVD ΔE 8.3; the US and
+   Canada sit at 21.4; the player, soccer, cricket and basketball pass all-pairs (the chart's
+   usual colored lines). The old soccer orange and cricket green failed (CVD ΔE 3.6) and lead
+   neighbors in South Asia, so both moved. Aqua was left out (the ocean). The two reds (baseball,
+   combat sports) never lead neighbors. Gold and pink are under 3:1 on white, so every place
+   they mark names the sport. A glyph's ink is dark on gold and pink, white elsewhere (APCA).
+   Glyphs are SVG paths on a 24 grid (`SPORT_GLYPHS`; the player's is its emblem's icon,
+   `EMBLEM_ICONS`), drawn by `SportChip` and, on the map, as Pixi textures from the same paths
+   (`src/renderer/src/map/sport-marks.ts`), shown on markets at least 1,400 px² on screen. With
+   patterns on, the "#1 sport" view hatches each sport (`SPORT_HATCH`, nine distinct hatches
+   tinted by the sport's color). The key (`TopSportLegend`, `leadingSports`) floats over the
+   map's left edge; the footer's strength legend gives way to one line. The tooltip names the
+   leader in that view. The standings chart (`StandingsChart`, layout in
+   `standings/chart-layout.ts`): the player and the top three rivals by world Fandom Score in
+   color with a surface halo, the rest 1.25 px grey (`--sport-rest`), end labels spread 17
+   units apart (`spreadLabels`, with leader lines), a toggle legend, and a viewBox at the
+   chart's measured width (300–640 px) so narrow text keeps its size; the narrow table drops the
+   casual and hardcore columns. Escalation rings are drawn at a fixed size on screen, one a
+   country, thin at Defending and thick at Entrenched, a count badge for two or more. The
+   country card's rival list (`CountryRivals`) replaces the old pressure strip and sports list;
+   the dominant rival comes from the new `CountrySnapshot.dominantRivalId` (`dominantRival`,
+   so it is exactly what similarity reads); no other snapshot field was added. Tests
+   (`tests/rival-ui.test.ts`): every sport has a color in the CSS in palette order, a glyph and
+   a distinct hatch; the colored set; labels spread apart and kept inside the chart; the key's
+   counts match the standings; the dominant rival is the one with the most hardcore fans
+   (American football in the US). Smoke (`standings-smoke.ts`): the table's glyphs, four colored
+   lines, no label boxes overlapping, a legend toggle, the narrow panel; the "#1 sport" view at
+   home with patterns off and on; the US card's eight rivals, three then "+5 more", one dominant,
+   both layouts; hovering the US names American football; the retrospective's chart has the
+   same parts (`retire-smoke.ts`). The 5-campaign line: no elimination, 2.63 s per 100 turns.
 6. **Bots and runner reports.** The `hard-anchor` experiment adds the five harder anchors (the
    US, Canada, Japan, the Philippines, New Zealand; 2 seeds each; at least one win across them).
    Every run prints the most countermoves bought in one country in one quarter across rivals

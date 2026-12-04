@@ -40,16 +40,29 @@
 .standings-table th:first-child {
   text-align: left;
 }
-.standings-table th i {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
+.standings-table th .sport-chip {
   margin-right: 8px;
-  border-radius: 3px;
 }
 .standings-chart {
+  display: block;
   width: 100%;
   height: auto;
+}
+@media (max-width: 500px) {
+  .standings-dialog {
+    padding: 14px 14px;
+  }
+  /* The narrow table keeps the score, where each sport leads and its change. */
+  .standings-table th:nth-child(3),
+  .standings-table td:nth-child(3),
+  .standings-table th:nth-child(4),
+  .standings-table td:nth-child(4) {
+    display: none;
+  }
+  .standings-table th,
+  .standings-table td {
+    padding: 6px 4px;
+  }
 }
 .standings-grid {
   stroke: #e3e9ee;
@@ -64,10 +77,64 @@
   stroke-width: 2;
   stroke-linejoin: round;
 }
+.standings-line.rest {
+  stroke-width: 1.25;
+}
+/* A surface ring under each colored line, where it crosses the others. */
+.standings-halo {
+  fill: none;
+  stroke: #fbfcfd;
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+.standings-end {
+  stroke: #fbfcfd;
+  stroke-width: 1.5;
+}
+.standings-leader {
+  fill: none;
+  stroke: var(--sport-rest);
+  stroke-width: 1;
+}
 .standings-label {
   fill: var(--ink);
   font-size: 12px;
   font-weight: 600;
+}
+.standings-label.rest {
+  fill: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.standings-legend {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.standings-legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 4px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.standings-legend button[aria-pressed="false"] {
+  color: var(--muted);
+  text-decoration: line-through;
+  background: #eef2f6;
+}
+.standings-legend button[aria-pressed="false"] .sport-chip {
+  opacity: 0.35;
 }
 .standings-hit {
   fill: transparent;
@@ -89,13 +156,7 @@
   justify-content: space-between;
   gap: 8px;
 }
-.country-sports li i {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-right: 6px;
-  border-radius: 2px;
-}
+
 .stat-button {
   border: 0;
   padding: 0;

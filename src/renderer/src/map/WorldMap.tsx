@@ -1,14 +1,16 @@
 // Pixi's CSP-compatible shader helpers avoid dynamic code generation; CSP stays strict.
 import "pixi.js/unsafe-eval";
 import { Application, useApplication } from "@pixi/react";
-import { Container, type FederatedPointerEvent, Graphics, Text, Texture } from "pixi.js";
+import { Container, type FederatedPointerEvent, Graphics, Sprite, Text, Texture } from "pixi.js";
 import { Viewport } from "pixi-viewport";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { MapPolygon } from "../../../content/map";
 import type { TurnSnapshot } from "../../../sim";
+import { SPORT_HATCH } from "../sports/palette";
 import { pickMarket } from "./hit-test";
 import { geometry, heatBand, mapSettings } from "./model";
+import { CHIP_PIXELS, chipTexture, hatchTexture } from "./sport-marks";
 
 export interface MapCommand {
   /** burst: a ring spreads from the market when a big moment there is collected (GDD v1.26). */
@@ -23,6 +25,19 @@ export interface MapHover {
 }
 /** The tradition pennant's color (GDD v1.22). */
 const PENNANT = 0xd8b23a;
+/**
+ * The "#1 sport" view's glyphs and the escalation rings (GDD v1.45 topic 9), in screen pixels:
+ * a glyph shows on a market at least GLYPH_AREA pixels in area; a ring circles the glyph, or the
+ * center where there is none.
+ */
+const GLYPH = { size: 15, area: 1400 };
+const RING = { radius: 6, glyphRadius: 12, thin: 1.25, thick: 3 };
+
+/** One ring a country (GDD v1.45 topic 9): its highest escalation and how many rivals escalated. */
+interface Escalation {
+  entrenched: boolean;
+  count: number;
+}
 
 interface Props {
   countryNames: Record<string, string>;
@@ -120,6 +135,26 @@ function MapScene(props: SceneProps) {
     const textures = new Map(
       mapSettings.heatBands.map((_, index) => [index + 1, patternTexture(index + 1)]),
     );
+    // The "#1 sport" view's hatches and chips (GDD v1.45 topic 9); a chip waits for its first use.
+    const hatches = new Map(
+      Object.entries(SPORT_HATCH).map(([id, kind]) => [id, hatchTexture(kind)] as const),
+    );
+    const chips = new Map<string, Texture>();
+    const chipFor = (sportId: string) => {
+      const icon = latest.current.snapshot.identity.emblem.icon;
+      const key = sportId === "player" ? `player/${icon}` : sportId;
+      let chip = chips.get(key);
+      if (!chip) {
+        chip = chipTexture(
+          sportId,
+          color(`--sport-${sportId}`),
+          color(`--sport-${sportId}-ink`) || "#ffffff",
+          icon,
+        );
+        chips.set(key, chip);
+      }
+      return chip;
+    };
     const viewport = new Viewport({
       screenWidth: host.clientWidth,
       screenHeight: host.clientHeight,
@@ -163,15 +198,36 @@ function MapScene(props: SceneProps) {
         for (const hole of polygon.holes)
           edges.poly(hole).stroke({ color: color("--land-edge"), width: 0.8, alpha: 0.9 });
       }
-      return { shape, face, pattern: -1 };
+      return { shape, face, pattern: "" };
     });
     for (const layer of [depths, lands, edges]) {
       layer.eventMode = "none";
       viewport.addChild(layer);
     }
+    // The leader's glyph on each market big enough to hold one (GDD v1.45 topic 9).
+    const glyphs = new Container();
+    glyphs.eventMode = "none";
+    viewport.addChild(glyphs);
+    const glyphSprites = new Map(
+      Object.entries(geometry.markets).map(([id, market]) => {
+        const sprite = new Sprite();
+        sprite.anchor.set(0.5);
+        sprite.position.set(...market.center);
+        sprite.visible = false;
+        glyphs.addChild(sprite);
+        const glyph: { sprite: Sprite; leader: string | null } = { sprite, leader: null };
+        return [id, glyph] as const;
+      }),
+    );
+    // One escalation ring a country, with a count where two or more rivals escalated.
     const rivalMarks = new Graphics();
     rivalMarks.eventMode = "none";
     viewport.addChild(rivalMarks);
+    const ringCounts = new Container();
+    ringCounts.eventMode = "none";
+    viewport.addChild(ringCounts);
+    const countLabels: Text[] = [];
+    let escalations = new Map<string, Escalation>();
     const selectedLand = new Graphics();
     selectedLand.eventMode = "none";
     viewport.addChild(selectedLand);
@@ -292,6 +348,65 @@ function MapScene(props: SceneProps) {
           .fill(PENNANT);
       }
       host.dataset.traditionMarkers = String(held.size);
+      // Glyphs keep their size on screen and show where the market has room for one.
+      let shownGlyphs = 0;
+      const glyphAt = new Set<string>();
+      for (const [id, { sprite, leader }] of glyphSprites) {
+        const market = geometry.markets[id];
+        if (!market) continue;
+        const [left, top, right, bottom] = market.bounds;
+        const room = (right - left) * (bottom - top) * viewport.scale.x ** 2 >= GLYPH.area;
+        sprite.visible = !!leader && !market.point && room;
+        if (!sprite.visible) continue;
+        sprite.scale.set((GLYPH.size / CHIP_PIXELS) * unit);
+        glyphAt.add(id);
+        shownGlyphs += 1;
+      }
+      host.dataset.glyphs = String(shownGlyphs);
+      rivalMarks.clear();
+      let counted = 0;
+      for (const [id, escalation] of escalations) {
+        const market = geometry.markets[id];
+        if (!market) continue;
+        const radius = (glyphAt.has(id) ? RING.glyphRadius : RING.radius) * unit;
+        const width = (escalation.entrenched ? RING.thick : RING.thin) * unit;
+        rivalMarks
+          .circle(...market.center, radius)
+          .stroke({ color: 0xffffff, width: width + 2 * unit, alpha: 0.85 })
+          .circle(...market.center, radius)
+          .stroke({ color: color("--warning"), width });
+        if (escalation.count < 2) continue;
+        let text = countLabels[counted];
+        if (!text) {
+          text = new Text({
+            text: "",
+            style: {
+              fontFamily: "Segoe UI",
+              fontSize: 9,
+              fontWeight: "800",
+              fill: 0xffffff,
+            },
+            resolution: 3,
+          });
+          text.anchor.set(0.5);
+          countLabels.push(text);
+          ringCounts.addChild(text);
+        }
+        counted += 1;
+        const x = market.center[0] + radius * 0.75;
+        const y = market.center[1] - radius * 0.75;
+        rivalMarks
+          .circle(x, y, 6 * unit)
+          .fill(color("--warning"))
+          .stroke({ color: 0xffffff, width: 1.2 * unit });
+        text.text = String(escalation.count);
+        text.visible = true;
+        text.scale.set(unit);
+        text.position.set(x, y);
+      }
+      for (const text of countLabels.slice(counted)) text.visible = false;
+      host.dataset.escalationRings = String(escalations.size);
+      host.dataset.escalationCounts = String(counted);
       const selected = latest.current.selected ? geometry.markets[latest.current.selected] : null;
       for (const { id, label } of countryLabels) {
         const market = geometry.markets[id];
@@ -396,27 +511,41 @@ function MapScene(props: SceneProps) {
         current.snapshot.countries.map((country) => [country.countryId, country]),
       );
       for (const { id, label } of countryLabels) label.text = current.countryNames[id] ?? id;
-      rivalMarks.clear();
       selectedLand.clear();
       highlightedLand.clear();
+      let hatched = 0;
       for (const entry of entries) {
         if (!entry.shape.market) continue;
         const country = countries.get(entry.shape.market);
         const bin = heatBand(country?.share ?? 0, mapSettings.heatBands);
-        const pattern = current.patterns && bin > 0 ? bin : -1;
+        const leader = current.topSport ? (country?.leaderSportId ?? null) : null;
+        // With patterns on, the "#1 sport" view hatches each sport (GDD v1.45 topic 9) and the
+        // strength view hatches its bands.
+        const pattern = !current.patterns
+          ? ""
+          : current.topSport
+            ? leader && hatches.has(leader)
+              ? `sport/${leader}`
+              : ""
+            : bin > 0
+              ? `band/${bin}`
+              : "";
         if (entry.pattern !== pattern) {
           drawShape(
             entry.face,
             entry.shape.polygons,
-            pattern < 0 ? undefined : textures.get(pattern),
+            pattern === "" ? undefined : leader ? hatches.get(leader) : textures.get(bin),
           );
           entry.pattern = pattern;
         }
-        const leader = current.topSport ? country?.leaderSportId : undefined;
-        // A sport without its own color yet (the six rivals of GDD v1.45 until the palette,
-        // tech plan 2.36 step 5) is grey, as in the standings.
+        if (pattern.startsWith("sport/")) hatched += 1;
+        const glyph = glyphSprites.get(entry.shape.market);
+        if (glyph) {
+          glyph.leader = leader;
+          if (leader) glyph.sprite.texture = chipFor(leader);
+        }
         entry.face.tint = leader
-          ? color(`--sport-${leader}`) || color("--muted")
+          ? color(`--sport-${leader}`)
           : current.topSport
             ? color("--neutral-land")
             : (palette[bin] ?? palette[0] ?? "#b8d89c");
@@ -432,18 +561,20 @@ function MapScene(props: SceneProps) {
               .stroke({ color: color("--highlight"), width: 3 });
         }
       }
+      escalations = new Map();
       if (current.rivals)
         for (const country of current.snapshot.countries) {
-          if (
-            !country.rivals.some(
-              (rival) => rival.level === "defending" || rival.level === "entrenched",
-            )
-          )
-            continue;
-          const market = geometry.markets[country.countryId];
-          if (market)
-            rivalMarks.circle(...market.center, 5).stroke({ color: color("--warning"), width: 2 });
+          const escalated = country.rivals.filter(
+            (rival) => rival.level === "defending" || rival.level === "entrenched",
+          );
+          if (escalated.length === 0) continue;
+          escalations.set(country.countryId, {
+            entrenched: escalated.some((rival) => rival.level === "entrenched"),
+            count: escalated.length,
+          });
         }
+      host.dataset.hatched = String(hatched);
+      host.dataset.topSport = String(current.topSport ?? false);
       host.dataset.turn = String(current.snapshot.turn);
       host.dataset.patterns = String(current.patterns);
       host.dataset.rivals = String(current.rivals);
@@ -491,7 +622,8 @@ function MapScene(props: SceneProps) {
       controller.current = null;
       delete host.dataset.ready;
       viewport.destroy({ children: true });
-      for (const texture of textures.values()) texture.destroy(true);
+      for (const texture of [...textures.values(), ...hatches.values(), ...chips.values()])
+        texture.destroy(true);
     };
   }, [app, host, isInitialised]);
 

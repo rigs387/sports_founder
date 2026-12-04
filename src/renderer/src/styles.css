@@ -14,10 +14,22 @@
   --land-edge: #468e80;
   --land-depth: #438d87;
   --neutral-land: #91b5a0;
-  /* Standings series and the #1 sport map view (GDD v1.35), validated as a categorical set. */
+  /* Every sport's color (GDD v1.45 topic 9), in the validated order of SPORT_ORDER
+     (src/renderer/src/sports/palette.ts, which records the checks). An -ink is the glyph's
+     color on that fill where white would not read. */
   --sport-player: #2a6fd6;
-  --sport-soccer: #d4612a;
-  --sport-cricket: #2f9e6e;
+  --sport-cricket: #008a17;
+  --sport-soccer: #f2a600;
+  --sport-soccer-ink: #213d61;
+  --sport-baseball: #ec4647;
+  --sport-american-football: #a63d9a;
+  --sport-ice-hockey: #8a8f00;
+  --sport-combat-sports: #c2185b;
+  --sport-basketball: #ee7fac;
+  --sport-basketball-ink: #213d61;
+  --sport-rugby: #a0622d;
+  /* Lines for the sports a chart draws in grey (GDD v1.45 topic 9). */
+  --sport-rest: #a9b6c6;
   --heat-0: #b8d89c;
   --heat-1: #acd999;
   --heat-2: #8aca85;
@@ -456,12 +468,7 @@ h2 {
   font-size: 23px;
 }
 .league-strip strong,
-.rival-strip strong {
-  display: block;
-  font-size: 10px;
-}
-.league-strip small,
-.rival-strip small {
+.league-strip small {
   display: block;
   margin-top: 3px;
   font-size: 9px;
@@ -480,18 +487,6 @@ h2 {
 .health-pill.near-collapse {
   color: var(--warning);
   background: #fff0eb;
-}
-.rival-strip {
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  margin: 12px 0;
-}
-.rival-strip > span {
-  color: var(--second);
-  padding: 3px 5px;
-  background: #edf3ff;
-  border-radius: 5px;
 }
 
 .card-action,
@@ -913,10 +908,6 @@ h2 {
   white-space: nowrap;
   border: 0;
 }
-.rival-strip.contested strong,
-.rival-strip.contested > span {
-  color: var(--warning);
-}
 @media (max-width: 1050px) {
   .game-nav {
     gap: 16px;
@@ -981,9 +972,6 @@ h2 {
   .league-strip {
     padding-block: 9px;
     margin-top: 10px;
-  }
-  .rival-strip {
-    margin-block: 9px;
   }
   .campaign-heading {
     top: 22px;

@@ -3,7 +3,9 @@ import type { BrowserWindow } from "electron";
 /**
  * A rival world championship (GDD v1.17) reaches the player as a moment early in every campaign (after the first turns):
  * soccer's starts in the campaign's second quarter. Opens it on the story board and checks it names
- * the rival and its championship (a generic name from names.yaml).
+ * the rival and its championship (a generic name from names.yaml). A half-size championship
+ * (GDD v1.45 topic 4: baseball's and ice hockey's are under way at the start) is a minor moment,
+ * collected by then; it is opened from the history too.
  */
 export async function verifyChampionshipCard(
   win: BrowserWindow,
@@ -42,6 +44,22 @@ export async function verifyChampionshipCard(
   )
     throw new Error(`The championship card is missing its names: ${JSON.stringify(card)}`);
   await screenshot("02b-championship-card.png");
+  const minorTicket = '.event-ticket[data-event-template="rival-championship-minor"]';
+  await wait(`!!document.querySelector('${minorTicket}')`);
+  await click(minorTicket);
+  await wait(
+    `document.querySelector('[data-testid="event-story"] h3')?.textContent.includes("world champion")`,
+  );
+  const minor = await evaluate<{ title: string; body: string }>(`(() => {
+    const story = document.querySelector('[data-testid="event-story"]');
+    return {
+      title: story.querySelector('h3').textContent,
+      body: story.querySelector('.event-story-card p').textContent,
+    };
+  })()`);
+  if (!minor.body.includes("world championship") || minor.body.includes("{{"))
+    throw new Error(`The minor championship card is missing its names: ${JSON.stringify(minor)}`);
+  await screenshot("02c-championship-minor.png");
   await click('[data-testid="events-close"]');
-  return card;
+  return { ...card, minor };
 }

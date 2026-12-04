@@ -615,6 +615,49 @@ describe("each countermove has its effect", () => {
     expect(rivalOf(later).genome).toStrictEqual(copied);
     expect(checkInvariants(later, copyFirst)).toEqual([]);
   });
+
+  it("combat sports never copies rules (GDD v1.45 topic 5), where a sport with a rulebook would", () => {
+    const COMBAT = "combat-sports";
+    const copyFirst = (copiesRules: boolean) =>
+      withConfig(
+        {
+          ...world,
+          rivals: world.rivals.map((r) => (r.id === COMBAT ? { ...r, copiesRules } : r)),
+        },
+        (config) => {
+          config.rivalAI.preference = [
+            "ruleCopying",
+            "youthPrograms",
+            "mediaBlitz",
+            "sponsorLockout",
+            "broadcastDeal",
+          ];
+        },
+      );
+    expect(world.rivals.find((r) => r.id === COMBAT)?.copiesRules).toBe(false);
+    const player = presetGenome("long-innings");
+    const quarter = (w: World) => {
+      let start = createCampaign(w, setupFor(1, ANCHOR_COUNTRY, player));
+      start = withLevel(start, w, ANCHOR_COUNTRY, "entrenched", COMBAT);
+      start = {
+        ...start,
+        rivals: start.rivals.map((r) => (r.sportId === COMBAT ? { ...r, budget: 1e9 } : r)),
+      };
+      return { start, next: rivalQuarter(start, w) };
+    };
+    const copied = (s: GameState) =>
+      s.landmarks.filter((l) => l.kind === "rivalRuleCopied" && l.sportId === COMBAT);
+    // Were it a sport with one rulebook, it would copy a rule here.
+    const would = quarter(copyFirst(true));
+    expect(copied(would.next)).toHaveLength(1);
+    // As shipped it buys its next move instead, and its genome stays as written.
+    const shipped = copyFirst(false);
+    const { start, next } = quarter(shipped);
+    expect(copied(next)).toEqual([]);
+    expect(rivalOf(next, COMBAT).genome).toStrictEqual(rivalOf(start, COMBAT).genome);
+    expect(rivalOf(next, COMBAT).budgetSpent).toBeGreaterThan(0);
+    expect(checkInvariants(next, shipped)).toEqual([]);
+  });
 });
 
 describe("rivals defend harder near global #1", () => {

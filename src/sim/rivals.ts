@@ -313,6 +313,10 @@ export function stepRivals(
   rivals.forEach((start, r) => {
     let rival = start;
     const sportIndex = sportIndexOf.get(rival.sportId) ?? -1;
+    // A bucket of several sports has no one rulebook to change (GDD v1.45 topic 5): combat
+    // sports never copies rules, and its genome stays as written.
+    const copiesRules =
+      world.rivals.find((sport) => sport.id === rival.sportId)?.copiesRules ?? true;
     const fronts = countries
       .map((country, index) => ({
         index,
@@ -334,6 +338,7 @@ export function stepRivals(
         if (!country) continue;
         for (const kind of rivalAI.preference) {
           if (front.level < escalationIndex(moves[kind].minLevel)) continue;
+          if (kind === "ruleCopying" && !copiesRules) continue;
           const copy =
             kind === "ruleCopying" && quarter >= rival.ruleCopyReadyQuarter
               ? ruleToCopy(world, before.genome, rival.genome, front.index)

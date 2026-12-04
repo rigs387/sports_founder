@@ -971,6 +971,11 @@ export const configFileSchema = z.strictObject({
     tournaments: z.array(
       z.strictObject({
         sportId: z.string().min(1),
+        /**
+         * What it means to the sport (GDD v1.45 topic 4): full where it is the pinnacle (the big
+         * card, in a moment slot), half where a domestic league is (the minor card, no slot).
+         */
+        weight: z.enum(["full", "half"]),
         firstYear: z.int(),
         everyYears: z.int().min(1),
         /** The quarter of the year it starts, 1–4. */

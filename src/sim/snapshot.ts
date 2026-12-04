@@ -10,7 +10,7 @@ import type { EventState } from "./events-state";
 import { type FamilyHeadSnapshot, familySnapshot } from "./family";
 import { fandomScore, localRank, type SportTotals, sportTotals } from "./fandom";
 import { activeClubs, broadcastEffects, type FlagshipSnapshot, flagshipSnapshot } from "./flagship";
-import { leverMultipliers, similarityEffect } from "./genome";
+import { dominantRival, leverMultipliers, similarityEffect } from "./genome";
 import {
   categoryUnlockTier,
   effectValue,
@@ -147,6 +147,11 @@ export interface CountrySnapshot {
   depth: number;
   /** Similarity to the country's dominant rival, 0–1. */
   rivalSimilarity: number;
+  /**
+   * The rival similarity reads here: the one with the most hardcore fans (GDD v1.45 topic 9 labels
+   * it on the country card), or null where no rival has hardcore fans.
+   */
+  dominantRivalId: string | null;
   league: LeagueSnapshot | null;
   /** Each rival's escalation here and its countermoves in effect. Budgets stay hidden. */
   rivals: RivalDefenseSnapshot[];
@@ -555,6 +560,9 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
         country.population,
         state.rivals,
       ).similarity,
+      dominantRivalId:
+        state.sports[dominantRival(countryState, state.sports, country.population).sportIndex]
+          ?.id ?? null,
       league: league
         ? {
             tier: league.tier,

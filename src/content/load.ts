@@ -251,6 +251,17 @@ function checkCrossReferences(world: World, sources: ContentSources, issues: Con
     tournamentSports.add(tournament.sportId);
     if (!world.names.tournaments[tournament.sportId])
       issue(sources.names, `tournaments.${tournament.sportId}`, "missing display name");
+    // GDD v1.45 topic 4: a full championship is told on a big card, a half one on a minor card.
+    const minor = tournament.weight === "half";
+    const told = world.events.cards.filter(
+      (card) => card.trigger === "rivalTournament" && (card.weight === "minor") === minor,
+    );
+    if (told.length !== 1)
+      issue(
+        sources.config,
+        `rivalAI.tournaments[${i}].weight`,
+        `a ${tournament.weight} championship needs exactly one rivalTournament card ${minor ? "of weight minor" : "above minor"}, not ${told.length}`,
+      );
   });
 
   // ---- Countries ---------------------------------------------------------------------------

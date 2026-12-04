@@ -376,12 +376,19 @@ export function useEventText() {
       ...values,
     };
   };
+  // A rival acts in its own voice (GDD v1.45 topic 5): "the soccer establishment", "the fight
+  // promoters" (names.yaml voices). `Voice` opens a sentence.
+  const voiceVars = (event: EventRecord) => {
+    const voice = names?.voices[event.facts.rivalId ?? ""] ?? "";
+    return { voice, Voice: voice.charAt(0).toLocaleUpperCase() + voice.slice(1) };
+  };
   // Headline variety (GDD v1.33): a card may carry title_v1, title_v2…; a stable hash of the event
   // picks one, so a card never changes on reload. A title for the card's context wins.
   const title = (event: EventRecord) => {
     const vars = {
       country: country(event.countryId),
       rival: names?.sports[event.facts.rivalId ?? ""] ?? "",
+      ...voiceVars(event),
       ...textVars(event),
     };
     const base = `events.cards.${event.templateId}`;
@@ -399,6 +406,7 @@ export function useEventText() {
       hardcore: event.facts.hardcore,
       rival: names?.sports[event.facts.rivalId ?? ""] ?? "",
       tournament: names?.tournaments[event.facts.rivalId ?? ""] ?? "",
+      ...voiceVars(event),
       health: event.facts.health ? t(`league.healthLevels.${event.facts.health}`) : "",
       tier: event.facts.leagueTier ? t(`league.tiers.${event.facts.leagueTier}`) : "",
       // A league director's scandal (GDD v1.40).

@@ -20,7 +20,9 @@ import { type MapCommand, type MapHover, WorldMap } from "./map/WorldMap";
 import { OffseasonScreen } from "./offseason/OffseasonScreen";
 import { RetireControl } from "./retrospective/RetireControl";
 import { RetrospectiveScreen } from "./retrospective/RetrospectiveScreen";
-import { StandingsPanel } from "./standings/StandingsPanel";
+import { SportChip } from "./sports/SportChip";
+import { TopSportLegend } from "./sports/TopSportLegend";
+import { StandingsPanel, sportName } from "./standings/StandingsPanel";
 import { useGameStore } from "./state/game-store";
 
 export function App() {
@@ -380,6 +382,7 @@ export function App() {
             onHover={setHover}
           />
         )}
+        {topSport && names && <TopSportLegend snapshot={snapshot} names={names} />}
         {overview === null && (
           <EventLayer
             autoCollect={autoCollect}
@@ -561,6 +564,24 @@ export function App() {
               </div>
             </div>
             <div className={`quick-meter band-${heatBand(hovered.share, mapSettings.heatBands)}`} />
+            {topSport && snapshot && (
+              <p
+                className="quick-leader"
+                data-testid="map-tooltip-leader"
+                data-sport={hovered.leaderSportId ?? ""}
+              >
+                {hovered.leaderSportId ? (
+                  <>
+                    <SportChip sportId={hovered.leaderSportId} />
+                    {t("map.leaderHere", {
+                      sport: sportName(snapshot, names, hovered.leaderSportId),
+                    })}
+                  </>
+                ) : (
+                  t("map.noLeader")
+                )}
+              </p>
+            )}
             {snapshot && hovered.countryId === snapshot.flagship.countryId && (
               <BackedStars stars={snapshot.flagship.stars} />
             )}
@@ -639,7 +660,7 @@ export function App() {
         {overview === "growth" && <p className="growth-footer-note">{t("growth.board.footer")}</p>}
         {overview === "flagship" && <p className="growth-footer-note">{t("flagship.footer")}</p>}
         {overview === "offseason" && <p className="growth-footer-note">{t("offseason.footer")}</p>}
-        <div className="map-legend" hidden={fullPage}>
+        <div className="map-legend" hidden={fullPage || topSport}>
           <span>{t("map.strength")}</span>
           <div className="legend-swatches">
             {[null, ...mapSettings.heatBands].map((threshold, index) => (
@@ -669,6 +690,12 @@ export function App() {
             </small>
           </div>
         </div>
+        {topSport && !fullPage && (
+          <div className="map-legend" data-testid="top-sport-key">
+            <span>{t("map.topSport")}</span>
+            <small className="top-sport-key">{t("map.topSportKey")}</small>
+          </div>
+        )}
         <div className="replay-date">
           <b data-testid="turn-date">
             {snapshot

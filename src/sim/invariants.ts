@@ -161,6 +161,14 @@ export function invariantsOf(state: GameState, world: World): string[] {
           problems.push(`${where}: identity trait ${axis} changed`);
         }
       }
+      // A rival that never copies rules (combat sports, GDD v1.45 topic 5) keeps its whole genome.
+      if (content && world.rivals[i]?.copiesRules === false) {
+        for (const [axis, option] of Object.entries(content)) {
+          if (rival.genome[axis as keyof typeof content] !== option) {
+            problems.push(`${where}: never copies rules, but ${axis} changed`);
+          }
+        }
+      }
     }
     for (const field of ["budget", "budgetSpent"] as const) {
       if (!Number.isFinite(rival[field]) || rival[field] < 0) {

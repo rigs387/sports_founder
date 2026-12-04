@@ -291,7 +291,7 @@
       },
       "rival-pushback": {
         "title": "They have noticed",
-        "body": "{{rival}} increased its defensive attention in {{country}} during the last turn. Your sport has {{hardcore, number}} hardcore fans here. Challenge that rival's grip, or strengthen your own following.",
+        "body": "{{Voice}} stepped up the defense of {{rival}} in {{country}} during the last turn. Your sport has {{hardcore, number}} hardcore fans here. Challenge that rival's grip, or strengthen your own following.",
         "choices": {
           "challenge": "Challenge their grip",
           "build": "Build our own base",
@@ -450,11 +450,15 @@
       },
       "rival-reclaim": {
         "title": "They want their fans back",
-        "body": "{{rival}} is winning back the stands in {{country}}. With your sport near the top of the world, it is turning some of your {{hardcore, number}} hardcore fans here back to its own game, season by season."
+        "body": "{{Voice}} went after the stands in {{country}}. With your sport near the top of the world, some of your {{hardcore, number}} hardcore fans here are going back to {{rival}}, season by season."
       },
       "rival-championship": {
         "title": "The world tunes in to {{rival}}",
         "body": "This year belongs to {{tournament}}. For a year {{rival}} pulls new fans in every country, even in {{country}}, before the excitement fades."
+      },
+      "rival-championship-minor": {
+        "title": "{{rival}} crowns a world champion",
+        "body": "The world is watching {{tournament}}. It is not the sport's biggest stage, but for a year it pulls a few new fans to {{rival}} in every country, {{country}} included."
       },
       "tradition-born": {
         "title": "A tradition is born: {{name}}",
@@ -540,16 +544,16 @@
         "body_anchorChampion": "{{country}}, where it all started, have won the championship they gave the world."
       },
       "rival-countermove": {
-        "title": "{{rival}} hits back in {{country}}",
-        "title_broadcastDeal": "{{rival}}'s broadcaster locks up the {{country}} airwaves",
-        "title_sponsorLockout": "{{rival}} locks up the sponsors in {{country}}",
-        "title_mediaBlitz": "{{rival}} floods the airwaves in {{country}}",
-        "title_youthPrograms": "{{rival}} goes after the next generation in {{country}}",
-        "body": "{{rival}} has moved against your league in {{country}} until {{year}}.",
-        "body_broadcastDeal": "{{rival}} has tied up {{country}}'s broadcasters until {{year}}. TV offers to your league will be fewer and {{cut, number(style: percent)}} smaller until then, and your sport's media reach into {{country}} is shut out. A TV deal you already hold is untouched.",
-        "body_sponsorLockout": "{{rival}} has signed up {{country}}'s sponsors until {{year}}. Your league's media and sponsor income there is cut, and sponsor and naming offers will be fewer and smaller.",
-        "body_mediaBlitz": "{{rival}} is pouring money into coverage in {{country}} until {{year}}. It will win casual fans far faster than usual while the campaign runs.",
-        "body_youthPrograms": "{{rival}} has launched youth programs in {{country}} that run until {{year}}. It will turn far more of its fans hardcore, and climb above its usual level while they last."
+        "title": "{{Voice}} hit back in {{country}}",
+        "title_broadcastDeal": "{{Voice}} locked up the {{country}} airwaves",
+        "title_sponsorLockout": "{{Voice}} locked up the sponsors in {{country}}",
+        "title_mediaBlitz": "{{Voice}} flooded the airwaves in {{country}}",
+        "title_youthPrograms": "{{Voice}} went after the next generation in {{country}}",
+        "body": "{{Voice}} moved against your league in {{country}}, until {{year}}.",
+        "body_broadcastDeal": "{{Voice}} tied up {{country}}'s broadcasters until {{year}}. TV offers to your league will be fewer and {{cut, number(style: percent)}} smaller until then, and your sport's media reach into {{country}} is shut out. A TV deal you already hold is untouched.",
+        "body_sponsorLockout": "{{Voice}} signed up {{country}}'s sponsors until {{year}}. Your league's media and sponsor income there is cut, and sponsor and naming offers will be fewer and smaller.",
+        "body_mediaBlitz": "{{Voice}} poured money into coverage in {{country}}, a campaign that runs until {{year}}. {{rival}} will win casual fans far faster than usual while it lasts.",
+        "body_youthPrograms": "{{Voice}} launched youth programs in {{country}} that run until {{year}}. {{rival}} will turn far more of its fans hardcore there, and climb above its usual level while they last."
       },
       "deal-broken": {
         "title": "{{partner}} walks away",
@@ -1438,7 +1442,11 @@
     "now": "{{stance}} prices at the grounds in {{country}} this season.",
     "pending": "Next season: {{stance}} prices, from when the offseason closes.",
     "effects": "gate per fan ×{{gate, number(maximumFractionDigits: 2)}}, lifelong fans won ×{{conversion, number(maximumFractionDigits: 2)}}",
-    "stances": { "cheap": "Cheap", "standard": "Standard", "premium": "Premium" },
+    "stances": {
+      "cheap": "Cheap",
+      "standard": "Standard",
+      "premium": "Premium"
+    },
     "review_one": "Raise prices to {{stance}} for next season? The faithful take it badly: {{count, number}} hardcore fan here turns casual when the offseason closes.",
     "review_other": "Raise prices to {{stance}} for next season? The faithful take it badly: {{count, number}} hardcore fans here turn casual when the offseason closes.",
     "confirm": "Set {{stance}} prices",
@@ -1621,7 +1629,6 @@
     "chooseDrops_other": "Choose {{count}} focus slots to give up",
     "dropSlot": "Give up slot {{slot}}",
     "inspect": "Show on map",
-
     "lockTier": "Requires tier {{tier}}: {{name}}.",
     "lockPrerequisites": "Requires {{nodes}} first.",
     "lockFork": "Locked by your choice of {{node}}.",
@@ -1712,9 +1719,6 @@
     "leagueName": "{{tier}} league",
     "reserve": "{{value, money}} in reserve",
     "noLeagueYet": "Room for the local game to grow.",
-    "rivalPressure": "{{rival}} is pushing back",
-    "noPressure": "Room to make your mark",
-    "roomToGrow": "No active rival countermoves.",
     "findMarket": "Find this market",
     "countryIntelligence": "Country intelligence",
     "liveTurn": "Live campaign",
@@ -1770,7 +1774,17 @@
     },
     "topSport": "#1 sport",
     "countryRank": "Your sport here: #{{rank}}",
-    "countrySport": "{{sport}}: {{score}}"
+    "leaderHere": "#1 here: {{sport}}",
+    "noLeader": "No sport has fans here yet.",
+    "topSportKey": "Each country in the color of its #1 sport; the key is on the map.",
+    "rivalsHeading": "Rival sports here",
+    "rivalsNone": "No rival sport has fans here.",
+    "rivalShares": "{{casual, number(style: percent; maximumSignificantDigits: 2)}} casual · {{hardcore, number(style: percent; maximumSignificantDigits: 2)}} hardcore",
+    "rivalMoves": "In effect: {{moves}}",
+    "dominant": "Dominant",
+    "dominantHint": "The rival your sport is measured against here: resembling it wins casual fans more easily and hardcore fans less easily.",
+    "moreRivals": "+{{count}} more",
+    "fewerRivals": "Show fewer"
   },
   "flagship": {
     "eyebrow": "The commissioner's seat",
@@ -2586,6 +2600,14 @@
     "year": "{{year}}\n{{scores}}",
     "yearScore": "{{sport}}: {{score}}",
     "note": "Fandom Score counts hardcore fans plus a share of casual fans. #1 in counts the countries each sport leads.",
-    "open": "Standings: your sport is #{{rank}}"
+    "open": "Standings: your sport is #{{rank}}",
+    "legend": "Show or hide a sport on the chart",
+    "show": "Show {{sport}} on the chart",
+    "hide": "Hide {{sport}} from the chart"
+  },
+  "sports": {
+    "legendHeading": "#1 sport",
+    "legendCount": "Countries led",
+    "legendLabel": "Sports leading at least one country, by countries led"
   }
 }

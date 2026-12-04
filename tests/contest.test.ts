@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import en from "../src/renderer/src/i18n/locales/en.json";
 import {
+  championshipMarket,
   checkInvariants,
   createCampaign,
   type GameState,
@@ -40,6 +41,45 @@ describe("world championships", () => {
     expect(world.names.tournaments.soccer).toMatch(/world championship/);
   });
 
+  it("run on the remaining rivals' cycles (GDD v1.45 topic 4), baseball's and ice hockey's 2026 editions under way at the start", () => {
+    const config = world.config;
+    const of = (sportId: string) => {
+      const tournament = config.rivalAI.tournaments.find((t) => t.sportId === sportId);
+      if (!tournament) throw new Error(`no championship for ${sportId}`);
+      return tournament;
+    };
+    const startsOf = (sportId: string) =>
+      Array.from({ length: 40 }, (_, q) => q).filter((q) =>
+        tournamentsStarting(q, config).some((t) => t.sportId === sportId),
+      );
+    // Quarter q is in year 2026 + ⌊q ÷ 4⌋, its quarter of the year q mod 4 + 1.
+    expect(startsOf("baseball")).toEqual([0, 16, 32]);
+    expect(startsOf("ice-hockey")).toEqual([0, 16, 32]);
+    expect(startsOf("basketball")).toEqual([6, 22, 38]);
+    expect(startsOf("rugby")).toEqual([7, 23, 39]);
+    expect(tournamentEditionAt(of("baseball"), 0, config)).toBe(0);
+    expect(tournamentEditionAt(of("ice-hockey"), 3, config)).toBe(0);
+    // None for American football or combat sports: neither has a real global pinnacle.
+    expect(startsOf("american-football")).toEqual([]);
+    expect(startsOf("combat-sports")).toEqual([]);
+    // Full size where the championship is the sport's pinnacle, half where a league is.
+    expect(
+      Object.fromEntries(config.rivalAI.tournaments.map((t) => [t.sportId, t.weight])),
+    ).toEqual({
+      soccer: "full",
+      cricket: "full",
+      basketball: "half",
+      baseball: "half",
+      "ice-hockey": "half",
+      rugby: "full",
+    });
+    const full = of("rugby");
+    const half = of("basketball");
+    expect(half.casualConversionBoost).toBeCloseTo(full.casualConversionBoost / 2, 9);
+    expect(half.hardcoreConversionBoost).toBeCloseTo(full.hardcoreConversionBoost / 2, 9);
+    expect(half.homeLift).toBeCloseTo(full.homeLift / 2, 9);
+  });
+
   it("lift a rival above home everywhere, then the ground ages away", () => {
     // The player's sport never grows: only the championship moves the rivals.
     const w = withConfig(world, (config) => {
@@ -62,25 +102,93 @@ describe("world championships", () => {
     // Just before the next edition the surge has mostly aged away.
     expect(trace[15] ?? 0).toBeLessThan(peak);
     expect(
-      state.landmarks.filter((l) => l.kind === "rivalTournament").map((l) => l.sportId),
-    ).toEqual(["soccer", "cricket", "soccer"]);
+      state.landmarks
+        .filter((l) => l.kind === "rivalTournament")
+        .map((l) => [l.quarter, l.sportId]),
+    ).toEqual([
+      [1, "baseball"],
+      [1, "ice-hockey"],
+      [2, "soccer"],
+      [7, "basketball"],
+      [8, "cricket"],
+      [8, "rugby"],
+      [17, "baseball"],
+      [17, "ice-hockey"],
+      [18, "soccer"],
+    ]);
   });
 
-  it("are told once, in the player's biggest market", () => {
+  const championshipCards: World = {
+    ...world,
+    events: {
+      ...world.events,
+      cards: world.events.cards.filter((c) => c.trigger === "rivalTournament"),
+    },
+  };
+
+  it("are each told once, in the player's biggest market where that sport has fans", () => {
     let state = createCampaign(world, setupFor(1, "brazil"));
-    // Soccer's first championship starts in the campaign's second quarter.
+    // Baseball's and ice hockey's start in the first quarter, soccer's in the second.
     state = stepQuarter(stepQuarter(state, world), world);
-    const only: World = {
-      ...world,
+    const offered = offerEvents(state, championshipCards, 1).events.pending;
+    const told = offered.map((e) => [e.templateId, e.facts.rivalId, e.countryId]);
+    // Brazil has no ice hockey fans: its card goes to the biggest market that has.
+    const hockey = championshipMarket(state, "ice-hockey");
+    expect(hockey).not.toBe("brazil");
+    expect(told).toEqual([
+      ["rival-championship-minor", "baseball", "brazil"],
+      ["rival-championship-minor", "ice-hockey", hockey],
+      ["rival-championship", "soccer", "brazil"],
+    ]);
+    const hockeyAt = state.countries.find((c) => c.countryId === hockey);
+    const sport = state.sports.findIndex((s) => s.id === "ice-hockey");
+    expect(
+      (hockeyAt?.fans[sport]?.casual ?? 0) + (hockeyAt?.fans[sport]?.hardcore ?? 0),
+    ).toBeGreaterThan(0);
+    // Read again next turn, nothing is told twice.
+    const again = offerEvents(
+      { ...state, events: { ...state.events, landmarkCursor: state.landmarks.length } },
+      championshipCards,
+      1,
+    ).events.pending;
+    expect(again).toEqual([]);
+    expect(en.events.cards["rival-championship"].body).toContain("{{tournament}}");
+    expect(en.events.cards["rival-championship-minor"].body).toContain("{{tournament}}");
+  });
+
+  it("half size is a minor moment with no slot; full size needs a slot", () => {
+    const minor = world.events.cards.find((c) => c.id === "rival-championship-minor");
+    expect(minor).toMatchObject({ weight: "minor", noSlot: true, kind: "moment" });
+    let state = createCampaign(world, setupFor(1, "brazil"));
+    state = stepQuarter(stepQuarter(state, world), world);
+    // Every moment slot taken: the half-size cards are still told, soccer's is not.
+    const full: World = {
+      ...championshipCards,
       events: {
-        ...world.events,
-        cards: world.events.cards.filter((c) => c.id === "rival-championship"),
+        ...championshipCards.events,
+        settings: { ...championshipCards.events.settings, maxMoments: 0 },
       },
     };
-    const offered = offerEvents(state, only, 1).events.pending;
-    expect(offered).toHaveLength(1);
-    expect(offered[0]).toMatchObject({ countryId: "brazil", facts: { rivalId: "soccer" } });
-    expect(en.events.cards["rival-championship"].body).toContain("{{tournament}}");
+    const told = offerEvents(state, full, 1).events.pending.map((e) => e.facts.rivalId);
+    expect(told).toEqual(["baseball", "ice-hockey"]);
+  });
+
+  it("with no market where the sport has fans, there is no card (the lift still runs)", () => {
+    let state = createCampaign(world, setupFor(1, "brazil"));
+    state = stepQuarter(state, world);
+    const sport = state.sports.findIndex((s) => s.id === "baseball");
+    const fanless: GameState = {
+      ...state,
+      countries: state.countries.map((c) => ({
+        ...c,
+        fans: c.fans.map((f, i) => (i === sport ? { ...f, casual: 0, hardcore: 0 } : f)),
+      })),
+    };
+    expect(championshipMarket(fanless, "baseball")).toBeNull();
+    const told = offerEvents(fanless, championshipCards, 1).events.pending.map(
+      (e) => e.facts.rivalId,
+    );
+    expect(told).toEqual(["ice-hockey"]);
   });
 });
 

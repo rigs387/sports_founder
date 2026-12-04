@@ -250,6 +250,10 @@ cards:
     effects: []
     choices: []
     defaultChoice: null
+  # Rivals' world championships (GDD v1.17, v1.45 topic 4), told in the player's biggest market
+  # where that sport has fans (src/sim/rival-championship-cards.ts): a full-size one (config
+  # rivalAI.tournaments weight: full) is the big card in a moment slot, a half-size one the minor
+  # card with no slot. One card per edition: the cooldown is not read.
   - id: rival-championship
     kind: moment
     weight: big
@@ -262,7 +266,25 @@ cards:
     minTier: 1
     anchorOnly: false
     scope: campaign
-    cooldownQuarters: 1
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  - id: rival-championship-minor
+    kind: moment
+    weight: minor
+    noSlot: true
+    tone: pressure
+    priority: 73
+    trigger: rivalTournament
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []

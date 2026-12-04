@@ -17,6 +17,7 @@ import { offerLegacyCards } from "./legacy";
 import { outletOf, wireOutlet } from "./press";
 import { acceptProposal, proposalBlocker, proposalFacts } from "./proposals";
 import { moveClub, relocationBlocker } from "./relocation";
+import { offerRivalChampionshipCards } from "./rival-championship-cards";
 import { seasonFacts, seasonStories } from "./season-stories";
 import {
   applyStarEffect,
@@ -357,9 +358,18 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
       ),
     ),
   );
-  const pending = [...dealEvents.pending];
+  // Rivals' world championships (GDD v1.45 topic 4): a full one in a moment slot, a half one in
+  // none, each told in the player's biggest market where that sport has fans.
+  const tournamentEvents = offerRivalChampionshipCards(
+    state,
+    world,
+    recent,
+    dealEvents,
+    caps.moment - used("moment", dealEvents.pending),
+  );
+  const pending = [...tournamentEvents.pending];
   const offered = { ...state.events.offered };
-  let nextId = dealEvents.nextId;
+  let nextId = tournamentEvents.nextId;
   for (const card of [...world.events.cards].sort((a, b) => b.priority - a.priority)) {
     if (
       card.trigger === "seasonEnd" ||
@@ -376,7 +386,8 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
       card.trigger === "directorAsk" ||
       card.trigger === "ruleProposed" ||
       card.trigger === "growthFork" ||
-      card.trigger === "growthLevel"
+      card.trigger === "growthLevel" ||
+      card.trigger === "rivalTournament"
     )
       continue;
     if (state.quarter < card.minQuarter || state.ppTier < card.minTier) continue;
@@ -416,12 +427,9 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
           ? landmark.kind === "rivalCountermove" &&
             landmark.move === "reclaim" &&
             landmark.countryId === country.countryId
-          : card.trigger === "rivalTournament"
-            ? // A world championship is global: told in the player's biggest market.
-              landmark.kind === "rivalTournament" && country === ranked[0]?.country
-            : landmark.kind === card.trigger &&
-              "countryId" in landmark &&
-              landmark.countryId === country.countryId,
+          : landmark.kind === card.trigger &&
+            "countryId" in landmark &&
+            landmark.countryId === country.countryId,
       );
       if (card.trigger !== "audience" && card.trigger !== "leaguePressure" && !fact) continue;
       if (

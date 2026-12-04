@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type {
@@ -11,7 +11,8 @@ import type {
 import { TraditionList } from "../culture/traditions";
 import { useTermVars } from "../identity/terms";
 import { geometry } from "../map/model";
-import { SPORT_COLORS, sportName } from "../standings/StandingsPanel";
+import { SportChip } from "../sports/SportChip";
+import { sportName } from "../standings/StandingsPanel";
 import { useGameStore } from "../state/game-store";
 import type { HistoryPoint } from "../state/history";
 
@@ -68,13 +69,6 @@ export function CountryCard({
     (point) =>
       `${6 + ((point.quarter - firstQuarter) / quarterRange) * 268},${50 - (point.share / max) * 42}`,
   );
-  const strongestRival = [...country.rivals].sort((a, b) => {
-    const rank = { none: 0, watching: 1, defending: 2, entrenched: 3 };
-    return rank[b.level] - rank[a.level];
-  })[0];
-  const defending = strongestRival && ["defending", "entrenched"].includes(strongestRival.level);
-  const moves = strongestRival?.countermoves.map((move) => t(`rivals.moves.${move}`)) ?? [];
-  const moveList = new Intl.ListFormat(i18n.language, { style: "short" }).format(moves);
   const held = (culture?.traditions ?? []).filter(
     (tradition) => tradition.lost === null && tradition.followers.includes(country.countryId),
   );
@@ -145,7 +139,9 @@ export function CountryCard({
             &times;
           </button>
         </div>
-        <CountrySports country={country} />
+        <p className="wealth-level" data-testid="country-rank">
+          {t("map.countryRank", { rank: country.localRank })}
+        </p>
         <div className="card-score">
           <div>
             <span className="eyebrow">{t("map.strength")}</span>
@@ -223,19 +219,7 @@ export function CountryCard({
           )}
         </div>
         {leagueControls}
-        <div className={`rival-strip ${defending ? "contested" : ""}`}>
-          <span aria-hidden="true">{defending ? "!" : "\u25c7"}</span>
-          <div>
-            <strong>
-              {defending
-                ? t("map.rivalPressure", {
-                    rival: names.sports[strongestRival.sportId] ?? strongestRival.sportId,
-                  })
-                : t("map.noPressure")}
-            </strong>
-            <small>{moves.length ? moveList : t("map.roomToGrow")}</small>
-          </div>
-        </div>
+        <CountryRivals key={country.countryId} country={country} />
         {(held.length > 0 || rivalHeld.length > 0 || inductees.length > 0) && (
           <section className="culture-section" data-testid="country-traditions">
             <h3>{t("culture.heading")}</h3>
@@ -291,26 +275,88 @@ export function CountryCard({
   );
 }
 
-/** Every sport's fans in this country and the player's rank here (GDD v1.35). */
-function CountrySports({ country }: { country: CountrySnapshot }) {
-  const { t } = useTranslation();
+/** Rivals shown before the "+N more" control (GDD v1.45 topic 9). */
+const RIVALS_SHOWN = 3;
+
+/**
+ * Every rival with fans in this country, by local Fandom Score (GDD v1.45 topic 9): its glyph,
+ * casual and hardcore share, escalation and countermoves in effect, the dominant rival (the one
+ * similarity reads) labeled. The top three show; the rest wait behind "+N more".
+ */
+function CountryRivals({ country }: { country: CountrySnapshot }) {
+  const { t, i18n } = useTranslation();
   const { snapshot, names } = useGameStore();
+  const [expanded, setExpanded] = useState(false);
   if (!snapshot) return null;
+  const rivals = country.sports.filter(
+    (sport) => sport.sportId !== "player" && sport.casual + sport.hardcore > 0,
+  );
+  const shown = expanded ? rivals : rivals.slice(0, RIVALS_SHOWN);
+  const more = rivals.length - RIVALS_SHOWN;
+  const list = new Intl.ListFormat(i18n.language, { style: "short" });
+  const share = (fans: number) => fans / Math.max(1, country.population);
   return (
-    <div data-testid="country-standings">
-      <p className="wealth-level">{t("map.countryRank", { rank: country.localRank })}</p>
-      <ul className="country-sports">
-        {country.sports.map((sport) => (
-          <li key={sport.sportId} data-sport={sport.sportId}>
-            <span>
-              <i style={{ background: SPORT_COLORS[sport.sportId] }} aria-hidden="true" />
-              {sportName(snapshot, names, sport.sportId)}
-            </span>
-            <b>{t("format.compact", { value: sport.fandomScore })}</b>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <section className="country-rivals" data-testid="country-rivals" data-count={rivals.length}>
+      <h3>{t("map.rivalsHeading")}</h3>
+      {rivals.length === 0 && <p className="culture-note">{t("map.rivalsNone")}</p>}
+      <ol>
+        {shown.map((sport) => {
+          const defense = country.rivals.find((rival) => rival.sportId === sport.sportId);
+          const level = defense?.level ?? "none";
+          const moves = defense?.countermoves ?? [];
+          const dominant = sport.sportId === country.dominantRivalId;
+          return (
+            <li
+              key={sport.sportId}
+              data-sport={sport.sportId}
+              data-level={level}
+              data-dominant={dominant}
+            >
+              <SportChip sportId={sport.sportId} size={18} />
+              <div>
+                <p className="country-rival-name">
+                  <strong>{sportName(snapshot, names, sport.sportId)}</strong>
+                  {dominant && (
+                    <span
+                      className="dominant-badge"
+                      data-testid="dominant-rival"
+                      title={t("map.dominantHint")}
+                    >
+                      {t("map.dominant")}
+                    </span>
+                  )}
+                  <span className={`escalation-pill ${level}`}>{t(`rivals.levels.${level}`)}</span>
+                </p>
+                <small>
+                  {t("map.rivalShares", {
+                    casual: share(sport.casual),
+                    hardcore: share(sport.hardcore),
+                  })}
+                </small>
+                {moves.length > 0 && (
+                  <small className="country-rival-moves">
+                    {t("map.rivalMoves", {
+                      moves: list.format(moves.map((move) => t(`rivals.moves.${move}`))),
+                    })}
+                  </small>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {more > 0 && (
+        <button
+          type="button"
+          className="more-rivals"
+          data-testid="more-rivals"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((open) => !open)}
+        >
+          {expanded ? t("map.fewerRivals") : t("map.moreRivals", { count: more })}
+        </button>
+      )}
+    </section>
   );
 }
 

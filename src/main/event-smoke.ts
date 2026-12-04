@@ -106,8 +106,9 @@ export async function verifyEvents(
       throw new Error("Pending choice did not survive save/load exactly");
     await board();
     await choose();
+    // A rival's world championship (GDD v1.45: three are told in the first quarters) pays nothing.
     const moment = await evaluate<string | null>(
-      `document.querySelector('[data-event-kind="moment"]')?.dataset.eventId ?? null`,
+      `document.querySelector('[data-event-kind="moment"]:not([data-event-template^="rival-championship"])')?.dataset.eventId ?? null`,
     );
     if (!moment) throw new Error("No first audience reward");
     const rewardBefore = await read();

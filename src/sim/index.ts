@@ -37,6 +37,7 @@ export * from "./records";
 export * from "./relocation";
 export * from "./resentment";
 export * from "./retrospective";
+export * from "./rival-championship-cards";
 export * from "./rivals";
 export { MAX_SEED, SEED_WARM_UP_DRAWS } from "./rng";
 export * from "./rules";

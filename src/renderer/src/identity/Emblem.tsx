@@ -11,7 +11,8 @@ const SHAPES: Record<string, string> = {
   crest: "M14 22 Q50 0 86 22 V58 Q86 86 50 97 Q14 86 14 58 Z",
 };
 
-const ICONS: Record<string, { d: string; stroke?: boolean }> = {
+/** The emblem's icons; the sport's glyph on charts and the map is its icon (GDD v1.45 topic 9). */
+export const EMBLEM_ICONS: Record<string, { d: string; stroke?: boolean }> = {
   star: {
     d: "M50 28 L56.5 43 L72 44 L60 54.5 L63.5 70 L50 61.5 L36.5 70 L40 54.5 L28 44 L43.5 43 Z",
   },
@@ -44,7 +45,7 @@ interface Props {
 }
 
 export function Emblem({ shape, icon, primary, secondary, size = 48, label }: Props) {
-  const mark = ICONS[icon] ?? ICONS.star;
+  const mark = EMBLEM_ICONS[icon] ?? EMBLEM_ICONS.star;
   return (
     <svg
       className="emblem"
