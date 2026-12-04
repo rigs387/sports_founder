@@ -13,9 +13,9 @@ window.SF_PROGRESS = {
     "Recognizable teams, an emerging star, a consequential choice, and a recorded achievement that helps the sport spread.",
   verification: {
     date: "2026-12-03",
-    tests: 743,
-    files: 87,
-    note: "npm run check passed after growth thresholds were tuned against milestones (type checks, Biome, purity, 743 tests in 87 files). Lint has existing visual-study warnings.",
+    tests: 745,
+    files: 88,
+    note: "npm run check passed after growth thresholds were tuned against milestones (type checks, Biome, purity, 745 tests in 88 files). Lint has existing visual-study warnings.",
     smokeDate: "2026-12-03",
     smoke:
       "UI smoke passed: after a star card it opens the flagship's Stars panel in both layouts (no overflow, every table row naming its leading player), plays to the offseason, backs a star through the review step, sees the influence bar, and finds the backed star named in Brazil's map tooltip; it founds the sport on the new second setup page (name, club in a real town, terms, emblem), opens the Rulebook in both layouts, sees star cards in the sport's terms, opens the soccer world championship card, and amends a rule through the review step late in the campaign; it then finds traditions in the Rulebook, the trophy card and tradition tags on the flagship screen, and the seat country's traditions with map pennants, in both layouts with no overflow; save/resume continued identically. On the world map a decision pops up with its country outlined and the selection untouched; hover shows the full effects, a paid choice asks first, a free one answers at once, Decide later answers nothing and a moment toast collects; the next offseason opens its own screen on the season in review, with no overflow in either layout. The flagship screen shows its Broadcast card, and the United States tooltip names the broadcast from Brazil's seat. On the offseason screen it signs a deal through the review (a demand states what a breach costs), sees it in its slot in both layouts with no overflow, and finds the Flagship tab's Deals card read-only. It then reviews and builds the next venue level on the offseason screen (the review states the price and when it opens), checks the narrow layout, and finds the Flagship tab's venue card read-only. Last, it plays on until a Hall of Fame class is inducted, shoots the class card, opens the Almanac (plaques, the Moments wing, the Waiting list, records) in both layouts with no overflow, and follows a plaque to its country, whose card names its Hall of Fame players. The pop-up step also sees a minor story collected automatically (Auto-collect on by default) and, with it off, a toast collected by click. On the late-game save's offseason it opens the director's ask on the board (declining states the patience it costs), finds five league directors, reviews a candidate (the review states the severance), appoints them, and checks the narrow layout. On the late-game save the Almanac shows a Builders plaque (one builder inducted). On the offseason screen it reviews a ticket price raise (the review states the hardcore fans it costs) and asks for cheap prices, then puts them back. The founding page names the founder and family (side by side, the launch control still fits), the season in review is signed by the head of the family, and the late-game Almanac shows the Family wing (two heads handed over). On the late-game offseason the Youth programs card lists the seat and focus leagues (Amateur ones say they need a promotion, programs kept after focus left are read-only), reviews and funds a level (the review states the price, when it opens and that only later players benefit), checks the narrow layout and the Flagship tab's read-only card, and the seat's country card shows its youth level.. The flagship step first puts a focus slot back on the anchor (resentment, GDD v1.40) and plays on until the broadcast reaches the United States, and the late-game anchor's country card shows its resentment and why. The backable star's card shows three spend levels in dollars on the board, and on a staged late-game save a community drive pops up with its three levels side by side, cheap naming its catch and lavish greyed out naming the federation fund; the cheap drive is funded through the confirmation.",
@@ -130,6 +130,13 @@ window.SF_PROGRESS = {
     },
   ],
   history: [
+    {
+      date: "2026-12-03",
+      type: "Build",
+      title: "The dial check (tech plan 2.35 step 5)",
+      text: "GDD v1.44 item 11, how the check reads (decided 2026-12-03): phases by milestone (start → tier 3 → tier 5 → the win), a split best in a phase when it gets through in the fewest turns, each split held for a whole campaign, five splits (even, and 70/10/10/10 toward each track), two seeds per anchor, ties within 10%, failing when one split is the clear best in 80% of anchor-phase cells. Built: the dials experiment (the builder holds balanceTargets.dials splits, campaigns stop at the win; 4 typical anchors × 2 seeds, 40 campaigns, about 4 minutes). Result: PASSED by its rule (no split the clear best in more than 1 of 12 cells), but read plainly the Grassroots-heavy split is the fastest or tied fastest in every mid and late cell (raw fastest in 7 of 8, the even split in the other), Institutions- and Culture-heavy splits are never within 10% in a late cell, and the early phase is a five-way tie everywhere because Institutions and Culture open only at tier 3. Speed through the tiers cannot see what those tracks buy (running costs, venues, traditions), so the dial is not yet shown to be a real choice beyond Grassroots against an even split; accepted for now (2026-12-03): the remaining rivals will rebalance the tracks and the check runs again then. npm run check passed (745 tests in 88 files).",
+      system: "growth",
+    },
     {
       date: "2026-12-03",
       type: "Build",
@@ -955,7 +962,7 @@ window.SF_PROGRESS = {
       icon: "04",
       summary:
         "Four tracks that Prestige is invested in by dials: levels open at thresholds, forks arrive as cards, and efficiency rises with every unit.",
-      next: "Tech plan 2.35 (GDD v1.44): steps 1–4 are built and step 5's thresholds are tuned against milestones. Next, the dial check and forced-side fork measurement; tier arrival turns wait on the remaining rivals.",
+      next: "Tech plan 2.35 (GDD v1.44): steps 1–4 are built and step 5's thresholds are tuned against milestones. The dial check is built (passes by its rule, Grassroots-heavy fastest in practice; accepted until the remaining rivals). Forced-side fork measurement, tier arrival turns and the dial check's rerun wait on the remaining rivals (deferred 2026-12-03).",
       depends: ["world"],
       sources: [
         ["Playable growth board", "../growth-tree/production.md"],
@@ -1001,7 +1008,11 @@ window.SF_PROGRESS = {
         ],
         [
           "planned",
-          "The dial check, forced-side fork measurement and a rerun of the growth checks once the remaining rivals are built (tech plan 2.35 step 5)",
+          "Forced-side fork measurement, and a rerun of the growth checks once the remaining rivals are built (tech plan 2.35 step 5)",
+        ],
+        [
+          "partial",
+          "The dial check: built and passing by its rule, but Grassroots-heavy is fastest in every mid and late phase and Institutions or Culture never close; speed through tiers cannot see what they buy; accepted for now, rerun with the remaining rivals (GDD v1.44 item 11)",
         ],
         [
           "built",

@@ -1762,6 +1762,31 @@ export const configFileSchema = z.strictObject({
      * is always judged.
      */
     tierTurnsJudged: z.boolean(),
+    /**
+     * The dial check (GDD v1.44 item 11): splits held for a whole campaign, each whole percents
+     * for every track adding up to 100; seeds and anchors by default; splits within tieShare of
+     * the best phase time tie; the check fails when one split is the clear best in
+     * dominanceShare or more of the anchor-phase cells.
+     */
+    dials: z
+      .strictObject({
+        splits: z
+          .array(
+            z.strictObject({
+              id: z.string().min(1),
+              dials: z.record(growthCategorySchema, z.int().min(0).max(100)),
+            }),
+          )
+          .min(2),
+        seeds: z.int().min(1),
+        anchors: z.int().min(1),
+        tieShare: z.number().min(0),
+        dominanceShare: z.number().gt(0).max(1),
+      })
+      .refine(
+        (d) => d.splits.every((s) => Object.values(s.dials).reduce((a, b) => a + b, 0) === 100),
+        "Every dial split adds up to 100",
+      ),
     /** The Elite seat's income mix at the top PP tier, [low, high] shares (GDD v1.34). */
     money: z.strictObject({
       eliteGate: z.tuple([unitInterval, unitInterval]),

@@ -59,8 +59,10 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
 - `npm run sim -- --experiment pacing --turns 200 --campaigns 3`: one balance experiment (12
   anchors × 3 seeds, about 3 minutes; the default 5 seeds no longer fits the 5-minute budget; it
   also gives the win contest; it judges the win turn and growth levels open at each milestone,
-  and only reports tier arrival turns until the remaining rivals are built). Experiments: differentiation, collapse, hard-anchor, pacing, options, rivals,
-  benchmark. Misses are reported, never counted as passes. Defaults are sized to finish in minutes:
+  and only reports tier arrival turns until the remaining rivals are built). Experiments: differentiation, collapse, hard-anchor, pacing, dials, options,
+  rivals, benchmark. `dials` (GDD v1.44 item 11) has the builder hold each split in
+  `balanceTargets.dials` for a whole campaign (`CampaignPlan.dials`, `stopAtWin`) on 4
+  typical anchors × 2 seeds (about 4 minutes) and reads turns through each phase by milestone. Misses are reported, never counted as passes. Defaults are sized to finish in minutes:
   balanceTargets.experimentAnchors (12) sampled anchors with 5 seeds each (spread beats
   repetition: 5 anchors misread the win contest as 19% when 12 read 36%), optionsGenomesPerAnchor (40),
   nodeDominanceGenomesPerBot (15), naiveBotCollapseSeeds (15), three bots for rivals and

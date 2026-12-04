@@ -1084,6 +1084,18 @@ the game does not stop that, it makes them play differently.
   11. *The dial must be a real choice:* the runner reports whether the best split differs by
       anchor and by phase of the campaign. If one split wins nearly everywhere, the lever is
       upkeep (efficiency slowly fading without continued investment), decided then, not now.
+      *How the check reads (decided 2026-12-03):* phases follow the milestones (early: the start
+      to tier 3; mid: tier 3 to tier 5; late: tier 5 to the win); a split is best in a phase when
+      it gets through it in the fewest turns. Each split is held for a whole campaign and read
+      phase by phase. Five splits (even, and 70/10/10/10 toward each track), two seeds per
+      anchor; splits within 10% of the best tie. The check passes when no split is the clear
+      best in 80% or more of anchor-phase cells.
+      *Accepted for now (decided 2026-12-03):* the first check passed by its rule while the
+      Grassroots-heavy split was fastest in practice and Institutions or Culture never came
+      close, since speed through tiers cannot see what they buy. Left as it is: the remaining
+      modeled sports and rival-to-rival competition will rebalance the tracks, and the check runs
+      again then; measuring more than speed, faster slow tracks and efficiency upkeep stay the
+      options.
   12. *How money prices are set (decided 2026-12-03):* the federation pays by the market it
       spends in. A focus launch costs quarters of the target country's Amateur running cost
       (its wealth and size), more where the sport is unknown and less where it already has

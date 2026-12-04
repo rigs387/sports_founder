@@ -1,5 +1,5 @@
 import { performance } from "node:perf_hooks";
-import { TICKET_STANCES } from "../content";
+import { type GrowthCategory, TICKET_STANCES } from "../content";
 import {
   type Action,
   broadcastEffects,
@@ -61,6 +61,10 @@ export interface CampaignPlan {
   turns: number;
   /** Whether the bot may amend rules (default true). */
   amend?: boolean;
+  /** Dials the bot holds all campaign in place of its own (the dial check; builder only). */
+  dials?: Record<GrowthCategory, number>;
+  /** Stops the campaign once it is won (the dial check reads nothing after the win). */
+  stopAtWin?: boolean;
 }
 
 export interface PlayedCampaign {
@@ -428,9 +432,16 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
   observe(state, 0);
 
   let firstBackTurn: number | null = null;
-  for (let t = 0; t < plan.turns && state.outcome === null; t += 1) {
+  for (
+    let t = 0;
+    t < plan.turns && state.outcome === null && !(plan.stopAtWin && state.win.won);
+    t += 1
+  ) {
     const landmarksBefore = state.landmarks.length;
-    const step = runBot(plan.bot, state, world, { amend: plan.amend ?? true });
+    const step = runBot(plan.bot, state, world, {
+      amend: plan.amend ?? true,
+      ...(plan.dials ? { dials: plan.dials } : {}),
+    });
     actions.push(...step.actions);
     const tally = (key: string) => {
       eventAnswers[key] = (eventAnswers[key] ?? 0) + 1;

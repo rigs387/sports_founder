@@ -1405,6 +1405,23 @@ balanceTargets:
   # Tier arrival turns are reported, not judged, until the remaining modeled sports and
   # rival-to-rival competition are built (GDD v1.44 item 13); then the growth checks run again.
   tierTurnsJudged: false
+  # The dial check (GDD v1.44 item 11, decided 2026-12-03): the builder holds each split for a whole
+  # campaign (stopping at the win) on a random genome the splits share; phases follow the milestones
+  # (start → tier 3 → tier 5 → the win) and a split is best in a phase when it gets through in the
+  # fewest turns (mean over seeds). Splits within tieShare of the best tie; the check fails when one
+  # split is the clear best in dominanceShare or more of anchor-phase cells. anchors are typical-size
+  # markets, fewer than experimentAnchors so five splits × two seeds fit the five-minute budget.
+  dials:
+    splits:
+      - { id: even, dials: { grassroots: 25, media: 25, institutions: 25, culture: 25 } }
+      - { id: grassroots, dials: { grassroots: 70, media: 10, institutions: 10, culture: 10 } }
+      - { id: media, dials: { grassroots: 10, media: 70, institutions: 10, culture: 10 } }
+      - { id: institutions, dials: { grassroots: 10, media: 10, institutions: 70, culture: 10 } }
+      - { id: culture, dials: { grassroots: 10, media: 10, institutions: 10, culture: 70 } }
+    seeds: 2
+    anchors: 4
+    tieShare: 0.1
+    dominanceShare: 0.8
   # The Elite seat's income at PP tier 5 by source (GDD v1.34, docs/money/README.md): real top
   # leagues earn about half from media (NFL ~52% national TV, Premier League ~53% broadcast), 15-25%
   # at the gate and 15-30% commercially. Media is the kept media line plus the TV deal; commercial

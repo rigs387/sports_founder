@@ -630,6 +630,8 @@ function amendRules(step: BotStep, world: World): void {
 /** Bot switches: whether the builder amends rules (the differentiation criterion turns it off). */
 export interface BotOptions {
   amend: boolean;
+  /** Dials held in place of the bot's own (the dial check, GDD v1.44 item 11; builder only). */
+  dials?: Record<GrowthCategory, number>;
 }
 
 function builderTurn(state: GameState, world: World, options: BotOptions): BotStep {
@@ -644,7 +646,7 @@ function builderTurn(state: GameState, world: World, options: BotOptions): BotSt
   signDeals(step, world);
   negotiate(step, world, AGREEMENT_RISK.builder, BUILDER_CAP_WORTH);
   runChampionship(step, world);
-  setBotDials(step, world, BOT_DIALS.builder);
+  setBotDials(step, world, options.dials ?? BOT_DIALS.builder);
   answerForks(
     step,
     world,

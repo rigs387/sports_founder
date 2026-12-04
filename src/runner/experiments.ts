@@ -13,6 +13,7 @@ import { type PlayedCampaign, playCampaign } from "./campaign";
 import { formatGenome, randomGenome } from "./genome-arg";
 import { type BotId, runBot } from "./policy";
 import {
+  type CampaignResult,
   countBy,
   growthAggregate,
   median,
@@ -294,6 +295,130 @@ export function runPacing(
     passed:
       tiers.every((tier) => !tier.judged || tier.withinTolerance) &&
       levels.every((level) => level.within),
+  };
+}
+
+// ---- The dial check (GDD v1.44 item 11) ----------------------------------------------------
+
+export const DIAL_PHASES = ["early", "mid", "late"] as const;
+export type DialPhase = (typeof DIAL_PHASES)[number];
+
+/** The turns a campaign took through each phase, start → tier 3 → tier 5 → the win; null if not. */
+export function phaseTurns(result: CampaignResult): Record<DialPhase, number | null> {
+  const tier3 = result.tierReached[3]?.turnsCompleted ?? null;
+  const tier5 = result.tierReached[5]?.turnsCompleted ?? null;
+  const won = result.wonTurn;
+  return {
+    early: tier3,
+    mid: tier3 !== null && tier5 !== null ? tier5 - tier3 : null,
+    late: tier5 !== null && won !== null ? won - tier5 : null,
+  };
+}
+
+export interface DialCell {
+  anchor: string;
+  phase: DialPhase;
+  /** Mean turns through the phase per split over the seeds; null when a seed never got through. */
+  turns: Record<string, number | null>;
+  /** Splits within the tie share of the fastest. */
+  tied: string[];
+  /** The one split ahead of every other beyond the tie share, or null. */
+  best: string | null;
+}
+
+export interface DialsReport {
+  anchors: string[];
+  seeds: number[];
+  turns: number;
+  splits: string[];
+  tieShare: number;
+  dominanceShare: number;
+  cells: DialCell[];
+  /** Per split: cells where it is the clear best, and that as a share of all cells. */
+  clearBest: { split: string; cells: number; share: number }[];
+  /** Per phase, per split: cells where it is the clear best. */
+  byPhase: Record<DialPhase, Record<string, number>>;
+  passed: boolean;
+}
+
+/** Judges one anchor-phase cell: the fastest splits, ties within `tieShare` of the best. */
+export function judgeDialCell(
+  turns: Record<string, number | null>,
+  tieShare: number,
+): { tied: string[]; best: string | null } {
+  const finished = Object.entries(turns).filter((e): e is [string, number] => e[1] !== null);
+  if (finished.length === 0) return { tied: [], best: null };
+  const fastest = Math.min(...finished.map(([, t]) => t));
+  const tied = finished.filter(([, t]) => t <= fastest * (1 + tieShare)).map(([id]) => id);
+  return { tied, best: tied.length === 1 ? (tied[0] ?? null) : null };
+}
+
+export function runDials(
+  world: World,
+  settings: { anchors: string[]; seeds: number[]; turns: number },
+  onCampaign?: OnCampaign,
+): DialsReport {
+  const { splits, tieShare, dominanceShare } = world.config.balanceTargets.dials;
+  const cells: DialCell[] = [];
+  for (const anchor of settings.anchors) {
+    const times = splits.map((split) =>
+      settings.seeds.map((seed) => {
+        const genome = randomGenome(seed);
+        const played = playCampaign(world, {
+          seed,
+          anchorCountryId: anchor,
+          genome,
+          genomeLabel: `random:${formatGenome(genome)}`,
+          bot: "builder",
+          turns: settings.turns,
+          dials: split.dials,
+          stopAtWin: true,
+        });
+        onCampaign?.(played);
+        return phaseTurns(played.result);
+      }),
+    );
+    for (const phase of DIAL_PHASES) {
+      const turns = Object.fromEntries(
+        splits.map((split, i) => {
+          const seen = (times[i] ?? []).map((t) => t[phase]);
+          return [
+            split.id,
+            seen.some((t) => t === null)
+              ? null
+              : seen.reduce<number>((sum, t) => sum + (t ?? 0), 0) / seen.length,
+          ];
+        }),
+      );
+      cells.push({ anchor, phase, turns, ...judgeDialCell(turns, tieShare) });
+    }
+  }
+  const clearBest = splits.map((split) => {
+    const count = cells.filter((cell) => cell.best === split.id).length;
+    return { split: split.id, cells: count, share: count / Math.max(1, cells.length) };
+  });
+  const byPhase = Object.fromEntries(
+    DIAL_PHASES.map((phase) => [
+      phase,
+      Object.fromEntries(
+        splits.map((split) => [
+          split.id,
+          cells.filter((cell) => cell.phase === phase && cell.best === split.id).length,
+        ]),
+      ),
+    ]),
+  ) as Record<DialPhase, Record<string, number>>;
+  return {
+    anchors: settings.anchors,
+    seeds: settings.seeds,
+    turns: settings.turns,
+    splits: splits.map((split) => split.id),
+    tieShare,
+    dominanceShare,
+    cells,
+    clearBest,
+    byPhase,
+    passed: clearBest.every((entry) => entry.share < dominanceShare),
   };
 }
 

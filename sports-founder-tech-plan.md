@@ -2111,8 +2111,26 @@ designer plays, 2026-10-08); older saves are refused with the usual message.
      `balanceTargets.dialSplits`) per sampled anchor, reporting the best split by anchor and by
      phase (early, mid, late). Pass: no single split best for nearly every anchor and phase,
      beyond sampling noise. A miss is reported; the remedy (efficiency upkeep) is a design
-     decision then.
-   - Forced-side fork measurement (2.34 step 1), forcing the card's answer.
+     decision then. Decided 2026-12-03 (GDD v1.44 item 11): phases by milestone (start → tier
+     3 → tier 5 → the win), best = fewest turns through the phase, one split held for the whole
+     campaign by the builder (`CampaignPlan.dials`, campaigns stop at the win), five splits
+     (even; 70/10/10/10 toward each track), two seeds per anchor on a random genome shared by
+     the splits, ties within `dialTieShare` (10%) of the best, pass when no split is the clear
+     best in `dialDominanceShare` (80%) of anchor-phase cells. A split that never finishes a
+     phase is slowest.
+     Built 2026-12-03 (4 typical anchors × 2 seeds, 40 campaigns, about 4 minutes): PASSED by
+     its rule (no split the clear best in more than 1 of 12 cells), but read plainly the
+     Grassroots-heavy split is the fastest or tied fastest in every mid and late cell (raw
+     fastest in 7 of 8, even in the other), Institutions- and Culture-heavy splits are never
+     within 10% in a late cell, and the early phase is a five-way tie everywhere (Institutions
+     and Culture open only at tier 3). Speed through tiers cannot see what those tracks buy
+     (running costs, venues, traditions), so a dial choice beyond Grassroots versus even is
+     not yet shown to matter. Accepted for now (2026-12-03): rerun when the remaining rivals are
+     built; the options then are measuring more than speed, faster slow tracks, or efficiency
+     upkeep.
+   - Forced-side fork measurement (2.34 step 1), forcing the card's answer. Deferred
+     (2026-12-03) until the remaining modeled sports and rival-to-rival competition are built,
+     with the dial check's rerun.
    - The #1 contest, collapse rate, early focus pace and the late rewards' review.
 
 

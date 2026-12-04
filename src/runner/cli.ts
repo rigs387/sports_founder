@@ -12,6 +12,8 @@ import {
   type BenchmarkReport,
   type CollapseReport,
   contrastingAnchors,
+  DIAL_PHASES,
+  type DialsReport,
   type HardAnchorReport,
   type OptionsReport,
   type PacingReport,
@@ -19,6 +21,7 @@ import {
   type RivalsPersistReport,
   runBenchmark,
   runCollapse,
+  runDials,
   runHardAnchor,
   runOptions,
   runPacing,
@@ -62,6 +65,7 @@ const EXPERIMENTS = [
   "collapse",
   "hard-anchor",
   "pacing",
+  "dials",
   "options",
   "rivals",
   "benchmark",
@@ -100,6 +104,10 @@ Usage: npm run sim -- [options]
                                         win some of the time
                        pacing           turns to each PP tier and to the first win against the
                                         GDD budget table
+                       dials            the dial check: the builder holds each split in
+                                        balanceTargets.dials for a whole campaign; no split may
+                                        be the fastest through nearly every anchor and phase
+                                        (start → tier 3 → tier 5 → the win)
                        options          per-option and per-growth-node outcomes from random
                                         genomes, per anchor (no option or node in more than 40%
                                         of top-quartile runs)
@@ -268,6 +276,44 @@ function printPacing(report: PacingReport): void {
       "  WAIT: tier arrival turns are reported, not judged, until the remaining rivals are built (GDD v1.44 item 13)",
     );
   console.log(`  Pacing criterion: ${report.passed ? "PASSED" : "FAILED"}`);
+}
+
+/** Whether item i of n is one of `count` evenly spread picks. */
+function isSampled(i: number, n: number, count: number): boolean {
+  if (count >= n) return true;
+  const picks = new Set(
+    Array.from({ length: count }, (_, k) => Math.round((k * (n - 1)) / Math.max(1, count - 1))),
+  );
+  return picks.has(i);
+}
+
+function printDials(report: DialsReport): void {
+  console.log(
+    `\nDial check: anchors ${report.anchors.join(", ")}, builder, ${report.seeds.length} seed(s) each, splits ${report.splits.join(", ")}, up to ${report.turns} turns; ties within ${pct(report.tieShare)} of the fastest`,
+  );
+  for (const cell of report.cells) {
+    const times = report.splits
+      .map((split) => {
+        const t = cell.turns[split];
+        return `${split} ${t === null || t === undefined ? "-" : t.toFixed(1)}`;
+      })
+      .join(", ");
+    console.log(
+      `  ${cell.anchor.padEnd(14)} ${cell.phase.padEnd(5)} best ${cell.best ?? (cell.tied.length ? `tie (${cell.tied.join(", ")})` : "none finished")}: ${times}`,
+    );
+  }
+  for (const phase of DIAL_PHASES)
+    console.log(
+      `  ${phase} phase, clear best: ${Object.entries(report.byPhase[phase])
+        .map(([split, n]) => `${split} ${n}`)
+        .join(", ")}`,
+    );
+  console.log(
+    `  Clear best across ${report.cells.length} anchor-phase cells: ${report.clearBest
+      .map((e) => `${e.split} ${e.cells} (${pct(e.share)})`)
+      .join(", ")}; limit ${pct(report.dominanceShare)}`,
+  );
+  console.log(`  Dial criterion: ${report.passed ? "PASSED" : "FAILED"}`);
 }
 
 function printOptions(report: OptionsReport): void {
@@ -452,7 +498,8 @@ function printBenchmark(report: BenchmarkReport): void {
 function main(): number {
   const { values } = parseArgs({
     options: {
-      campaigns: { type: "string", default: "5" },
+      // No default here: the dial check uses its own seed count unless --campaigns is given.
+      campaigns: { type: "string" },
       "max-minutes": { type: "string", default: "5" },
       turns: { type: "string", default: "100" },
       seed: { type: "string", default: "1" },
@@ -474,7 +521,7 @@ function main(): number {
     return 0;
   }
 
-  const campaigns = wholeNumber(values.campaigns, "campaigns", 1, 100_000);
+  const campaigns = wholeNumber(values.campaigns ?? "5", "campaigns", 1, 100_000);
   const turns = wholeNumber(values.turns, "turns", 1, 100_000);
   const maxMinutes = wholeNumber(values["max-minutes"], "max-minutes", 1, 10_000);
   const firstSeed = wholeNumber(values.seed, "seed", 0, MAX_SEED - campaigns + 1);
@@ -625,6 +672,30 @@ function main(): number {
             const report = runPacing(world, { anchors, bot, seeds, turns }, collect(false));
             writeReport("pacing", report);
             printPacing(report);
+          },
+        });
+        break;
+      }
+      case "dials": {
+        // The dial check (GDD v1.44 item 11): typical anchors, two seeds unless --campaigns says.
+        const target = world.config.balanceTargets.dials;
+        const anchors = checkAnchors(
+          world,
+          anchorsOr(
+            typicalAnchors(world).filter((_, i, all) => isSampled(i, all.length, target.anchors)),
+          ),
+        );
+        const dialSeeds =
+          values.campaigns === undefined
+            ? Array.from({ length: target.seeds }, (_, i) => firstSeed + i)
+            : seeds;
+        jobs.push({
+          id: experiment,
+          campaigns: anchors.length * dialSeeds.length * target.splits.length,
+          run: () => {
+            const report = runDials(world, { anchors, seeds: dialSeeds, turns }, collect(false));
+            writeReport("dials", report);
+            printDials(report);
           },
         });
         break;
