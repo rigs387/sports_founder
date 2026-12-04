@@ -53,6 +53,7 @@ function treeWorld(effects: NodeEffect[], base: World = world): World {
       startDials: { grassroots: 100 },
       efficiency: { ...base.growthTree.efficiency, tracks: { grassroots: [] } },
       forks: [],
+      thresholds: base.growthTree.thresholds,
       nodes: [
         {
           id: TEST_NODE,

@@ -22,6 +22,7 @@ import {
   SOURCED_FIELDS,
   sourcesFileSchema,
   sportsFileSchema,
+  steepenThresholds,
   TRADITION_EFFECT_TYPES,
 } from "./schemas";
 
@@ -135,7 +136,7 @@ export function loadWorld(sources: ContentSources): World {
     rivals: sportsFile.rivals,
     otherSports: sportsFile.otherSports,
     genome,
-    growthTree,
+    growthTree: steepenThresholds(growthTree),
     events,
     identity,
     names,

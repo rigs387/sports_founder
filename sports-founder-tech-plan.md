@@ -2095,8 +2095,18 @@ designer plays, 2026-10-08); older saves are refused with the usual message.
      cheap only and only losses, an effect the level scales, lavish less per dollar.
 
 5. **Tuning and checks.**
-   - Thresholds with pacing: the runner prints each track's levels by turn; tune `quarters`
-     so a campaign's tracks fill across it (the last levels late, not all by turn 130).
+   - Thresholds against milestones (GDD v1.44 item 13, decided 2026-12-03), never turns: config
+     `balanceTargets.levelsAt` (tiers 2–5: 4–8, 8–14, 16–24, 24–32; the win: 34–42 of 48),
+     judged by the pacing experiment and printed by every run. Thresholds rise with the level:
+     `growthTree.thresholds` (`base`, `steepFrom`, `growth`) multiplies each level's
+     `quarters` by base × growth^(level − steepFrom) from that level on, applied at load.
+     Built 2026-12-03 at base 2, steepFrom 1, growth 1.2: pacing (12 anchors × 3 seeds) opens
+     6 / 8 / 20 / 28 levels at tiers 2–5 and 36 at the win, all within; the win moved from turn
+     127 to 151 and #1 lost before the win from 7 to 16 of 36. Keeping early levels as written
+     (base 1) always overshot tier 4 (25–31): Institutions and Culture open at tier 3 with cheap
+     first levels. Tier arrival turns are
+     reported, not judged (`balanceTargets.tierTurnsJudged: false`), until the remaining modeled
+     sports and rival-to-rival competition are built; then step 5's checks run again.
    - The dial check: a `dials` experiment forcing a handful of splits (config
      `balanceTargets.dialSplits`) per sampled anchor, reporting the best split by anchor and by
      phase (early, mid, late). Pass: no single split best for nearly every anchor and phase,

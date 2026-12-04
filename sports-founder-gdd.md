@@ -1094,6 +1094,16 @@ the game does not stop that, it makes them play differently.
       signings, season, star and business cards) costs quarters of its running cost. The seed,
       dues and launch quarters are tuned so the second and third focus countries arrive at
       about today's pace; choosing cheap small markets or dear big ones is the strategy.
+  13. *Thresholds follow the campaign, not the clock (decided 2026-12-03):* the remaining
+      modeled sports and rival-to-rival competition will move every tier-up and the win, so level
+      thresholds are tuned against the campaign's own milestones, never against turn numbers.
+      Of the 48 levels, about 4–8 are open at tier 2, 8–14 at tier 3, 16–24 at tier 4, 24–32 at
+      tier 5 and 34–42 at the win; the last levels open after the win, so late Prestige still
+      opens something. Thresholds rise with the level (config: the level a steeper curve starts
+      at and its growth per level), so early levels stay quick and late ones stretch out. The
+      turns each tier arrives are reported but not judged until the remaining rivals are built;
+      the win's turn and the #1 contest are still judged. When those rivals land, the growth
+      checks run again.
 
 - **Exclusive forks:** 1–2 per category; choosing one locks out the other (e.g., Pay-TV exclusivity:
   +cash, −casual reach vs. Free-to-air: +casual reach, −cash).

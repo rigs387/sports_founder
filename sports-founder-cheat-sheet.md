@@ -264,7 +264,9 @@ measurement). Institutions level 12 becomes fan-owned clubs (no relocation asks,
 protected, less investor money) or private investors (more investor money, relocation sooner and
 costlier); level 10 becomes the Youth Development Office (cheaper youth programs). Prices stay.
 Investment, not purchases (v1.44): dials split Prestige income across the open tracks (100%; PP
-never banks). A level unlocks when the track's investment crosses its threshold (config, in quarters
+never banks). Thresholds follow the campaign's milestones, not turns: of 48 levels about 4–8 open
+at tier 2, 8–14 at tier 3, 16–24 at tier 4, 24–32 at tier 5, 34–42 at the win, the rest after;
+tier arrival turns wait on the remaining rivals. A level unlocks when the track's investment crosses its threshold (config, in quarters
 of base income); a fork arrives as a decision card and the track waits for it. Investment also
 raises a steady efficiency on the track's rates, and keeps doing so (more slowly) after level 12.
 Card PP rewards become investment in the card's track (sport: Grassroots; season, star, rival:

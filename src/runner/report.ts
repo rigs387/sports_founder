@@ -486,24 +486,41 @@ export function rivalAggregate(results: CampaignResult[]) {
 export function growthAggregate(
   results: CampaignResult[],
   tree: { nodes: { id: string }[]; forks: { id: string; nodes: string[] }[] },
-  nodesAtTierTarget: readonly (readonly [number, number])[] = [],
+  levelsAtTarget: {
+    tiers: readonly (readonly [number, number])[];
+    win: readonly [number, number];
+  } = { tiers: [], win: [0, 0] },
 ) {
-  // Nodes owned on the turn each tier from 2 up was first reached (GDD v1.34).
-  const nodesAtTier = nodesAtTierTarget.map((target, i) => {
-    const tier = i + 2;
-    const owned = results.flatMap((r) => {
-      const reached = r.tierReached[tier]?.turnsCompleted;
-      return reached === undefined ? [] : [r.levelsOpened.filter((b) => b.turn <= reached).length];
+  // Levels open at the campaign's milestones (GDD v1.44 item 13): the turn each tier from 2 up
+  // was first reached, and the win.
+  const at = (
+    milestone: number | "win",
+    target: readonly [number, number],
+    turnOf: (r: CampaignResult) => number | null | undefined,
+  ) => {
+    const open = results.flatMap((r) => {
+      const turn = turnOf(r);
+      return turn === undefined || turn === null
+        ? []
+        : [r.levelsOpened.filter((b) => b.turn <= turn).length];
     });
-    const med = owned.length ? median(owned) : null;
+    const med = open.length ? median(open) : null;
     return {
-      tier,
-      campaigns: owned.length,
+      tier: milestone,
+      campaigns: open.length,
       median: med,
       target,
       within: med !== null && med >= target[0] && med <= target[1],
     };
-  });
+  };
+  const nodesAtTier = [
+    ...levelsAtTarget.tiers.map((target, i) =>
+      at(i + 2, target, (r) => r.tierReached[i + 2]?.turnsCompleted),
+    ),
+    ...(results.some((r) => r.wonTurn !== null)
+      ? [at("win", levelsAtTarget.win, (r) => r.wonTurn)]
+      : []),
+  ];
   const nodes = tree.nodes.map((node) => {
     const turns = results.flatMap((r) =>
       r.levelsOpened.filter((opened) => opened.nodeId === node.id).map((opened) => opened.turn),

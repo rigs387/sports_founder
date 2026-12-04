@@ -87,6 +87,14 @@ efficiency:
       - { type: traditionReach, amount: 0.003 }
       - { type: traditionProtection, amount: 0.002 }
 
+# Thresholds rise with the level (GDD v1.44 item 13): at load each level's quarters below is
+# multiplied by base, and by growth^(level − steepFrom) from level steepFrom on. Tuned against the
+# campaign's milestones (balanceTargets.levelsAt), never turns (2026-12-03, pacing 12 anchors × 3
+# seeds: levels open 6 / 8 / 20 / 28 at tiers 2–5 and 36 at the win). Tier 4 is the hard one:
+# Institutions and Culture open at tier 3 with cheap first levels, so leaving the early levels as
+# written (base 1, steepFrom 2–3) always overshot it (25–31); the base doubles every level.
+thresholds: { base: 2, steepFrom: 1, growth: 1.2 }
+
 forks:
   - { id: gear, nodes: [cheap-gear, premium-gear] }
   - { id: where-to-play, nodes: [indoor-halls, outdoor-grounds] }

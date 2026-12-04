@@ -514,8 +514,29 @@ export const growthTreeFileSchema = z.strictObject({
     tracks: z.partialRecord(growthCategorySchema, z.array(nodeEffectSchema).min(1)),
   }),
   forks: z.array(z.strictObject({ id, nodes: z.array(id).min(2) })).default([]),
+  /**
+   * Thresholds rise with the level (GDD v1.44 item 13): at load a level's `quarters` is
+   * multiplied by `base`, and by growth^(level − steepFrom) from level `steepFrom` on.
+   */
+  thresholds: z.strictObject({
+    base: z.number().positive(),
+    steepFrom: z.int().min(1),
+    growth: z.number().min(1),
+  }),
   nodes: z.array(growthNodeSchema).min(1),
 });
+
+/** The growth tree with its thresholds steepened by level (GDD v1.44 item 13). */
+export function steepenThresholds<T extends z.infer<typeof growthTreeFileSchema>>(tree: T): T {
+  const { base, steepFrom, growth } = tree.thresholds;
+  return {
+    ...tree,
+    nodes: tree.nodes.map((node) => ({
+      ...node,
+      quarters: node.quarters * base * growth ** Math.max(0, node.level - steepFrom),
+    })),
+  };
+}
 
 // ---- Config --------------------------------------------------------------------------------
 
@@ -1727,8 +1748,20 @@ export const configFileSchema = z.strictObject({
     flagshipBroadcastShare: z.tuple([unitInterval, unitInterval]),
     /** A full slate of ordinary deals as a share of the media line it replaces (GDD v1.28). */
     dealSlateShare: z.tuple([z.number().min(0), z.number().min(0)]),
-    /** Growth nodes owned when each tier from 2 up is reached, [low, high] (GDD v1.34). */
-    nodesAtTier: z.array(z.tuple([z.int().min(0), z.int().min(0)])).min(1),
+    /**
+     * Growth levels open at the campaign's milestones, [low, high] (GDD v1.44 item 13): when each
+     * tier from 2 up is first reached, and at the win.
+     */
+    levelsAt: z.strictObject({
+      tiers: z.array(z.tuple([z.int().min(0), z.int().min(0)])).min(1),
+      win: z.tuple([z.int().min(0), z.int().min(0)]),
+    }),
+    /**
+     * Whether the pacing experiment judges the turns tiers arrive at (GDD v1.44 item 13): false
+     * until the remaining modeled sports and rival-to-rival competition are built; the win's turn
+     * is always judged.
+     */
+    tierTurnsJudged: z.boolean(),
     /** The Elite seat's income mix at the top PP tier, [low, high] shares (GDD v1.34). */
     money: z.strictObject({
       eliteGate: z.tuple([unitInterval, unitInterval]),

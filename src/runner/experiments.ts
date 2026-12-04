@@ -14,6 +14,7 @@ import { formatGenome, randomGenome } from "./genome-arg";
 import { type BotId, runBot } from "./policy";
 import {
   countBy,
+  growthAggregate,
   median,
   type NodeOutcome,
   nodeOutcomes,
@@ -223,6 +224,8 @@ export interface PacingTier {
   /** Median arrival turn, or null when fewer than half the campaigns reached the tier. */
   medianTurn: number | null;
   withinTolerance: boolean;
+  /** Whether it counts toward the criterion (GDD v1.44 item 13: tiers wait on the rivals). */
+  judged: boolean;
 }
 
 export interface PacingReport {
@@ -232,6 +235,9 @@ export interface PacingReport {
   turns: number;
   tolerance: number;
   tiers: PacingTier[];
+  /** Growth levels open at each milestone against `balanceTargets.levelsAt` (GDD v1.44). */
+  levels: ReturnType<typeof growthAggregate>["nodesAtTier"];
+  campaigns: number;
   passed: boolean;
 }
 
@@ -240,7 +246,7 @@ export function runPacing(
   settings: { anchors: string[]; bot: BotId; seeds: number[]; turns: number },
   onCampaign?: OnCampaign,
 ): PacingReport {
-  const { turnsInTier, pacingTolerance } = world.config.balanceTargets;
+  const { turnsInTier, pacingTolerance, tierTurnsJudged, levelsAt } = world.config.balanceTargets;
   const results = settings.anchors.flatMap((anchor) =>
     settings.seeds.map((seed) => {
       const played = randomGenomeCampaign(world, seed, anchor, settings.bot, settings.turns);
@@ -272,8 +278,10 @@ export function runPacing(
       of: results.length,
       medianTurn,
       withinTolerance: medianTurn !== null && medianTurn >= low && medianTurn <= high,
+      judged: tier === "win" || tierTurnsJudged,
     });
   }
+  const levels = growthAggregate(results, world.growthTree, levelsAt).nodesAtTier;
   return {
     anchors: settings.anchors,
     bot: settings.bot,
@@ -281,7 +289,11 @@ export function runPacing(
     turns: settings.turns,
     tolerance: pacingTolerance,
     tiers,
-    passed: tiers.every((tier) => tier.withinTolerance),
+    levels,
+    campaigns: results.length,
+    passed:
+      tiers.every((tier) => !tier.judged || tier.withinTolerance) &&
+      levels.every((level) => level.within),
   };
 }
 

@@ -256,9 +256,17 @@ function printPacing(report: PacingReport): void {
   );
   for (const tier of report.tiers) {
     console.log(
-      `  ${passFail(tier.withinTolerance)} ${tier.tier === "win" ? "first win" : `tier ${tier.tier}`}: target turn ${tier.targetTurn} (allowed ${tier.allowedRange[0]}–${tier.allowedRange[1]}); median ${fmt(tier.medianTurn)}; reached ${tier.reached}/${tier.of}`,
+      `  ${tier.judged ? passFail(tier.withinTolerance) : "WAIT"} ${tier.tier === "win" ? "first win" : `tier ${tier.tier}`}: target turn ${tier.targetTurn} (allowed ${tier.allowedRange[0]}–${tier.allowedRange[1]}); median ${fmt(tier.medianTurn)}; reached ${tier.reached}/${tier.of}`,
     );
   }
+  for (const level of report.levels)
+    console.log(
+      `  ${passFail(level.within)} levels open at ${level.tier === "win" ? "the win" : `tier ${level.tier}`}: target ${level.target[0]}–${level.target[1]} of the growth levels; median ${fmt(level.median)}; reached ${level.campaigns}/${report.campaigns}`,
+    );
+  if (report.tiers.some((tier) => !tier.judged))
+    console.log(
+      "  WAIT: tier arrival turns are reported, not judged, until the remaining rivals are built (GDD v1.44 item 13)",
+    );
   console.log(`  Pacing criterion: ${report.passed ? "PASSED" : "FAILED"}`);
 }
 
@@ -301,10 +309,10 @@ function printGrowth(growth: ReturnType<typeof growthAggregate>, campaigns: numb
     `  Growth tracks: levels opened per campaign min ${fmt(d.min)}, median ${fmt(d.median)}, max ${fmt(d.max)}; units invested at the end median ${fmt(growth.finalInvested.median)} (a unit is a quarter of base Prestige income)`,
   );
   console.log(
-    `  Levels open at each tier-up (median, target): ${growth.nodesAtTier
+    `  Levels open at each milestone (median, target): ${growth.nodesAtTier
       .map(
         (t) =>
-          `tier ${t.tier} ${t.median === null ? "-" : fmt(t.median)} [${t.target[0]}-${t.target[1]}]${t.median === null ? "" : t.within ? "" : " MISS"} (${t.campaigns})`,
+          `${t.tier === "win" ? "the win" : `tier ${t.tier}`} ${t.median === null ? "-" : fmt(t.median)} [${t.target[0]}-${t.target[1]}]${t.median === null ? "" : t.within ? "" : " MISS"} (${t.campaigns})`,
       )
       .join("; ")}`,
   );
@@ -714,11 +722,7 @@ function main(): number {
   const { results, turnRows, countryRows } = collected;
   const tierCount = world.config.ppTiers.length;
   const agg = aggregate(results, tierCount);
-  const growth = growthAggregate(
-    results,
-    world.growthTree,
-    world.config.balanceTargets.nodesAtTier,
-  );
+  const growth = growthAggregate(results, world.growthTree, world.config.balanceTargets.levelsAt);
   const events = eventAggregate(results);
   const flagship = flagshipAggregate(results);
   const summary = {

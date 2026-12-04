@@ -58,7 +58,8 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   shrine weight and how often bots buy Culture nodes.
 - `npm run sim -- --experiment pacing --turns 200 --campaigns 3`: one balance experiment (12
   anchors × 3 seeds, about 3 minutes; the default 5 seeds no longer fits the 5-minute budget; it
-  also gives the win contest). Experiments: differentiation, collapse, hard-anchor, pacing, options, rivals,
+  also gives the win contest; it judges the win turn and growth levels open at each milestone,
+  and only reports tier arrival turns until the remaining rivals are built). Experiments: differentiation, collapse, hard-anchor, pacing, options, rivals,
   benchmark. Misses are reported, never counted as passes. Defaults are sized to finish in minutes:
   balanceTargets.experimentAnchors (12) sampled anchors with 5 seeds each (spread beats
   repetition: 5 anchors misread the win contest as 19% when 12 read 36%), optionsGenomesPerAnchor (40),
@@ -100,7 +101,11 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
 - The growth tracks (GDD v1.35, on investment since v1.44) live in `src/sim/growth.ts`,
   `src/sim/tracks.ts` and `content/growth-tree.yaml`: four tracks (grassroots, media,
   institutions, culture) of 12 levels, a fork of two sides at levels 4, 8 and 12 that the track
-  waits on (`requiresAny`). Prestige never banks (`GameState.pp` is gone): each quarter's income
+  waits on (`requiresAny`). Thresholds are each level's `quarters` × `growthTree.thresholds`
+  (base × growth^(level − steepFrom), applied once at load by `steepenThresholds`, so
+  `node.quarters` is already steepened everywhere), tuned against the campaign's milestones
+  (`balanceTargets.levelsAt`, GDD v1.44 item 13), never turns; tier arrival turns are reported,
+  not judged (`tierTurnsJudged: false`), until the remaining rivals are built. Prestige never banks (`GameState.pp` is gone): each quarter's income
   ÷ `priceIncome` is units, split by the dials (`GameState.growth`, whole percents adding up to
   100, `setDials`) over the open tracks (`investIncome`). A level opens when the track's
   `sinceLevel` reaches its `quarters` (overflow carries; a `levelOpened` landmark and the minor
