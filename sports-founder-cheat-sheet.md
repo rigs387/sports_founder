@@ -137,6 +137,11 @@ only to the player. The six beyond soccer and cricket (v1.45, tech plan 2.36) ar
 researched fan data reviewed before balance runs, "other" shrinking by subtraction, world
 championships for basketball, baseball, ice hockey (half size) and rugby, none for American football
 or combat sports, combat sports a full rival that never copies rules, a glyph per sport.
+Direction (v1.46, staged, not built): rivals compete with each other, every sport can grow beyond
+its home markets, and rivals run leagues by the simple model, with invented rival stars (an MVP at
+each rival championship) and rival traditions born from their facts, shown in an Almanac "Rival
+sports" wing and a few capped toasts; a small sheltering effect only after the stages are
+measured; no crossovers. Rival commissioners running a flagship are ruled out.
 
 **Rules Evolution:** PP cost, offseason only, max 1/year. First build (v1.20): one rule trait
 per amendment, priced and punished by the jump; purists turn casual everywhere, more in the anchor,

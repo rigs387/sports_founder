@@ -138,6 +138,20 @@ window.SF_PROGRESS = {
   history: [
     {
       date: "2026-12-04",
+      type: "Design",
+      title: "The rivals' end state set as the direction (GDD v1.46)",
+      text: "Direction only, nothing designed or built: today's rivals (hold home, react with countermoves, no leagues) are fine for now but not the end state. Wanted, and nothing beyond: rival-to-rival competition, sports growing beyond their home markets, and rival leagues by the simple league model. Rival commissioners running a flagship as the player does are ruled out (a rewrite of the core state). Proposed staging, each its own build entry: (a) rival-to-rival pulls and countermoves and (b) one fan model for every sport calibrated to the real 2026 world, designed together with the hold contest, then (c) rival leagues. Rival stars and culture decided the same day, built with stage (c): invented rival stars on the standouts model with an MVP at each rival championship, rival traditions born from rival facts, an Almanac Rival sports wing, the country card and a few capped toasts, no crossovers; a small sheltering effect only after (a)–(c) are measured. Prompted by the bumblewin209 playtest: the world stood still until the player arrived and #1 was never lost once taken.",
+      system: "rivals",
+    },
+    {
+      date: "2026-12-04",
+      type: "Built",
+      title: "A resignation no longer bars the Builders wing (GDD v1.40 Builders rule 2)",
+      text: "In a 210-turn playtest (bumblewin209) 8 of 15 directors resigned over declined asks and the wing was still empty after 41 player inductees; the director who took China from Amateur to Elite and from 0.5M to 329M hardcore fans was not eligible. builderFacts now bars only a replaced director; a term that ended in a resignation is scored like any other, with the same gates (minimum length, league standing, not Near-Collapse). GDD, tech plan and CLAUDE.md updated; the builders test now checks that a resigned term earns. npm run check passed (739 tests in 90 files).",
+      system: "culture",
+    },
+    {
+      date: "2026-12-04",
       type: "Built",
       title: "The eight rivals on screen (GDD v1.45 topic 9, tech plan 2.36 step 5)",
       text: "Every sport has a color and a glyph drawn in the game's own SVG (a ball, a bat and ball, a stick and puck, the diamond, the posts, a glove; the player's is its emblem's icon), so color never carries a sport alone: in the standings table and legend, the #1 sport key, the map, the tooltip and the country card. The palette was built with the dataviz validator: the nine colors pass every categorical check in their fixed order; every pair of sports that led neighboring countries in three played campaigns clears colorblind ΔE 8.3; the US's leader (American football, plum) and Canada's (ice hockey, olive), checked in those campaigns, sit at ΔE 21.4; soccer moved to gold and cricket to a deeper green because the old orange and green failed (ΔE 3.6) and lead neighbors in South Asia. The #1 sport view keys only the sports leading somewhere, most countries first, hatches each sport with patterns on, and the tooltip names the leader. The standings chart colors the player and the top three rivals and draws the rest as thin grey lines; a legend click hides or shows a sport; end labels are spread so none overlap; the chart draws at its width on screen, so it reads in a narrow window; the retrospective uses it. One escalation ring a country: thin at Defending, thick at Entrenched, a count where two or more rivals escalated. The country card lists every rival with fans there by local Fandom Score (glyph, casual and hardcore share, escalation, countermoves in effect), three and +N more, the dominant rival labeled from a new snapshot field (dominantRivalId, the rival similarity reads). No numbers changed: the 5-campaign line plays with no elimination at 2.63 s per 100 turns. npm run check passed (739 tests in 90 files); the smoke passed with new standings, #1 sport and country card screenshots in both layouts.",

@@ -197,14 +197,16 @@ export function hallBallot(state: GameState, world: World, season: number): Ball
 // ---- The Builders wing (GDD v1.40) -------------------------------------------------------------
 
 /**
- * A finished term's facts, or null if it cannot earn: too short, ended replaced or resigned, or
- * left its league folded or Near-Collapse (the harsher reading: a wreck earns nothing).
+ * A finished term's facts, or null if it cannot earn: too short, ended replaced, or left its
+ * league folded or Near-Collapse (the harsher reading: a wreck earns nothing). A resignation
+ * still earns (decided 2026-12-04): declined asks end most long terms, so barring it emptied the
+ * wing.
  */
 export function builderFacts(term: DirectorTerm, world: World): BuilderFacts | null {
   const config = world.config.hallOfFame.builders;
   const quarters = term.toQuarter - term.fromQuarter;
   if (quarters < config.minQuarters) return null;
-  if (term.reason === "replaced" || term.reason === "resigned") return null;
+  if (term.reason === "replaced") return null;
   if (term.tierOnLeaving === null || term.healthOnLeaving === null) return null;
   if (term.healthOnLeaving === "near-collapse") return null;
   return {

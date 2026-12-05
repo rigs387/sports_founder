@@ -494,7 +494,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   card per class (`src/sim/hall-cards.ts`, no moment slot). The Builders wing (GDD v1.40, tech
   plan 2.26 step 4) is `HallOfFameState.builders`: league directors chosen in the same class
   (`chooseBuilders`) from their best finished term. `builderFacts` gates a term
-  (`hallOfFame.builders.minQuarters`, not replaced or resigned, league standing and not
+  (`hallOfFame.builders.minQuarters`, not replaced (a resignation earns), league standing and not
   Near-Collapse) and `builderPoints` scores it (promotions, reaching Elite, hardcore doublings).
   Plaque only. The class landmark counts `builders`, so a class card may name builders only.
   The sport's firsts (`HALL_FIRSTS`,
