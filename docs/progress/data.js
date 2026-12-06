@@ -1,7 +1,7 @@
 // The maintained progress snapshot. Edit this file when a feature lands; see README.md.
 // Counts describe the checklist below, not effort, time remaining, or release readiness.
 window.SF_PROGRESS = {
-  updated: "2026-12-05",
+  updated: "2026-12-06",
   design: "GDD v1.45",
   stage: "Phase 1 · make it matter",
   markets: 213,
@@ -136,6 +136,13 @@ window.SF_PROGRESS = {
     },
   ],
   history: [
+    {
+      date: "2026-12-06",
+      type: "Built",
+      title: "The deferred checks with all eight rivals (tech plan 2.36 step 9)",
+      text: "Tier arrival is judged (tierTurnsJudged on): tiers 2 (year 6.3 against 7.0–13.0) and 4 (19.8 against 22.8–42.3) arrive early, tiers 3 and 5 and the win (68.1) are inside, so the pacing criterion reads FAILED; not tuned, since tier arrival did not move with the rivals. The #1 contest 45% (met). Collapse rate unchanged (157 → 160 of 300; early 19 → 17). Early focus pace unchanged (second focus turn 26, third 39). Late rewards steady. The dial check passes by its rule but reads worse: Grassroots fastest in every mid cell, and the Media-, Institutions- and Culture-heavy splits mostly never win by turn 340. Forced-side fork measurement built (--experiment forks --track, CampaignPlan.forkSides): no side flagged on any track; the builder's own pick is the weaker side of gear, where-to-play and league-size; coverage, ownership and reach are never reached before the win. CLAUDE.md's timing, experiment and contest lines updated. The designer accepted the misses as they stand; the final tuning waits for more manual playthrough data. npm run check passed (744 tests in 92 files).",
+      system: "growth",
+    },
     {
       date: "2026-12-05",
       type: "Built",
@@ -1226,7 +1233,7 @@ window.SF_PROGRESS = {
       icon: "07",
       summary:
         "Incumbents defend their territory, win fans back near global #1 and swing with their world championships.",
-      next: "Tech plan 2.36 (GDD v1.45): the six rivals play with approved fan data, championships and voices, and every sport has its color and glyph on the map, the standings and the country card (steps 3–5, 2026-12-04); the runner reports the harder anchors and the combined-defense peak (step 6) and the sweep has run (step 7, 2026-12-05: every band met but the contest, #1 lost before the win 69% against 35–65%); the #1 contest is retuned for eight rivals (step 8, nearTop.maxIntensity 4 → 3.75: 45% lost before the win); next whether tier arrival is judged now (tiers 2 and 4 arrive early) and the deferred checks (step 9).",
+      next: "Tech plan 2.36 (GDD v1.45): the six rivals play with approved fan data, championships and voices, and every sport has its color and glyph on the map, the standings and the country card (steps 3–5, 2026-12-04); the runner reports the harder anchors and the combined-defense peak (step 6) and the sweep has run (step 7, 2026-12-05: every band met but the contest, #1 lost before the win 69% against 35–65%); the #1 contest is retuned for eight rivals (step 8, nearTop.maxIntensity 4 → 3.75: 45% lost before the win); step 9's deferred checks ran (2026-12-06): tier arrival judged (tiers 2 and 4 early), collapse rate and focus pace unchanged, the dial check passing by rule with non-Grassroots splits rarely winning, forced-side forks with no side flagged. Accepted as is by the designer (2026-12-06): the final tuning waits for more manual playthrough data.",
       depends: ["world"],
       sources: [
         ["Rival simulation", "../../src/sim/rivals.ts"],

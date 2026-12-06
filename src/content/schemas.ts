@@ -1826,6 +1826,15 @@ export const configFileSchema = z.strictObject({
         (d) => d.splits.every((s) => Object.values(s.dials).reduce((a, b) => a + b, 0) === 100),
         "Every dial split adds up to 100",
       ),
+    /**
+     * The forced-side fork measurement (tech plan 2.34 step 1): pairs within tieShare tie; a
+     * side is flagged when even its share's upper confidence bound is below minShare.
+     */
+    forkSides: z.strictObject({
+      seeds: z.int().min(1),
+      tieShare: z.number().min(0),
+      minShare: unitInterval,
+    }),
     /** The Elite seat's income mix at the top PP tier, [low, high] shares (GDD v1.34). */
     money: z.strictObject({
       eliteGate: z.tuple([unitInterval, unitInterval]),

@@ -1,5 +1,5 @@
 import { performance } from "node:perf_hooks";
-import { CLIMATES } from "../content";
+import { CLIMATES, type GrowthCategory } from "../content";
 import {
   createCampaign,
   deserializeSave,
@@ -11,7 +11,7 @@ import {
 } from "../sim";
 import type { CampaignPlan } from "./campaign";
 import { formatGenome, randomGenome } from "./genome-arg";
-import { type BotId, runBot } from "./policy";
+import { type BotId, type ForkSide, runBot } from "./policy";
 import type { Play, PlayedSummary } from "./pool";
 import {
   type CampaignResult,
@@ -22,6 +22,7 @@ import {
   nodeOutcomes,
   type OptionOutcome,
   optionOutcomes,
+  shareLowerBound,
 } from "./report";
 
 // Balance experiments for the tech plan's Phase 0 exit criteria. Every campaign counts, and every
@@ -561,6 +562,174 @@ export function runDials(
     clearBest,
     byPhase,
     passed: clearBest.every((entry) => entry.share < dominanceShare),
+  };
+}
+
+// ---- Forced-side fork measurement (tech plan 2.34 step 1, 2.36 step 9) ---------------------
+
+/** How one forced campaign ended, for comparing the two sides of a fork. */
+export interface ForkOutcome {
+  /** Whether the fork was reached and decided (with the forced side) before the campaign ended. */
+  reached: boolean;
+  wonTurn: number | null;
+  fandomScore: number;
+}
+
+/**
+ * Scores side A against side B on one anchor and seed (the same genome): 1 when A is the better
+ * pick, 0 when B is, 0.5 on a tie. A win beats no win; between two wins the earlier, and between
+ * two campaigns without one the higher final Fandom Score, each tied within `tieShare`.
+ */
+export function judgeForkPair(a: ForkOutcome, b: ForkOutcome, tieShare: number): number {
+  if ((a.wonTurn === null) !== (b.wonTurn === null)) return a.wonTurn !== null ? 1 : 0;
+  if (a.wonTurn !== null && b.wonTurn !== null) {
+    const fast = Math.min(a.wonTurn, b.wonTurn);
+    if (Math.abs(a.wonTurn - b.wonTurn) <= fast * tieShare) return 0.5;
+    return a.wonTurn < b.wonTurn ? 1 : 0;
+  }
+  const high = Math.max(a.fandomScore, b.fandomScore);
+  if (Math.abs(a.fandomScore - b.fandomScore) <= high * tieShare) return 0.5;
+  return a.fandomScore > b.fandomScore ? 1 : 0;
+}
+
+export interface ForkSideResult {
+  side: ForkSide;
+  node: string;
+  /** Pairs where it was the better pick (ties count half). */
+  better: number;
+  share: number | null;
+  /** Upper confidence bound of that share: the side is flagged when even this is below minShare. */
+  upperBound: number | null;
+  flagged: boolean;
+  /** Campaigns forced to this side that won. */
+  wins: number;
+}
+
+export interface ForkResult {
+  forkId: string;
+  /** Anchor-seed pairs where both sides reached the fork: the ones judged. */
+  pairs: number;
+  /** Pairs where at least one side never reached the fork before the campaign ended. */
+  unreached: number;
+  sides: [ForkSideResult, ForkSideResult];
+}
+
+export interface ForksReport {
+  track: GrowthCategory;
+  anchors: string[];
+  seeds: number[];
+  turns: number;
+  tieShare: number;
+  minShare: number;
+  forks: ForkResult[];
+  passed: boolean;
+}
+
+interface ForksSettings {
+  track: GrowthCategory;
+  anchors: string[];
+  seeds: number[];
+  turns: number;
+}
+
+/** The forks of one track, in level order (a fork's track is its first side's category). */
+export function trackForks(world: World, track: GrowthCategory): string[] {
+  const nodes = world.growthTree.nodes;
+  return world.growthTree.forks
+    .filter((fork) => nodes.find((node) => node.id === fork.nodes[0])?.category === track)
+    .map((fork) => fork.id);
+}
+
+const FORK_SIDES: readonly ForkSide[] = ["first", "second"];
+
+function forkPlan(
+  anchor: string,
+  seed: number,
+  turns: number,
+  forkId: string,
+  side: ForkSide,
+): CampaignPlan {
+  return {
+    ...randomGenomePlan(seed, anchor, "builder", turns, true),
+    forkSides: { [forkId]: side },
+  };
+}
+
+export function forksPlans(world: World, settings: ForksSettings): CampaignPlan[] {
+  return trackForks(world, settings.track).flatMap((forkId) =>
+    settings.anchors.flatMap((anchor) =>
+      settings.seeds.flatMap((seed) =>
+        FORK_SIDES.map((side) => forkPlan(anchor, seed, settings.turns, forkId, side)),
+      ),
+    ),
+  );
+}
+
+export function runForks(
+  world: World,
+  settings: ForksSettings,
+  play: Play,
+  onCampaign?: OnCampaign,
+): ForksReport {
+  const { tieShare, minShare } = world.config.balanceTargets.forkSides;
+  const z = world.config.balanceTargets.dominanceZ;
+  const forks = trackForks(world, settings.track).map((forkId): ForkResult => {
+    const fork = world.growthTree.forks.find((candidate) => candidate.id === forkId);
+    const nodes = fork?.nodes ?? [];
+    const better = [0, 0];
+    const wins = [0, 0];
+    let pairs = 0;
+    let unreached = 0;
+    for (const anchor of settings.anchors) {
+      for (const seed of settings.seeds) {
+        const outcomes = FORK_SIDES.map((side, i): ForkOutcome => {
+          const r = playCounted(
+            play,
+            forkPlan(anchor, seed, settings.turns, forkId, side),
+            onCampaign,
+          ).result;
+          if (r.wonTurn !== null) wins[i] = (wins[i] ?? 0) + 1;
+          return {
+            reached: r.forkChoices[forkId] === nodes[i],
+            wonTurn: r.wonTurn,
+            fandomScore: r.player.fandomScore,
+          };
+        });
+        const [a, b] = outcomes as [ForkOutcome, ForkOutcome];
+        if (!a.reached || !b.reached) {
+          unreached += 1;
+          continue;
+        }
+        pairs += 1;
+        const score = judgeForkPair(a, b, tieShare);
+        better[0] = (better[0] ?? 0) + score;
+        better[1] = (better[1] ?? 0) + (1 - score);
+      }
+    }
+    const sideResult = (i: number): ForkSideResult => {
+      const hits = better[i] ?? 0;
+      const upperBound = pairs > 0 ? 1 - shareLowerBound(pairs - hits, pairs, z) : null;
+      return {
+        side: FORK_SIDES[i] ?? "first",
+        node: nodes[i] ?? "",
+        better: hits,
+        share: pairs > 0 ? hits / pairs : null,
+        upperBound,
+        flagged: upperBound !== null && upperBound < minShare,
+        wins: wins[i] ?? 0,
+      };
+    };
+    return { forkId, pairs, unreached, sides: [sideResult(0), sideResult(1)] };
+  });
+  return {
+    track: settings.track,
+    anchors: settings.anchors,
+    seeds: settings.seeds,
+    turns: settings.turns,
+    tieShare,
+    minShare,
+    forks,
+    passed: forks.every((fork) => fork.sides.every((side) => !side.flagged)),
   };
 }
 

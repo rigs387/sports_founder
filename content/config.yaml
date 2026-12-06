@@ -1435,9 +1435,10 @@ balanceTargets:
   levelsAt:
     tiers: [ [ 4, 8 ], [ 8, 14 ], [ 16, 24 ], [ 24, 32 ] ]
     win: [ 34, 42 ]
-  # Tier arrival turns are reported, not judged, until the remaining modeled sports and
-  # rival-to-rival competition are built (GDD v1.44 item 13); then the growth checks run again.
-  tierTurnsJudged: false
+  # Tier arrival is judged, in in-game years against yearsInTier at pacingTolerance, since the
+  # remaining rivals were built (GDD v1.45 topic 8, tech plan 2.36 step 9, 2026-12-06), without
+  # waiting for rival-to-rival competition.
+  tierTurnsJudged: true
   # Speed ceiling (GDD v1.45 topic 7): seconds of simulation per 100 turns of a builder campaign on
   # the development machine, judged by the benchmark experiment (one campaign, this thread) and
   # reported by every run (under its worker threads, so slower than the benchmark). A miss is
@@ -1461,6 +1462,16 @@ balanceTargets:
     anchors: 4
     tieShare: 0.1
     dominanceShare: 0.8
+  # The forced-side fork measurement (tech plan 2.34 step 1, run in 2.36 step 9): for each fork
+  # of one track (--track), the builder plays every typical anchor and seed twice on the same
+  # random genome, forced to each side, stopping at the win. A side is the better pick in a pair
+  # when it wins and the other does not, else wins earlier, else ends with more Fandom Score,
+  # within tieShare (a tie counts half each). A side is flagged when even the upper confidence
+  # bound (dominanceZ) of its share of pairs is below minShare: a pick that is almost never right.
+  forkSides:
+    seeds: 1
+    tieShare: 0.1
+    minShare: 0.33
   # The Elite seat's income at PP tier 5 by source (GDD v1.34, docs/money/README.md): real top
   # leagues earn about half from media (NFL ~52% national TV, Premier League ~53% broadcast), 15-25%
   # at the gate and 15-30% commercially. Media is the kept media line plus the TV deal; commercial

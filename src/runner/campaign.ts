@@ -39,7 +39,7 @@ import {
   type World,
   youthConversion,
 } from "../sim";
-import { type BotId, runBot } from "./policy";
+import { type BotId, type ForkSide, runBot } from "./policy";
 import {
   type CampaignResult,
   type CombinedDefensePeak,
@@ -67,6 +67,8 @@ export interface CampaignPlan {
   dials?: Record<GrowthCategory, number>;
   /** Stops the campaign once it is won (the dial check reads nothing after the win). */
   stopAtWin?: boolean;
+  /** Fork sides the builder must take (the forced-side fork measurement, tech plan 2.34). */
+  forkSides?: Record<string, ForkSide>;
 }
 
 export interface PlayedCampaign {
@@ -472,6 +474,7 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
     const step = runBot(plan.bot, state, world, {
       amend: plan.amend ?? true,
       ...(plan.dials ? { dials: plan.dials } : {}),
+      ...(plan.forkSides ? { forkSides: plan.forkSides } : {}),
     });
     actions.push(...step.actions);
     const tally = (key: string) => {

@@ -305,13 +305,13 @@ function setBotDials(step: BotStep, world: World, dials: Record<GrowthCategory, 
 function answerForks(
   step: BotStep,
   world: World,
-  pick: (sides: readonly string[]) => string | undefined,
+  pick: (sides: readonly string[], forkId: string) => string | undefined,
 ): void {
   for (const event of step.state.events.pending) {
     const forkId = event.facts.growth?.forkId;
     const fork = world.growthTree.forks.find((candidate) => candidate.id === forkId);
     if (!fork) continue;
-    const side = pick(fork.nodes);
+    const side = pick(fork.nodes, fork.id);
     const choiceId = side === fork.nodes[0] ? "first" : side === fork.nodes[1] ? "second" : null;
     if (choiceId) attempt(step, world, { type: "chooseEvent", eventId: event.id, choiceId });
   }
@@ -632,7 +632,15 @@ export interface BotOptions {
   amend: boolean;
   /** Dials held in place of the bot's own (the dial check, GDD v1.44 item 11; builder only). */
   dials?: Record<GrowthCategory, number>;
+  /**
+   * Fork sides taken whatever the bot would choose, by fork id (the forced-side fork
+   * measurement, tech plan 2.34 step 1; builder only). Other forks are the bot's own choice.
+   */
+  forkSides?: Record<string, ForkSide>;
 }
+
+/** A fork's side by position in its `nodes`. */
+export type ForkSide = "first" | "second";
 
 function builderTurn(state: GameState, world: World, options: BotOptions): BotStep {
   const spread = spreadFocus(state, world, countriesByFit(state, world), true);
@@ -647,11 +655,11 @@ function builderTurn(state: GameState, world: World, options: BotOptions): BotSt
   negotiate(step, world, AGREEMENT_RISK.builder, BUILDER_CAP_WORTH);
   runChampionship(step, world);
   setBotDials(step, world, options.dials ?? BOT_DIALS.builder);
-  answerForks(
-    step,
-    world,
-    bestSide((nodeId) => nodeValue(step.state, world, nodeId)),
-  );
+  const best = bestSide((nodeId) => nodeValue(step.state, world, nodeId));
+  answerForks(step, world, (sides, forkId) => {
+    const forced = options.forkSides?.[forkId];
+    return forced === undefined ? best(sides) : sides[forced === "first" ? 0 : 1];
+  });
   return step;
 }
 

@@ -2139,7 +2139,7 @@ designer plays, 2026-10-08); older saves are refused with the usual message.
 
 ### 2.36 Build Plan: The Remaining Rival Sports (GDD v1.45)
 
-Designed 2026-12-04; steps 1–7 built 2026-12-04 and 2026-12-05; step 8's contest retuned 2026-12-05. Basketball, American football, baseball, ice hockey, rugby and
+Designed 2026-12-04; steps 1–7 built 2026-12-04 and 2026-12-05; step 8's contest retuned 2026-12-05; step 9's checks run 2026-12-06. Basketball, American football, baseball, ice hockey, rugby and
 the combat sports bucket join soccer and cricket as rivals that work as rivals do today;
 rival-to-rival competition is a later design session. Every turn becomes one quarter (GDD v1.45
 topic 4b). It takes over 2.35 step 5's deferred checks (step 9).
@@ -2388,6 +2388,44 @@ no migration (only the designer plays); older saves are refused with the usual m
    (`--experiment dials`); forced-side fork measurement (2.34 step 1, built here, forcing the
    card's answer); tier arrival judged; the #1 contest, collapse rate, early focus pace and the
    late rewards' review. CLAUDE.md's campaign timing and rival lines updated.
+   *Run 2026-12-06,* all eight rivals at `maxIntensity` 3.75 (builder, 340 turns, stopping at
+   the win unless said). Every miss named:
+   - *Tier arrival judged* (`tierTurnsJudged: true`; 12 typical anchors × 5 seeds): tier 2 in
+     year 6.3 (allowed 7.0–13.0) **missed, early**; tier 3 9.5 (8.8–16.3) met; tier 4 19.8
+     (22.8–42.3) **missed, early**; tier 5 38.8 (36.8–68.3) met; the win 68.1 (54.3–100.8) met.
+     The pacing criterion now reads FAILED. Not tuned: tier arrival did not move with the
+     rivals (step 7), so these misses are the growth pacing's own, a decision for the designer.
+   - *The #1 contest:* 27 of 60 lost #1 before the win (45%), met.
+   - *Collapse rate* (`collapse`, 12 anchors, 300 campaigns, 100 turns): 157 of 300 with two
+     rivals, 160 with eight; early collapses (20 quarters) 19 and 17; no safe anchor passed in
+     both. Unchanged.
+   - *Early focus pace:* the second focus country at turn 26 and the third at 39 (median), the
+     same as with two rivals.
+   - *Late rewards:* about $0.24B into the seat league and $2.95B into other leagues a
+     campaign, tradition strength 10.3, steady across the sweep.
+   - *The dial check* (4 anchors × 5 splits × 2 seeds, 97 s): PASSED by its rule (Grassroots
+     the clear best in 2 of 12 cells), and read plainly worse than on 2026-12-03: Grassroots
+     the raw fastest in every mid cell and the late winner or tied, the early phase a five-way
+     tie, and the Media-, Institutions- and Culture-heavy splits mostly never win by turn 340
+     (only Sweden finished Media and Culture). A dial choice beyond Grassroots or even is still
+     not shown to matter; the remedy (measuring more than speed, faster slow tracks, efficiency
+     upkeep) is the designer's decision.
+   - *Forced-side forks,* built here: `--experiment forks --track <id>`
+     (`CampaignPlan.forkSides`, `BotOptions.forkSides`: the builder takes the named fork's
+     side and chooses the rest itself; `balanceTargets.forkSides`: 1 seed, ties within 10%,
+     flagged below 33% beyond noise; `judgeForkPair`). 12 typical anchors a side (culture in
+     two runs of 6: one run was projected past the budget). Better pick, pairs where both sides
+     reached the fork: gear cheap 8.5 / premium 3.5 of 12; where-to-play indoor halls 8.5 /
+     outdoor grounds 3.5; courts-or-clubs 1.5 / 1.5 (3 reached); tv-deal free-to-air 7 / pay-TV
+     5; breaks broadcast breaks 4 / uninterrupted 8; player-market draft 6.5 / open market 5.5;
+     league-size expansion 6.5 / compact 5.5; style 6 / 6; culture-way 2.5 / 2.5 (5 reached).
+     No side flagged. The level-12 forks coverage, ownership and reach were never reached
+     before the win, so forcing cannot measure them. The builder's own valuation picks the
+     weaker side of gear, where-to-play and league-size (premium gear, outdoor grounds, compact
+     league), so bot-played numbers run slightly pessimistic.
+   *Accepted as is (designer, 2026-12-06):* the early tiers 2 and 4, the dial check's plain
+   reading, the builder's fork picks and Tuvalu's miss stand for now; the final tuning waits
+   for more manual playthrough data.
 
 
 

@@ -68,13 +68,17 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   and a Remembers line (GDD v1.31): Hall of Fame inductees, chants and their spread, the anchor's
   shrine weight and how often bots buy Culture nodes.
 - `npm run sim -- --experiment pacing --turns 340 --campaigns 3`: one balance experiment (12
-  anchors × 3 seeds, about 70 s on 15 threads, measured 2026-12-04; campaigns stop at the win,
-  near turn 264 since quarter turns; it also gives the win contest; it judges the win's in-game
-  year (`balanceTargets.yearsInTier`) and growth levels open at each milestone,
-  and only reports tier arrival turns until the remaining rivals are built). Experiments: differentiation, collapse, hard-anchor, pacing, dials, options,
-  rivals, benchmark. `dials` (GDD v1.44 item 11) has the builder hold each split in
+  anchors × 3 seeds, about 80 s on 15 threads; 5 seeds, 60 campaigns, about 110 s, measured
+  2026-12-06 with all eight rivals; campaigns stop at the win, near turn 273, in-game year 68;
+  it also gives the win contest; it judges tier arrival and the win in in-game years
+  (`balanceTargets.yearsInTier`, `tierTurnsJudged` on since 2026-12-06) and growth levels open
+  at each milestone). Experiments: differentiation, collapse, hard-anchor, pacing, dials, forks,
+  options, rivals, benchmark. `forks` (tech plan 2.34 step 1) forces the builder to each side of
+  one track's forks (`--track`, `CampaignPlan.forkSides`) on the 12 typical anchors and the
+  same genome, stopping at the win (72 campaigns, about 2 minutes), and flags a side almost
+  never the better pick (`balanceTargets.forkSides`). `dials` (GDD v1.44 item 11) has the builder hold each split in
   `balanceTargets.dials` for a whole campaign (`CampaignPlan.dials`, `stopAtWin`) on 4
-  typical anchors × 2 seeds (about 4 minutes in one thread) and reads turns through each phase by milestone. Misses are reported, never counted as passes. Defaults are sized to finish in minutes:
+  typical anchors × 2 seeds (about 4 minutes in one thread, 100 s on the pool; give it `--turns 340`) and reads turns through each phase by milestone. Misses are reported, never counted as passes. Defaults are sized to finish in minutes:
   balanceTargets.experimentAnchors (12) sampled anchors with 5 seeds each (spread beats
   repetition: 5 anchors misread the win contest as 19% when 12 read 36%), optionsGenomesPerAnchor (40),
   nodeDominanceGenomesPerBot (15), naiveBotCollapseSeeds (15), three bots for rivals and
@@ -152,8 +156,8 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   waits on (`requiresAny`). Thresholds are each level's `quarters` × `growthTree.thresholds`
   (base × growth^(level − steepFrom), applied once at load by `steepenThresholds`, so
   `node.quarters` is already steepened everywhere), tuned against the campaign's milestones
-  (`balanceTargets.levelsAt`, GDD v1.44 item 13), never turns; tier arrival turns are reported,
-  not judged (`tierTurnsJudged: false`), until the remaining rivals are built. Prestige never banks (`GameState.pp` is gone): each quarter's income
+  (`balanceTargets.levelsAt`, GDD v1.44 item 13), never turns; tier arrival is judged in
+  in-game years (`tierTurnsJudged`) since the rivals were built (tech plan 2.36 step 9). Prestige never banks (`GameState.pp` is gone): each quarter's income
   ÷ `priceIncome` is units, split by the dials (`GameState.growth`, whole percents adding up to
   100, `setDials`) over the open tracks (`investIncome`). A level opens when the track's
   `sinceLevel` reaches its `quarters` (overflow carries; a `levelOpened` landmark and the minor
@@ -586,7 +590,9 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
 - The win hold is a contest (GDD v1.8): near #1 (`rivalAI.nearTop`) rival intensity peaks just past
   parity, rivals defend wherever the player holds ground in their territory, and they may buy more
   countermoves per quarter. The runner reports how many campaigns lost #1 before winning; the
-  target is about half.
+  target is about half (35–65%). Each rival defends on its own, so every added rival adds a
+  whole defense: `maxIntensity` went from 4 to 3.75 for eight rivals (2026-12-05), and the
+  contest is steep in it (22% at 3.5, 72% at 4), so move it in small steps.
 
 ## Steam
 - Steam is deferred until the game is playable. Do not add steamworks.js, a Steam adapter, or

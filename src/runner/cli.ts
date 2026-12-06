@@ -2,8 +2,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { parseArgs } from "node:util";
-import { ContentValidationError } from "../content";
-import { anchorGenomeHints, MAX_SEED, type World } from "../sim";
+import { ContentValidationError, type GrowthCategory } from "../content";
+import { anchorGenomeHints, GROWTH_TRACKS, MAX_SEED, type World } from "../sim";
 import { RunBudget } from "./budget";
 import type { CampaignPlan } from "./campaign";
 import { DEFAULT_CONTENT_DIR, loadWorldFromDisk } from "./content-from-disk";
@@ -21,6 +21,8 @@ import {
   DIAL_PHASES,
   type DialsReport,
   dialsPlans,
+  type ForksReport,
+  forksPlans,
   type HardAnchorReport,
   hardAnchorPlans,
   type OptionsReport,
@@ -33,6 +35,7 @@ import {
   runBenchmark,
   runCollapse,
   runDials,
+  runForks,
   runHardAnchor,
   runOptions,
   runPacing,
@@ -78,6 +81,7 @@ const EXPERIMENTS = [
   "hard-anchor",
   "pacing",
   "dials",
+  "forks",
   "options",
   "rivals",
   "benchmark",
@@ -122,6 +126,10 @@ Usage: npm run sim -- [options]
                                         balanceTargets.dials for a whole campaign; no split may
                                         be the fastest through nearly every anchor and phase
                                         (start → tier 3 → tier 5 → the win)
+                       forks            forced-side fork measurement: for each fork of one
+                                        track (--track), the builder forced to each side on the
+                                        same anchors and genomes; flags a side that is almost
+                                        never the better pick (balanceTargets.forkSides)
                        options          per-option and per-growth-node outcomes from random
                                         genomes, per anchor (no option or node in more than 40%
                                         of top-quartile runs)
@@ -139,6 +147,8 @@ Usage: npm run sim -- [options]
   --bots <ids>       bots for collapse (default: anchor-turtle,random, plus the naive bot), and
                      for hard-anchor and rivals (default: ${EXPERIMENT_BOTS.join(",")})
   --hard-anchor <id> anchor for hard-anchor (default: config balanceTargets.hardAnchor)
+  --track <id>       track for forks: grassroots, media, institutions or culture (default:
+                     grassroots); one track's forks fit the time box
   --presets <ids>    presets for differentiation (default: all)
   --rivals <ids>     play only these rival sports (the sweep, GDD v1.45): a left-out rival's
                      hardcore fans return to "other sports" and its casual fans vanish; content
@@ -294,6 +304,31 @@ Harder anchors (GDD v1.45): ${harder.bot}, ${harder.seeds.length} seed(s) each, 
   console.log(
     `  Harder anchors, at least one win: ${harder.passed ? `PASSED (${harder.wins}/${harder.campaigns.length})` : `FAILED (0/${harder.campaigns.length})`}`,
   );
+}
+
+function printForks(report: ForksReport): void {
+  console.log(
+    `
+Forced-side forks, ${report.track}: builder, anchors ${report.anchors.length} × ${report.seeds.length} seed(s) a side, up to ${report.turns} turns, stopping at the win; ties within ${pct(report.tieShare)}, flagged when a side's share is below ${pct(report.minShare)} beyond noise`,
+  );
+  for (const fork of report.forks) {
+    if (fork.pairs === 0) {
+      console.log(
+        `  ${fork.forkId}: never reached by both sides before the end (${fork.unreached} pairs)`,
+      );
+      continue;
+    }
+    const sides = fork.sides
+      .map(
+        (side) =>
+          `${side.flagged ? "FLAG " : ""}${side.node} better in ${side.better}/${fork.pairs} (${pct(side.share ?? 0)}, at most ${pct(side.upperBound ?? 0)}), won ${side.wins}`,
+      )
+      .join("; ");
+    console.log(
+      `  ${fork.forkId}: ${sides}${fork.unreached ? `; ${fork.unreached} pair(s) unreached` : ""}`,
+    );
+  }
+  console.log(`  Fork sides are real choices: ${report.passed ? "PASSED" : "FAILED"}`);
 }
 
 function printPacing(report: PacingReport): void {
@@ -558,6 +593,7 @@ async function main(): Promise<number> {
       anchors: { type: "string" },
       bots: { type: "string" },
       "hard-anchor": { type: "string" },
+      track: { type: "string" },
       presets: { type: "string" },
       rivals: { type: "string" },
       workers: { type: "string" },
@@ -730,6 +766,36 @@ async function main(): Promise<number> {
             const report = runPacing(world, settings, play, collect(false));
             writeReport("pacing", report);
             printPacing(report);
+          },
+        });
+        break;
+      }
+      case "forks": {
+        // The forced-side fork measurement (tech plan 2.34 step 1): typical anchors, one track.
+        const track = values.track ?? "grassroots";
+        if (!(GROWTH_TRACKS as readonly string[]).includes(track)) {
+          throw new Error(`Unknown track "${track}" (available: ${GROWTH_TRACKS.join(", ")})`);
+        }
+        const forkSeeds =
+          values.campaigns === undefined
+            ? Array.from(
+                { length: world.config.balanceTargets.forkSides.seeds },
+                (_, i) => firstSeed + i,
+              )
+            : seeds;
+        const settings = {
+          track: track as GrowthCategory,
+          anchors: checkAnchors(world, anchorsOr(typicalAnchors(world))),
+          seeds: forkSeeds,
+          turns,
+        };
+        jobs.push({
+          id: experiment,
+          plans: forksPlans(world, settings),
+          run: (play) => {
+            const report = runForks(world, settings, play, collect(false));
+            writeReport(`forks-${track}`, report);
+            printForks(report);
           },
         });
         break;
