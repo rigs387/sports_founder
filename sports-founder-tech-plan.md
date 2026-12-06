@@ -2139,7 +2139,7 @@ designer plays, 2026-10-08); older saves are refused with the usual message.
 
 ### 2.36 Build Plan: The Remaining Rival Sports (GDD v1.45)
 
-Designed 2026-12-04; steps 1–6 built 2026-12-04 and 2026-12-05. Basketball, American football, baseball, ice hockey, rugby and
+Designed 2026-12-04; steps 1–7 built 2026-12-04 and 2026-12-05. Basketball, American football, baseball, ice hockey, rugby and
 the combat sports bucket join soccer and cricket as rivals that work as rivals do today;
 rival-to-rival competition is a later design session. Every turn becomes one quarter (GDD v1.45
 topic 4b). It takes over 2.35 step 5's deferred checks (step 9).
@@ -2343,6 +2343,30 @@ no migration (only the designer plays); older saves are refused with the usual m
    American football, baseball, ice hockey, rugby, combat sports (`--rivals`), no retuning
    between: the win in years, #1 lost before the win, collapses, levels at milestones, rival
    eliminations, the combined-defense peak. A table of the six steps.
+   *Run 2026-12-05* (builder, the 12 typical anchors × 3 seeds, `--turns 340`, stopping at the
+   win; 70–96 s a run on 15 threads; output in `runs/sweep/step1`–`step7`, git-ignored):
+
+   | Rivals | Win year (turn) | Won | #1 lost before the win | Collapses | Levels at tiers 2–5 / win | Tier 2–5 years | Eliminations | Combined defense: median, max |
+   |---|---|---|---|---|---|---|---|---|
+   | soccer, cricket | 66.0 (264) | 36/36 | 19/36 (53%) | 0 | 6 / 10 / 20 / 28 / 36 | 6.3 / 9.5 / 20.3 / 38.4 | none | 2, 2 |
+   | + basketball | 68.4 (274) | 36/36 | 22/36 (61%) | 0 | 6 / 10 / 19 / 29 / 36 | 6.3 / 9.5 / 20.3 / 38.5 | none | 2, 3 (Australia) |
+   | + American football | 68.4 (274) | 36/36 | 23/36 (64%) | 0 | 7 / 10 / 19.5 / 29 / 36 | 6.3 / 9.5 / 20.3 / 38.8 | none | 2, 3 (US) |
+   | + baseball | 69.1 (277) | 34/36 | 24/36 (67%) | 0 | 6 / 10 / 19 / 29 / 36 | 6.3 / 9.5 / 20.3 / 39.0 | none | 2, 4 (US) |
+   | + ice hockey | 68.8 (275) | 35/36 | 29/36 (81%) | 0 | 6.5 / 10 / 19.5 / 29 / 36 | 6.3 / 9.5 / 20.3 / 38.8 | none | 2, 4 (Canada) |
+   | + rugby | 68.8 (275) | 35/36 | 25/36 (69%) | 0 | 6.5 / 10 / 19.5 / 29 / 36 | 6.3 / 9.5 / 20.3 / 39.0 | none | 3, 4 (Australia) |
+   | + combat sports | 68.8 (275) | 33/36 | 25/36 (69%) | 0 | 6.5 / 10 / 20 / 29 / 36 | 6.3 / 9.5 / 20.4 / 39.1 | none | 3, 4 (US) |
+
+   Every campaign reached #1. Read against topic 8's bands: the win moved 2.8 years later
+   (+4%, inside ±20%); levels stay inside `levelsAt` at every step; no rival was eliminated
+   and nothing collapsed; the contest is the one miss, #1 lost before the win rising from 53%
+   to 69% (band 35–65%), most with ice hockey (one step's 81% is sampling noise: rugby read
+   69%), and 3 of 36 campaigns no longer win by turn 340. Combined defense never passed 4
+   countermoves in one country in one quarter, so no per-country cap is needed (topic 8).
+   Tier arrival is untouched by the rivals; judged against the restated budget (step 9) tier
+   2 (6.3 against 7.0–13.0) and tier 4 (20.4 against 22.8–42.3) arrive early, tiers 3 and 5
+   within. Hard-anchor on the two-rival world (340 turns, Tuvalu 2 seeds a bot): Tuvalu
+   failed there too (every bot collapsed by turn 42), so its miss predates the new rivals;
+   the harder anchors won 10/10 in years 54–78 against 9/10 in 60–79 with all eight.
 8. **The retune** (topic 8) on all eight: the bands in `balanceTargets` (the win within ±20% of
    today's years; #1 lost before the win 35–65%; `levelsAt`; no rival eliminated; collapses
    near today's); `rivalAI.nearTop` and championship sizes first, pacing knobs only if pacing

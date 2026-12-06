@@ -51,7 +51,7 @@ window.SF_PROGRESS = {
     {
       system: "rivals",
       title: "The remaining rival sports",
-      text: "Tech plan 2.36 (GDD v1.45), designed 2026-12-04, not built: basketball, American football, baseball, ice hockey, rugby and a combat sports bucket join soccer and cricket as rivals that work as rivals do today (rival-to-rival competition is a later design session). Nine steps (steps 1–5 built 2026-12-04, step 6 2026-12-05): (1) a parallel runner, a --rivals sweep option, pacing that stops at the win, a 4 s per 100 turns ceiling; (2) one quarter per turn at every tier, turn-counted numbers restated in quarters; (3) researched fan data and the shrunken other-sports bucket, approved by the designer from a review file before balance runs (save format 37); (4) championships and combat sports' rules; (5) a palette and a glyph per sport, the #1 view, standings, escalation rings and the country card's rival list; (6) runner reports; (7) a sweep adding one sport per pacing run; (8) one retune against bands in years; (9) 2.35's deferred checks.",
+      text: "Tech plan 2.36 (GDD v1.45), designed 2026-12-04, not built: basketball, American football, baseball, ice hockey, rugby and a combat sports bucket join soccer and cricket as rivals that work as rivals do today (rival-to-rival competition is a later design session). Nine steps (steps 1–5 built 2026-12-04, steps 6–7 2026-12-05): (1) a parallel runner, a --rivals sweep option, pacing that stops at the win, a 4 s per 100 turns ceiling; (2) one quarter per turn at every tier, turn-counted numbers restated in quarters; (3) researched fan data and the shrunken other-sports bucket, approved by the designer from a review file before balance runs (save format 37); (4) championships and combat sports' rules; (5) a palette and a glyph per sport, the #1 view, standings, escalation rings and the country card's rival list; (6) runner reports; (7) a sweep adding one sport per pacing run; (8) one retune against bands in years; (9) 2.35's deferred checks.",
       tag: "Next build",
     },
     {
@@ -136,6 +136,13 @@ window.SF_PROGRESS = {
     },
   ],
   history: [
+    {
+      date: "2026-12-05",
+      type: "Built",
+      title: "The rival sweep: one sport added per pacing run (GDD v1.45 topic 1, tech plan 2.36 step 7)",
+      text: "Seven pacing runs (builder, 12 typical anchors × 3 seeds, 340 turns, stopping at the win), soccer and cricket first, then basketball, American football, baseball, ice hockey, rugby and combat sports added one at a time, nothing retuned. With all eight: the win in year 68.8 at turn 275 (was 66.0, 264: +4%, inside ±20%); #1 lost before the win 25 of 36 (69%, was 53%; band 35–65%), the one band missed, most of the rise with ice hockey; 33 of 36 won by turn 340 (was 36); no collapses and no rival eliminated at any step; levels at the milestones 6.5 / 10 / 20 / 29 / 36, inside levelsAt throughout; combined defense at most 4 countermoves in one country in one quarter (the US, Canada, Australia), so no per-country cap is needed. Tier arrival does not move with the rivals (years 6.3 / 9.5 / 20.4 / 39.1); judged as step 9 will judge it, tiers 2 and 4 arrive early. Hard-anchor on the two-rival world: Tuvalu failed there too (every bot collapsed by turn 42), so its miss predates the new rivals; the harder anchors won 10 of 10 there (years 54–78) against 9 of 10 (60–79) with all eight. The table is in tech plan 2.36 step 7.",
+      system: "rivals",
+    },
     {
       date: "2026-12-05",
       type: "Built",
@@ -1211,7 +1218,7 @@ window.SF_PROGRESS = {
       icon: "07",
       summary:
         "Incumbents defend their territory, win fans back near global #1 and swing with their world championships.",
-      next: "Tech plan 2.36 (GDD v1.45): the six rivals play with approved fan data, championships and voices, and every sport has its color and glyph on the map, the standings and the country card (steps 3–5, 2026-12-04); the runner reports the harder anchors and the combined-defense peak (step 6, 2026-12-05); next the sweep adding one sport per pacing run, and one retune of the #1 contest.",
+      next: "Tech plan 2.36 (GDD v1.45): the six rivals play with approved fan data, championships and voices, and every sport has its color and glyph on the map, the standings and the country card (steps 3–5, 2026-12-04); the runner reports the harder anchors and the combined-defense peak (step 6) and the sweep has run (step 7, 2026-12-05: every band met but the contest, #1 lost before the win 69% against 35–65%); next the retune of the #1 contest (step 8) and the deferred checks (step 9).",
       depends: ["world"],
       sources: [
         ["Rival simulation", "../../src/sim/rivals.ts"],
