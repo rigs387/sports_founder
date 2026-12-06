@@ -108,6 +108,8 @@ export function restrictRivals(sources: ContentSources, keep: readonly string[])
     const record = asRecord(fields);
     for (const id of dropped) delete record[`startingRivalFans.${id}`];
   }
+  const trendSources = asRecord(sourcesFile.trends);
+  for (const id of dropped) delete trendSources[id];
 
   const text = (value: Yaml) => stringify(value, { lineWidth: 0 });
   return {

@@ -2513,6 +2513,18 @@ Steps, each measured before the next:
    sport by region: annual rate, source, the year read), a build script that writes content and
    `sources.yaml` entries, and `docs/data/sport-trends-review.md` for the designer to approve
    before any balance run uses it. Nothing in the sim yet.
+   *Built 2026-12-06.* Regions: the six continents of `countries.yaml`, plus a country override
+   only where a source supports a distinct figure (decided 2026-12-06). 73 rows (48 continent
+   rows, 25 overrides): 17 survey, 12 proxy, none modeled, 44 at 0 with no evidence. The designer
+   approved the review with every open call as recommended (India's soccer +3% kept, the damping
+   kept, the US near the cap measured in step 4, the zeros accepted). `scripts/build-sport-trends.ts`
+   writes each rival's `trends` (`continents`, `countries`) into `sports.yaml` and a source per
+   rate into `sources.yaml` `trends`, and regenerates the review; a second run changes nothing
+   (`tests/sport-trends.test.ts`). Config `trends` bounds the rates (−3% to +5%); content
+   validation requires a source per rate ("survey: ", "proxy: ", "modeled on <region>", or "no
+   evidence of change" for 0 only), real override countries and rates in bounds; `--rivals`
+   drops a left-out rival's trend sources. The half-life goes to config in step 4, when the sim
+   first reads the trends.
 2. **One fan model and the correction** (topic 1): rivals and "other" move onto the player's
    conversion, spread and turnover path; every sport draws from "other"; the per-country
    correction solved at creation. Proof: with no player and no trends, nothing moves (a test,

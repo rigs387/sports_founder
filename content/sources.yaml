@@ -1651,6 +1651,109 @@ countries:
     otherHardcoreShare: { estimate: "old share less the six modeled sports' hardcore" }
     otherHardcoreBefore: { estimate: "modeled on the sports that dominate this market" }
 
+# Every trend rate in sports.yaml (GDD v1.47 topic 3, build plan 2.38 step 1), by sport then
+# region, written by scripts/build-sport-trends.ts from docs/data/sport-trends-data.yaml:
+# the survey, proxy or modeled region it rests on, or "no evidence of change" (rate 0), and
+# a note of the years compared and the reason.
+trends:
+  soccer:
+    continents:
+      africa: { estimate: "no evidence of change" }
+      asia: { estimate: "no evidence of change" }
+      europe: { estimate: "no evidence of change" }
+      north-america: { estimate: "no evidence of change" }
+      oceania: { estimate: "no evidence of change" }
+      south-america: { estimate: "no evidence of change" }
+    countries:
+      united-states: { estimate: "survey: Gallup favorite sport to watch (soccer 4% Jun 2013, 7% Dec 2017, 5% Dec 2023, 9% Aug 2026); proxy: MLS average attendance (record 23,234 in 2024)", note: "2013-2026: the fastest riser in Gallup's trend (about 6% a year on the favorite share); damped because casual interest moves slower than a small favorite share" }
+      canada: { estimate: "survey: Narrative Research 2024 favorite sport to watch (soccer 10% overall; Gen Z's first pick)", note: "2024: younger Canadians pick soccer more than older ones: a generational shift read from one survey, not a series" }
+      china: { estimate: "proxy: Chinese Super League average attendance (23,300 in 2019, 21,251 in 2024)", note: "2019-2024: clubs dissolved after the spending era ended (about -2% a year); 2026 attendance recovering, so damped" }
+      india: { estimate: "survey: YouGov SportsIndex (football's popularity up 137% since the Indian Super League began, 2019); proxy: ISL viewership (BARC, +51% in 2019-20)", note: "2014-2019: a measured rise of about 19% a year from a small base, far above a trend that can run decades; capped at 3%" }
+      australia: { estimate: "proxy: Football Australia participation reports (+12% in 2023, +11% in 2024, 1.9M participants)", note: "2022-2024: the most played team sport, lifted by the 2023 Women's World Cup; participation over a short window, so damped" }
+      japan: { estimate: "survey: Nielsen Sports Japan fan report 2023 (soccer tops baseball for local viewers); Mitsubishi UFJ Research and Macromill (J.League fans fell in 2022)", note: "2021-2023: flat: the signals point both ways" }
+  cricket:
+    continents:
+      africa: { estimate: "no evidence of change" }
+      asia: { estimate: "no evidence of change" }
+      europe: { estimate: "no evidence of change" }
+      north-america: { estimate: "no evidence of change" }
+      oceania: { estimate: "no evidence of change" }
+      south-america: { estimate: "no evidence of change" }
+    countries:
+      united-states: { estimate: "proxy: Major League Cricket (from 2023, sold-out first season) and Minor League Cricket growth; co-host of the 2024 T20 World Cup", note: "2023-2025: diaspora-led growth from a tiny base; Gallup does not register cricket and about 10% know MLC, so the rate is a judgment" }
+  basketball:
+    continents:
+      africa: { estimate: "proxy: NBA Africa live telecast viewership (+41% in 2023-24); Basketball Africa League attendance records (league from 2021)", note: "2021-2025: a new league and a new push; league-reported over a short window, so damped" }
+      asia: { estimate: "no evidence of change" }
+      europe: { estimate: "proxy: EuroLeague regular-season average attendance (8,748 in 2022-23, 10,589 in 2024-25; four record seasons running)", note: "2021-2025: steady arena growth, partly recovery after the pandemic, so damped" }
+      north-america: { estimate: "no evidence of change" }
+      oceania: { estimate: "no evidence of change" }
+      south-america: { estimate: "no evidence of change" }
+    countries:
+      united-states: { estimate: "survey: Gallup favorite sport to watch (basketball 12% Jun 2013, 11% Dec 2017, 9% Dec 2023, 11% Aug 2026)", note: "2013-2026: flat: no clear direction" }
+      canada: { estimate: "survey: Narrative Research 2024 favorite sport to watch (basketball 8% overall; 17% of Gen Z and Millennials, 2% of Boomers)", note: "2024: a generational shift read from one survey, not a series" }
+      japan: { estimate: "proxy: B.League total attendance (5.48M in 2025-26, more than twice the first season's, 2016-17)", note: "2016-2026: attendance grew about 8% a year, helped by new arenas; fans grow slower than seats sold, so halved" }
+  american-football:
+    continents:
+      africa: { estimate: "no evidence of change" }
+      asia: { estimate: "no evidence of change" }
+      europe: { estimate: "no evidence of change" }
+      north-america: { estimate: "no evidence of change" }
+      oceania: { estimate: "no evidence of change" }
+      south-america: { estimate: "no evidence of change" }
+    countries:
+      united-states: { estimate: "survey: Gallup favorite sport to watch (football 37% Dec 2004, 37% Dec 2017, 41% Dec 2023, 31% Aug 2026)", note: "2004-2026: level for two decades, then the lowest since 2001 (an off-season poll: 32% outside the season, 38% in it) and only 20% of 18-34s; a slight decline" }
+      germany: { estimate: "survey: S&P Global 2024 (9% of internet adults engage with NFL games); proxy: NFL estimates (about 3.3M avid in 2022, 3.6M in 2024) and the Super Bowl LVIII audience (+13%)", note: "2022-2024: the NFL's leading growth market in Europe (about 4% a year); a short window, so damped" }
+      england: { estimate: "survey: S&P Global 2024 (7% engage with NFL games); proxy: the Super Bowl LVIII UK audience (+18% in 2024)", note: "2023-2024: growing behind Germany; one year's audience, so a small rate" }
+      mexico: { estimate: "proxy: NFL fan estimates (about 10M in the mid-2000s, about 40M in 2024)", note: "2006-2024: league estimates that disagree year to year (48M in 2022, 39.5M in 2024); the implied 8% a year is far above a trend that can run decades, so capped" }
+  baseball:
+    continents:
+      africa: { estimate: "no evidence of change" }
+      asia: { estimate: "no evidence of change" }
+      europe: { estimate: "no evidence of change" }
+      north-america: { estimate: "no evidence of change" }
+      oceania: { estimate: "no evidence of change" }
+      south-america: { estimate: "no evidence of change" }
+    countries:
+      united-states: { estimate: "survey: Gallup favorite sport to watch (baseball 14% Jun 2013, 9% Dec 2017, 10% Dec 2023, 10% Aug 2026; about 12% on average since the mid-1990s)", note: "2013-2026: a long slow slide, now level near 10%" }
+      japan: { estimate: "survey: Mitsubishi UFJ Research and Macromill pro baseball fan estimates (20.99M in 2022, down 1.79M); SSF participation (6.3% in 2021, the lowest measured); proxy: NPB attendance (24.2M in 2015, 27.0M in 2025)", note: "2015-2025: the fan base thins while gates set records; the surveys outrank the gates" }
+      south-korea: { estimate: "proxy: KBO regular-season attendance (7.36M in 2015, 12.31M in 2025)", note: "2015-2025: about 5% a year, most of it the 2024-25 boom; fans grow slower than gates, so damped" }
+  ice-hockey:
+    continents:
+      africa: { estimate: "no evidence of change" }
+      asia: { estimate: "no evidence of change" }
+      europe: { estimate: "no evidence of change" }
+      north-america: { estimate: "no evidence of change" }
+      oceania: { estimate: "no evidence of change" }
+      south-america: { estimate: "no evidence of change" }
+    countries:
+      united-states: { estimate: "survey: Gallup favorite sport to watch (hockey 4% in Dec 2004, Dec 2017, Dec 2023 and Aug 2026); proxy: NHL attendance (record 22.56M in 2023-24)", note: "2004-2026: flat: the record gates come from new teams, not a larger share" }
+      canada: { estimate: "survey: Angus Reid Institute 2025 (hockey part of the national identity for nine in 10, unchanged from 2015); Narrative Research 2024 (Gen Z 13%, Gen X 25%)", note: "2015-2025: flat on the repeated poll" }
+  rugby:
+    continents:
+      africa: { estimate: "no evidence of change" }
+      asia: { estimate: "no evidence of change" }
+      europe: { estimate: "no evidence of change" }
+      north-america: { estimate: "no evidence of change" }
+      oceania: { estimate: "no evidence of change" }
+      south-america: { estimate: "survey: Nielsen rugby fan research for World Rugby (South American followers 32.8M, up more than 30% since 2013)", note: "2013-2019: growth led by Chile, Brazil and Colombia, about 4.5% a year" }
+    countries:
+      argentina: { estimate: "survey: Nielsen rugby fan research for World Rugby (South American followers up more than 30% since 2013)", note: "2013-2019: flat: the growth was named in Chile, Brazil and Colombia, not the mature Argentine base" }
+      japan: { estimate: "proxy: Japan Rugby League One attendance (750,000 in 2022-23, over 1M in 2023-24); new fans after the 2015 and 2019 World Cups (Japanese Journal of Sport Management)", note: "2019-2024: growth after the home World Cup, with a dip reported in 2025-26, so damped" }
+      england: { estimate: "proxy: RFU adult male participation decline (acknowledged 2020-2022; competitions restructured for 2022-23)", note: "2019-2023: no published series, and minis, juniors and the women's game are reported thriving; a slight fall" }
+      new-zealand: { estimate: "proxy: NZ Rugby registered players (about 150,000 in 2016, 155,568 in 2024) against population (4.7M to 5.3M); clubs down from up to 700 to about 450", note: "2016-2024: players per head fell about 1% a year" }
+      australia: { estimate: "survey: Roy Morgan NRL supporters (25.9% of Australians 14+ in 2019, 33.1% in 2024)", note: "2019-2024: rugby league's supporter share rose about 5% a year; rugby union's decline in Australia is unmeasured, so damped" }
+  combat-sports:
+    continents:
+      africa: { estimate: "no evidence of change" }
+      asia: { estimate: "no evidence of change" }
+      europe: { estimate: "proxy: Nielsen UFC audience growth in Russia, Spain and Poland (2014-2016, reported by MMAHive)", note: "2014-2016: MMA growing in Eastern and Southern Europe; a secondary source over a short, old window, so a small rate" }
+      north-america: { estimate: "no evidence of change" }
+      oceania: { estimate: "no evidence of change" }
+      south-america: { estimate: "no evidence of change" }
+    countries:
+      united-states: { estimate: "survey: Scarborough avid fans (boxing 16M, MMA 11M, 2013); UMass Lowell 2017 (38% like boxing, MMA or both); Statista May 2023 (14% avid combat sports fans)", note: "2013-2023: flat: MMA's rise and boxing's aging audience roughly offset, with no repeated measure of both" }
+
 # Every departure from "FIFA's member associations", with its reason (GDD Map and markets).
 markets:
   added:

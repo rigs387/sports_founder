@@ -2921,7 +2921,10 @@ snowballing. Works alongside tier-scaled costs, tier-scaled negative events, and
       3. *Trends:* annual growth rates by sport and region, each fading with a half-life (config,
          about 25 years), so trends shape the first decades and the world settles after.
          Researched into a data file with a review file the designer approves before it feeds a
-         balance run, as the rival fan data was (`docs/data`).
+         balance run, as the rival fan data was (`docs/data`). *Regions (decided 2026-12-06,
+         build plan 2.38 step 1):* a row per sport for each of the six continents in
+         `countries.yaml`, plus a country override only where a source supports a figure distinct
+         from its continent's; a continent with no evidence reads 0.
       4. *World bands (no-player run, about 80 in-game years):* each sport's world fans end
          within a tolerance (config, about ±25%) of where the trends project.
       5. *Country bands:* without the player at most a configured share of countries (about

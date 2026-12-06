@@ -12,6 +12,7 @@ import { eventsFileSchema } from "./events";
 import { optionNetDeltaAt } from "./genome";
 import { AXIS_IDS, type AxisId, GENOME_AXES } from "./genome-axes";
 import {
+  CONTINENTS,
   COUNTERMOVES,
   type Country,
   configFileSchema,
@@ -689,6 +690,7 @@ function checkCrossReferences(world: World, sources: ContentSources, issues: Con
   }
 
   checkSources(world, sources, issues);
+  checkTrends(world, sources, issues);
   checkGrowthTree(world, sources, issues);
   checkDeals(world, sources, issues);
   world.events.cards.forEach((card, index) => {
@@ -834,6 +836,65 @@ function checkSources(world: World, sources: ContentSources, issues: ContentIssu
       issue(`markets.added.${addedId}`, `unknown country "${addedId}"`);
     }
   }
+}
+
+/** How a trend's source reads (GDD v1.47 topic 3): the body of work, the signal, or none. */
+const TREND_SOURCE = /^(survey: |proxy: |modeled on )\S|^no evidence of change$/;
+
+/**
+ * Real trends (GDD v1.47 topic 3 decision 3, build plan 2.38 step 1): every rate lies within
+ * config `trends`, every country override is a market, and every rate has its own source in
+ * `sources.yaml` `trends` (a survey, a proxy, a modeled region, or "no evidence of change", which
+ * only a rate of 0 may cite), with no source for a rate that is not there.
+ */
+function checkTrends(world: World, sources: ContentSources, issues: ContentIssue[]): void {
+  const { minRate, maxRate } = world.config.trends;
+  const countryIds = new Set(world.countries.map((country) => country.id));
+  const regionIds = new Set<string>([...CONTINENTS, ...countryIds]);
+  const sourced = world.sources.trends;
+  const inSports = (field: string, message: string) =>
+    issues.push({ file: sources.sports.path, field, message });
+  const inSources = (field: string, message: string) =>
+    issues.push({ file: sources.sources.path, field, message });
+  const rerun = "(run scripts/build-sport-trends.ts)";
+
+  world.rivals.forEach((rival, i) => {
+    const bySport = sourced[rival.id];
+    for (const kind of ["continents", "countries"] as const) {
+      const rates: Record<string, number> = rival.trends[kind];
+      const entries = bySport?.[kind] ?? {};
+      for (const [region, rate] of Object.entries(rates)) {
+        const field = `rivals[${i}].trends.${kind}.${region}`;
+        if (kind === "countries" && !countryIds.has(region))
+          inSports(field, `unknown country "${region}"`);
+        if (rate < minRate || rate > maxRate)
+          inSports(field, `rate ${rate} is outside config trends (${minRate} to ${maxRate})`);
+        const entry = entries[region];
+        const at = `trends.${rival.id}.${kind}.${region}`;
+        if (!entry) {
+          inSources(at, `no source for the ${rival.id} trend in ${region} ${rerun}`);
+          continue;
+        }
+        const said = entry.estimate ?? entry.note ?? "";
+        if (!TREND_SOURCE.test(said))
+          inSources(
+            at,
+            `"${said}" is not "survey: ", "proxy: ", "modeled on <region>" or "no evidence of change"`,
+          );
+        const modeled = /^modeled on ([a-z-]+)/.exec(said);
+        if (modeled && !regionIds.has(modeled[1] ?? ""))
+          inSources(at, `modeled on "${modeled[1]}", which is neither a continent nor a market`);
+        if (rate !== 0 && said === "no evidence of change")
+          inSources(at, `a rate of ${rate} cannot rest on "no evidence of change"`);
+      }
+      for (const region of Object.keys(entries))
+        if (!(region in rates))
+          inSources(`trends.${rival.id}.${kind}.${region}`, `a source for no trend ${rerun}`);
+    }
+  });
+  const rivalIds = new Set(world.rivals.map((rival) => rival.id));
+  for (const sportId of Object.keys(sourced))
+    if (!rivalIds.has(sportId)) inSources(`trends.${sportId}`, `unknown rival sport "${sportId}"`);
 }
 
 /** Growth tree cross-references: categories, prerequisites (no cycles), effects and forks. */

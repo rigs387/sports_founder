@@ -573,3 +573,30 @@ describe("flagship content validation", () => {
     expect(message).toContain("dealPartners.broadcasters: needs at least 6");
   });
 });
+
+describe("trend content validation (GDD v1.47 topic 3)", () => {
+  it("every trend rate needs its own source", () => {
+    const dir = copyOfContent();
+    editYaml(dir, "sources.yaml", ["trends", "soccer", "countries", "united-states"], remove);
+    const error = loadError(dir);
+    expect(error.message).toContain("sources.yaml at trends.soccer.countries.united-states");
+    expect(error.message).toContain("no source for the soccer trend in united-states");
+  });
+
+  it("rates stay in the config bounds, overrides name markets, and only 0 rests on no evidence", () => {
+    const dir = copyOfContent();
+    editYaml(
+      dir,
+      "sports.yaml",
+      ["rivals", 0, "trends", "countries", "united-states"],
+      setValue(0.2),
+    );
+    editYaml(dir, "sports.yaml", ["rivals", 0, "trends", "countries", "atlantis"], setValue(0));
+    editYaml(dir, "sports.yaml", ["rivals", 0, "trends", "continents", "europe"], setValue(0.01));
+    const error = loadError(dir);
+    expect(error.message).toContain("rivals[0].trends.countries.united-states");
+    expect(error.message).toContain("rate 0.2 is outside config trends (-0.03 to 0.05)");
+    expect(error.message).toContain('unknown country "atlantis"');
+    expect(error.message).toContain('a rate of 0.01 cannot rest on "no evidence of change"');
+  });
+});

@@ -144,6 +144,13 @@ window.SF_PROGRESS = {
   history: [
     {
       date: "2026-12-06",
+      type: "Built",
+      title: "The trends data (build plan 2.38 step 1)",
+      text: "Each rival sport's annual fan-share trend by continent, with country overrides where a source supports a distinct figure (regions decided 2026-12-06). Researched in one session into docs/data/sport-trends-data.yaml: 73 rows (48 continent rows, 25 overrides), 17 resting on surveys (Gallup's favorite-sport trend, Roy Morgan, Nielsen for World Rugby, YouGov), 12 on proxies (KBO, NPB, B.League, EuroLeague, MLS and Chinese Super League attendance, NFL and NBA Africa audiences), 44 at 0 with no evidence. Biggest rises: soccer in India (+3%) and the US (+4%), basketball in Japan (+4%), Africa and Europe, rugby in South America and Australia, KBO baseball; falls: soccer in China, US and Japanese baseball, US American football, New Zealand and English rugby. Projected world fans after 80 years under a 25-year half-life: soccer +21%, basketball +19%, rugby +22%, combat sports +5%, cricket +1%, American football and ice hockey 0, baseball −3%; the US reaches 0.713 total hardcore against the 0.75 cap. The designer approved the review with every open call as recommended. scripts/build-sport-trends.ts writes each rival's trends into content/sports.yaml and a source for every rate into content/sources.yaml (a second run changes nothing) and regenerates docs/data/sport-trends-review.md; config trends bounds the rates (−3% to +5%); content validation requires a source per rate (survey, proxy, modeled region, or \"no evidence of change\" for 0 only), real override countries and rates in bounds; --rivals drops a left-out rival's trend sources. The sim reads no trends yet (step 4). Checks: types, purity and tests pass (748 tests in 93 files); Biome passes on every tracked file (its one error is in the untracked docs/game-review.html).",
+      system: "rivals",
+    },
+    {
+      date: "2026-12-06",
       type: "Design",
       title: "The rivals compete, designed (GDD v1.47, build plan 2.38)",
       text: 'Stages (a) and (b) of the rivals\' end state, designed in five topics. One fan model: rivals and "other sports" run the player\'s conversion, spread and turnover, plus a per-country correction that makes the real 2026 world rest; rival competition and a researched trends table (sport by region, fading with a ~25-year half-life, designer-approved review first) move it; rivals spread through the same channels fed by their own fans and draw from "other". Rivals poach and counter each other (reclaim, blitz, youth programs at anyone; near #1 they turn on the player first), each sport with its own countermove order; rule copying with locked traits, one step, two traits at most; the poaching floor for all. A no-player drift check gates balance runs (world fans within ±25% of the trends\' projection, ≤10% of countries changing leader). The win and the contest bands are unchanged, tuned only by nearTop and championship sizes. On screen: capped rival toasts in the player\'s markets, "contesting" on the country card, measured five-year direction, a wire toast when a sport passes another worldwide. Six build steps, the trends research first.',
@@ -1253,7 +1260,7 @@ window.SF_PROGRESS = {
       icon: "07",
       summary:
         "Incumbents defend their territory, win fans back near global #1 and swing with their world championships.",
-      next: "Tech plan 2.36 is built (2026-12-06). Next: the rivals compete (GDD v1.47, build plan 2.38), designed 2026-12-06; step 1 is the trends research.",
+      next: "The rivals compete (GDD v1.47, build plan 2.38): step 1, the trends data, is built and approved (2026-12-06). Next: step 2, one fan model and the per-country correction, with the drift experiment.",
       depends: ["world"],
       sources: [
         ["Rival simulation", "../../src/sim/rivals.ts"],
@@ -1261,6 +1268,8 @@ window.SF_PROGRESS = {
         ["Rival UI tests", "../../tests/rival-ui.test.ts"],
         ["Rival fan data review", "../data/rival-fans-review.md"],
         ["Fan data build script", "../../scripts/build-rival-fans.ts"],
+        ["Sport trends review", "../data/sport-trends-review.md"],
+        ["Trends build script", "../../scripts/build-sport-trends.ts"],
         ["World championships", "../../src/sim/tournaments.ts"],
         ["Contest tests", "../../tests/contest.test.ts"],
         [
@@ -1284,7 +1293,14 @@ window.SF_PROGRESS = {
           "Basketball, American football, baseball, ice hockey, rugby and combat sports as rivals (GDD v1.45, tech plan 2.36, all nine steps, 2026-12-04 to 2026-12-06)",
         ],
         ["built", "One quarter per turn at every tier (GDD v1.45 topic 4b)"],
-        ["planned", "Rival-to-rival competition (its own design session)"],
+        [
+          "built",
+          "Real trends by sport and region, sourced and approved (GDD v1.47, build plan 2.38 step 1); the sim reads them from step 4",
+        ],
+        [
+          "planned",
+          "Rival-to-rival competition and one fan model (GDD v1.47, build plan 2.38 steps 2-6)",
+        ],
       ],
     },
     {

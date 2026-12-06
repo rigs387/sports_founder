@@ -107,6 +107,16 @@ export const sourcesFileSchema = z.strictObject({
   /** Applies to every market unless the market overrides it. */
   defaults: z.record(z.string(), sourceEntrySchema),
   countries: z.record(z.string(), z.record(z.string(), sourceEntrySchema)).default({}),
+  /** A source for every trend rate in sports.yaml (GDD v1.47 topic 3), by sport then region. */
+  trends: z
+    .record(
+      z.string(),
+      z.strictObject({
+        continents: z.record(z.string(), sourceEntrySchema),
+        countries: z.record(z.string(), sourceEntrySchema).default({}),
+      }),
+    )
+    .default({}),
   markets: z.strictObject({
     added: z.record(z.string(), z.string().min(1)).default({}),
     omitted: z.record(z.string(), z.string().min(1)).default({}),
@@ -182,6 +192,17 @@ export const genomeFileSchema = z.strictObject({
 
 // ---- Sports --------------------------------------------------------------------------------
 
+/**
+ * A rival's real trends (GDD v1.47 topic 3 decision 3, build plan 2.38 step 1): the annual growth
+ * of its fan share at the campaign's start (2026), casual and hardcore alike, by continent with
+ * country overrides. Built from docs/data/sport-trends-data.yaml by scripts/build-sport-trends.ts;
+ * every rate has a `sources.yaml` entry and lies within config `trends`. The sim reads none yet.
+ */
+export const sportTrendsSchema = z.strictObject({
+  continents: z.record(continentSchema, z.number().gt(-1).lt(1)),
+  countries: z.record(id, z.number().gt(-1).lt(1)).default({}),
+});
+
 export const rivalSportSchema = z.strictObject({
   id,
   genome: genomeSchema,
@@ -192,6 +213,8 @@ export const rivalSportSchema = z.strictObject({
   fromOther: z.boolean().default(false),
   /** Whether the rival may copy the player's rules (GDD v1.45 topic 5: combat sports never do). */
   copiesRules: z.boolean().default(true),
+  /** Real trends (GDD v1.47 topic 3), written by scripts/build-sport-trends.ts. */
+  trends: sportTrendsSchema,
 });
 
 export const sportsFileSchema = z.strictObject({
@@ -1004,6 +1027,12 @@ export const configFileSchema = z.strictObject({
   }),
   /** Rival fan data (GDD v1.45 topic 2): a sport is listed in a market only at this casual share. */
   rivalFans: z.strictObject({ minCasualShare: unitInterval }),
+  /** Bounds on every trend rate in sports.yaml (GDD v1.47 topic 3, build plan 2.38 step 1). */
+  trends: z
+    .strictObject({ minRate: z.number().gt(-1).max(0), maxRate: z.number().min(0).lt(1) })
+    .refine((bounds) => bounds.minRate < bounds.maxRate, {
+      message: "minRate must be below maxRate",
+    }),
   leagues: z.strictObject({
     tiers: z.strictObject({
       amateur: leagueTierConfigSchema,
@@ -1855,6 +1884,7 @@ export type OptionModifiers = z.infer<typeof optionModifiersSchema>;
 export type GenomePreset = z.infer<typeof genomePresetSchema>;
 export type GenomeContent = z.infer<typeof genomeFileSchema>;
 export type RivalSport = z.infer<typeof rivalSportSchema>;
+export type SportTrends = z.infer<typeof sportTrendsSchema>;
 export type SportsContent = z.infer<typeof sportsFileSchema>;
 export type Names = z.infer<typeof namesFileSchema>;
 export type Place = z.infer<typeof placeSchema>;

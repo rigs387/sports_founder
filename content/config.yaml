@@ -410,6 +410,14 @@ worldChecks:
 rivalFans:
   minCasualShare: 0.01
 
+# Real trends for the rival sports (GDD v1.47 topic 3, build plan 2.38 step 1): every rate in
+# sports.yaml `trends` (the annual growth of a fan share at the campaign's start) must lie within
+# these bounds, the researched range; a rate outside it needs a design decision. The sim reads no
+# trends yet (step 4 adds the half-life).
+trends:
+  minRate: -0.03
+  maxRate: 0.05
+
 # Leagues (GDD League tiers, Business Layer Phase 0 subset, League Health Ladder). Cash is per
 # country and never produces PP.
 leagues:

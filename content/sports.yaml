@@ -17,6 +17,9 @@ rivals:
       scoring: low
       complexity: simple
       structure: continuous
+    trends:
+      continents: { africa: 0, asia: 0, europe: 0, north-america: 0, oceania: 0, south-america: 0 }
+      countries: { united-states: 0.04, canada: 0.015, china: -0.01, india: 0.03, australia: 0.02, japan: 0 }
   # The regional stronghold.
   - id: cricket
     genome:
@@ -30,6 +33,9 @@ rivals:
       scoring: high
       complexity: intricate
       structure: innings
+    trends:
+      continents: { africa: 0, asia: 0, europe: 0, north-america: 0, oceania: 0, south-america: 0 }
+      countries: { united-states: 0.03 }
   # The remaining modeled rivals (GDD v1.45 topic 3): each formalized around its primary version;
   # fans of its variants count toward it in the fan data. `fromOther`: their hardcore fans were
   # split out of the "other sports" bucket (topic 6).
@@ -46,6 +52,9 @@ rivals:
       scoring: high
       complexity: moderate
       structure: stop-start
+    trends:
+      continents: { africa: 0.02, asia: 0, europe: 0.015, north-america: 0, oceania: 0, south-america: 0 }
+      countries: { united-states: 0, canada: 0.015, japan: 0.04 }
   - id: american-football
     fromOther: true
     genome:
@@ -59,6 +68,9 @@ rivals:
       scoring: medium
       complexity: intricate
       structure: stop-start
+    trends:
+      continents: { africa: 0, asia: 0, europe: 0, north-america: 0, oceania: 0, south-america: 0 }
+      countries: { united-states: -0.005, germany: 0.03, england: 0.02, mexico: 0.02 }
   - id: baseball
     fromOther: true
     genome:
@@ -72,6 +84,9 @@ rivals:
       scoring: low
       complexity: intricate
       structure: innings
+    trends:
+      continents: { africa: 0, asia: 0, europe: 0, north-america: 0, oceania: 0, south-america: 0 }
+      countries: { united-states: -0.01, japan: -0.01, south-korea: 0.03 }
   - id: ice-hockey
     fromOther: true
     genome:
@@ -85,6 +100,9 @@ rivals:
       scoring: low
       complexity: moderate
       structure: continuous
+    trends:
+      continents: { africa: 0, asia: 0, europe: 0, north-america: 0, oceania: 0, south-america: 0 }
+      countries: { united-states: 0, canada: 0 }
   # Rugby union; league and sevens fans count toward it.
   - id: rugby
     fromOther: true
@@ -99,6 +117,9 @@ rivals:
       scoring: medium
       complexity: intricate
       structure: continuous
+    trends:
+      continents: { africa: 0, asia: 0, europe: 0, north-america: 0, oceania: 0, south-america: 0.04 }
+      countries: { argentina: 0, japan: 0.02, england: -0.005, new-zealand: -0.01, australia: 0.03 }
   # A bucket (boxing, MMA, wrestling, the martial arts) with the boxing and MMA shape. A full rival
   # with no rule copying: a bucket of several sports has no one rulebook (topic 5).
   - id: combat-sports
@@ -115,6 +136,9 @@ rivals:
       scoring: low
       complexity: simple
       structure: stop-start
+    trends:
+      continents: { africa: 0, asia: 0, europe: 0.01, north-america: 0, oceania: 0, south-america: 0 }
+      countries: { united-states: 0 }
 
 # The "other sports" bucket (GDD Real-world data): the hardcore share held by every sport that is
 # not modeled (tennis, motorsport, volleyball, handball, cycling, golf, field hockey, Australian
