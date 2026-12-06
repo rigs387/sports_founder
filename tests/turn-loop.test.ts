@@ -133,10 +133,6 @@ describe("state stays valid", () => {
         casualDecayRate: 0,
         hardcoreConversionRate: 1,
       };
-      config.dynamics.rival = {
-        casualChurnRate: 0,
-        hardcoreConversionRate: 1,
-      };
       config.exposure.cap = 1;
       // Rivals only rebuild up to their home level, so the player fills the rest of the pie; with
       // no hardcore losses it can.
@@ -164,7 +160,6 @@ describe("state stays valid", () => {
     const noChurn = withConfig(world, (config) => {
       config.dynamics.player.casualChurnRate = 0;
       config.dynamics.player.casualDecayRate = 0;
-      config.dynamics.rival.casualChurnRate = 0;
       // A World Championship flop is casual churn too (GDD v1.37).
       config.worldChampionship.flopCasualLoss = 0;
     });

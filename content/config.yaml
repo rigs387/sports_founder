@@ -224,21 +224,11 @@ dynamics:
     # casual → hardcore: casual × rate × depth × affinity × crowding × share of people with no
     # hardcore sport × focus conversion bonus
     hardcoreConversionRate: 0.0135
-  # Rivals hold their ground (GDD Rival AI: rivals only drift slowly and react to the player). A
-  # rival's real starting shares in a country (content/countries.yaml) are its home level: with no
-  # spread and no affinity, its flows balance there, so left alone it stays where the data put it.
-  # Rival defense countermoves (rivalAI below) boost these flows where a rival defends.
-  #   uninterested → casual   uninterested × casualChurnRate × (home casual ÷ home uninterested)
-  #                           × (1 + media blitz boost)
-  #   casual → uninterested   casual × casualChurnRate (also how fast casual drifts back home)
-  #   casual → hardcore       casual × hardcoreConversionRate × share of people with no hardcore
-  #                           sport × (1 − hardcore ÷ home hardcore, never below 0)
-  #                           × (1 + youth programs boost): only ground lost below home is rebuilt
-  rival:
-    # Raised from 0.01 (step 7, 2026-09-19): rival casual fans now return to home in a few years, so
-    # a media blitz is a surge that fades rather than a permanent-looking level shift.
-    casualChurnRate: 0.04
-    hardcoreConversionRate: 0.001
+  # The player's rates are every sport's (GDD v1.47 topic 1, src/sim/fan-model.ts): rivals run the
+  # same formulas with their own genome, similarity and exposure, times a per-country correction
+  # solved so the real 2026 shares are a resting point. "Other sports" recruits its poaching losses
+  # back from people with no hardcore sport at a corrected rate; its poached fans churn away at
+  # casualChurnRate.
 
 # Hardcore poaching between sports (GDD Fan Model, v1.4: "Winning over rival hardcore fans is slow").
 # One rule both ways. Each quarter, in each country, a sport's hardcore fans above the floor demote
@@ -246,7 +236,8 @@ dynamics:
 #   rate × Σ over pulling sports (strength × defense resistance)
 #   strength = min(maxStrength, puller hardcore share of the population ÷ referenceShare)
 # The player's sport pulls from every rival and from the "other sports" bucket; each rival pulls
-# from the player's sport. Rivals do not pull from each other, and "other" never pulls. Demoted fans
+# from the player's sport and from "other sports" (GDD v1.47 topic 1.5). Rivals do not pull from
+# each other yet (build plan 2.38 step 3), and "other" never pulls. Demoted fans
 # can then become hardcore about any sport through normal conversion. Hardcore fans never go
 # straight to uninterested.
 poaching:
@@ -260,20 +251,17 @@ poaching:
   defenseResistance: { none: 1, watching: 1, defending: 0.75, entrenched: 0.5 }
 
 # Generational turnover (GDD Late-Game Pressure): every year a small share of the player's and every
-# rival's hardcore fans ages out, in every country. The "other sports" bucket is exempt: it stands for
-# unmodeled sports, never recruits, and would only erode (decided 2026-09-13).
+# rival's hardcore fans ages out, in every country. The "other sports" bucket is exempt (decided
+# 2026-09-13): it stands for unmodeled sports and only recruits back its poaching losses.
 # They demote to casual about the same sport (hardcore loss is demotion; nobody skips a bucket), and
 # from there churn and decay carry them to uninterested unless exposure keeps them. Applied each
 # quarter at 1 − (1 − annualRate)^(1/4), so a year compounds to annualRate. Turnover never takes a
 # sport below floorShare of a country's population.
-#
-# rivalReplacement: each quarter a rival recruits this share of its aging hardcore fans back from its
-# own casual fans, so an incumbent holds its ground unless the player wins fans from it (1 = every
-# aging fan replaced). Poached fans are not replaced. The player gets no replacement.
+# Every sport replaces aging fans only by converting casual fans; the rivals' corrections are
+# solved with turnover in them (GDD v1.47).
 turnover:
   annualRate: 0.04
   floorShare: 0.0001
-  rivalReplacement: 1
 
 # Rival defense (GDD Rival AI, Late-Game Pressure). Rivals defend; they don't hunt. Runs once per
 # quarter, deterministic, no randomness.
@@ -346,10 +334,10 @@ rivalAI:
     reclaim: { minLevel: entrenched, baseCost: 2500, durationQuarters: 12, sharePerQuarter: 0.005, minNearTopProgress: 1 }
     # Rival casual conversion × (1 + casualConversionBoost) in that country.
     mediaBlitz: { minLevel: defending, baseCost: 1800, durationQuarters: 12, casualConversionBoost: 4 }
-    # Rival hardcore conversion × (1 + hardcoreConversionBoost) in that country.
-    # While they run, the rival also rebuilds toward home hardcore × (1 + homeLift): its countermoves
-    # push it above home for a while (GDD v1.7), and that ground ages away after they end.
-    youthPrograms: { minLevel: defending, baseCost: 3000, durationQuarters: 20, hardcoreConversionBoost: 10, homeLift: 0.3 }
+    # Rival hardcore conversion × (1 + hardcoreConversionBoost) in that country. On the shared fan
+    # model (GDD v1.47) the ground it wins ages back to rest after it ends; sizes are retuned in
+    # build plan 2.38 step 6.
+    youthPrograms: { minLevel: defending, baseCost: 3000, durationQuarters: 20, hardcoreConversionBoost: 10 }
     # Blocks the player's media reach spread channel into that country. Bought only while the
     # player has media reach exposure there, and never on top of another rival's deal.
     broadcastDeal: { minLevel: defending, baseCost: 3200, durationQuarters: 16 }
@@ -364,8 +352,8 @@ rivalAI:
   # World championships (GDD v1.17), on each rival's real quadrennial cycle: soccer's in June–July
   # (from 2026), cricket's one-day championship in October–November (from 2027). From its start
   # quarter for `quarters` quarters the rival's casual and hardcore conversion in every country are
-  # × (1 + boost) and the level it rebuilds toward is home × (1 + homeLift); that ground ages away
-  # afterward. Stacks with the rival's own countermoves.
+  # × (1 + boost); that ground ages back to rest afterward (GDD v1.47). Stacks with the rival's own
+  # countermoves.
   # The remaining rivals (GDD v1.45 topic 4): basketball's World Cup in late August–September
   # (from 2027), baseball's classic in March (2026, then 2030), ice hockey's Olympic tournament in
   # February (2026), rugby's World Cup from October (2027). Baseball's and ice hockey's 2026
@@ -374,12 +362,12 @@ rivalAI:
   # where a domestic league is (half the boosts and lift; the minor card, no slot). American
   # football and combat sports have none: neither has a real global pinnacle.
   tournaments:
-    - { sportId: soccer, weight: full, firstYear: 2026, everyYears: 4, startQuarterOfYear: 2, quarters: 4, casualConversionBoost: 0.12, hardcoreConversionBoost: 0.4, homeLift: 0.012 }
-    - { sportId: cricket, weight: full, firstYear: 2027, everyYears: 4, startQuarterOfYear: 4, quarters: 4, casualConversionBoost: 0.12, hardcoreConversionBoost: 0.4, homeLift: 0.012 }
-    - { sportId: basketball, weight: half, firstYear: 2027, everyYears: 4, startQuarterOfYear: 3, quarters: 4, casualConversionBoost: 0.06, hardcoreConversionBoost: 0.2, homeLift: 0.006 }
-    - { sportId: baseball, weight: half, firstYear: 2026, everyYears: 4, startQuarterOfYear: 1, quarters: 4, casualConversionBoost: 0.06, hardcoreConversionBoost: 0.2, homeLift: 0.006 }
-    - { sportId: ice-hockey, weight: half, firstYear: 2026, everyYears: 4, startQuarterOfYear: 1, quarters: 4, casualConversionBoost: 0.06, hardcoreConversionBoost: 0.2, homeLift: 0.006 }
-    - { sportId: rugby, weight: full, firstYear: 2027, everyYears: 4, startQuarterOfYear: 4, quarters: 4, casualConversionBoost: 0.12, hardcoreConversionBoost: 0.4, homeLift: 0.012 }
+    - { sportId: soccer, weight: full, firstYear: 2026, everyYears: 4, startQuarterOfYear: 2, quarters: 4, casualConversionBoost: 0.12, hardcoreConversionBoost: 0.4 }
+    - { sportId: cricket, weight: full, firstYear: 2027, everyYears: 4, startQuarterOfYear: 4, quarters: 4, casualConversionBoost: 0.12, hardcoreConversionBoost: 0.4 }
+    - { sportId: basketball, weight: half, firstYear: 2027, everyYears: 4, startQuarterOfYear: 3, quarters: 4, casualConversionBoost: 0.06, hardcoreConversionBoost: 0.2 }
+    - { sportId: baseball, weight: half, firstYear: 2026, everyYears: 4, startQuarterOfYear: 1, quarters: 4, casualConversionBoost: 0.06, hardcoreConversionBoost: 0.2 }
+    - { sportId: ice-hockey, weight: half, firstYear: 2026, everyYears: 4, startQuarterOfYear: 1, quarters: 4, casualConversionBoost: 0.06, hardcoreConversionBoost: 0.2 }
+    - { sportId: rugby, weight: full, firstYear: 2027, everyYears: 4, startQuarterOfYear: 4, quarters: 4, casualConversionBoost: 0.12, hardcoreConversionBoost: 0.4 }
 
 # Anchor genome hints (GDD Campaign setup): an option's net lever delta at the anchor country
 # (affinity + accessibility + depth) maps to ++ / + / − by these thresholds.
@@ -596,14 +584,15 @@ bigMarkets:
 # person is GNI per capita (World Bank Atlas method, 2024), the measure the World Bank classifies by,
 # so these are its FY2026 income-group thresholds (US$): low ≤ 1,135, lower-middle ≤ 4,495,
 # upper-middle ≤ 13,935, high above. Prestige income counts each market's Fandom Score × ppWeight;
-# rivals weigh their defense there by population × defenseWeight. The race for #1 counts raw fans.
+# rivals weigh their defense there by population × defenseWeight, and a rival's media reach out of
+# the market is × mediaWeight (GDD v1.47 topic 1.4). The race for #1 counts raw fans.
 wealthLevels:
   thresholds: [1136, 4496, 13936]
   levels:
-    - { id: shoestring, ppWeight: 0.5, defenseWeight: 0.5 }
-    - { id: modest, ppWeight: 0.75, defenseWeight: 0.75 }
-    - { id: comfortable, ppWeight: 1, defenseWeight: 1 }
-    - { id: affluent, ppWeight: 1.5, defenseWeight: 1.5 }
+    - { id: shoestring, ppWeight: 0.5, defenseWeight: 0.5, mediaWeight: 0.5 }
+    - { id: modest, ppWeight: 0.75, defenseWeight: 0.75, mediaWeight: 0.75 }
+    - { id: comfortable, ppWeight: 1, defenseWeight: 1, mediaWeight: 1 }
+    - { id: affluent, ppWeight: 1.5, defenseWeight: 1.5, mediaWeight: 1.5 }
 
 # Anchor resentment (GDD v1.40, Late-Game Pressure; tech plan 2.32). A stored value from 0 to 1.
 # Each quarter, once the sport has a league abroad, it rises by neglectPerQuarter while the anchor
@@ -1378,6 +1367,15 @@ win:
 
 # Headless balance targets (tech plan 2.1 exit criteria). Read by the runner only.
 balanceTargets:
+  # The drift check (GDD v1.47 topic 3 decisions 4-6, build plan 2.38 step 2): `--experiment drift`
+  # plays the none bot with no player at all (no founding fans, slot or league: an inert player
+  # still spreads), one campaign per seed (--campaigns, 3; the anchor makes no difference), for
+  # --turns (340). It passes when every sport's world fans end within worldTolerance of the
+  # projection (the 2026 world until trends are read, step 4), at most maxLeaderChangeShare of the
+  # countries where a rival leads change their leading rival, no country passes
+  # worldChecks.maxSportCulture, and no rival loses every hardcore fan where it had them. It gates
+  # every balance run.
+  drift: { worldTolerance: 0.25, maxLeaderChangeShare: 0.1 }
   # Contrasting genomes share fewer than this share of their top-N countries by population share.
   differentiationTopN: 10
   differentiationSharedShare: 0.5

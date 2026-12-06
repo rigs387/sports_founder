@@ -5,8 +5,9 @@ import type { Config, CountryState, SportState } from "./types";
 // fans in that country demote to casual about the sport they held. From there they can become
 // hardcore about any sport through normal conversion.
 //   - The player's sport pulls from every rival and from the "other sports" bucket.
-//   - Each rival pulls from the player's sport. Rivals do not pull from each other (rival-vs-rival
-//     competition is later), and "other" never pulls and never defends.
+//   - Each rival pulls from the player's sport and from "other sports" (GDD v1.47 topic 1.5: every
+//     sport draws from "other"). Rivals do not pull from each other yet (build plan 2.38 step 3),
+//     and "other" never pulls and never defends; it recruits its losses back (fan-model.ts).
 //   - A rival's escalation level in the country resists the player's pull ("rival defense slows the
 //     pull further").
 // Demotion rate per quarter for a held sport = rate × Σ over its pullers (strength × resistance),
@@ -46,7 +47,12 @@ export function poachingRates(
       const level = country.defense.find((front) => front.sportId === sport.id)?.level ?? "none";
       return rate * playerStrength * defenseResistance[level];
     }
-    return rate * playerStrength;
+    // "Other sports": every modeled sport pulls on it, undefended.
+    let pull = 0;
+    sports.forEach((other, i) => {
+      if (other.kind !== "other") pull += strengths[i] ?? 0;
+    });
+    return rate * pull;
   });
 }
 

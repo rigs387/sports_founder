@@ -49,7 +49,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
 - `npm run sim -- --campaigns 5 --turns 100`: headless runner, which writes to `runs/latest/`.
   `--help` lists the options, bots (greedy-spread, builder, anchor-turtle, media-rush, random) and
   experiments. A 200-turn campaign takes about 6-8 s in one thread (measured 2026-10-12; the
-  benchmark gives 2.8 s per 100 turns, 2026-12-04, against `balanceTargets.secondsPer100Turns`).
+  benchmark gives 1.82 s per 100 turns, 2026-12-06, against `balanceTargets.secondsPer100Turns`).
   Campaigns play on worker threads (`src/runner/pool.ts`, one fewer than the cores; `--workers
   1` plays in this thread): every job lists its campaigns up front (each experiment's `...Plans`
   function), the pool plays them all, and the jobs read them back through `play`, so results are
@@ -73,7 +73,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   it also gives the win contest; it judges tier arrival and the win in in-game years
   (`balanceTargets.yearsInTier`, `tierTurnsJudged` on since 2026-12-06) and growth levels open
   at each milestone). Experiments: differentiation, collapse, hard-anchor, pacing, dials, forks,
-  options, rivals, benchmark. `forks` (tech plan 2.34 step 1) forces the builder to each side of
+  options, rivals, benchmark, drift. `forks` (tech plan 2.34 step 1) forces the builder to each side of
   one track's forks (`--track`, `CampaignPlan.forkSides`) on the 12 typical anchors and the
   same genome, stopping at the win (72 campaigns, about 2 minutes), and flags a side almost
   never the better pick (`balanceTargets.forkSides`). `dials` (GDD v1.44 item 11) has the builder hold each split in
@@ -175,8 +175,17 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `ppPrices.minIncomePerQuarter`.
 - Generational turnover runs each quarter in `src/sim/quarter.ts`: every sport's hardcore fans above
   a floor age out at an annual rate and demote to casual about the same sport. The player and the
-  rivals age out; the "other sports" bucket does not. Rivals recruit replacements for their aging
-  fans from their own casual fans, so they hold their ground unless the player wins fans from them.
+  rivals age out; the "other sports" bucket does not.
+- One fan model (GDD v1.47 topic 1, build plan 2.38 step 2) is `src/sim/fan-model.ts`: rivals
+  convert, churn and spread on the player's base rates (`dynamics.player`) with their own genome
+  fit, similarity and exposure (media weighted by `wealthLevels.levels[].mediaWeight`), so
+  zeroing the player's rates freezes the rivals too (tests remove the player: `withoutPlayer`
+  in `tests/helpers.ts`). `fanCorrection` multiplies each rival's casual and hardcore conversion
+  per country so the real 2026 world rests with no player; solved once per world from content,
+  under that world's config, never saved (with no hardcore losses configured, a rival converts
+  nobody). A rival with no 2026 fans in a market has correction 0 there: no entry for now.
+  "Other sports" is pulled by every modeled sport and recruits from people with no hardcore
+  sport at its 2026 poaching loss (`otherRecruit`).
 - Numeric conditions on country attributes (genome options and growth nodes) are relative to the
   world: `CountryDerived.position` is 0 at the population-weighted average country and ±1 at the
   most extreme one. A genome option's climate deltas are centred the same way at load
@@ -460,10 +469,12 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   campaign. Checked once per turn after the tier track: #1 by global Fandom Score held
   `win.holdQuarters` (as turns) at PP tier `win.requiredTier`. After the win an anchor collapse folds the
   league and records a `birthplaceOutlived` landmark instead of ending the game.
-- Rivals hold their ground: each rival's real starting shares in a country are its home level
-  (`src/sim/quarter.ts`). They never spread or grow past it on their own; only the player's
-  poaching, their own countermoves and their world championships move them (youth programs and a
-  championship lift a rival above home while they run, and that ground ages away after).
+- Rivals rest at their real starting shares (the correction): only the player's poaching, their
+  own countermoves and their world championships move them, and they recover toward rest after
+  (youth programs and a championship lift a rival while they run; that ground ages away after).
+  `--experiment drift` (`src/runner/drift.ts`, facts in `drift-facts.ts`, bands in
+  `balanceTargets.drift`) plays with no player at all (`CampaignPlan.noPlayer`) and gates every
+  balance run.
 - Rivals win ground back (GDD v1.17): world championships (`src/sim/tournaments.ts`, real
   quadrennial cycles in `rivalAI.tournaments`, generic names in `names.yaml`) lift a rival
   everywhere for a year. Six have one (none for American football or combat sports); `weight`

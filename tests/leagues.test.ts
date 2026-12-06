@@ -79,10 +79,6 @@ const frozenFans = withConfig(world, (config) => {
     casualDecayRate: 0,
     hardcoreConversionRate: 0,
   };
-  config.dynamics.rival = {
-    casualChurnRate: 0,
-    hardcoreConversionRate: 0,
-  };
   for (const tier of config.ppTiers) if (tier.tier > 1) tier.fandomScoreRequired = 1e15;
 });
 

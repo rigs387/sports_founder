@@ -914,15 +914,10 @@ export const configFileSchema = z.strictObject({
       casualDecayRate: rate,
       hardcoreConversionRate: z.number().min(0),
     }),
-    rival: z.strictObject({
-      casualChurnRate: rate,
-      hardcoreConversionRate: rate,
-    }),
   }),
   turnover: z.strictObject({
     annualRate: rate,
     floorShare: z.number().min(0).lt(1),
-    rivalReplacement: z.number().min(0).max(1),
   }),
   poaching: z.strictObject({
     rate: rate,
@@ -980,7 +975,6 @@ export const configFileSchema = z.strictObject({
       youthPrograms: z.strictObject({
         ...timedMoveBase,
         hardcoreConversionBoost: z.number().min(0),
-        homeLift: z.number().min(0),
       }),
       broadcastDeal: z.strictObject(timedMoveBase),
       sponsorLockout: z.strictObject({ ...timedMoveBase, mediaRevenueCut: unitInterval }),
@@ -1007,7 +1001,6 @@ export const configFileSchema = z.strictObject({
         quarters: z.int().min(1),
         casualConversionBoost: z.number().min(0),
         hardcoreConversionBoost: z.number().min(0),
-        homeLift: z.number().min(0),
       }),
     ),
   }),
@@ -1143,6 +1136,8 @@ export const configFileSchema = z.strictObject({
             id,
             ppWeight: z.number().positive(),
             defenseWeight: z.number().positive(),
+            /** A rival's media reach out of a market of this wealth (GDD v1.47 topic 1.4). */
+            mediaWeight: z.number().positive(),
           }),
         )
         .min(1),
@@ -1792,6 +1787,11 @@ export const configFileSchema = z.strictObject({
   }),
   win: z.strictObject({ holdQuarters: z.int().min(1), requiredTier: z.int().min(1) }),
   balanceTargets: z.strictObject({
+    /** The drift check (GDD v1.47 topic 3, build plan 2.38 step 2): the world without the player. */
+    drift: z.strictObject({
+      worldTolerance: unitInterval,
+      maxLeaderChangeShare: unitInterval,
+    }),
     differentiationTopN: z.int().min(1),
     differentiationSharedShare: unitInterval,
     dominanceLimit: unitInterval,

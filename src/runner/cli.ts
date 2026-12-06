@@ -7,6 +7,7 @@ import { anchorGenomeHints, GROWTH_TRACKS, MAX_SEED, type World } from "../sim";
 import { RunBudget } from "./budget";
 import type { CampaignPlan } from "./campaign";
 import { DEFAULT_CONTENT_DIR, loadWorldFromDisk } from "./content-from-disk";
+import { type DriftReport, driftPlans, runDrift } from "./drift";
 import {
   type DifferentiationReport,
   differentiationPlans,
@@ -85,6 +86,7 @@ const EXPERIMENTS = [
   "options",
   "rivals",
   "benchmark",
+  "drift",
 ] as const;
 type ExperimentId = (typeof EXPERIMENTS)[number];
 
@@ -139,6 +141,11 @@ Usage: npm run sim -- [options]
                        benchmark        a 120-year campaign: time, save size, load time, and
                                         seconds per 100 turns against the ceiling
                                         (balanceTargets.secondsPer100Turns)
+                       drift            the world without the player (GDD v1.47): the none bot
+                                        with no player at all, one campaign per seed
+                                        (--campaigns); each sport's world fans against the
+                                        projection, leader changes, the ceiling and eliminations
+                                        (give it --turns 340 --campaigns 3); gates balance runs
   --anchors <ids>    anchors for collapse, rivals, pacing and options. Defaults:
                      collapse and rivals, a sample of balanceTargets.experimentAnchors markets
                      spread across the population range; pacing, the same sample drawn from
@@ -555,6 +562,31 @@ function printRivalActivity(agg: ReturnType<typeof aggregate>): void {
   }
 }
 
+function printDrift(world: World, report: DriftReport): void {
+  const name = (id: string) => world.names.sports[id] ?? id;
+  const verdict = (passed: boolean) => (passed ? "met" : "MISSED");
+  console.log(
+    `
+Drift (no player, ${report.campaigns} campaign(s); world fans ÷ the start at years ${report.years.join(", ")}; the end judged within ±${pct(report.tolerance)} of the projection):`,
+  );
+  for (const sport of report.sports)
+    console.log(
+      `  ${name(sport.sportId).padEnd(18)} ${sport.medianRatio.map((r) => r.toFixed(3)).join(" ")}; worst end ${sport.worstEndRatio.toFixed(3)} of ${(sport.projected / 1e6).toFixed(0)}M ${verdict(sport.passed)}`,
+    );
+  const leaders = report.leaderChangeShare;
+  console.log(
+    `  Leader changes: worst ${pct(leaders.worst)} of countries (limit ${pct(leaders.limit)}) ${verdict(leaders.passed)}${leaders.countries.length > 0 ? `: ${leaders.countries.slice(0, 12).join(", ")}${leaders.countries.length > 12 ? ", ..." : ""}` : ""}`,
+  );
+  const top = report.ceiling.worst;
+  console.log(
+    `  Ceiling: highest total hardcore ${top.share.toFixed(3)} (${top.countryId}, ${top.year}) against ${report.ceiling.limit} ${verdict(report.ceiling.passed)}`,
+  );
+  console.log(
+    `  Eliminations: ${report.eliminated.length === 0 ? "none" : report.eliminated.join(", ")} ${verdict(report.eliminated.length === 0)}`,
+  );
+  console.log(`  Drift check: ${report.passed ? "PASSED" : "FAILED"}`);
+}
+
 function printBenchmark(report: BenchmarkReport): void {
   console.log(
     `\nBenchmark: ${report.targetYears}-year campaign from ${report.anchor}, bot ${report.bot}`,
@@ -870,6 +902,20 @@ async function main(): Promise<number> {
             const report = runRivalsPersist(world, settings, play, collect(false));
             writeReport("rivals", report);
             printRivalsPersist(report);
+          },
+        });
+        break;
+      }
+      case "drift": {
+        // No player, so the anchor makes no difference: one campaign per seed.
+        const settings = { anchor, seeds, turns };
+        jobs.push({
+          id: experiment,
+          plans: driftPlans(world, settings),
+          run: (play) => {
+            const report = runDrift(world, settings, play, collect(false));
+            writeReport("drift", report);
+            printDrift(world, report);
           },
         });
         break;

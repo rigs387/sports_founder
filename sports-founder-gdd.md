@@ -2917,7 +2917,19 @@ snowballing. Works alongside tier-scaled costs, tier-scaled negative events, and
          the net casual and hardcore flows at the real 2026 shares, so with no events nothing
          moves and every change has a cause.
       2. *Who is corrected:* only sports with real starting fans (the eight rivals and "other
-         sports"); the player's sport starts from nothing and runs uncorrected.
+         sports"); the player's sport starts from nothing and runs uncorrected. *New ground
+         (decided 2026-12-06, build plan 2.38 step 2; first decided as the continent median,
+         revised the same day after measuring):* where a rival had no 2026 fans its correction is
+         0, so it does not enter there for now and the world rests exactly everywhere. Measured
+         without the player or noise, the continent median grew baseball's world fans +407% in a
+         decade (a rival's media reach from tens of millions of fans saturates exposure nearly
+         everywhere), and resting those markets just under the 1% listing line ran away through
+         word of mouth (rugby +2,800%); with no entry every sport held within 0.03% for 80 years.
+         Spread into new countries (topic 1.4) becomes its own bounded mechanism, designed after
+         step 4's drift run. *"Other sports" (decided 2026-12-06):* it recruits hardcore
+         fans straight from people with no hardcore sport, at a rate solved to equal its 2026
+         poaching loss in each country; its poached fans turn casual about it and churn away at
+         the base churn rate; it never spreads, ages or poaches.
       3. *Trends:* annual growth rates by sport and region, each fading with a half-life (config,
          about 25 years), so trends shape the first decades and the world settles after.
          Researched into a data file with a review file the designer approves before it feeds a

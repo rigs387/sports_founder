@@ -31,10 +31,6 @@ function onlyPoaching(base: World): World {
       casualDecayRate: 0,
       hardcoreConversionRate: 0,
     };
-    config.dynamics.rival = {
-      casualChurnRate: 0,
-      hardcoreConversionRate: 0,
-    };
     config.rivalAI.movesPerQuarter = 0;
     for (const tier of config.ppTiers) if (tier.tier > 1) tier.fandomScoreRequired = 1e15;
   });
@@ -109,8 +105,18 @@ describe("hardcore poaching", () => {
         const before = fansOf(state, frozen, sportId);
         const after = fansOf(next, frozen, sportId);
         const lost = before.hardcore - after.hardcore;
+        const gained = after.casual - before.casual;
+        if (sportId === OTHER_SPORT_ID) {
+          // "Other sports" also recruits from people with no hardcore sport (GDD v1.47), so
+          // only its casual side shows the demotions: it never falls, and the difference is
+          // the recruits.
+          expect(gained, `other quarter ${q + 1}`).toBeGreaterThanOrEqual(0);
+          expect(gained - lost, `other quarter ${q + 1}`).toBeGreaterThanOrEqual(0);
+          demoted += gained;
+          continue;
+        }
         expect(lost, `${sportId} quarter ${q + 1}`).toBeGreaterThanOrEqual(0);
-        expect(after.casual - before.casual, `${sportId} quarter ${q + 1}`).toBe(lost);
+        expect(gained, `${sportId} quarter ${q + 1}`).toBe(lost);
         demoted += lost;
       }
       state = next;
@@ -208,7 +214,10 @@ describe("hardcore poaching", () => {
     );
     expect(above).toContain(RIVAL);
     for (const sportId of above) {
-      expect(fansOf(state, brutal, sportId).hardcore, sportId).toBe(floor);
+      // "Other sports" recruits what it loses back from people with no hardcore sport (GDD v1.47).
+      if (sportId === OTHER_SPORT_ID)
+        expect(fansOf(state, brutal, sportId).hardcore, sportId).toBeGreaterThanOrEqual(floor);
+      else expect(fansOf(state, brutal, sportId).hardcore, sportId).toBe(floor);
     }
   });
 });

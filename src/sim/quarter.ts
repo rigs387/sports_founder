@@ -4,7 +4,15 @@ import { curseWeights, traditionShelter, traditionWeights, venueStrengths } from
 import { leagueIncomePerQuarter } from "./deals";
 import { directorFactors, holdingMoney } from "./directors";
 import { eventFactors } from "./events";
-import { fandomScore } from "./fandom";
+import {
+  type Correction,
+  fanCorrection,
+  genomesById,
+  quarterlyTurnoverRate,
+  rivalRates,
+  type SportRates,
+  sportExposure,
+} from "./fan-model";
 import { payFederation } from "./federation";
 import { backingEffects, broadcastEffects, closeOffseason, stepFlagshipQuarter } from "./flagship";
 import { leverMultipliers, similarityEffect } from "./genome";
@@ -51,20 +59,19 @@ import { youthConversion } from "./youth";
 // Growth tree nodes (src/sim/growth.ts) multiply the player's casual conversion, churn and decay,
 // and hardcore conversion in each country, and shrink rival countermove boosts there. Backed
 // flagship stars multiply casual conversion in the flagship country (src/sim/flagship.ts).
-// Rivals hold their ground (GDD Rival AI: rivals only drift slowly and react to the player). Each
-// rival's real starting shares in a country are its home level, with no spread and no affinity:
-//   uninterested → casual   uninterested × casualChurnRate × (home casual ÷ home uninterested)
-//                           × (1 + media blitz boost), so casual flows balance at the home share
-//   casual → uninterested   casual × casualChurnRate
-//   casual → hardcore       casual × hardcoreConversionRate × share of people with no hardcore
-//                           sport × (1 − hardcore ÷ target, never below 0) × (1 + youth programs
-//                           boost), target = home hardcore × (1 + youth programs home lift while
-//                           they run): only ground below home is rebuilt, or below the lifted
-//                           level while youth programs run
-// Left alone, a rival stays where the real data put it; it moves only when the player wins fans
-// from it, its countermoves push it, or its world championship lifts it everywhere for a year
-// (GDD v1.17, src/sim/tournaments.ts: boosts like a media blitz and youth programs together).
-// "Other" never converts anyone.
+// Rivals run the same model (GDD v1.47 topic 1, src/sim/fan-model.ts): their own genome's fit,
+// similarity to the strongest other sport there, exposure from their own fans over the same
+// channels, the player's base rates, and a per-country correction solved so the real 2026 world is
+// a resting point:
+//   uninterested → casual   uninterested × casual rate × correction × (1 + media blitz boost)
+//   casual → uninterested   casual × (churn + decay × (1 − exposure level))
+//   casual → hardcore       casual × hardcore rate × share of people with no hardcore sport
+//                           × correction × (1 + youth programs boost)
+// Left alone nothing moves; the player, countermoves, world championships (GDD v1.17,
+// src/sim/tournaments.ts) and rule copying move it, and the same rules carry the change back to
+// rest once the cause ends. "Other sports" never converts casual fans: it recruits hardcore fans
+// straight from people with no hardcore sport at its corrected rate, and its poached fans churn
+// away as casual fans.
 // Reclaim (GDD v1.17): while a rival's reclaim runs in a country, a share of the player's hardcore
 // fans there above the turnover floor become that rival's hardcore fans at the end of the quarter,
 // with no random rolls. They stay casual about the player's sport, as poached fans do.
@@ -76,12 +83,9 @@ import { youthConversion } from "./youth";
 // (casual conversion) into their country.
 // Generational turnover (GDD Late-Game Pressure): the player's and every rival's hardcore fans above
 // a floor age out at a small annual rate and demote to casual about the same sport. The "other
-// sports" bucket is exempt: it is a fixed backdrop that never recruits, so aging would only erode it.
-// Rivals recruit replacements for their aging fans from their own casual fans (rivalReplacement), up
-// to the same target, so an incumbent holds its ground unless the player actually wins fans from it,
-// and ground a countermove won above home ages away after it ends; the player gets no
-// replacement and must keep converting. Hardcore fans never go straight
-// to uninterested; the only other hardcore loss is the league causes at the end of a turn.
+// sports" bucket is exempt. Every sport replaces aging fans only by converting casual fans (rivals'
+// corrections are solved with turnover in them). Hardcore fans never go straight to uninterested;
+// the only other hardcore loss is the league causes at the end of a turn.
 // Hardcore is exclusive: if the sports together would convert more people than have no hardcore
 // sport, the conversions are scaled down to fit.
 //
@@ -127,6 +131,13 @@ export function stepQuarter(
       ),
     );
   }
+
+  // Every rival's rates come from the same model (GDD v1.47, src/sim/fan-model.ts).
+  const correction = fanCorrection(world);
+  const genomes = genomesById(state.genome, state.rivals);
+  const exposures = state.sports.map((sport, s) =>
+    sport.kind === "rival" ? sportExposure(state.countries, world, s) : [],
+  );
 
   // The federation fund's income this quarter (GDD v1.44): dues and the payout levy.
   let dues = 0;
@@ -192,11 +203,26 @@ export function stepQuarter(
         // Ticket prices at the seat (GDD v1.40).
         ticketFactors(state, world, country.id).conversion,
     };
+    const sportRates = state.sports.map((sport, s) =>
+      sport.kind === "rival"
+        ? rivalRates(
+            world,
+            s,
+            index,
+            countryState.fans,
+            state.sports,
+            genomes,
+            exposures[s]?.[index] ?? 0,
+          )
+        : null,
+    );
     const moved = stepCountryFans(
       countryState,
       country,
       state.sports,
       playerRates,
+      { rates: sportRates, correction: correction.rivals[index] ?? [] },
+      correction.otherRecruit[index] ?? 0,
       factors,
       tournaments,
       traditionShelter(traditions[index] ?? 0, world, curses[index] ?? 0),
@@ -268,10 +294,7 @@ export function stepQuarter(
   return investIncome(stepped, world, ppIncome);
 }
 
-/** Per-quarter turnover rate that compounds to the configured annual rate. */
-export function quarterlyTurnoverRate(config: Config): number {
-  return 1 - (1 - config.turnover.annualRate) ** (1 / QUARTERS_PER_YEAR);
-}
+export { quarterlyTurnoverRate };
 
 /** The player's effective per-quarter rates in one country, after every multiplier. */
 interface PlayerRates {
@@ -286,6 +309,8 @@ interface Flows {
   hardcoreGain: number;
   /** Hardcore fans poached or aged out this quarter: they demote to casual about the same sport. */
   hardcoreLoss: number;
+  /** "Other sports" recruits hardcore fans straight from people with no hardcore sport. */
+  fromCasual: boolean;
 }
 
 function stepCountryFans(
@@ -293,6 +318,8 @@ function stepCountryFans(
   country: Country,
   sports: readonly SportState[],
   playerRates: PlayerRates,
+  rivals: { rates: readonly (SportRates | null)[]; correction: readonly (Correction | null)[] },
+  otherRecruit: number,
   factors: GrowthFactors,
   tournaments: ReadonlyMap<string, Tournament | null>,
   shelter: { turnover: number; poaching: number },
@@ -339,10 +366,12 @@ function stepCountryFans(
         playerRates.hardcoreConversion * unattachedShare,
         noise,
       );
-      return { casualGain, casualChurn, hardcoreGain, hardcoreLoss };
+      return { casualGain, casualChurn, hardcoreGain, hardcoreLoss, fromCasual: true };
     }
     if (sport.kind === "rival") {
-      const rates = config.dynamics.rival;
+      const rates = rivals.rates[index];
+      const k = rivals.correction[index];
+      if (!rates || !k) throw new Error(`No rates for rival "${sport.id}"`);
       const boosts = rivalConversionBoosts(
         countryState,
         sport.id,
@@ -350,40 +379,25 @@ function stepCountryFans(
         factors.countermoveEffect,
         tournaments.get(sport.id) ?? null,
       );
-      const home = country.startingRivalFans[sport.id];
-      const homeCasual = home?.casual ?? 0;
-      const homeHardcore = home?.hardcore ?? 0;
-      const homeUninterested = 1 - homeCasual - homeHardcore;
       const casualGain = drawFlow(
         rng,
         uninterested,
-        homeUninterested > 0
-          ? rates.casualChurnRate * (homeCasual / homeUninterested) * boosts.casual
-          : 0,
+        rates.casualConversion * k.casual * boosts.casual,
         noise,
       );
-      const casualChurn = drawFlow(rng, fans.casual, rates.casualChurnRate, noise);
-      const casualLeft = fans.casual - casualChurn;
-      // The hardcore level the rival rebuilds toward: home, lifted while youth programs run.
-      const target = homeHardcore * population * boosts.homeLift;
-      const belowHome = target > 0 ? Math.max(0, 1 - fans.hardcore / target) : 0;
-      const converted = drawFlow(
+      const casualChurn = drawFlow(rng, fans.casual, rates.casualChurn, noise);
+      const hardcoreGain = drawFlow(
         rng,
-        casualLeft,
-        rates.hardcoreConversionRate * unattachedShare * belowHome * boosts.hardcore,
+        fans.casual - casualChurn,
+        rates.hardcoreConversion * unattachedShare * k.hardcore * boosts.hardcore,
         noise,
       );
-      // Replacements for this quarter's aging fans, only up to the level the rival rebuilds toward:
-      // ground a countermove won above home ages away once it ends. No extra rolls, so the
-      // sequence stays aligned.
-      const replaceable = fans.hardcore > 0 ? Math.min(1, target / fans.hardcore) : 0;
-      const replaced = Math.min(
-        casualLeft - converted,
-        Math.round(agedOut * config.turnover.rivalReplacement * replaceable),
-      );
-      return { casualGain, casualChurn, hardcoreGain: converted + replaced, hardcoreLoss };
+      return { casualGain, casualChurn, hardcoreGain, hardcoreLoss, fromCasual: true };
     }
-    return { casualGain: 0, casualChurn: 0, hardcoreGain: 0, hardcoreLoss };
+    // "Other sports": its poached fans churn away; it recruits from people with no hardcore sport.
+    const casualChurn = drawFlow(rng, fans.casual, config.dynamics.player.casualChurnRate, noise);
+    const hardcoreGain = drawFlow(rng, unattached, otherRecruit, noise);
+    return { casualGain: 0, casualChurn, hardcoreGain, hardcoreLoss, fromCasual: false };
   });
 
   const requested = flows.reduce((sum, flow) => sum + flow.hardcoreGain, 0);
@@ -397,7 +411,12 @@ function stepCountryFans(
     remaining -= hardcoreGain;
     return {
       sportId: fans.sportId,
-      casual: fans.casual + flow.casualGain - flow.casualChurn - hardcoreGain + flow.hardcoreLoss,
+      casual:
+        fans.casual +
+        flow.casualGain -
+        flow.casualChurn -
+        (flow.fromCasual ? hardcoreGain : 0) +
+        flow.hardcoreLoss,
       hardcore: fans.hardcore + hardcoreGain - flow.hardcoreLoss,
     };
   });

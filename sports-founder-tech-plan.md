@@ -2529,6 +2529,26 @@ Steps, each measured before the next:
    conversion, spread and turnover path; every sport draws from "other"; the per-country
    correction solved at creation. Proof: with no player and no trends, nothing moves (a test,
    a few countries, a few turns); the `drift` experiment built and reporting.
+   *Built 2026-12-06.* `src/sim/fan-model.ts`: rivals convert, churn and spread on the player's
+   base rates (`dynamics.rival`, `turnover.rivalReplacement` and the countermoves' `homeLift`
+   removed), with their own genome fit, similarity to the strongest other sport, and exposure
+   from their own fans (media reach weighted by the source market's wealth,
+   `wealthLevels.levels[].mediaWeight`). `fanCorrection` solves, once per world and never saved,
+   each rival's casual and hardcore multipliers per country at the real 2026 shares with no
+   player; "other sports" is pulled by every modeled sport and recruits from people with no
+   hardcore sport at its 2026 poaching loss, its casual fans starting where that settles. New
+   ground was first decided as the continent median; measured, it grew baseball +407% in a
+   decade, so it was revised the same day to no entry (correction 0) until a bounded spread
+   mechanism is designed after step 4 (GDD topic 3). Proof: `tests/fan-model.test.ts` (five
+   countries, eight quarters, no noise) and the century test in `tests/rivals.test.ts` (with
+   noise: every rival within 0.9%). `--experiment drift` plays with no player at all
+   (`CampaignPlan.noPlayer`: an inert player still spreads from its founding fans and slot,
+   about 5 billion fans in 85 years) and passes: every sport within 9% of the start over 80
+   years (rugby +8.6% the most, from its championships), 1% leader changes, peak hardcore 0.59
+   against the 0.75 ceiling, no elimination (`balanceTargets.drift`). Measured cost: the pacing
+   experiment's builder reached #1 in 0/36 campaigns (rivals now recover on their own and
+   countermove boosts are no longer capped at a home level), with tiers 2 and 4 early; the
+   contest is retuned in step 6. Speed: 1.82 s per 100 turns (the benchmark).
 3. **Rival against rival** (topic 2, 3.0): symmetric poaching with the floor for all, fronts
    with a target sport, countermove targets, per-sport preference orders with reasons, rule
    copying guardrails. Measured: `drift` with competition alone.

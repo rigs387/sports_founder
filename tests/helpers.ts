@@ -119,6 +119,23 @@ export function cardless(base: World): World {
   };
 }
 
+/**
+ * The campaign with the player's sport removed: no fans, no focus slot, no league (the drift
+ * check's world, GDD v1.47). Rivals convert on the player's base rates, so zeroing those rates
+ * would freeze the rivals too; remove the player instead.
+ */
+export function withoutPlayer(state: GameState): GameState {
+  return {
+    ...state,
+    focus: state.focus.map(() => null),
+    countries: state.countries.map((country) => ({
+      ...country,
+      league: null,
+      fans: country.fans.map((fans, s) => (s === 0 ? { ...fans, casual: 0, hardcore: 0 } : fans)),
+    })),
+  };
+}
+
 /** The state with the federation fund holding `cash` (GDD v1.44): money for focus and fund cards. */
 export function funded(state: GameState, cash = 1e9): GameState {
   return { ...state, federation: { ...state.federation, cash } };

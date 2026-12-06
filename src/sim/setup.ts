@@ -1,9 +1,10 @@
-import { genomeSchema, startingRivalFanCounts } from "../content";
+import { genomeSchema } from "../content";
 import { newAgreement } from "./agreement";
 import { tierEntry } from "./calendar";
 import { newCulture } from "./culture";
 import { newDirectors } from "./directors";
 import { emptyEvents } from "./events-state";
+import { campaignSports, startingFans } from "./fan-model";
 import { newFederation } from "./federation";
 import { newFlagship } from "./flagship";
 import { newGrowth } from "./growth";
@@ -20,10 +21,8 @@ import {
   type CountryState,
   type GameState,
   type Genome,
-  OTHER_SPORT_ID,
-  PLAYER_SPORT_ID,
+  PLAYER_INDEX,
   SEASON_FORMATS,
-  type SportState,
   type World,
 } from "./types";
 import { newWorldChampionship } from "./world-championship";
@@ -55,38 +54,18 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
   }
 
   const { start } = world.config;
-  const sports: SportState[] = [
-    { id: PLAYER_SPORT_ID, kind: "player" },
-    ...world.rivals.map((rival): SportState => ({ id: rival.id, kind: "rival" })),
-    { id: OTHER_SPORT_ID, kind: "other" },
-  ];
-
+  // The real 2026 fans (src/sim/fan-model.ts, also what the correction is solved at), and the
+  // player's founding fans at the anchor.
+  const sports = campaignSports(world);
   const countries = world.countries.map((country, index): CountryState => {
     const isAnchor = index === anchorIndex;
     return {
       countryId: country.id,
-      fans: sports.map((sport) => {
-        if (sport.kind === "player") {
-          return {
-            sportId: sport.id,
-            casual: isAnchor ? start.anchorCasualFans : 0,
-            hardcore: isAnchor ? start.anchorHardcoreFans : 0,
-          };
-        }
-        if (sport.kind === "other") {
-          const share = world.derived[index]?.otherHardcoreShare ?? 0;
-          return {
-            sportId: sport.id,
-            casual: 0,
-            hardcore: Math.floor(country.population * share),
-          };
-        }
-        const counts = startingRivalFanCounts(
-          country.population,
-          country.startingRivalFans[sport.id],
-        );
-        return { sportId: sport.id, casual: counts.casual, hardcore: counts.hardcore };
-      }),
+      fans: startingFans(world, index, sports).map((fans, s) =>
+        s === PLAYER_INDEX && isAnchor
+          ? { ...fans, casual: start.anchorCasualFans, hardcore: start.anchorHardcoreFans }
+          : fans,
+      ),
       // The anchor starts with a tiny founding Amateur league (GDD Starting state).
       league: isAnchor ? newLeague(world, index, 0, start.anchorHardcoreFans, []) : null,
       leaguesFolded: 0,

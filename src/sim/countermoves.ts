@@ -37,9 +37,8 @@ export function mediaRevenueFactor(
 
 /**
  * Multipliers on one rival's own conversion rates from its media blitz, youth programs and world
- * championship, and on the hardcore level it rebuilds toward (youth programs and a world
- * championship lift it above home while they run). The growth tree's factor shrinks countermoves,
- * not championships.
+ * championship (GDD v1.47: on the shared fan model the ground they win ages back to rest after
+ * they end). The growth tree's factor shrinks countermoves, not championships.
  */
 export function rivalConversionBoosts(
   country: WithCountermoves,
@@ -47,11 +46,10 @@ export function rivalConversionBoosts(
   config: Config,
   effect: number,
   tournament: Tournament | null = null,
-): { casual: number; hardcore: number; homeLift: number } {
+): { casual: number; hardcore: number } {
   const { mediaBlitz, youthPrograms } = config.rivalAI.countermoves;
   const youth = hasCountermove(country, "youthPrograms", sportId);
   return {
-    homeLift: 1 + (youth ? youthPrograms.homeLift * effect : 0) + (tournament?.homeLift ?? 0),
     casual:
       (1 +
         (hasCountermove(country, "mediaBlitz", sportId)

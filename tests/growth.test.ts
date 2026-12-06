@@ -8,7 +8,6 @@ import {
   checkInvariants,
   computeExposure,
   createCampaign,
-  endTurn,
   focusCost,
   formationThreshold,
   type GameState,
@@ -101,10 +100,6 @@ function withPlayerFans(
 function quiet(w: World, keep: "casual" | "churn" | "hardcore" | "none"): World {
   return withConfig(w, (config) => {
     config.dynamics.noise = 0;
-    config.dynamics.rival = {
-      casualChurnRate: 0,
-      hardcoreConversionRate: 0,
-    };
     const player = config.dynamics.player;
     if (keep !== "casual") player.casualConversionRate = 0;
     if (keep !== "churn") {
@@ -286,7 +281,7 @@ describe("each growth node effect changes what it names by the configured amount
   it("countermove resistance: a rival's media blitz boost there shrinks by the amount", () => {
     const w = withConfig(treeWorld([{ type: "countermoveResistance", amount: 0.4 }]), (config) => {
       config.dynamics.noise = 0;
-      config.dynamics.rival.hardcoreConversionRate = 0;
+      config.dynamics.player.hardcoreConversionRate = 0;
       config.poaching.rate = 0;
       config.turnover.annualRate = 0;
       config.rivalAI.movesPerQuarter = 0;

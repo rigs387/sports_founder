@@ -13,6 +13,7 @@ import {
   TRADITION_TYPES,
 } from "../content";
 import { type HealthLevel, MIN_WAGES, type MinWage, type SportTotals } from "../sim";
+import type { DriftFacts } from "./drift-facts";
 import type { BotId } from "./policy";
 
 /** Turns at which PP banked and spent are sampled for the growth tree report. */
@@ -62,6 +63,8 @@ export interface RivalCampaignReport {
 }
 
 export interface CampaignResult {
+  /** The world without the player, for the drift check (the `none` bot only; null otherwise). */
+  drift: DriftFacts | null;
   seed: number;
   anchorCountryId: string;
   genome: Genome;

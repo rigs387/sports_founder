@@ -20,16 +20,11 @@ const ANCHOR = "austria";
 function onlyTurnover(base: World, annualRate = base.config.turnover.annualRate): World {
   return withConfig(base, (config) => {
     config.turnover.annualRate = annualRate;
-    config.turnover.rivalReplacement = 0;
     config.dynamics.noise = 0;
     config.dynamics.player = {
       casualConversionRate: 0,
       casualChurnRate: 0,
       casualDecayRate: 0,
-      hardcoreConversionRate: 0,
-    };
-    config.dynamics.rival = {
-      casualChurnRate: 0,
       hardcoreConversionRate: 0,
     };
     config.poaching.rate = 0;
@@ -113,39 +108,6 @@ describe("generational turnover", () => {
       });
     });
     expect(moved).toBeGreaterThan(100_000);
-  });
-
-  it("rivals recruit replacements for their aging fans from their casual fans; the player does not", () => {
-    const aging = onlyTurnover(world);
-    const replacing = withConfig(aging, (config) => {
-      config.turnover.rivalReplacement = 1;
-    });
-    const start = startWithPlayerFans(aging);
-    const without = quarters(start, aging, 4);
-    const withReplacement = quarters(start, replacing, 4);
-    let checked = 0;
-    start.countries.forEach((country, c) => {
-      country.fans.forEach((before, s) => {
-        const kind = start.sports[s]?.kind;
-        const aged = without.countries[c]?.fans[s];
-        const replaced = withReplacement.countries[c]?.fans[s];
-        if (!aged || !replaced || before.hardcore < 200_000) return;
-        const lost = before.hardcore - aged.hardcore;
-        if (kind === "rival") {
-          // Every aging fan is replaced, so the hardcore base holds; the casual pool pays for it.
-          expect(lost, country.countryId).toBeGreaterThan(1000);
-          expect(
-            Math.abs(replaced.hardcore - before.hardcore),
-            country.countryId,
-          ).toBeLessThanOrEqual(4);
-          expect(replaced.casual + replaced.hardcore).toBe(before.casual + before.hardcore);
-          checked += 1;
-        } else {
-          expect(replaced, `${country.countryId}/${before.sportId}`).toStrictEqual(aged);
-        }
-      });
-    });
-    expect(checked).toBeGreaterThan(10);
   });
 
   it("with a zero rate nothing moves", () => {

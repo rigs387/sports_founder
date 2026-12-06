@@ -38,7 +38,6 @@ function frozen(holdTurns: number, anchorRunningCost?: number): World {
       casualDecayRate: 0,
       hardcoreConversionRate: 0,
     };
-    config.dynamics.rival = { casualChurnRate: 0, hardcoreConversionRate: 0 };
     for (const tier of config.ppTiers) if (tier.tier > 1) tier.fandomScoreRequired = 1e15;
     config.tierTrack.demotionQuarters = 1_000_000;
     if (anchorRunningCost !== undefined) {

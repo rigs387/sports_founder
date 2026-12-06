@@ -1,0 +1,134 @@
+import { defaultGenome, type World } from "../sim";
+import type { CampaignPlan } from "./campaign";
+import type { DriftFacts } from "./drift-facts";
+import type { Play, PlayedSummary } from "./pool";
+
+// The drift check (GDD v1.47 topic 3 decision 6, build plan 2.38 step 2): the `none` bot plays with
+// no player at all (CampaignPlan.noPlayer: an inert player still spreads from its founding fans)
+// and the world must stay inside the bands in
+// `balanceTargets.drift` before any balance run counts. Until trends are read (step 4) the
+// projection is the real 2026 world itself.
+
+export interface DriftSettings {
+  /** Any market: with no player it makes no difference. */
+  anchor: string;
+  seeds: number[];
+  turns: number;
+}
+
+export interface DriftSportResult {
+  sportId: string;
+  start: number;
+  /** The projection the end is judged against (the start until trends are read, step 4). */
+  projected: number;
+  /** Per mark, the median across campaigns of fans ÷ the start. */
+  medianRatio: number[];
+  /** The campaign whose end is furthest from the projection, as a ratio to it. */
+  worstEndRatio: number;
+  passed: boolean;
+}
+
+export interface DriftReport {
+  settings: DriftSettings;
+  campaigns: number;
+  years: number[];
+  tolerance: number;
+  sports: DriftSportResult[];
+  leaderChangeShare: { worst: number; limit: number; countries: string[]; passed: boolean };
+  ceiling: { worst: DriftFacts["peakCulture"]; limit: number; passed: boolean };
+  eliminated: string[];
+  passed: boolean;
+}
+
+export function driftPlans(world: World, settings: DriftSettings): CampaignPlan[] {
+  return settings.seeds.map(
+    (seed): CampaignPlan => ({
+      seed,
+      anchorCountryId: settings.anchor,
+      genome: defaultGenome(world),
+      genomeLabel: "default",
+      bot: "none",
+      turns: settings.turns,
+      noPlayer: true,
+    }),
+  );
+}
+
+export function runDrift(
+  world: World,
+  settings: DriftSettings,
+  play: Play,
+  onCampaign?: (played: PlayedSummary) => void,
+): DriftReport {
+  const bands = world.config.balanceTargets.drift;
+  const facts = driftPlans(world, settings).map((plan) => {
+    const played = play(plan);
+    onCampaign?.(played);
+    const found = played.result.drift;
+    if (!found) throw new Error("a none campaign recorded no drift facts");
+    return found;
+  });
+  const years = facts.reduce<number[]>(
+    (a, f) => (f.years.length < a.length || a.length === 0 ? f.years : a),
+    [],
+  );
+  const median = (values: number[]) => {
+    const sorted = [...values].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2
+      ? (sorted[mid] ?? 0)
+      : ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
+  };
+  const sportIds = Object.keys(facts[0]?.fans ?? {});
+  const sports = sportIds.map((sportId): DriftSportResult => {
+    const start = facts[0]?.fans[sportId]?.[0] ?? 0;
+    const projected = start;
+    const ends = facts.map((f) => (f.fans[sportId]?.[years.length - 1] ?? 0) / (projected || 1));
+    const worstEndRatio = ends.reduce((w, r) => (Math.abs(r - 1) > Math.abs(w - 1) ? r : w), 1);
+    return {
+      sportId,
+      start,
+      projected,
+      medianRatio: years.map((_, m) =>
+        median(facts.map((f) => (f.fans[sportId]?.[m] ?? 0) / (start || 1))),
+      ),
+      worstEndRatio,
+      passed: Math.abs(worstEndRatio - 1) <= bands.worldTolerance,
+    };
+  });
+  const worstLeader = facts.reduce(
+    (w, f) =>
+      f.leaderChanges.length / (f.ledCountries || 1) > w.share
+        ? { share: f.leaderChanges.length / (f.ledCountries || 1), countries: f.leaderChanges }
+        : w,
+    { share: 0, countries: [] as string[] },
+  );
+  const worstCulture = facts.reduce(
+    (w, f) => (f.peakCulture.share > w.share ? f.peakCulture : w),
+    facts[0]?.peakCulture ?? { countryId: "", share: 0, year: 0 },
+  );
+  const limit = world.config.worldChecks.maxSportCulture;
+  const eliminated = [...new Set(facts.flatMap((f) => f.eliminated))];
+  const leaderChangeShare = {
+    worst: worstLeader.share,
+    limit: bands.maxLeaderChangeShare,
+    countries: worstLeader.countries,
+    passed: worstLeader.share <= bands.maxLeaderChangeShare,
+  };
+  const ceiling = { worst: worstCulture, limit, passed: worstCulture.share <= limit };
+  return {
+    settings,
+    campaigns: facts.length,
+    years,
+    tolerance: bands.worldTolerance,
+    sports,
+    leaderChangeShare,
+    ceiling,
+    eliminated,
+    passed:
+      sports.every((s) => s.passed) &&
+      leaderChangeShare.passed &&
+      ceiling.passed &&
+      eliminated.length === 0,
+  };
+}

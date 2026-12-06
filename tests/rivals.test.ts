@@ -15,6 +15,7 @@ import {
   leagueIncomePerQuarter,
   mediaRevenueFactor,
   PLAYER_INDEX,
+  quarterlyTurnoverRate,
   revenuePerQuarter,
   ruleToCopy,
   runTurns,
@@ -28,7 +29,15 @@ import {
   type World,
 } from "../src/sim";
 import { leagueCosts } from "../src/sim/league-costs";
-import { countryIndex, presetGenome, setupFor, withConfig, withWorld, world } from "./helpers";
+import {
+  countryIndex,
+  presetGenome,
+  setupFor,
+  withConfig,
+  withoutPlayer,
+  withWorld,
+  world,
+} from "./helpers";
 
 // Rival defense (GDD Rival AI) tested through its consequences: escalation follows the player's
 // hardcore gains where a rival is strong, budgets limit what rivals can do, every countermove has
@@ -121,14 +130,13 @@ const withMove = (state: GameState, w: World, countryId: string, move: ActiveCou
 
 describe("rivals hold their ground", () => {
   it("left alone for a century, every rival stays at its real starting level", () => {
-    // The player's sport never grows, so nothing pulls on the rivals or provokes a countermove.
-    // World championships lift rivals on a schedule (GDD v1.17; tests/contest.test.ts): off here.
+    // No player, so nothing pulls on the rivals or provokes a countermove (GDD v1.47: the
+    // correction rests the real 2026 world). World championships lift rivals on a schedule (GDD
+    // v1.17; tests/contest.test.ts): off here.
     const w = withConfig(world, (config) => {
-      config.dynamics.player.casualConversionRate = 0;
-      config.dynamics.player.hardcoreConversionRate = 0;
       config.rivalAI.tournaments = [];
     });
-    const start = createCampaign(w, setupFor(1, ANCHOR_COUNTRY));
+    const start = withoutPlayer(createCampaign(w, setupFor(1, ANCHOR_COUNTRY)));
     let state = start;
     for (let q = 0; q < 400; q += 1) state = stepQuarter(state, w);
     const before = sportTotals(start, w);
@@ -136,12 +144,10 @@ describe("rivals hold their ground", () => {
     for (const [i, sport] of before.entries()) {
       if (sport.kind !== "rival") continue;
       const now = after[i];
-      // Rounding whole fans can land one fan above home in a market; never more than that.
-      const markets = start.countries.filter((c) => (c.fans[i]?.hardcore ?? 0) > 0).length;
-      expect((now?.hardcore ?? 0) - sport.hardcore, sport.sportId).toBeLessThanOrEqual(markets);
-      expect((now?.hardcore ?? 0) / sport.hardcore, sport.sportId).toBeGreaterThan(0.99);
-      // Hardcore holds exactly; casual drifts with exposure, both ways by market (measured with
-      // eight rivals, GDD v1.45: at most 1.7% of a rival's casual fans, 0.6% of its score).
+      // The correction rests each market's expected flows; noise and rounding move a little
+      // either way (measured 2026-12-06 with no player: within 0.9% over a century).
+      const hardcoreRatio = (now?.hardcore ?? 0) / sport.hardcore;
+      expect(Math.abs(hardcoreRatio - 1), sport.sportId).toBeLessThan(0.02);
       const scoreRatio = (now?.fandomScore ?? 0) / sport.fandomScore;
       expect(Math.abs(scoreRatio - 1), sport.sportId).toBeLessThan(0.01);
     }
@@ -386,13 +392,13 @@ describe("each countermove has its effect", () => {
   it("a media blitz raises only that rival's casual conversion there, by the configured boost", () => {
     const w = withConfig(world, (config) => {
       config.dynamics.noise = 0;
-      config.dynamics.rival.hardcoreConversionRate = 0;
+      config.dynamics.player.hardcoreConversionRate = 0;
       config.poaching.rate = 0;
       config.turnover.annualRate = 0;
       config.rivalAI.movesPerQuarter = 0;
     });
-    // The rival has lost every casual fan there, so it converts with no churn to net against (a
-    // rival at its home level converts exactly as many as churn away).
+    // The rival has lost every casual fan there, so it converts with no churn to net against (at
+    // the starting shares the correction converts exactly as many as churn away).
     const base = withCountry(createCampaign(w, setupFor(1, ANCHOR_COUNTRY)), w, target, (c) => ({
       ...c,
       fans: c.fans.map((f) => (f.sportId === RIVAL ? { ...f, casual: 0 } : f)),
@@ -409,15 +415,14 @@ describe("each countermove has its effect", () => {
   });
 
   it("youth programs raise only that rival's hardcore conversion there, by the configured boost", () => {
+    // Turnover stays on: the correction replaces what ages away, so with no losses at all the
+    // rival would convert nobody.
     const w = withConfig(world, (config) => {
       config.dynamics.noise = 0;
-      config.dynamics.rival.casualChurnRate = 0;
       config.poaching.rate = 0;
-      config.turnover.annualRate = 0;
       config.rivalAI.movesPerQuarter = 0;
     });
-    // The rival has lost half its hardcore fans there to casual: it rebuilds only below its home
-    // level.
+    // The rival has lost half its hardcore fans there to casual, so it converts more than ages away.
     const base = withCountry(createCampaign(w, setupFor(1, ANCHOR_COUNTRY)), w, target, (c) => ({
       ...c,
       fans: c.fans.map((f) => {
@@ -429,20 +434,16 @@ describe("each countermove has its effect", () => {
     const plain = change(w, base, RIVAL).hardcore;
     const boosted = change(w, withMove(base, w, target, youth), RIVAL).hardcore;
     expect(plain).toBeGreaterThan(1_000);
-    // The boost multiplies conversion, and the home lift raises the level it rebuilds toward.
-    const { hardcoreConversionBoost, homeLift } = w.config.rivalAI.countermoves.youthPrograms;
+    // The boost multiplies conversion; the fans aging out are the same either way.
     const index = countryIndex(w, target);
     const held = base.countries[index]?.fans.find((f) => f.sportId === RIVAL)?.hardcore ?? 0;
-    const home =
-      (w.countries[index]?.startingRivalFans[RIVAL]?.hardcore ?? 0) * population(w, target);
-    const belowHome = (level: number) => 1 - held / level;
-    expect(boosted / plain).toBeCloseTo(
-      ((1 + hardcoreConversionBoost) * belowHome(home * (1 + homeLift))) / belowHome(home),
-      2,
-    );
+    const floor = Math.ceil(w.config.turnover.floorShare * population(w, target));
+    const aged = (held - floor) * quarterlyTurnoverRate(w.config);
+    const { hardcoreConversionBoost } = w.config.rivalAI.countermoves.youthPrograms;
+    expect((boosted - plain) / (plain + aged)).toBeCloseTo(hardcoreConversionBoost, 2);
   });
 
-  it("youth programs lift a rival above its home level while they run, and that ground ages away after", () => {
+  it("youth programs lift a rival above its starting level while they run, and that ground ages away after", () => {
     const w = withConfig(world, (config) => {
       config.dynamics.noise = 0;
       config.poaching.rate = 0;

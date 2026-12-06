@@ -14,7 +14,7 @@ import {
   tournamentsStarting,
   type World,
 } from "../src/sim";
-import { countryIndex, setupFor, withConfig, world } from "./helpers";
+import { countryIndex, setupFor, withConfig, withoutPlayer, world } from "./helpers";
 
 // Rivals win ground back near #1 (GDD v1.17, tech plan 2.7): reclaim and world championships.
 
@@ -77,16 +77,14 @@ describe("world championships", () => {
     const half = of("basketball");
     expect(half.casualConversionBoost).toBeCloseTo(full.casualConversionBoost / 2, 9);
     expect(half.hardcoreConversionBoost).toBeCloseTo(full.hardcoreConversionBoost / 2, 9);
-    expect(half.homeLift).toBeCloseTo(full.homeLift / 2, 9);
   });
 
-  it("lift a rival above home everywhere, then the ground ages away", () => {
-    // The player's sport never grows: only the championship moves the rivals.
+  it("lift a rival above its starting level everywhere, then the ground ages away", () => {
+    // No player: only the championship moves the rivals (the world rests otherwise).
     const w = withConfig(world, (config) => {
-      config.dynamics.player.casualConversionRate = 0;
-      config.dynamics.player.hardcoreConversionRate = 0;
+      config.dynamics.noise = 0;
     });
-    let state = createCampaign(w, setupFor(1, "brazil"));
+    let state = withoutPlayer(createCampaign(w, setupFor(1, "brazil")));
     const home = sportTotals(state, w).find((s) => s.sportId === "soccer")?.fandomScore ?? 0;
     const soccerAt = (s: GameState) =>
       (sportTotals(s, w).find((sport) => sport.sportId === "soccer")?.fandomScore ?? 0) / home;
@@ -95,7 +93,10 @@ describe("world championships", () => {
       state = stepQuarter(state, w);
       trace.push(soccerAt(state));
     }
-    expect(checkInvariants(state, w)).toEqual([]);
+    // With no player the anchor has no league, which only the invariants notice.
+    expect(checkInvariants(state, w).filter((p) => !p.includes("anchor has no league"))).toEqual(
+      [],
+    );
     const peak = Math.max(...trace.slice(0, 6));
     // About a 1% lift of soccer's world Fandom Score at the peak.
     expect(peak).toBeGreaterThan(1.005);
@@ -239,7 +240,6 @@ describe("reclaim", () => {
         casualDecayRate: 0,
         hardcoreConversionRate: 0,
       };
-      config.dynamics.rival = { casualChurnRate: 0, hardcoreConversionRate: 0 };
       config.turnover.annualRate = 0;
       config.poaching.rate = 0;
       config.rivalAI.tournaments = [];

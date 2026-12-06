@@ -22,7 +22,6 @@ function only(base: World, loss: "turnover" | "poaching"): World {
   return withConfig(base, (config) => {
     if (loss === "poaching") config.turnover.annualRate = 0;
     else config.poaching.rate = 0;
-    config.turnover.rivalReplacement = 0;
     config.dynamics.noise = 0;
     config.dynamics.player = {
       casualConversionRate: 0,
@@ -30,7 +29,6 @@ function only(base: World, loss: "turnover" | "poaching"): World {
       casualDecayRate: 0,
       hardcoreConversionRate: 0,
     };
-    config.dynamics.rival = { casualChurnRate: 0, hardcoreConversionRate: 0 };
     config.rivalAI.movesPerQuarter = 0;
     for (const tier of config.ppTiers) if (tier.tier > 1) tier.fandomScoreRequired = 1e15;
   });

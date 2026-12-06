@@ -39,6 +39,7 @@ import {
   type World,
   youthConversion,
 } from "../sim";
+import { driftFacts } from "./drift-facts";
 import { type BotId, type ForkSide, runBot } from "./policy";
 import {
   type CampaignResult,
@@ -69,6 +70,12 @@ export interface CampaignPlan {
   stopAtWin?: boolean;
   /** Fork sides the builder must take (the forced-side fork measurement, tech plan 2.34). */
   forkSides?: Record<string, ForkSide>;
+  /**
+   * No player at all (the drift check, GDD v1.47 topic 3): no founding fans, no focus slot and no
+   * anchor league, so the world moves only by itself. An inert player still spreads from its
+   * founding fans and starting slot (measured 2026-12-06: about 5 billion fans in 85 years).
+   */
+  noPlayer?: boolean;
 }
 
 export interface PlayedCampaign {
@@ -138,12 +145,26 @@ export function playCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
   return played;
 }
 
+/** The campaign with the player's sport removed from the world (CampaignPlan.noPlayer). */
+function withoutPlayer(state: GameState): GameState {
+  return {
+    ...state,
+    focus: state.focus.map(() => null),
+    countries: state.countries.map((country) => ({
+      ...country,
+      league: null,
+      fans: country.fans.map((fans, s) => (s === 0 ? { ...fans, casual: 0, hardcore: 0 } : fans)),
+    })),
+  };
+}
+
 function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
   let state = createCampaign(world, {
     seed: plan.seed,
     anchorCountryId: plan.anchorCountryId,
     genome: plan.genome,
   });
+  if (plan.noPlayer) state = withoutPlayer(state);
   const anchorIndex = world.countries.findIndex((c) => c.id === plan.anchorCountryId);
   const anchorPopulation = world.countries[anchorIndex]?.population ?? 1;
   const worldPopulation = world.countries.reduce((sum, country) => sum + country.population, 0);
@@ -675,6 +696,7 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
 
   return {
     result: {
+      drift: plan.bot === "none" ? driftFacts(state, world) : null,
       seed: plan.seed,
       anchorCountryId: plan.anchorCountryId,
       genome: plan.genome,

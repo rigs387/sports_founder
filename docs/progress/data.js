@@ -145,6 +145,13 @@ window.SF_PROGRESS = {
     {
       date: "2026-12-06",
       type: "Built",
+      title: "One fan model and the correction (build plan 2.38 step 2)",
+      text: "Rivals now convert, churn and spread on the player's base rates, with their own genome fit, similarity to the strongest other sport, and exposure from their own fans (media reach weighted by the source market's wealth). A per-country correction, solved once per world from content and never saved, makes the real 2026 world rest with no player; \"other sports\" is pulled by every modeled sport and recruits from people with no hardcore sport. Removed: the rival rates, rival replacement and the countermoves' home lift. New ground was first decided as the continent median; measured, it grew baseball +407% in a decade, so the designer revised it the same day to no entry until a bounded spread mechanism is designed after step 4. --experiment drift plays with no player at all and passes: every sport within 9% of the start over 80 years (rugby +8.6% the most, from its championships), 1% of countries changing leader, peak hardcore 0.59 against the 0.75 ceiling, no elimination. Measured cost: the pacing experiment's builder reached #1 in 0 of 36 campaigns and tiers 2 and 4 arrive early, to be retuned in step 6. Speed: 1.82 s per 100 turns. Checks: types, purity and tests pass (749 tests in 94 files); Biome passes on src, tests and scripts (its errors are in the untracked docs/game-review.html).",
+      system: "rivals",
+    },
+    {
+      date: "2026-12-06",
+      type: "Built",
       title: "The trends data (build plan 2.38 step 1)",
       text: "Each rival sport's annual fan-share trend by continent, with country overrides where a source supports a distinct figure (regions decided 2026-12-06). Researched in one session into docs/data/sport-trends-data.yaml: 73 rows (48 continent rows, 25 overrides), 17 resting on surveys (Gallup's favorite-sport trend, Roy Morgan, Nielsen for World Rugby, YouGov), 12 on proxies (KBO, NPB, B.League, EuroLeague, MLS and Chinese Super League attendance, NFL and NBA Africa audiences), 44 at 0 with no evidence. Biggest rises: soccer in India (+3%) and the US (+4%), basketball in Japan (+4%), Africa and Europe, rugby in South America and Australia, KBO baseball; falls: soccer in China, US and Japanese baseball, US American football, New Zealand and English rugby. Projected world fans after 80 years under a 25-year half-life: soccer +21%, basketball +19%, rugby +22%, combat sports +5%, cricket +1%, American football and ice hockey 0, baseball −3%; the US reaches 0.713 total hardcore against the 0.75 cap. The designer approved the review with every open call as recommended. scripts/build-sport-trends.ts writes each rival's trends into content/sports.yaml and a source for every rate into content/sources.yaml (a second run changes nothing) and regenerates docs/data/sport-trends-review.md; config trends bounds the rates (−3% to +5%); content validation requires a source per rate (survey, proxy, modeled region, or \"no evidence of change\" for 0 only), real override countries and rates in bounds; --rivals drops a left-out rival's trend sources. The sim reads no trends yet (step 4). Checks: types, purity and tests pass (748 tests in 93 files); Biome passes on every tracked file (its one error is in the untracked docs/game-review.html).",
       system: "rivals",
@@ -1260,7 +1267,7 @@ window.SF_PROGRESS = {
       icon: "07",
       summary:
         "Incumbents defend their territory, win fans back near global #1 and swing with their world championships.",
-      next: "The rivals compete (GDD v1.47, build plan 2.38): step 1, the trends data, is built and approved (2026-12-06). Next: step 2, one fan model and the per-country correction, with the drift experiment.",
+      next: "The rivals compete (GDD v1.47, build plan 2.38): steps 1 (the trends data) and 2 (one fan model, the correction and the drift check) are built (2026-12-06). Next: step 3, rival against rival. The #1 contest is off (0 of 36 builder campaigns reached #1) until step 6 retunes it.",
       depends: ["world"],
       sources: [
         ["Rival simulation", "../../src/sim/rivals.ts"],
@@ -1298,8 +1305,12 @@ window.SF_PROGRESS = {
           "Real trends by sport and region, sourced and approved (GDD v1.47, build plan 2.38 step 1); the sim reads them from step 4",
         ],
         [
+          "built",
+          "One fan model for every sport, the per-country correction and the drift check (GDD v1.47, build plan 2.38 step 2)",
+        ],
+        [
           "planned",
-          "Rival-to-rival competition and one fan model (GDD v1.47, build plan 2.38 steps 2-6)",
+          "Rival-to-rival competition, trends on and the contest retuned (GDD v1.47, build plan 2.38 steps 3-6)",
         ],
       ],
     },
