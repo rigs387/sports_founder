@@ -2139,7 +2139,7 @@ designer plays, 2026-10-08); older saves are refused with the usual message.
 
 ### 2.36 Build Plan: The Remaining Rival Sports (GDD v1.45)
 
-Designed 2026-12-04; steps 1–7 built 2026-12-04 and 2026-12-05. Basketball, American football, baseball, ice hockey, rugby and
+Designed 2026-12-04; steps 1–7 built 2026-12-04 and 2026-12-05; step 8's contest retuned 2026-12-05. Basketball, American football, baseball, ice hockey, rugby and
 the combat sports bucket join soccer and cricket as rivals that work as rivals do today;
 rival-to-rival competition is a later design session. Every turn becomes one quarter (GDD v1.45
 topic 4b). It takes over 2.35 step 5's deferred checks (step 9).
@@ -2371,6 +2371,19 @@ no migration (only the designer plays); older saves are refused with the usual m
    today's years; #1 lost before the win 35–65%; `levelsAt`; no rival eliminated; collapses
    near today's); `rivalAI.nearTop` and championship sizes first, pacing knobs only if pacing
    misses, never one market. `tierTurnsJudged` on, in years at `pacingTolerance`.
+   *Contest retuned 2026-12-05* (builder, the 12 typical anchors × 5 seeds, 340 turns, stopping
+   at the win; 60 campaigns a read, so a read's 95% range is about ±12 points). With all eight
+   at `maxIntensity` 4, #1 was lost before the win in 43 of 60 (72%): a real miss. Only
+   `maxIntensity` was moved (it scales every rival's defense, which is what six more rivals
+   multiplied); reads at 3.5 / 3.7 / 3.75 / 3.8 / 3.9 / 4: 22% / 43% / 45% / 62% / 60% / 72%.
+   The move cap (1 × intensity, rounded down) is 3 at every value read below 4, so the slope is
+   budget and escalation, steep between 3.5 and 3.8. Set to 3.75: #1 lost before the win 27 of
+   60 (45%), the win in year 68.1 (turn 273; two-rival baseline 66.0), 58 of 60 won, levels 6 /
+   10 / 19 / 29 / 36 inside `levelsAt`, no collapses, no rival eliminated, combined defense at
+   most 4. Harder anchors 9 of 10 (the US's seed 1 held #1 without the win). Championship sizes
+   and the pacing knobs untouched: pacing passed. `tierTurnsJudged` stays off for now: judged,
+   tier 2 (year 6.3 against 7.0–13.0) and tier 4 (19.8 against 22.8–42.3) arrive early, which
+   would need the pacing knobs; GDD topic 8 turns it on at this build's last step (step 9).
 9. **The deferred checks** (2.35 step 5), each reported, every miss named: the dial check
    (`--experiment dials`); forced-side fork measurement (2.34 step 1, built here, forcing the
    card's answer); tier arrival judged; the #1 contest, collapse rate, early focus pace and the

@@ -299,10 +299,14 @@ rivalAI:
   # (step 7, 2026-09-19): a narrow lead draws the hardest defense, so #1 is contested until the
   # player pulls clear, instead of a flat defense the leader simply outgrows. Intensity divides the
   # escalation thresholds and multiplies budget income and movesPerQuarter (rounded down).
+  # maxIntensity was 4 with two rivals; with all eight (GDD v1.45 topic 8, retuned 2026-12-05;
+  # builder, 12 typical anchors × 5 seeds) #1 was lost before the win in 72% of campaigns. Read
+  # at 3.5 / 3.7 / 3.75 / 3.8 / 3.9 / 4: 22% / 43% / 45% / 62% / 60% / 72%; steep between 3.5
+  # and 3.8, so move it in small steps. 3.75 sits mid-band (35–65%).
   nearTop:
     startRatio: 0.85
     peakRatio: 1.05
-    maxIntensity: 4
+    maxIntensity: 3.75
     # Near #1 rivals defend their global position, not just where the player is gaining (step 7,
     # 2026-09-19: escalation keyed only to the player's gains fell away at the top as markets
     # filled). Pressure in a country is at least positionPressure × progress × the player's

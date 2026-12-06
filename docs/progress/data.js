@@ -139,7 +139,15 @@ window.SF_PROGRESS = {
     {
       date: "2026-12-05",
       type: "Built",
-      title: "The rival sweep: one sport added per pacing run (GDD v1.45 topic 1, tech plan 2.36 step 7)",
+      title: "The #1 contest retuned for eight rivals (GDD v1.45 topic 8, tech plan 2.36 step 8)",
+      text: "With all eight rivals #1 was lost before the win in 43 of 60 campaigns (72%; band 35–65%; builder, 12 typical anchors × 5 seeds, 340 turns). Only rivalAI.nearTop.maxIntensity moved, since it scales every rival's defense near #1: read at 3.5 / 3.7 / 3.75 / 3.8 / 3.9 / 4, the contest went 22% / 43% / 45% / 62% / 60% / 72%, steep between 3.5 and 3.8 (budget and escalation, not the move cap, which is 3 at all of them). Set to 3.75: 45% lost before the win, the win in year 68.1 (two-rival baseline 66.0, inside ±20%), 58 of 60 won, levels inside levelsAt, no collapses, no rival eliminated, combined defense at most 4; the harder anchors won 9 of 10. Championship sizes and pacing knobs untouched. Tier arrival stays reported, not judged: judged, tiers 2 and 4 arrive early. npm run check passed (741 tests in 91 files).",
+      system: "rivals",
+    },
+    {
+      date: "2026-12-05",
+      type: "Built",
+      title:
+        "The rival sweep: one sport added per pacing run (GDD v1.45 topic 1, tech plan 2.36 step 7)",
       text: "Seven pacing runs (builder, 12 typical anchors × 3 seeds, 340 turns, stopping at the win), soccer and cricket first, then basketball, American football, baseball, ice hockey, rugby and combat sports added one at a time, nothing retuned. With all eight: the win in year 68.8 at turn 275 (was 66.0, 264: +4%, inside ±20%); #1 lost before the win 25 of 36 (69%, was 53%; band 35–65%), the one band missed, most of the rise with ice hockey; 33 of 36 won by turn 340 (was 36); no collapses and no rival eliminated at any step; levels at the milestones 6.5 / 10 / 20 / 29 / 36, inside levelsAt throughout; combined defense at most 4 countermoves in one country in one quarter (the US, Canada, Australia), so no per-country cap is needed. Tier arrival does not move with the rivals (years 6.3 / 9.5 / 20.4 / 39.1); judged as step 9 will judge it, tiers 2 and 4 arrive early. Hard-anchor on the two-rival world: Tuvalu failed there too (every bot collapsed by turn 42), so its miss predates the new rivals; the harder anchors won 10 of 10 there (years 54–78) against 9 of 10 (60–79) with all eight. The table is in tech plan 2.36 step 7.",
       system: "rivals",
     },
@@ -1218,7 +1226,7 @@ window.SF_PROGRESS = {
       icon: "07",
       summary:
         "Incumbents defend their territory, win fans back near global #1 and swing with their world championships.",
-      next: "Tech plan 2.36 (GDD v1.45): the six rivals play with approved fan data, championships and voices, and every sport has its color and glyph on the map, the standings and the country card (steps 3–5, 2026-12-04); the runner reports the harder anchors and the combined-defense peak (step 6) and the sweep has run (step 7, 2026-12-05: every band met but the contest, #1 lost before the win 69% against 35–65%); next the retune of the #1 contest (step 8) and the deferred checks (step 9).",
+      next: "Tech plan 2.36 (GDD v1.45): the six rivals play with approved fan data, championships and voices, and every sport has its color and glyph on the map, the standings and the country card (steps 3–5, 2026-12-04); the runner reports the harder anchors and the combined-defense peak (step 6) and the sweep has run (step 7, 2026-12-05: every band met but the contest, #1 lost before the win 69% against 35–65%); the #1 contest is retuned for eight rivals (step 8, nearTop.maxIntensity 4 → 3.75: 45% lost before the win); next whether tier arrival is judged now (tiers 2 and 4 arrive early) and the deferred checks (step 9).",
       depends: ["world"],
       sources: [
         ["Rival simulation", "../../src/sim/rivals.ts"],
