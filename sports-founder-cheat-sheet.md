@@ -142,6 +142,23 @@ its home markets, and rivals run leagues by the simple model, with invented riva
 each rival championship) and rival traditions born from their facts, shown in an Almanac "Rival
 sports" wing and a few capped toasts; a small sheltering effect only after the stages are
 measured; no crossovers. Rival commissioners running a flagship are ruled out.
+The rivals compete (v1.47, designed, build plan 2.38): one fan model for every sport, the player's rules plus a
+per-country correction so the real 2026 world rests; competition and sourced real trends move it;
+rivals spread through the same channels fed by their own fans and draw from "other sports"; a
+no-player run must stay inside drift bands, tuned on the rivals' side only.
+Rivals poach each other by the same rule, escalate against any sport gaining on their ground (near
+#1 they turn on you first), aim reclaim, blitzes and youth programs at anyone, keep a countermove
+character per sport, and never fall below the poaching floor.
+Calibration: an exact per-country correction (rivals and "other" only) makes 2026 rest; researched
+trends by sport and region fade with a ~25-year half-life; a no-player `drift` run must keep world
+fans within ~±25% of the trends' projection, ≤~10% of countries changing leader, before balance
+runs count. Rival rule copying: per-sport locked traits, one step at most, two traits at most.
+The win is unchanged against the moving field; the near-#1 ramp follows whichever rival is best;
+the contest is tuned only by nearTop and championship sizes, never the trends; same bands; #1 lost
+after the win is reported, not judged.
+On screen: capped minor rival toasts in your markets (a new #1, a rival breaking in), rings only
+for fronts against you, "contesting" on the country card, measured five-year direction in the
+standings and on the card, a wire toast and chart mark when a sport passes another worldwide.
 
 **Rules Evolution:** PP cost, offseason only, max 1/year. First build (v1.20): one rule trait
 per amendment, priced and punished by the jump; purists turn casual everywhere, more in the anchor,

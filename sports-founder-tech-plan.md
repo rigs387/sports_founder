@@ -2452,7 +2452,8 @@ controller, Steam, localization, sound) are outside this order.
    country card and a few capped toasts, no crossovers.
 5. **The sheltering effect** (GDD v1.46): small, and only if measuring items 1–4 asks for it.
 6. **The animated turn recap and story pickups on the map.** Feedback is worth most once the
-   world moves (items 1–4).
+   world moves (items 1–4). Includes marking countries whose leading sport changed (GDD v1.47
+   topic 5).
 7. **Deeper player tiers, transfers and contracts** beyond the flagship's leading players, with
    awards raising a player's pull toward the flagship.
 8. **The Almanac's all-time leaderboards, heatmap timelapse and history charts,** richer for the
@@ -2470,6 +2471,64 @@ controller, Steam, localization, sound) are outside this order.
 12. **A UI pass,** last: every screen reviewed for consistency with the visual direction
     (`docs/world-map/README.md`), information hierarchy, small-window layouts and the smoke
     screenshots, once no system will add another panel.
+
+### 2.38 Build Plan: The Rivals Compete (GDD v1.47)
+
+Item 1 of 2.37: GDD v1.46 stages (a) and (b), designed together 2026-12-06 (five topics). What
+each topic means for the build, then the steps:
+
+- *Topic 1, one fan model (2026-12-06):* rivals move from the home-level drift in
+  `quarter.ts` to the player's conversion, spread and turnover code, one path for every
+  sport. A per-country, per-sport correction is derived at load (`src/content` or a pure
+  sim step at campaign creation) so the real 2026 world is a resting point; a sourced trends
+  table in content (each sport by region, `sources.yaml` entries) moves it. Rival spread
+  channels read the rival's own fans (proximity, language, media reach by fan base × wealth).
+  Every sport draws from "other sports". A no-player drift check (`none` bot) gates every
+  balance run; tuning only on the rivals' side.
+- *Topic 2, rival-to-rival competition (2026-12-06):* `poachingRates` (`poaching.ts`)
+  becomes symmetric over all modeled sports, the floor for all. Fronts (`GameState.rivals`
+  defense) gain a target sport: pressure per (rival, country, gaining sport), near-top
+  intensity only on player fronts; reclaim, media blitz and youth programs take a target;
+  lockout and broadcast deal stay player-only. `rivalAI.preference` becomes per sport
+  (config, with reasons). Rule copying unchanged in source, guardrails from topic 3.
+- *Topic 3, calibration (2026-12-06):* `ruleToCopy` reads per-sport locked axes, a one-step
+  limit (ordered axes) and a two-axis cap (config `rivalAI.ruleCopying`, content validation).
+  The correction is solved at campaign creation from the real shares (pure, deterministic,
+  never saved: derived from content). Trends: `docs/data/sport-trends-data.yaml` → a build
+  script → content (`trends` in `sports.yaml` or its own file) with `sources.yaml` entries
+  and a review file the designer approves first. `--experiment drift` (`none` bot) with
+  bands in `balanceTargets.drift`; CLAUDE.md gains the gate.
+- *Topic 4, the contest (2026-12-06):* `defenseIntensity` unchanged (best rival by world
+  Fandom Score). The retune after the build touches only `nearTop` and championship sizes,
+  against the bands in `balanceTargets` (the win's year band re-centred on 68). The runner adds
+  #1 lost after the win and the post-win hold, reported only.
+- *Topic 5, on screen (2026-12-06):* rival toasts (`rival-new-leader`, `rival-breaks-in`,
+  minor, no slot, a yearly cap, the player's markets only, rival voice); `contesting` on
+  `CountrySnapshot` rivals; five-year direction in `standings.ts` (from `yearly`) and per
+  rival per country; a wire toast and a chart mark when world ranks swap. Map leader-change
+  marks go to 2.37 item 6.
+
+Steps, each measured before the next:
+1. **The trends data** (topic 3.3): researched into `docs/data/sport-trends-data.yaml` (each
+   sport by region: annual rate, source, the year read), a build script that writes content and
+   `sources.yaml` entries, and `docs/data/sport-trends-review.md` for the designer to approve
+   before any balance run uses it. Nothing in the sim yet.
+2. **One fan model and the correction** (topic 1): rivals and "other" move onto the player's
+   conversion, spread and turnover path; every sport draws from "other"; the per-country
+   correction solved at creation. Proof: with no player and no trends, nothing moves (a test,
+   a few countries, a few turns); the `drift` experiment built and reporting.
+3. **Rival against rival** (topic 2, 3.0): symmetric poaching with the floor for all, fronts
+   with a target sport, countermove targets, per-sport preference orders with reasons, rule
+   copying guardrails. Measured: `drift` with competition alone.
+4. **Trends on** (topic 3): the approved trends into content, fading by half-life; `drift`
+   must pass its bands (world ±25% of the projection, ≤10% leader changes, the ceiling, no
+   elimination), tuned on the rivals' side only.
+5. **On screen** (topic 5): toasts, card lines, standings direction and marks; smoke
+   screenshots of the card and the standings.
+6. **The contest retune** (topic 4): pacing on all eight with the new world, `nearTop` and
+   championship sizes only, against the same bands; post-win losses reported. Save format 38
+   (new front and correction-free state): migrate or refuse, the designer's call, as 37 was.
+   CLAUDE.md's rival lines and the drift gate updated.
 
 
 

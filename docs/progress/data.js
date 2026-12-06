@@ -145,6 +145,13 @@ window.SF_PROGRESS = {
     {
       date: "2026-12-06",
       type: "Design",
+      title: "The rivals compete, designed (GDD v1.47, build plan 2.38)",
+      text: 'Stages (a) and (b) of the rivals\' end state, designed in five topics. One fan model: rivals and "other sports" run the player\'s conversion, spread and turnover, plus a per-country correction that makes the real 2026 world rest; rival competition and a researched trends table (sport by region, fading with a ~25-year half-life, designer-approved review first) move it; rivals spread through the same channels fed by their own fans and draw from "other". Rivals poach and counter each other (reclaim, blitz, youth programs at anyone; near #1 they turn on the player first), each sport with its own countermove order; rule copying with locked traits, one step, two traits at most; the poaching floor for all. A no-player drift check gates balance runs (world fans within ±25% of the trends\' projection, ≤10% of countries changing leader). The win and the contest bands are unchanged, tuned only by nearTop and championship sizes. On screen: capped rival toasts in the player\'s markets, "contesting" on the country card, measured five-year direction, a wire toast when a sport passes another worldwide. Six build steps, the trends research first.',
+      system: "rivals",
+    },
+    {
+      date: "2026-12-06",
+      type: "Design",
       title: "The remaining build order (tech plan 2.37)",
       text: "Everything left in the game's systems ranked into one order: the rivals compete (v1.46 a and b), map lenses, negative events and personal stories, rival leagues with stars and culture (v1.46 c), the sheltering effect if needed, the turn recap on the map, deeper players with awards' pull, the Almanac's charts, a content depth pass, the final tuning from playthrough data, difficulty and recommended starts, and a UI pass last. Phase 2 (scenarios, shareable moments) and player readiness stay outside it.",
       system: "rivals",
@@ -1246,7 +1253,7 @@ window.SF_PROGRESS = {
       icon: "07",
       summary:
         "Incumbents defend their territory, win fans back near global #1 and swing with their world championships.",
-      next: "Tech plan 2.36 is built (2026-12-06). Next: the rivals compete (GDD v1.46 stages a and b), item 1 of the remaining build order (tech plan 2.37); design session first.",
+      next: "Tech plan 2.36 is built (2026-12-06). Next: the rivals compete (GDD v1.47, build plan 2.38), designed 2026-12-06; step 1 is the trends research.",
       depends: ["world"],
       sources: [
         ["Rival simulation", "../../src/sim/rivals.ts"],

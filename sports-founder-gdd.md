@@ -1,5 +1,5 @@
 # Sports Founder — Game Design Document
-*Version 1.46 | December 4, 2026 — all core and Phase 2 design decisions made; Phase 0 build gaps being closed (v1.4: slow hardcore poaching between sports; v1.5: Phase 0 growth tree, generational turnover rules, "choose pain"; v1.6: the real-world dataset as built; v1.7: the win needs tier 5, rivals hold their ground; v1.8: the win hold is a contest; v1.9: growth node prices grow with the sport; v1.10: climate conditions are relative to the world; v1.11: the player is commissioner of the flagship league; v1.12: culture emerges as traditions, founding character, backed stars, artifacts and famous venues; v1.13: the seat moves only to Professional leagues and returns home when a flagship folds; v1.14: the flagship season — club counts by tier, a European or American format chosen at creation, drifting club strength, the purist cost of moving the seat; v1.15: the flagship season as event cards; v1.16: flagship stars; v1.17: rivals win ground back near #1 — reclaim and world championships; v1.18: sport identity — names, founding club and ground, founding character, terms, emblem, rulebook and field diagram; v1.19: turn-based core kept, auto-advance as the real-time feel; v1.20: rules evolution, first build — amendments, purist backlash, dated rulebook; v1.21: big markets are many audiences, wealth levels weigh Prestige and rival defense, purists remember the founding rules; v1.22: culture, first build — six tradition types born from facts, stickiness, betrayal, founding character, the Culture category; v1.23: the flagship broadcasts — media reach earned by season interest and league health, season pulses, a ripple when it fails; v1.24: living time — play and pause with speeds, cards pop up as they happen, the offseason screen; v1.25: the clock is dropped after playtest — Next Turn stays, cards pop up after each turn; v1.26: moments have weight — minor toasts, big back pages, headline front pages, flagship scaling with its tier; v1.27: the broadcast lifts all media where it airs; v1.28: flagship deals — slots, offers, locked terms, demands that never block, rule demands rare; v1.29: partners want the product — balance, star and fan clauses, satisfaction instead of a cliff; v1.30: venues — a hard gate cap, built over seasons, record crowds and modernization; payroll — star wages that rise with careers; standing policies parked; v1.31: what the sport remembers — a lightweight Hall of Fame and the Almanac, chants and anthems; the gear brand stays a deal partner; v1.32: playtest follow-ups — no worthless deal offers, minor news collects itself, front pages for rare stories only, firsts with scale; card PP scaling tried and reverted; v1.33: awards and lightweight press; v1.34: second playtest follow-ups — PP prices in quarters of income, money in dollars benchmarked on real leagues, rival TV lockouts cut offers instead of blocking, attendance against max capacity, realistic scorelines, digital press by weight, a leagues overview with bulk promotion, stale firsts skipped; no Britishisms by default; v1.35: third playtest follow-ups — league tiers capped by market size; v1.36: fourth playtest follow-ups; v1.37: the world stage — standouts in other leagues, talent pull, a signing card and Player of the Year; national teams assembled for each championship; the World Championship founded, hosted and played on its own page; v1.38: a late game with an ending — legacy goals, retiring and the retrospective built; v1.39: the late surplus — a collective bargaining agreement at the flagship and late card rewards by kind, built; v1.40: the parked items reviewed — league directors in focus countries, rule proposals from directors and deal partners, a Builders wing; standing policies cut; only the flagship signs deals, a forced free seat move when the birthplace is outlived, a seat league stepping down below Professional loses the seat; youth programs at the seat and in focus countries, paying off in generations; flagship ticket pricing with a cost for raising it; the founding family as flavor, with a Family wing; regional name pools and outlet words by language; water, term points and the sim in dollars cut; anchor resentment as a stored value; v1.41: directors push their own league, not the rulebook: one ask a year from a list by trait, patience that runs out, and rule proposals rare, small and from deal partners only; owners ask to move a failing flagship club to a bigger town; v1.42: youth program sizes, losing a level, the community drive opening a level, the builder buying them, one Youth card; v1.43: the growth tree settled — Infrastructure folded into Institutions, no Global track, tracks open at tiers 1/2/3/3, forks judged situational, the pay fork and youth academies to be replaced; v1.44: investment, not purchases — Prestige income split across the tracks by dials, levels unlocking at thresholds, forks as cards, efficiency between notches, every other PP price becomes money from the seat league or a new federation fund (dues from every league, a payout levy), "how much?" cards; v1.45: the remaining modeled rivals — basketball, American football, baseball, ice hockey, rugby and combat sports; v1.46: the rivals' end state set as the direction — rivals compete with each other, sports grow beyond their home markets, and rivals run leagues by the simple league model, with lightweight rival stars and culture; rival commissioners running a flagship as the player does are ruled out; staged, not yet built)*
+*Version 1.47 | December 6, 2026 — all core and Phase 2 design decisions made; Phase 0 build gaps being closed (v1.4: slow hardcore poaching between sports; v1.5: Phase 0 growth tree, generational turnover rules, "choose pain"; v1.6: the real-world dataset as built; v1.7: the win needs tier 5, rivals hold their ground; v1.8: the win hold is a contest; v1.9: growth node prices grow with the sport; v1.10: climate conditions are relative to the world; v1.11: the player is commissioner of the flagship league; v1.12: culture emerges as traditions, founding character, backed stars, artifacts and famous venues; v1.13: the seat moves only to Professional leagues and returns home when a flagship folds; v1.14: the flagship season — club counts by tier, a European or American format chosen at creation, drifting club strength, the purist cost of moving the seat; v1.15: the flagship season as event cards; v1.16: flagship stars; v1.17: rivals win ground back near #1 — reclaim and world championships; v1.18: sport identity — names, founding club and ground, founding character, terms, emblem, rulebook and field diagram; v1.19: turn-based core kept, auto-advance as the real-time feel; v1.20: rules evolution, first build — amendments, purist backlash, dated rulebook; v1.21: big markets are many audiences, wealth levels weigh Prestige and rival defense, purists remember the founding rules; v1.22: culture, first build — six tradition types born from facts, stickiness, betrayal, founding character, the Culture category; v1.23: the flagship broadcasts — media reach earned by season interest and league health, season pulses, a ripple when it fails; v1.24: living time — play and pause with speeds, cards pop up as they happen, the offseason screen; v1.25: the clock is dropped after playtest — Next Turn stays, cards pop up after each turn; v1.26: moments have weight — minor toasts, big back pages, headline front pages, flagship scaling with its tier; v1.27: the broadcast lifts all media where it airs; v1.28: flagship deals — slots, offers, locked terms, demands that never block, rule demands rare; v1.29: partners want the product — balance, star and fan clauses, satisfaction instead of a cliff; v1.30: venues — a hard gate cap, built over seasons, record crowds and modernization; payroll — star wages that rise with careers; standing policies parked; v1.31: what the sport remembers — a lightweight Hall of Fame and the Almanac, chants and anthems; the gear brand stays a deal partner; v1.32: playtest follow-ups — no worthless deal offers, minor news collects itself, front pages for rare stories only, firsts with scale; card PP scaling tried and reverted; v1.33: awards and lightweight press; v1.34: second playtest follow-ups — PP prices in quarters of income, money in dollars benchmarked on real leagues, rival TV lockouts cut offers instead of blocking, attendance against max capacity, realistic scorelines, digital press by weight, a leagues overview with bulk promotion, stale firsts skipped; no Britishisms by default; v1.35: third playtest follow-ups — league tiers capped by market size; v1.36: fourth playtest follow-ups; v1.37: the world stage — standouts in other leagues, talent pull, a signing card and Player of the Year; national teams assembled for each championship; the World Championship founded, hosted and played on its own page; v1.38: a late game with an ending — legacy goals, retiring and the retrospective built; v1.39: the late surplus — a collective bargaining agreement at the flagship and late card rewards by kind, built; v1.40: the parked items reviewed — league directors in focus countries, rule proposals from directors and deal partners, a Builders wing; standing policies cut; only the flagship signs deals, a forced free seat move when the birthplace is outlived, a seat league stepping down below Professional loses the seat; youth programs at the seat and in focus countries, paying off in generations; flagship ticket pricing with a cost for raising it; the founding family as flavor, with a Family wing; regional name pools and outlet words by language; water, term points and the sim in dollars cut; anchor resentment as a stored value; v1.41: directors push their own league, not the rulebook: one ask a year from a list by trait, patience that runs out, and rule proposals rare, small and from deal partners only; owners ask to move a failing flagship club to a bigger town; v1.42: youth program sizes, losing a level, the community drive opening a level, the builder buying them, one Youth card; v1.43: the growth tree settled — Infrastructure folded into Institutions, no Global track, tracks open at tiers 1/2/3/3, forks judged situational, the pay fork and youth academies to be replaced; v1.44: investment, not purchases — Prestige income split across the tracks by dials, levels unlocking at thresholds, forks as cards, efficiency between notches, every other PP price becomes money from the seat league or a new federation fund (dues from every league, a payout levy), "how much?" cards; v1.45: the remaining modeled rivals — basketball, American football, baseball, ice hockey, rugby and combat sports; v1.46: the rivals' end state set as the direction — rivals compete with each other, sports grow beyond their home markets, and rivals run leagues by the simple league model, with lightweight rival stars and culture; rival commissioners running a flagship as the player does are ruled out; staged, not yet built; v1.47: the rivals compete, designed (stages a and b, build plan 2.38) — one fan model for every sport, calibrated so 2026 rests and moved by rival competition and sourced real trends fading over decades, rivals poaching and countering each other with a character per sport, rule copying with guardrails, a no-player drift check, the win and contest bands unchanged, capped rival toasts and measured direction on screen)*
 
 ---
 
@@ -2861,10 +2861,103 @@ snowballing. Works alongside tier-scaled costs, tier-scaled negative events, and
        fans).
     5. *No crossovers:* rival stars never move to the player's sport, not even as news.
     6. *When:* folded into stage (c), not a step of its own.
-  - *Open questions for those sessions:* how the win and the hold contest change when rivals
-    grow on their own; how much rival news the player sees; what the player can see of a
-    rival's league (budgets are hidden today); whether rival leagues feed back into rival fans
-    and budgets; whether "other sports" stays a fixed backdrop.
+  - *Open questions for stage (c)'s session:* what the player can see of a rival's league
+    (budgets are hidden today); whether rival leagues feed back into rival fans and budgets.
+    (The win and the contest, rival news and "other sports" were settled in v1.47.)
+  - *Design session: the rivals compete (v1.47, stages a and b, tech plan 2.37 item 1).* Five
+    topics: (1) one fan model for every sport, (2) rival-to-rival competition and per-sport
+    countermove character, (3) calibration and drift bands, (4) the win and the hold contest,
+    (5) what the player sees.
+    - *Topic 1, one fan model (decided 2026-12-06).*
+      1. *How rivals grow:* by the player's rules (genome fit, spread, conversion, turnover),
+         plus a per-country correction derived at load that makes the real 2026 world a
+         resting point of the model. Left alone nothing moves; real events (rival competition,
+         championships, the player, trends) move it, and the shared rules carry the change.
+         This replaces the home level as the rivals' anchor and avoids v1.7's runaway drift.
+      2. *What moves the world without the player:* rival-to-rival competition (topic 2) and a
+         sourced table of real trends, each sport's direction by region (basketball rising in
+         Asia, cricket in North America), every figure with an entry in `sources.yaml`. No
+         random shocks beyond the championships that exist.
+      3. *One code path:* the player and the rivals run the same fan model. The player differs
+         only in being steered (its genome evolves, the growth tree, leagues, focus); rivals in
+         fixed genomes, countermoves and the 2026 correction.
+      4. *Reaching new countries:* rivals spread through the player's channels fed by their own
+         fans: neighbors' fans for proximity, language spheres, and a media reach that scales
+         with where the sport is already big and how rich those markets are. No growth tree
+         for rivals.
+      5. *"Other sports":* every sport, rivals included, can draw hardcore fans from it; it never
+         draws back (as the player's pull works today). Choose pain: rivals get room to grow.
+      6. *Who carries the cost:* a no-player run (the `none` bot) must keep every sport inside
+         topic 3's bands before any player campaign counts; tuning happens on the rivals' side
+         (the correction, trends, spread scaling), never by softening the player's model.
+    - *Topic 2, rival-to-rival competition (decided 2026-12-06).*
+      1. *Poaching:* one rule for every pair of modeled sports: a sport strong in a country pulls
+         a small share of every other sport's hardcore fans there (the player's rule made
+         general; "other sports" still never pulls).
+      2. *Escalation:* a rival escalates against any sport gaining hardcore fans on its ground,
+         by the same pressure rule and from its one budget; the near-#1 intensity applies only
+         to its fronts against the player, so near the win rivals turn on the player first.
+      3. *Countermoves rival against rival:* reclaim, media blitz and youth programs aim at any
+         sport; sponsor lockout and broadcast deal aim only at the player until rival leagues
+         exist (stage c).
+      4. *Rule copying:* rivals still copy only from the player's sport (combat sports never),
+         with guardrails so a rival stays recognizably itself (identity traits such as surface
+         and equipment were never copied; the rule-trait guardrails are settled in topic 3).
+      5. *Countermove character:* a preference order per sport in config, hand calls with the
+         reason recorded beside each (American football leaning on broadcast deals, soccer on
+         youth programs, combat sports on media blitz). Closes the v1.45 parked item.
+      6. *No wiping out:* the poaching floor applies to every sport, so no sport's hardcore
+         fans in a country are poached below it; "no rival eliminated" stays a band.
+    - *Topic 3, calibration and drift bands (decided 2026-12-06).*
+      0. *Rule-copying guardrails:* each sport has locked rule traits in config (soccer keeps
+         continuous play, cricket and baseball keep innings, combat sports everything); on the
+         rest a rival moves at most one step from its real rule, and at most two rule traits
+         differ from its real genome at once.
+      1. *The correction:* exact rest per country: a rate offset per country and sport zeroes
+         the net casual and hardcore flows at the real 2026 shares, so with no events nothing
+         moves and every change has a cause.
+      2. *Who is corrected:* only sports with real starting fans (the eight rivals and "other
+         sports"); the player's sport starts from nothing and runs uncorrected.
+      3. *Trends:* annual growth rates by sport and region, each fading with a half-life (config,
+         about 25 years), so trends shape the first decades and the world settles after.
+         Researched into a data file with a review file the designer approves before it feeds a
+         balance run, as the rival fan data was (`docs/data`).
+      4. *World bands (no-player run, about 80 in-game years):* each sport's world fans end
+         within a tolerance (config, about ±25%) of where the trends project.
+      5. *Country bands:* without the player at most a configured share of countries (about
+         10%) change their leading sport over the campaign, no sport passes `maxSportCulture`
+         anywhere, and no rival is eliminated anywhere.
+      6. *The drift check:* a `drift` experiment plays the `none` bot (the player inert) on a
+         few anchors × 3 seeds for 340 turns and reports each sport's world fans by decade
+         against the bands, leader changes, eliminations and the ceiling; it must pass before
+         any balance run counts.
+    - *Topic 4, the win and the hold contest (decided 2026-12-06).*
+      1. *The win rule is unchanged:* #1 by global Fandom Score held 60 quarters (15 years) at PP
+         tier 5. A rival rising on its own trend is a harder target (choose pain).
+      2. *The near-#1 ramp* measures the best rival at the moment, as today: if basketball
+         overtakes soccer, the ramp follows basketball.
+      3. *What tunes the contest:* only `rivalAI.nearTop` and championship sizes. Trends and the
+         correction answer to the drift bands alone, never to the player's contest.
+      4. *Targets once built:* the same bands: #1 lost before the win 35–65% of campaigns that
+         reach it, the win within ±20% of year 68 (2026-12-05, eight rivals), growth levels
+         inside `levelsAt`, no rival eliminated.
+      5. *After the win:* reported only: how often #1 is lost after the win and how long it is
+         held; the designer's playthroughs decide whether the late game needs more.
+    - *Topic 5, what the player sees (decided 2026-12-06).*
+      1. *Rival-against-rival news:* minor toasts in the rival's voice, only in the player's
+         markets: a rival becoming a country's #1, a rival breaking into a new country. No
+         moment slot, capped per year (config), the rules of v1.46's rival culture toasts.
+      2. *Fronts on the map:* escalation rings stay for fronts against the player; rival-against-
+         rival fights show on the country card's rival list ("contesting basketball").
+      3. *Direction:* measured, never the trends table: the standings show each sport's change
+         over the last five years (arrow and percent), the country card whether each rival is
+         rising or falling there.
+      4. *A sport passing another worldwide:* one minor wire toast and a dated mark on the
+         standings chart.
+      5. *Leader changes on the map:* deferred to the animated turn recap and story pickups
+         (tech plan 2.37 item 6); nothing new on the map now.
+    - *The session closed 2026-12-06:* stages (a) and (b) are designed; build plan 2.38. Stage (c)
+      and rival stars and culture keep their own session.
 - **Rivals hold their ground (decided 2026-09-18).** Each rival's real starting fan shares in a
   country are its home level. Left alone it stays there: it neither spreads to new countries nor
   grows past the real data. It loses ground only to the player's poaching, drifts back toward home
@@ -3089,13 +3182,10 @@ deadline forcing exclusions. Instead:
 
 Items flagged during the interview that need further discussion in future sessions:
 
-- The rivals' end state (direction set 2026-12-04, v1.46): rival-to-rival competition, sports
-  growing beyond their home markets, and rival leagues by the simple model with lightweight
-  rival stars and culture (decided); rival commissioners ruled out. Staged and not yet built;
-  see Rival AI.
-- Per-sport countermove character (parked 2026-12-04, v1.45 topic 8): every rival buys from one
-  shared preference list; a sport's own leanings (American football on broadcast deals, say) belong
-  with the rival-to-rival design session.
+- The rivals' end state (direction set 2026-12-04, v1.46): stages (a) and (b) designed in v1.47
+  (build plan 2.38); stage (c), rival leagues with rival stars and culture, still needs its
+  session (what the player sees of a rival league, feedback into rival fans and budgets). See
+  Rival AI.
 - Music direction: postponed by choice. Reviewed 2026-11-01 (v1.40): decided with sound in the
   release work (Player readiness checklist), not "if ever".
 - Commercial decisions — deferred by choice (2026-09-13): price, Early Access timing, demo scope,
