@@ -2427,6 +2427,50 @@ no migration (only the designer plays); older saves are refused with the usual m
    reading, the builder's fork picks and Tuvalu's miss stand for now; the final tuning waits
    for more manual playthrough data.
 
+### 2.37 The Remaining Build Order (decided 2026-12-06)
+
+The order for everything left in the game's systems after 2.36, ranked by what changes play most,
+what depends on what, and what would be wasted if built early. Each item gets its own build plan
+(2.38 on) when it starts; items that need design get a design session first, recorded in the GDD.
+Phase 2's scenarios and challenges, shareable moments and player readiness (onboarding,
+controller, Steam, localization, sound) are outside this order.
+
+1. **The rivals compete** (GDD v1.46 stages a and b; design session first). Rival-to-rival pulls
+   and countermoves, and one fan model for every sport calibrated to the real 2026 world, so
+   sports grow beyond their home markets; designed together with the #1 hold contest. First
+   because the world stands still until the player arrives and #1 is never lost once taken
+   (bumblewin209), and because it moves balance everywhere: what is tuned or rated on balance
+   comes after it.
+2. **Map lenses:** league health, finances, spread channels and affinity (fandom, rival signals
+   and the #1 sport view exist). Mostly UI with little balance risk; it makes manual playthroughs
+   readable and gives item 1 a place to show. May be built while item 1 is being designed.
+3. **Broader negative events and personal stories,** tier-weighted. Mid-game tension is thin;
+   rivals fighting each other (item 1) give the cards new facts to tell.
+4. **Rival leagues, rival stars and culture** (GDD v1.46 stage c). Leagues on the simple league
+   model on top of item 1's fan model; invented stars on the standouts model with an MVP at each
+   rival championship, traditions born from rival facts, an Almanac Rival sports wing, the
+   country card and a few capped toasts, no crossovers.
+5. **The sheltering effect** (GDD v1.46): small, and only if measuring items 1–4 asks for it.
+6. **The animated turn recap and story pickups on the map.** Feedback is worth most once the
+   world moves (items 1–4).
+7. **Deeper player tiers, transfers and contracts** beyond the flagship's leading players, with
+   awards raising a player's pull toward the flagship.
+8. **The Almanac's all-time leaderboards, heatmap timelapse and history charts,** richer for the
+   history items 1–7 create.
+9. **A content depth pass:** more cards across families and weights where the runner's event
+   lines show thin coverage, "How much?" spend levels on more cards, more traditions, names and
+   headline variants, films and books as culture flavor. After the systems are in, so content is
+   written for their final facts; before the final tuning, since content moves balance.
+10. **The final tuning,** from manual playthrough data and the runner, against the bands in
+    `balanceTargets`, including the misses accepted on 2026-12-06 (2.36 step 9: tiers 2 and 4
+    early, the dial check, the builder's fork picks, Tuvalu) and the watch items (a late money
+    sink, the Semi-Pro deal slate, rule proposals never accepted).
+11. **Country difficulty, recommended starts and difficulty presets.** Ratings hold only once
+    balance has settled (item 10).
+12. **A UI pass,** last: every screen reviewed for consistency with the visual direction
+    (`docs/world-map/README.md`), information hierarchy, small-window layouts and the smoke
+    screenshots, once no system will add another panel.
+
 
 
 These come from the GDD review. Items 1–4 must be specified before Phase 0 implementation begins.

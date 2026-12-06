@@ -50,9 +50,15 @@ window.SF_PROGRESS = {
   priorities: [
     {
       system: "rivals",
+      title: "The remaining build order",
+      text: "Tech plan 2.37, decided 2026-12-06: (1) the rivals compete — rival-to-rival competition and one fan model (GDD v1.46 stages a and b, design session first); (2) map lenses for league health, finances, spread channels and affinity (may be built while 1 is designed); (3) broader negative events and personal stories; (4) rival leagues, stars and culture (v1.46 stage c); (5) the sheltering effect, only if measured as needed; (6) the animated turn recap and story pickups; (7) deeper player tiers, transfers and contracts, with awards' pull; (8) the Almanac's leaderboards, timelapse and charts; (9) a content depth pass; (10) the final tuning from playthrough data; (11) country difficulty, recommended starts and presets; (12) a UI pass, last. Phase 2 and player readiness are outside this order.",
+      tag: "Next build",
+    },
+    {
+      system: "rivals",
       title: "The remaining rival sports",
       text: "Tech plan 2.36 (GDD v1.45), designed 2026-12-04, not built: basketball, American football, baseball, ice hockey, rugby and a combat sports bucket join soccer and cricket as rivals that work as rivals do today (rival-to-rival competition is a later design session). Nine steps (steps 1–5 built 2026-12-04, steps 6–7 2026-12-05): (1) a parallel runner, a --rivals sweep option, pacing that stops at the win, a 4 s per 100 turns ceiling; (2) one quarter per turn at every tier, turn-counted numbers restated in quarters; (3) researched fan data and the shrunken other-sports bucket, approved by the designer from a review file before balance runs (save format 37); (4) championships and combat sports' rules; (5) a palette and a glyph per sport, the #1 view, standings, escalation rings and the country card's rival list; (6) runner reports; (7) a sweep adding one sport per pacing run; (8) one retune against bands in years; (9) 2.35's deferred checks.",
-      tag: "Next build",
+      tag: "Done",
     },
     {
       system: "growth",
@@ -99,7 +105,7 @@ window.SF_PROGRESS = {
     {
       system: "creation",
       title: "Make the start a choice",
-      text: "The sport now has its identity (GDD v1.18). Next: country difficulty, recommended starts and difficulty presets.",
+      text: "The sport now has its identity (GDD v1.18). Country difficulty, recommended starts and difficulty presets are item 11 of the remaining build order (tech plan 2.37), after the final tuning.",
       tag: "Later",
     },
     {
@@ -136,6 +142,13 @@ window.SF_PROGRESS = {
     },
   ],
   history: [
+    {
+      date: "2026-12-06",
+      type: "Design",
+      title: "The remaining build order (tech plan 2.37)",
+      text: "Everything left in the game's systems ranked into one order: the rivals compete (v1.46 a and b), map lenses, negative events and personal stories, rival leagues with stars and culture (v1.46 c), the sheltering effect if needed, the turn recap on the map, deeper players with awards' pull, the Almanac's charts, a content depth pass, the final tuning from playthrough data, difficulty and recommended starts, and a UI pass last. Phase 2 (scenarios, shareable moments) and player readiness stay outside it.",
+      system: "rivals",
+    },
     {
       date: "2026-12-06",
       type: "Built",
@@ -1061,7 +1074,7 @@ window.SF_PROGRESS = {
       icon: "04",
       summary:
         "Four tracks that Prestige is invested in by dials: levels open at thresholds, forks arrive as cards, and efficiency rises with every unit.",
-      next: "Tech plan 2.35 (GDD v1.44): steps 1–4 are built and step 5's thresholds are tuned against milestones. The dial check is built (passes by its rule, Grassroots-heavy fastest in practice; accepted until the remaining rivals). Forced-side fork measurement, tier arrival turns and the dial check's rerun wait on the remaining rivals (deferred 2026-12-03).",
+      next: "Tech plan 2.35 is built and its checks reran with all eight rivals (2.36 step 9, 2026-12-06); the misses wait for the final tuning (tech plan 2.37 item 10).",
       depends: ["world"],
       sources: [
         ["Playable growth board", "../growth-tree/production.md"],
@@ -1082,7 +1095,7 @@ window.SF_PROGRESS = {
         ],
         [
           "partial",
-          "Meaningful build diversity: bots buy nearly every level, so the forks carry the choice; fork side shares not yet recorded",
+          "Meaningful build diversity: bots buy nearly every level, so the forks carry the choice; forced-side shares recorded (2026-12-06), the level-12 forks never reached before the win",
         ],
         ["built", "Culture track nurtures traditions; shaping forks change the sport everywhere"],
         [
@@ -1090,8 +1103,8 @@ window.SF_PROGRESS = {
           "Infrastructure folded into Institutions; no Global track; tracks open at tiers 1/2/3/3 (decided GDD v1.43)",
         ],
         [
-          "planned",
-          "Forced-side fork measurement: each side the better pick for about a third of starts (GDD v1.43)",
+          "built",
+          "Forced-side fork measurement: no side under a third beyond noise on any track (tech plan 2.36 step 9, 2026-12-06)",
         ],
         [
           "built",
@@ -1106,12 +1119,12 @@ window.SF_PROGRESS = {
           "Thresholds tuned against the campaign's milestones, not turns: levels open at each tier-up and at the win (GDD v1.44 item 13)",
         ],
         [
-          "planned",
-          "Forced-side fork measurement, and a rerun of the growth checks once the remaining rivals are built (tech plan 2.35 step 5)",
+          "built",
+          "The growth checks rerun with all eight rivals (tech plan 2.36 step 9): tiers 2 and 4 early, accepted until the final tuning",
         ],
         [
           "partial",
-          "The dial check: built and passing by its rule, but Grassroots-heavy is fastest in every mid and late phase and Institutions or Culture never close; speed through tiers cannot see what they buy; accepted for now, rerun with the remaining rivals (GDD v1.44 item 11)",
+          "The dial check: passing by its rule, but Grassroots-heavy is fastest and other heavy splits mostly never win by turn 340 (rerun 2026-12-06); accepted until the final tuning (tech plan 2.37 item 10)",
         ],
         [
           "built",
@@ -1233,7 +1246,7 @@ window.SF_PROGRESS = {
       icon: "07",
       summary:
         "Incumbents defend their territory, win fans back near global #1 and swing with their world championships.",
-      next: "Tech plan 2.36 (GDD v1.45): the six rivals play with approved fan data, championships and voices, and every sport has its color and glyph on the map, the standings and the country card (steps 3–5, 2026-12-04); the runner reports the harder anchors and the combined-defense peak (step 6) and the sweep has run (step 7, 2026-12-05: every band met but the contest, #1 lost before the win 69% against 35–65%); the #1 contest is retuned for eight rivals (step 8, nearTop.maxIntensity 4 → 3.75: 45% lost before the win); step 9's deferred checks ran (2026-12-06): tier arrival judged (tiers 2 and 4 early), collapse rate and focus pace unchanged, the dial check passing by rule with non-Grassroots splits rarely winning, forced-side forks with no side flagged. Accepted as is by the designer (2026-12-06): the final tuning waits for more manual playthrough data.",
+      next: "Tech plan 2.36 is built (2026-12-06). Next: the rivals compete (GDD v1.46 stages a and b), item 1 of the remaining build order (tech plan 2.37); design session first.",
       depends: ["world"],
       sources: [
         ["Rival simulation", "../../src/sim/rivals.ts"],
@@ -1260,8 +1273,8 @@ window.SF_PROGRESS = {
         ["built", "Contested victory hold: about half lose #1 before the win (53%)"],
         ["built", "Rivals escalate sooner and spend first in big rich markets"],
         [
-          "partial",
-          "Basketball, American football, baseball, ice hockey, rugby and combat sports as rivals (GDD v1.45, tech plan 2.36): playing with researched fan data, their genomes, championships and voices, combat sports without rule copying (steps 3–4), with a color and glyph each, the #1 sport key, standings, escalation rings and the country card's rival list (step 5); runner reports, the sweep and the retune remain",
+          "built",
+          "Basketball, American football, baseball, ice hockey, rugby and combat sports as rivals (GDD v1.45, tech plan 2.36, all nine steps, 2026-12-04 to 2026-12-06)",
         ],
         ["built", "One quarter per turn at every tier (GDD v1.45 topic 4b)"],
         ["planned", "Rival-to-rival competition (its own design session)"],
