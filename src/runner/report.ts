@@ -26,6 +26,19 @@ export interface WhereAndWhen {
 }
 
 /** What one rival did and how it held up over a campaign (GDD Rival AI; tech plan 2.1). */
+/**
+ * The combined-defense watch (GDD v1.45 topic 8): the most countermoves (reclaim and the timed
+ * ones; rule copying is not aimed at a country) bought in one country in one quarter, across
+ * all rivals, and how many rivals bought them. The first such peak in the campaign.
+ */
+export interface CombinedDefensePeak {
+  countermoves: number;
+  rivals: number;
+  countryId: string;
+  turn: number;
+  quarter: number;
+}
+
 export interface RivalCampaignReport {
   sportId: string;
   budgetSpent: number;
@@ -328,6 +341,8 @@ export interface CampaignResult {
   /** Units invested in all tracks and levels open after the sampled turns that were played. */
   growthTimeline: { turn: number; invested: number; levels: number }[];
   rivalReports: RivalCampaignReport[];
+  /** The most countermoves rivals bought in one country in one quarter (GDD v1.45 topic 8). */
+  combinedDefense: CombinedDefensePeak | null;
   landmarks: number;
   /** First time each tier was reached: turns completed and quarters elapsed at that moment. */
   tierReached: Record<string, { turnsCompleted: number; quartersElapsed: number }>;
@@ -423,6 +438,32 @@ export function countBy(values: (number | string)[]): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const value of values) counts[value] = (counts[value] ?? 0) + 1;
   return counts;
+}
+
+/** The combined-defense watch across campaigns: the peak per campaign and the highest seen. */
+export function combinedDefenseAggregate(results: CampaignResult[]) {
+  const peaks = results.map((r) => r.combinedDefense?.countermoves ?? 0);
+  const highest = results.reduce<CampaignResult | null>(
+    (best, r) =>
+      (r.combinedDefense?.countermoves ?? 0) > (best?.combinedDefense?.countermoves ?? 0)
+        ? r
+        : best,
+    null,
+  );
+  return {
+    ...distribution(peaks),
+    /** Campaigns whose peak came from two or more rivals at once. */
+    severalRivals: results.filter((r) => (r.combinedDefense?.rivals ?? 0) >= 2).length,
+    highest:
+      highest?.combinedDefense == null
+        ? null
+        : {
+            ...highest.combinedDefense,
+            anchor: highest.anchorCountryId,
+            bot: highest.bot,
+            seed: highest.seed,
+          },
+  };
 }
 
 /** Rival activity across campaigns: medians per campaign, and the lowest points seen anywhere. */
@@ -1108,6 +1149,7 @@ export function aggregate(results: CampaignResult[], tierCount: number) {
     },
     landmarks: distribution(results.map((r) => r.landmarks)),
     rivals: rivalAggregate(results),
+    combinedDefense: combinedDefenseAggregate(results),
     campaignsWithInvariantViolations: results.filter((r) => r.invariantViolations.length > 0)
       .length,
   };

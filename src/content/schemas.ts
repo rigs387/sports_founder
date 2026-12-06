@@ -1778,6 +1778,10 @@ export const configFileSchema = z.strictObject({
     nodeDominanceGenomesPerBot: z.int().min(1),
     experimentAnchors: z.int().min(1),
     hardAnchor: z.string().min(1),
+    /** The harder anchors (GDD v1.45 topic 8): the builder must win from one at least once. */
+    harderAnchors: z.array(z.string().min(1)).min(1),
+    harderAnchorSeeds: z.int().min(1),
+    harderAnchorBot: z.string().min(1),
     /** The flagship broadcast's share of the player's world media reach exposure (GDD v1.23). */
     flagshipBroadcastShare: z.tuple([unitInterval, unitInterval]),
     /** A full slate of ordinary deals as a share of the media line it replaces (GDD v1.28). */

@@ -1398,6 +1398,13 @@ balanceTargets:
   experimentAnchors: 12
   # The signature hard anchor for the "hard anchors are winnable" criterion (GDD Map and markets).
   hardAnchor: tuvalu
+  # The harder anchors (GDD v1.45 topic 8, decided 2026-12-04): big markets that lose most of
+  # their passive share to defending rivals. Hard, not hopeless: the hard-anchor experiment plays
+  # this bot from each, these seeds each, stopping at the win, and needs one win across them. A
+  # miss is reported, never fixed by softening those markets.
+  harderAnchors: [ united-states, canada, japan, philippines, new-zealand ]
+  harderAnchorSeeds: 2
+  harderAnchorBot: builder
   # The flagship broadcast's share of the player's world media reach exposure (GDD v1.23): the
   # population-weighted media exposure the broadcast and pulse add, ÷ all media exposure, averaged
   # over a campaign's turns (each over its quarters). Judged on campaigns whose seat is in a large

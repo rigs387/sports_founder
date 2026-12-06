@@ -113,7 +113,9 @@ Usage: npm run sim -- [options]
                                         balanceTargets.naiveBotCollapseSeeds seeds per anchor (or
                                         --campaigns if higher)
                        hard-anchor      wins from the hard anchor, per bot; the best bot must
-                                        win some of the time
+                                        win some of the time; and the builder from the
+                                        harder anchors (balanceTargets.harderAnchors, stopping
+                                        at the win), which must win at least once
                        pacing           turns to each PP tier and to the first win against the
                                         GDD budget table (campaigns stop at the win)
                        dials            the dial check: the builder holds each split in
@@ -274,6 +276,23 @@ function printHardAnchor(report: HardAnchorReport): void {
   }
   console.log(
     `  Hard anchors are winnable: ${report.passed ? `PASSED (best bot ${report.bestBot})` : "FAILED (no bot won)"}`,
+  );
+  const harder = report.harder;
+  console.log(
+    `
+Harder anchors (GDD v1.45): ${harder.bot}, ${harder.seeds.length} seed(s) each, random genomes, up to ${report.turns} turns, stopping at the win`,
+  );
+  for (const anchor of harder.anchors) {
+    const mine = harder.campaigns.filter((c) => c.anchor === anchor);
+    const runs = mine.map((c) =>
+      c.wonTurn !== null
+        ? `seed ${c.seed} won turn ${c.wonTurn} (year ${c.wonYears?.toFixed(1) ?? "-"})`
+        : `seed ${c.seed} ${c.collapsed ? `collapsed turn ${c.turnsPlayed}` : `no win, rank ${c.rank}`}${c.reachedFirst ? " (reached #1)" : ""}, peak tier ${c.peakTier}`,
+    );
+    console.log(`  ${anchor.padEnd(14)} ${runs.join("; ")}`);
+  }
+  console.log(
+    `  Harder anchors, at least one win: ${harder.passed ? `PASSED (${harder.wins}/${harder.campaigns.length})` : `FAILED (0/${harder.campaigns.length})`}`,
   );
 }
 
@@ -485,6 +504,13 @@ function printRivalActivity(agg: ReturnType<typeof aggregate>): void {
   console.log(
     `  Years until the player's hardcore fans outnumber every rival's in the anchor: overtook in ${overtake.overtook}/${overtake.of}; median ${overtake.median === null ? "-" : overtake.median.toFixed(1)}, p10 ${overtake.p10 === null ? "-" : overtake.p10.toFixed(1)}, p90 ${overtake.p90 === null ? "-" : overtake.p90.toFixed(1)}`,
   );
+  // The combined-defense watch (GDD v1.45 topic 8): a per-country cap becomes a decision only
+  // if countermoves pile up in single countries.
+  const defense = agg.combinedDefense;
+  const top = defense.highest;
+  console.log(
+    `  Combined defense, the most countermoves bought in one country in one quarter (per campaign): median ${fmt(defense.median)}, p90 ${fmt(defense.p90)}, max ${fmt(defense.max)}${top ? ` (${top.countryId}, turn ${top.turn}, ${top.rivals} rival(s); anchor ${top.anchor}, ${top.bot}, seed ${top.seed})` : ""}; from two or more rivals in ${defense.severalRivals}/${agg.campaigns}`,
+  );
   for (const rival of agg.rivals) {
     const m = rival.medianPerCampaign as Record<string, number | null>;
     const n = (key: string) => fmt(m[key] ?? null);
@@ -672,7 +698,17 @@ async function main(): Promise<number> {
       case "hard-anchor": {
         // "The best bot wins from the hard anchor", so the competent builder bot plays too.
         const hardAnchorBots = checkBots(listOf(values.bots) ?? EXPERIMENT_BOTS);
-        const settings = { anchor: hardAnchor, bots: hardAnchorBots, seeds, turns };
+        const targets = world.config.balanceTargets;
+        const harderBot = checkBots([targets.harderAnchorBot])[0] ?? "builder";
+        const settings = {
+          anchor: hardAnchor,
+          bots: hardAnchorBots,
+          seeds,
+          turns,
+          harderAnchors: checkAnchors(world, targets.harderAnchors),
+          harderBot,
+          harderSeeds: Array.from({ length: targets.harderAnchorSeeds }, (_, i) => firstSeed + i),
+        };
         jobs.push({
           id: experiment,
           plans: hardAnchorPlans(settings),

@@ -190,6 +190,19 @@ export interface HardAnchorBotResult {
   survivedAllTurns: number;
 }
 
+/** One campaign from a harder anchor (GDD v1.45 topic 8). */
+export interface HarderAnchorCampaign {
+  anchor: string;
+  seed: number;
+  wonTurn: number | null;
+  wonYears: number | null;
+  reachedFirst: boolean;
+  rank: number;
+  collapsed: boolean;
+  turnsPlayed: number;
+  peakTier: number;
+}
+
 export interface HardAnchorReport {
   anchor: string;
   seeds: number[];
@@ -198,6 +211,19 @@ export interface HardAnchorReport {
   /** "Hard anchors are winnable": the best bot wins some of the time. */
   bestBot: BotId | null;
   passed: boolean;
+  /**
+   * The harder anchors (GDD v1.45 topic 8: markets whose passive share defending rivals take):
+   * one bot, a few seeds each, stopping at the win; at least one win across them. A miss is
+   * reported, never fixed by softening those markets.
+   */
+  harder: {
+    anchors: string[];
+    bot: BotId;
+    seeds: number[];
+    campaigns: HarderAnchorCampaign[];
+    wins: number;
+    passed: boolean;
+  };
 }
 
 interface HardAnchorSettings {
@@ -205,12 +231,26 @@ interface HardAnchorSettings {
   bots: BotId[];
   seeds: number[];
   turns: number;
+  harderAnchors: string[];
+  harderBot: BotId;
+  harderSeeds: number[];
+}
+
+function harderAnchorPlans(settings: HardAnchorSettings): CampaignPlan[] {
+  return settings.harderAnchors.flatMap((anchor) =>
+    settings.harderSeeds.map((seed) =>
+      randomGenomePlan(seed, anchor, settings.harderBot, settings.turns, true),
+    ),
+  );
 }
 
 export function hardAnchorPlans(settings: HardAnchorSettings): CampaignPlan[] {
-  return settings.bots.flatMap((bot) =>
-    settings.seeds.map((seed) => randomGenomePlan(seed, settings.anchor, bot, settings.turns)),
-  );
+  return [
+    ...settings.bots.flatMap((bot) =>
+      settings.seeds.map((seed) => randomGenomePlan(seed, settings.anchor, bot, settings.turns)),
+    ),
+    ...harderAnchorPlans(settings),
+  ];
 }
 
 export function runHardAnchor(
@@ -244,6 +284,21 @@ export function runHardAnchor(
   const best = [...bots].sort(
     (a, b) => b.wins / Math.max(1, b.campaigns) - a.wins / Math.max(1, a.campaigns),
   )[0];
+  const harder = harderAnchorPlans(settings).map((plan): HarderAnchorCampaign => {
+    const r = playCounted(play, plan, onCampaign).result;
+    return {
+      anchor: plan.anchorCountryId,
+      seed: plan.seed,
+      wonTurn: r.wonTurn,
+      wonYears: r.wonYears,
+      reachedFirst: r.firstTopTurn !== null,
+      rank: r.player.rank,
+      collapsed: r.collapsed,
+      turnsPlayed: r.turnsPlayed,
+      peakTier: r.peakTier,
+    };
+  });
+  const harderWins = harder.filter((c) => c.wonTurn !== null).length;
   return {
     anchor: settings.anchor,
     seeds: settings.seeds,
@@ -251,6 +306,14 @@ export function runHardAnchor(
     bots,
     bestBot: best && best.wins > 0 ? best.bot : null,
     passed: bots.some((bot) => bot.wins > 0),
+    harder: {
+      anchors: settings.harderAnchors,
+      bot: settings.harderBot,
+      seeds: settings.harderSeeds,
+      campaigns: harder,
+      wins: harderWins,
+      passed: harderWins > 0,
+    },
   };
 }
 

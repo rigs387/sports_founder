@@ -19,6 +19,7 @@ import {
   eventChoicePayer,
   type GameState,
   type Genome,
+  type Landmark,
   leagueCosts,
   leagueIncomePerQuarter,
   mediaReachFrom,
@@ -41,6 +42,7 @@ import {
 import { type BotId, runBot } from "./policy";
 import {
   type CampaignResult,
+  type CombinedDefensePeak,
   type CountryRow,
   GROWTH_TIMELINE_TURNS,
   type RivalCampaignReport,
@@ -72,6 +74,35 @@ export interface PlayedCampaign {
   turnRows: TurnRow[];
   countryRows: CountryRow[];
   finalState: GameState;
+}
+
+/** The most countermoves bought in one country in one quarter, across rivals (GDD v1.45). */
+export function combinedDefensePeak(landmarks: readonly Landmark[]): CombinedDefensePeak | null {
+  const groups = new Map<string, { peak: CombinedDefensePeak; sports: Set<string> }>();
+  let best: CombinedDefensePeak | null = null;
+  for (const landmark of landmarks) {
+    if (landmark.kind !== "rivalCountermove") continue;
+    const key = `${landmark.quarter}|${landmark.countryId}`;
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        peak: {
+          countermoves: 0,
+          rivals: 0,
+          countryId: landmark.countryId,
+          turn: landmark.turn,
+          quarter: landmark.quarter,
+        },
+        sports: new Set(),
+      };
+      groups.set(key, group);
+    }
+    group.sports.add(landmark.sportId);
+    group.peak.countermoves += 1;
+    group.peak.rivals = group.sports.size;
+    if (best === null || group.peak.countermoves > best.countermoves) best = group.peak;
+  }
+  return best === null ? null : { ...best };
 }
 
 /** Lowest points one rival reached over a campaign, observed after every turn. */
@@ -601,6 +632,7 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
   );
   const count = (kind: string) => state.landmarks.filter((l) => l.kind === kind).length;
 
+  const combinedDefense = combinedDefensePeak(state.landmarks);
   const rivalReports = rivalSports.map((sport, r): RivalCampaignReport => {
     const rival = state.rivals[r];
     const low = lows[r];
@@ -994,6 +1026,7 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
       ),
       growthTimeline,
       rivalReports,
+      combinedDefense,
       landmarks: state.landmarks.length,
       tierReached,
       invariantViolations: [...violations],

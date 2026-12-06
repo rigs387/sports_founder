@@ -79,8 +79,12 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   repetition: 5 anchors misread the win contest as 19% when 12 read 36%), optionsGenomesPerAnchor (40),
   nodeDominanceGenomesPerBot (15), naiveBotCollapseSeeds (15), three bots for rivals and
   hard-anchor. The options experiment flags an option or node only when its share is above the
-  limit beyond sampling noise. Pacing uses typical-size anchors by default. Every run also prints
-  rival activity, the peak player hardcore share, and the growth tree report.
+  limit beyond sampling noise. Pacing uses typical-size anchors by default. `hard-anchor` also
+  plays the builder from `balanceTargets.harderAnchors` (the US, Canada, Japan, the
+  Philippines, New Zealand; 2 seeds each, stopping at the win; at least one win, GDD v1.45
+  topic 8), so give it `--turns 340`. Every run also prints rival activity (a line per rival
+  and the combined-defense peak: the most countermoves bought in one country in one quarter),
+  the peak player hardcore share, and the growth tree report.
 - Run one experiment at a time, only the one measuring what changed, and `--experiment all` only
   when the user asks (it will usually need `--turns` or `--campaigns` cut to fit the budget). Pick
   the experiment that measures the question: the win contest is printed by every run; `rivals`

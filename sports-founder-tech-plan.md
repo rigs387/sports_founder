@@ -2139,7 +2139,7 @@ designer plays, 2026-10-08); older saves are refused with the usual message.
 
 ### 2.36 Build Plan: The Remaining Rival Sports (GDD v1.45)
 
-Designed 2026-12-04; steps 1–5 built 2026-12-04. Basketball, American football, baseball, ice hockey, rugby and
+Designed 2026-12-04; steps 1–6 built 2026-12-04 and 2026-12-05. Basketball, American football, baseball, ice hockey, rugby and
 the combat sports bucket join soccer and cricket as rivals that work as rivals do today;
 rival-to-rival competition is a later design session. Every turn becomes one quarter (GDD v1.45
 topic 4b). It takes over 2.35 step 5's deferred checks (step 9).
@@ -2325,6 +2325,20 @@ no migration (only the designer plays); older saves are refused with the usual m
    US, Canada, Japan, the Philippines, New Zealand; 2 seeds each; at least one win across them).
    Every run prints the most countermoves bought in one country in one quarter across rivals
    (the watch for topic 8's combined defense) and the per-rival lines for all eight.
+   *Built 2026-12-05.* `balanceTargets.harderAnchors`, `harderAnchorSeeds` (2) and
+   `harderAnchorBot` (builder); `hard-anchor` plays them with random genomes, stopping at the
+   win, after the Tuvalu bots, and reports each campaign (win turn and year, or rank, collapse,
+   reached #1, peak tier) and its own criterion (at least one win), apart from Tuvalu's. Every
+   run prints the combined-defense line (`combinedDefensePeak` in `src/runner/campaign.ts`,
+   `CampaignResult.combinedDefense`): reclaim and timed countermoves (not rule copying) grouped
+   by country and quarter, the campaign's first peak and how many rivals bought it; the median,
+   p90 and highest across campaigns, where, and in how many the peak came from two or more
+   rivals. The per-rival lines already covered every rival in the world. First read (340
+   turns, Tuvalu 2 seeds a bot): the harder anchors won 9 of 10 (Japan and the Philippines in
+   years 60–67, the US, Canada and New Zealand 73–79; the US's seed 1 held #1 without the
+   win), so they are slower, not much harder; combined defense peaked at 4 countermoves in one
+   country in one quarter (Canada, 4 rivals), median 3. Tuvalu: no bot won, all collapsed.
+   Neither is tuned here (steps 7–8).
 7. **The sweep** (topic 1). One pacing run per added sport, cumulative, in the order basketball,
    American football, baseball, ice hockey, rugby, combat sports (`--rivals`), no retuning
    between: the win in years, #1 lost before the win, collapses, levels at milestones, rival
