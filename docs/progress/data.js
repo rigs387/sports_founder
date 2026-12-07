@@ -145,6 +145,20 @@ window.SF_PROGRESS = {
     {
       date: "2026-12-06",
       type: "Built",
+      title: "Trends on (build plan 2.38 step 4)",
+      text: "The sim reads the approved trends: each rival's annual fan-share trend by continent, with country overrides, halving every 25 years (config). The rivals' resting point follows the projection: the correction is solved each in-game year at the projected shares. With the trends in, rivals fell into two-way arms races: soccer's US trend read as ground taken, basketball pushed back, and each countermove gave the other side ground (US soccer 43% to 86% of the population in ten years; the ceiling failed at 0.934). Measured alternatives each failed alone; the designer chose a rival pressing another only while it is itself losing fans there, with countermoves against rivals at a quarter of their size (rivals' side only; the contest with the player is untouched). The drift check now passes (3 seeds × 80 years): every sport within 14% of its projection, 5% of countries changing their leading sport, the ceiling at 0.706, no rival wiped out; about 47 countermoves between rivals a campaign. Speed 2.00 s per 100 turns. Checks: types, purity and tests pass (758 tests in 95 files); Biome passes on src, tests and scripts.",
+      system: "rivals",
+    },
+    {
+      date: "2026-12-06",
+      type: "Built",
+      title: "Rival against rival (build plan 2.38 step 3)",
+      text: "Every modeled sport now poaches every other, a rival's front against the puller resisting it; the correction is solved with it, so the world still rests. Rivals open fronts against other rivals and buy reclaim, media blitz and youth programs against them, each in its own countermove order with the reason recorded (soccer, baseball, ice hockey and rugby lead with youth programs; cricket and American football with broadcast deals; basketball and combat sports with media blitz). Near the win rivals serve their fronts against the player first. The decided pressure rule let random noise start fights (204 escalations and 39 countermoves in 20 years with no championship), so the designer chose ground taken: a rival escalates when another holds hardcore fans above its 2026 level there (watching +10%, defending +20%, entrenched +40%); noise never reaches it. Rule copying stays recognizable: soccer, cricket and baseball keep their structure, one step from the real rule, two traits changed at most. Save format 38, migrated from 37. Measured with competition alone (drift, 3 seeds × 340 turns): every sport holds for about 50 years, then fights chain from championship ground; the drift check fails on basketball +25.3% (band ±25%) and the ceiling (Puerto Rico 0.906 against 0.75); 4% leader changes, no elimination. Step 4 tunes the rivals' side. Speed 2.13 s per 100 turns. Checks: types, purity and tests pass (757 tests in 95 files); Biome passes on src, tests and scripts.",
+      system: "rivals",
+    },
+    {
+      date: "2026-12-06",
+      type: "Built",
       title: "One fan model and the correction (build plan 2.38 step 2)",
       text: "Rivals now convert, churn and spread on the player's base rates, with their own genome fit, similarity to the strongest other sport, and exposure from their own fans (media reach weighted by the source market's wealth). A per-country correction, solved once per world from content and never saved, makes the real 2026 world rest with no player; \"other sports\" is pulled by every modeled sport and recruits from people with no hardcore sport. Removed: the rival rates, rival replacement and the countermoves' home lift. New ground was first decided as the continent median; measured, it grew baseball +407% in a decade, so the designer revised it the same day to no entry until a bounded spread mechanism is designed after step 4. --experiment drift plays with no player at all and passes: every sport within 9% of the start over 80 years (rugby +8.6% the most, from its championships), 1% of countries changing leader, peak hardcore 0.59 against the 0.75 ceiling, no elimination. Measured cost: the pacing experiment's builder reached #1 in 0 of 36 campaigns and tiers 2 and 4 arrive early, to be retuned in step 6. Speed: 1.82 s per 100 turns. Checks: types, purity and tests pass (749 tests in 94 files); Biome passes on src, tests and scripts (its errors are in the untracked docs/game-review.html).",
       system: "rivals",
@@ -1267,7 +1281,7 @@ window.SF_PROGRESS = {
       icon: "07",
       summary:
         "Incumbents defend their territory, win fans back near global #1 and swing with their world championships.",
-      next: "The rivals compete (GDD v1.47, build plan 2.38): steps 1 (the trends data) and 2 (one fan model, the correction and the drift check) are built (2026-12-06). Next: step 3, rival against rival. The #1 contest is off (0 of 36 builder campaigns reached #1) until step 6 retunes it.",
+      next: "The rivals compete (GDD v1.47, build plan 2.38): steps 1 (the trends data), 2 (one fan model, the correction and the drift check) 3 (rival against rival) and 4 (trends on; the drift check passes) are built (2026-12-06). Next: step 5, on screen (rival toasts, contesting lines, measured direction), then step 6 retunes the #1 contest. The #1 contest is off (0 of 36 builder campaigns reached #1) until step 6 retunes it.",
       depends: ["world"],
       sources: [
         ["Rival simulation", "../../src/sim/rivals.ts"],
@@ -1302,15 +1316,23 @@ window.SF_PROGRESS = {
         ["built", "One quarter per turn at every tier (GDD v1.45 topic 4b)"],
         [
           "built",
-          "Real trends by sport and region, sourced and approved (GDD v1.47, build plan 2.38 step 1); the sim reads them from step 4",
+          "Real trends by sport and region, sourced and approved (GDD v1.47, build plan 2.38 step 1)",
         ],
         [
           "built",
           "One fan model for every sport, the per-country correction and the drift check (GDD v1.47, build plan 2.38 step 2)",
         ],
         [
+          "built",
+          "Rivals compete with each other: poaching for every pair, fronts on ground taken, countermoves in each sport's own order, rule-copying guardrails (GDD v1.47, build plan 2.38 step 3)",
+        ],
+        [
+          "built",
+          "Real trends move the world, fading over decades; the no-player drift check passes (GDD v1.47, build plan 2.38 step 4)",
+        ],
+        [
           "planned",
-          "Rival-to-rival competition, trends on and the contest retuned (GDD v1.47, build plan 2.38 steps 3-6)",
+          "Rival news on screen and the #1 contest retuned (GDD v1.47, build plan 2.38 steps 5-6)",
         ],
       ],
     },

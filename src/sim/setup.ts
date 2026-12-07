@@ -72,6 +72,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
       formationReadyQuarter: 0,
       // No rival is paying attention yet, and no countermove is in effect.
       defense: world.rivals.map((rival) => newFront(rival.id)),
+      contests: [],
       countermoves: [],
     };
   });

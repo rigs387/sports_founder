@@ -48,6 +48,11 @@ export interface RivalCampaignReport {
   deescalations: number;
   countermoves: Record<CountermoveKind, number>;
   countermovesTotal: number;
+  /** Against other rivals (GDD v1.47 topic 2): its fronts' escalations and its countermoves. */
+  contestEscalations: number;
+  contestCountermoves: number;
+  /** Countermoves other rivals bought against it. */
+  contestTargeted: number;
   /** Genome axes that differ from the rival's content genome at the end (rule copying). */
   finalGenomeChanges: number;
   peakAnchorLevel: EscalationLevel;
@@ -515,6 +520,9 @@ export function rivalAggregate(results: CampaignResult[]) {
         escalations: of((r) => r.escalations),
         deescalations: of((r) => r.deescalations),
         countermoves: of((r) => r.countermovesTotal),
+        contestEscalations: of((r) => r.contestEscalations),
+        contestCountermoves: of((r) => r.contestCountermoves),
+        contestTargeted: of((r) => r.contestTargeted),
         ...Object.fromEntries(COUNTERMOVES.map((kind) => [kind, of((r) => r.countermoves[kind])])),
         anchorHardcoreShareStart: of((r) => r.anchorHardcoreShareStart),
         anchorHardcoreShareEnd: of((r) => r.anchorHardcoreShareEnd),

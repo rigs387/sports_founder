@@ -677,6 +677,11 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
       deescalations: mine.filter((l) => l.kind === "rivalDeescalated").length,
       countermoves,
       countermovesTotal: Object.values(countermoves).reduce((sum, n) => sum + n, 0),
+      contestEscalations: mine.filter((l) => l.kind === "contestEscalated").length,
+      contestCountermoves: mine.filter((l) => l.kind === "contestCountermove").length,
+      contestTargeted: state.landmarks.filter(
+        (l) => l.kind === "contestCountermove" && l.targetId === sport.id,
+      ).length,
       finalGenomeChanges: rival
         ? Object.entries(rival.genome).filter(
             ([axis, option]) =>

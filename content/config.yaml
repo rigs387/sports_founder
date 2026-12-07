@@ -281,6 +281,23 @@ rivalAI:
     # meaningful share.
     deescalationRatio: 0.5
     deescalationQuarters: 8
+  # Rival against rival (GDD v1.47 topic 2.2; ground taken, decided 2026-12-06): a rival's front
+  # against another rival in a country climbs on the target's hardcore fans above its 2026 level
+  # there, as a share of that level or of meaningfulHardcoreShare of the population if larger (so
+  # a few fans of a tiny sport never count; no smoothing: it is a level, not a flow), at these
+  # thresholds ÷ the market's value; it steps down after deescalationQuarters below
+  # deescalationRatio of its level's threshold, and needs minQuartersAtLevel between climbs. It
+  # presses only while it is itself below its own 2026 level there (losing fans; decided
+  # 2026-12-06, build plan 2.38 step 4), so two rising rivals never feed an arms race.
+  # Random noise moves a rival's level at most 4.7% of its 2026 fans in 20 years, so only
+  # championships, countermoves and trends start fights. Never the near-#1 intensity.
+  contest:
+    thresholds: { watching: 0.1, defending: 0.2, entrenched: 0.4 }
+    # Size of a countermove bought against another rival, against its size against the player
+    # (media blitz and youth boosts, reclaim share): tuned for the drift check (decided
+    # 2026-12-06, build plan 2.38 step 4), apart from the contest with the player. At full size
+    # the drift check failed the ceiling (Canada 0.833); at 0.25 it passed (peak 0.706).
+    effect: 0.25
   # All rivals defend harder as the player approaches global #1 (defending their position, not
   # hunting). ratio = player Fandom Score ÷ the best rival's; intensity rises linearly from 1 at
   # startRatio to maxIntensity at peakRatio and stays there beyond. peakRatio sits a little past 1
@@ -321,7 +338,37 @@ rivalAI:
   # bigger countries cost more to defend, but less than in proportion, so a rival can afford its
   # populous heartlands.
   costPopulationExponent: 0.5
-  preference: [reclaim, youthPrograms, mediaBlitz, sponsorLockout, broadcastDeal, ruleCopying]
+  # Each rival's countermove character (GDD v1.47 topic 2.5, hand calls 2026-12-06): its own
+  # preference order, with the reason beside it. Every rival lists every countermove once. Reclaim
+  # leads everywhere because it is bought only where allowed (near #1 against the player; where
+  # the rival is Entrenched and was the incumbent against a rival). Against a rival, sponsor
+  # lockout and broadcast deal are skipped (they aim only at the player until rival leagues
+  # exist, stage c). Combat sports never copies rules (`copiesRules: false`).
+  preference:
+    soccer:
+      order: [reclaim, youthPrograms, mediaBlitz, sponsorLockout, broadcastDeal, ruleCopying]
+      reason: "Academies are soccer's real defense: every club from the village up runs a youth system."
+    cricket:
+      order: [reclaim, broadcastDeal, youthPrograms, mediaBlitz, sponsorLockout, ruleCopying]
+      reason: "Cricket's money and reach are its broadcast rights (the IPL and ICC media deals)."
+    basketball:
+      order: [reclaim, mediaBlitz, youthPrograms, sponsorLockout, broadcastDeal, ruleCopying]
+      reason: "Basketball grows abroad through marketing and its stars' media reach."
+    american-football:
+      order: [reclaim, broadcastDeal, sponsorLockout, mediaBlitz, youthPrograms, ruleCopying]
+      reason: "American football is a television product: its leverage is the rights deal."
+    baseball:
+      order: [reclaim, youthPrograms, broadcastDeal, mediaBlitz, sponsorLockout, ruleCopying]
+      reason: "Baseball lives on youth leagues and academies (Little League, the Caribbean academies)."
+    ice-hockey:
+      order: [reclaim, youthPrograms, sponsorLockout, mediaBlitz, broadcastDeal, ruleCopying]
+      reason: "Hockey is built in minor hockey systems, and rink clubs live on local sponsors."
+    rugby:
+      order: [reclaim, youthPrograms, mediaBlitz, sponsorLockout, broadcastDeal, ruleCopying]
+      reason: "Rugby is passed on through school and club rugby."
+    combat-sports:
+      order: [reclaim, mediaBlitz, broadcastDeal, sponsorLockout, youthPrograms, ruleCopying]
+      reason: "Promoters sell fights through hype and pay-per-view, not youth systems."
   # Closed countermove list. A countermove needs the rival to be at minLevel or above in that
   # country. Timed countermoves last durationQuarters and are not bought again while in effect there.
   countermoves:
@@ -348,7 +395,18 @@ rivalAI:
     # axis where the player's option has the highest positive net lever delta there (affinity +
     # accessibility + depth) above the rival's own option. Changes the rival's genome everywhere.
     # Costs a flat amount (it is one global rulebook change).
-    ruleCopying: { minLevel: entrenched, cost: 30000, cooldownQuarters: 40 }
+    # Guardrails (GDD v1.47 topic 3.0) keep a rival recognizably itself: never a locked trait,
+    # at most maxSteps from its real rule (play structure, unordered, counts as one step), and at
+    # most maxTraitsChanged rule traits away from its real genome at once (copying back toward the
+    # real rule is always allowed). Locked: soccer keeps continuous play, cricket and baseball keep
+    # innings; combat sports copies nothing (`copiesRules: false`).
+    ruleCopying:
+      minLevel: entrenched
+      cost: 30000
+      cooldownQuarters: 40
+      maxSteps: 1
+      maxTraitsChanged: 2
+      locked: { soccer: [structure], cricket: [structure], baseball: [structure] }
   # World championships (GDD v1.17), on each rival's real quadrennial cycle: soccer's in June–July
   # (from 2026), cricket's one-day championship in October–November (from 2027). From its start
   # quarter for `quarters` quarters the rival's casual and hardcore conversion in every country are
@@ -398,13 +456,17 @@ worldChecks:
 rivalFans:
   minCasualShare: 0.01
 
-# Real trends for the rival sports (GDD v1.47 topic 3, build plan 2.38 step 1): every rate in
-# sports.yaml `trends` (the annual growth of a fan share at the campaign's start) must lie within
-# these bounds, the researched range; a rate outside it needs a design decision. The sim reads no
-# trends yet (step 4 adds the half-life).
+# Real trends for the rival sports (GDD v1.47 topic 3, build plan 2.38 steps 1 and 4): every rate
+# in sports.yaml `trends` (the annual growth of a fan share at the campaign's start) must lie
+# within these bounds, the researched range; a rate outside it needs a design decision. Each rate
+# halves every halfLifeYears (year y runs at rate × 0.5^(y ÷ halfLifeYears), as the approved review
+# projected), so trends shape the first decades and the world settles after. The rivals'
+# correction is solved each in-game year at the projected shares, so the resting point follows
+# the projection (src/sim/fan-model.ts).
 trends:
   minRate: -0.03
   maxRate: 0.05
+  halfLifeYears: 25
 
 # Leagues (GDD League tiers, Business Layer Phase 0 subset, League Health Ladder). Cash is per
 # country and never produces PP.
@@ -1371,8 +1433,9 @@ balanceTargets:
   # plays the none bot with no player at all (no founding fans, slot or league: an inert player
   # still spreads), one campaign per seed (--campaigns, 3; the anchor makes no difference), for
   # --turns (340). It passes when every sport's world fans end within worldTolerance of the
-  # projection (the 2026 world until trends are read, step 4), at most maxLeaderChangeShare of the
-  # countries where a rival leads change their leading rival, no country passes
+  # projection (the 2026 shares moved by the trends, GDD v1.47 topic 3.4), at most
+  # maxLeaderChangeShare of the countries where a rival leads change their leading rival, no
+  # country passes
   # worldChecks.maxSportCulture, and no rival loses every hardcore fan where it had them. It gates
   # every balance run.
   drift: { worldTolerance: 0.25, maxLeaderChangeShare: 0.1 }

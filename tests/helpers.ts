@@ -119,6 +119,20 @@ export function cardless(base: World): World {
   };
 }
 
+/** The world with every rival's trend at 0 (GDD v1.47 topic 3.3): the 2026 world rests. */
+export function noTrends(base: World): World {
+  return withWorld(base, (content) => {
+    for (const rival of content.rivals) {
+      rival.trends = {
+        continents: Object.fromEntries(
+          Object.keys(rival.trends.continents).map((key) => [key, 0]),
+        ) as typeof rival.trends.continents,
+        countries: {},
+      };
+    }
+  });
+}
+
 /**
  * The campaign with the player's sport removed: no fans, no focus slot, no league (the drift
  * check's world, GDD v1.47). Rivals convert on the player's base rates, so zeroing those rates

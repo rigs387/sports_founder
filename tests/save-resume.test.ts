@@ -125,14 +125,22 @@ describe("save and resume", () => {
   });
 
   it("refuses every save older than format 37, with no migration (GDD v1.45)", () => {
-    expect(SAVE_FORMAT_VERSION).toBe(37);
+    expect(SAVE_FORMAT_VERSION).toBe(38);
     const text = serializeSave(createCampaign(world, setupFor(3)));
     for (const version of [1, 36]) {
       const old = JSON.stringify({ ...JSON.parse(text), formatVersion: version });
       expect(() => deserializeSave(old, world)).toThrow(
-        new RegExp(`format version ${version}; this build reads version 37 and has no migration`),
+        new RegExp(`format version ${version}; this build reads version 38 and has no migration`),
       );
     }
+  });
+
+  it("migrates a format 37 save: no rival-against-rival fronts yet (GDD v1.47)", () => {
+    const state = createCampaign(world, setupFor(3));
+    const old = JSON.parse(serializeSave(state));
+    old.formatVersion = 37;
+    for (const country of old.state.countries) delete country.contests;
+    expect(serializeSave(deserializeSave(JSON.stringify(old), world))).toBe(serializeSave(state));
   });
 
   it("rejects a save whose league is invalid, naming the field", () => {

@@ -2897,6 +2897,25 @@ snowballing. Works alongside tier-scaled costs, tier-scaled negative events, and
       2. *Escalation:* a rival escalates against any sport gaining hardcore fans on its ground,
          by the same pressure rule and from its one budget; the near-#1 intensity applies only
          to its fronts against the player, so near the win rivals turn on the player first.
+         *Ground taken (decided 2026-12-06, build plan 2.38 step 3):* against another rival the
+         pressure is the target's hardcore fans above its 2026 level in that country, as a share
+         of that level (or of the meaningful 2% of the population if larger, so a few fans of a
+         tiny sport never count), on its own ladder in config (watching +10%, defending +20%, entrenched
+         +40%, divided by the market's value as on every front; de-escalating below half).
+         Fronts against the player keep the gains rule. Measured: on the gains rule random noise
+         alone set off 204 rival-against-rival escalations and 39 countermoves in 20 years with
+         no championship, and countermoves chained; noise moves a rival's level in a country at
+         most 4.7% of its 2026 fans in 20 years (90th percentile 2%), so only real events start
+         fights. *Only while losing (decided 2026-12-06, build plan 2.38 step 4):* a rival presses
+         a front against another rival only while it is itself below its own 2026 level there,
+         and countermoves bought against a rival run at a quarter of their size against the
+         player (`rivalAI.contest.effect`; the contest with the player is untouched). With the
+         trends on, rivals fell into two-way arms races (soccer's US trend read as ground taken,
+         each countermove gave the other side ground: US soccer 43% → 86% of the population in
+         ten years; the ceiling failed at 0.934); smaller countermoves alone still failed (US
+         0.803 at a quarter size), and the losing rule alone at full size failed (Canada 0.833).
+         Together the drift check passed: every sport within 14% of its projection, 5% leader
+         changes, ceiling 0.706.
       3. *Countermoves rival against rival:* reclaim, media blitz and youth programs aim at any
          sport; sponsor lockout and broadcast deal aim only at the player until rival leagues
          exist (stage c).

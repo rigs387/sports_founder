@@ -130,7 +130,13 @@ describe("hardcore poaching", () => {
       const next = stepQuarter(start, frozen);
       return fansOf(start, frozen, RIVAL).hardcore - fansOf(next, frozen, RIVAL).hardcore;
     };
-    const [one, three, eight] = [0.01, 0.03, 0.08].map(lossAt) as [number, number, number];
+    // Other rivals pull on it too (GDD v1.47): the player's pull is the loss above that.
+    const others = lossAt(0);
+    const [one, three, eight] = [0.01, 0.03, 0.08].map((share) => lossAt(share) - others) as [
+      number,
+      number,
+      number,
+    ];
     expect(one).toBeGreaterThan(100);
     expect(three / one).toBeCloseTo(3, 1);
     expect(eight / three).toBeCloseTo(8 / 3, 1);
@@ -144,14 +150,19 @@ describe("hardcore poaching", () => {
   it("is slow: under steady full-strength pressure a rival keeps most of its hardcore for decades", () => {
     // The player holds 30% of the country (full pull strength). Nobody converts anyone, so the
     // rival cannot rebuild, and it never defends: the worst case for the rival.
+    // Other rivals pull on it too (GDD v1.47), so the player's share of the loss is read against
+    // the same country with no player.
     let state = pressuredBy(Math.round(0.3 * population));
+    let alone = pressuredBy(0);
     const initial = fansOf(state, frozen, RIVAL).hardcore;
     expect(initial / population).toBeGreaterThan(0.1);
     const retained: Record<number, number> = {};
     for (let quarter = 1; quarter <= 80; quarter += 1) {
       state = stepQuarter(state, frozen);
+      alone = stepQuarter(alone, frozen);
       if (quarter % 20 === 0)
-        retained[quarter / 4] = fansOf(state, frozen, RIVAL).hardcore / initial;
+        retained[quarter / 4] =
+          fansOf(state, frozen, RIVAL).hardcore / fansOf(alone, frozen, RIVAL).hardcore;
     }
     expect(retained[5]).toBeGreaterThan(0.9);
     expect(retained[10]).toBeGreaterThan(0.8);
@@ -165,8 +176,10 @@ describe("hardcore poaching", () => {
     const loss = (state: GameState) =>
       fansOf(state, frozen, RIVAL).hardcore -
       fansOf(stepQuarter(state, frozen), frozen, RIVAL).hardcore;
-    const open = loss(pressured);
-    const entrenched = loss(withLevel(pressured, frozen, RIVAL, "entrenched"));
+    // The front against the player resists only the player's pull, not the other rivals'.
+    const others = loss(pressuredBy(0));
+    const open = loss(pressured) - others;
+    const entrenched = loss(withLevel(pressured, frozen, RIVAL, "entrenched")) - others;
     const resistance = frozen.config.poaching.defenseResistance.entrenched;
     expect(resistance).toBeLessThan(1);
     expect(entrenched).toBeGreaterThan(0);
@@ -219,6 +232,59 @@ describe("hardcore poaching", () => {
         expect(fansOf(state, brutal, sportId).hardcore, sportId).toBeGreaterThanOrEqual(floor);
       else expect(fansOf(state, brutal, sportId).hardcore, sportId).toBe(floor);
     }
+  });
+});
+
+describe("rival against rival (GDD v1.47 topic 2.1)", () => {
+  it("every rival pulls on every other rival, by the same rule as the player", () => {
+    const state = createCampaign(frozen, setupFor(1, COUNTRY));
+    const country = state.countries[countryIndex(frozen, COUNTRY)];
+    if (!country) throw new Error("no country");
+    const rates = poachingRates(country, state.sports, population, frozen.config);
+    const soccer = state.sports.findIndex((sport) => sport.id === RIVAL);
+    const strength = (s: number) =>
+      pullStrength((country.fans[s]?.hardcore ?? 0) / population, frozen.config);
+    // Soccer's pullers: the other rivals and the player's founding fans in its anchor.
+    const others = state.sports.reduce(
+      (sum, sport, s) => (sport.kind === "rival" && s !== soccer ? sum + strength(s) : sum),
+      0,
+    );
+    expect(others).toBeGreaterThan(0);
+    const all = others + strength(PLAYER_INDEX);
+    expect(rates[soccer]).toBeCloseTo(frozen.config.poaching.rate * all, 12);
+  });
+
+  it("a rival's front against another rival resists only that rival's pull", () => {
+    const state = createCampaign(frozen, setupFor(1, COUNTRY));
+    const index = countryIndex(frozen, COUNTRY);
+    const country = state.countries[index];
+    if (!country) throw new Error("no country");
+    const soccer = state.sports.findIndex((sport) => sport.id === RIVAL);
+    const rugby = state.sports.findIndex((sport) => sport.id === "rugby");
+    const level: EscalationLevel = "entrenched";
+    const front = {
+      sportId: RIVAL,
+      targetId: "rugby",
+      level,
+      pressure: 0,
+      quartersAtLevel: 0,
+      calmQuarters: 0,
+    };
+    const open = poachingRates(country, state.sports, population, frozen.config);
+    const held = poachingRates(
+      { ...country, contests: [front] },
+      state.sports,
+      population,
+      frozen.config,
+    );
+    const rugbyPull =
+      frozen.config.poaching.rate *
+      pullStrength((country.fans[rugby]?.hardcore ?? 0) / population, frozen.config);
+    expect(rugbyPull).toBeGreaterThan(0);
+    const resistance = frozen.config.poaching.defenseResistance.entrenched;
+    expect((open[soccer] ?? 0) - (held[soccer] ?? 0)).toBeCloseTo(rugbyPull * (1 - resistance), 12);
+    // Rugby itself is unaffected: the front is soccer's.
+    expect(held[rugby]).toBe(open[rugby]);
   });
 });
 

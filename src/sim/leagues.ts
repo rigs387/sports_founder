@@ -431,6 +431,7 @@ export function evaluateLeagues(
         leaguesFolded: country.leaguesFolded + 1,
         formationReadyQuarter: end.quarter + formation.reformCooldownQuarters,
         defense: country.defense,
+        contests: country.contests,
         countermoves: country.countermoves,
       };
     }

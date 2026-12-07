@@ -961,8 +961,25 @@ export const configFileSchema = z.strictObject({
       capQuarters: z.number().positive(),
     }),
     movesPerQuarter: z.int().min(0),
+    /** Rival against rival: the ground-taken ladder (GDD v1.47 topic 2.2). */
+    contest: z.strictObject({
+      /** Size of countermoves bought against another rival (1 = full size). */
+      effect: z.number().min(0),
+      thresholds: z.strictObject({
+        watching: z.number().positive(),
+        defending: z.number().positive(),
+        entrenched: z.number().positive(),
+      }),
+    }),
     costPopulationExponent: z.number().min(0).max(1),
-    preference: z.array(countermoveSchema),
+    /**
+     * Each rival's countermove character (GDD v1.47 topic 2.5): its own preference order, a hand
+     * call with the reason recorded beside it. Every rival listed, every countermove once.
+     */
+    preference: z.record(
+      z.string(),
+      z.strictObject({ order: z.array(countermoveSchema), reason: z.string().min(1) }),
+    ),
     countermoves: z.strictObject({
       reclaim: z.strictObject({
         ...timedMoveBase,
@@ -982,6 +999,12 @@ export const configFileSchema = z.strictObject({
         minLevel: escalatedLevelSchema,
         cost: z.number().min(0),
         cooldownQuarters: z.int().min(0),
+        /** Guardrails (GDD v1.47 topic 3.0): at most this many steps from the real rule. */
+        maxSteps: z.int().min(1),
+        /** At most this many rule traits differ from the rival's real genome at once. */
+        maxTraitsChanged: z.int().min(1),
+        /** Rule traits a rival never copies, by rival id. */
+        locked: z.record(z.string(), z.array(z.string())),
       }),
     }),
     /** Each rival's quadrennial world championship (GDD v1.17), on its real cycle. */
@@ -1022,7 +1045,12 @@ export const configFileSchema = z.strictObject({
   rivalFans: z.strictObject({ minCasualShare: unitInterval }),
   /** Bounds on every trend rate in sports.yaml (GDD v1.47 topic 3, build plan 2.38 step 1). */
   trends: z
-    .strictObject({ minRate: z.number().gt(-1).max(0), maxRate: z.number().min(0).lt(1) })
+    .strictObject({
+      minRate: z.number().gt(-1).max(0),
+      maxRate: z.number().min(0).lt(1),
+      /** Every trend halves every this many years (GDD v1.47 topic 3.3). */
+      halfLifeYears: z.number().positive(),
+    })
     .refine((bounds) => bounds.minRate < bounds.maxRate, {
       message: "minRate must be below maxRate",
     }),

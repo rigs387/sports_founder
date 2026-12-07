@@ -557,7 +557,7 @@ function printRivalActivity(agg: ReturnType<typeof aggregate>): void {
     const m = rival.medianPerCampaign as Record<string, number | null>;
     const n = (key: string) => fmt(m[key] ?? null);
     console.log(
-      `  ${rival.sportId} (median per campaign): budget spent ${n("budgetSpent")}; escalations ${n("escalations")}, de-escalations ${n("deescalations")}; countermoves ${n("countermoves")} (reclaim ${n("reclaim")}, media blitz ${n("mediaBlitz")}, youth programs ${n("youthPrograms")}, broadcast deal ${n("broadcastDeal")}, sponsor lockout ${n("sponsorLockout")}, rule copying ${n("ruleCopying")}); anchor hardcore share ${share(m.anchorHardcoreShareStart ?? null)} → ${share(m.anchorHardcoreShareEnd ?? null)}; peak anchor level ${JSON.stringify(rival.peakAnchorLevels)}; campaigns with an elimination ${rival.campaignsWithEliminations}`,
+      `  ${rival.sportId} (median per campaign): budget spent ${n("budgetSpent")}; escalations ${n("escalations")}, de-escalations ${n("deescalations")}; countermoves ${n("countermoves")} (reclaim ${n("reclaim")}, media blitz ${n("mediaBlitz")}, youth programs ${n("youthPrograms")}, broadcast deal ${n("broadcastDeal")}, sponsor lockout ${n("sponsorLockout")}, rule copying ${n("ruleCopying")}); against rivals: escalations ${n("contestEscalations")}, countermoves ${n("contestCountermoves")}, targeted ${n("contestTargeted")}; anchor hardcore share ${share(m.anchorHardcoreShareStart ?? null)} → ${share(m.anchorHardcoreShareEnd ?? null)}; peak anchor level ${JSON.stringify(rival.peakAnchorLevels)}; campaigns with an elimination ${rival.campaignsWithEliminations}`,
     );
   }
 }
@@ -571,7 +571,7 @@ Drift (no player, ${report.campaigns} campaign(s); world fans ÷ the start at ye
   );
   for (const sport of report.sports)
     console.log(
-      `  ${name(sport.sportId).padEnd(18)} ${sport.medianRatio.map((r) => r.toFixed(3)).join(" ")}; worst end ${sport.worstEndRatio.toFixed(3)} of ${(sport.projected / 1e6).toFixed(0)}M ${verdict(sport.passed)}`,
+      `  ${name(sport.sportId).padEnd(18)} ${sport.medianRatio.map((r) => r.toFixed(3)).join(" ")} (projected ${sport.projectedRatio.map((r) => r.toFixed(2)).join(" ")}); worst end ${sport.worstEndRatio.toFixed(3)} of the projected ${(sport.projected / 1e6).toFixed(0)}M ${verdict(sport.passed)}`,
     );
   const leaders = report.leaderChangeShare;
   console.log(
@@ -583,6 +583,10 @@ Drift (no player, ${report.campaigns} campaign(s); world fans ÷ the start at ye
   );
   console.log(
     `  Eliminations: ${report.eliminated.length === 0 ? "none" : report.eliminated.join(", ")} ${verdict(report.eliminated.length === 0)}`,
+  );
+  const moves = Object.entries(report.contest.countermoves);
+  console.log(
+    `  Rival against rival (median per campaign): ${report.contest.escalations} escalations; countermoves ${moves.length === 0 ? "none" : moves.map(([kind, n]) => `${kind} ${n}`).join(", ")}`,
   );
   console.log(`  Drift check: ${report.passed ? "PASSED" : "FAILED"}`);
 }

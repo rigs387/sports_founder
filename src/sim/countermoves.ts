@@ -36,9 +36,27 @@ export function mediaRevenueFactor(
 }
 
 /**
+ * The size of one rival's countermove of a kind running in a country: 0 when none runs; the
+ * growth tree's factor (`effect`) where it was bought against the player; `rivalAI.contest.effect`
+ * where it was bought against another rival (GDD v1.47, build plan 2.38 step 4: tuned for the
+ * drift check without touching the contest with the player).
+ */
+function moveSize(
+  country: WithCountermoves,
+  kind: TimedCountermoveKind,
+  sportId: string,
+  config: Config,
+  effect: number,
+): number {
+  const move = country.countermoves.find((m) => m.kind === kind && m.sportId === sportId);
+  if (!move) return 0;
+  return move.targetId === undefined ? effect : config.rivalAI.contest.effect;
+}
+
+/**
  * Multipliers on one rival's own conversion rates from its media blitz, youth programs and world
  * championship (GDD v1.47: on the shared fan model the ground they win ages back to rest after
- * they end). The growth tree's factor shrinks countermoves, not championships.
+ * they end). The growth tree's factor shrinks countermoves against the player, not championships.
  */
 export function rivalConversionBoosts(
   country: WithCountermoves,
@@ -48,31 +66,45 @@ export function rivalConversionBoosts(
   tournament: Tournament | null = null,
 ): { casual: number; hardcore: number } {
   const { mediaBlitz, youthPrograms } = config.rivalAI.countermoves;
-  const youth = hasCountermove(country, "youthPrograms", sportId);
   return {
     casual:
       (1 +
-        (hasCountermove(country, "mediaBlitz", sportId)
-          ? mediaBlitz.casualConversionBoost * effect
-          : 0)) *
+        mediaBlitz.casualConversionBoost *
+          moveSize(country, "mediaBlitz", sportId, config, effect)) *
       (1 + (tournament?.casualConversionBoost ?? 0)),
     hardcore:
-      (1 + (youth ? youthPrograms.hardcoreConversionBoost * effect : 0)) *
+      (1 +
+        youthPrograms.hardcoreConversionBoost *
+          moveSize(country, "youthPrograms", sportId, config, effect)) *
       (1 + (tournament?.hardcoreConversionBoost ?? 0)),
   };
 }
 
+/** One reclaim running in a country: who wins fans back from whom, and what share a quarter. */
+export interface RunningReclaim {
+  sportId: string;
+  /** The rival it was bought against; null for the player. */
+  targetId: string | null;
+  share: number;
+}
+
 /**
- * The share of the player's hardcore fans (above the turnover floor) one rival wins back in a
- * country this quarter through reclaim (GDD v1.17), or 0 when it has none running there.
+ * The reclaims running in a country (GDD v1.17; against rivals too since GDD v1.47 topic 2.3):
+ * each wins `share` of its target's hardcore fans above the turnover floor per quarter. The
+ * growth tree's factor shrinks them where the player is the target, `rivalAI.contest.effect`
+ * where a rival is.
  */
-export function reclaimShare(
+export function runningReclaims(
   country: WithCountermoves,
-  sportId: string,
   config: Config,
   effect: number,
-): number {
-  return hasCountermove(country, "reclaim", sportId)
-    ? config.rivalAI.countermoves.reclaim.sharePerQuarter * effect
-    : 0;
+): RunningReclaim[] {
+  const base = config.rivalAI.countermoves.reclaim.sharePerQuarter;
+  return country.countermoves
+    .filter((move) => move.kind === "reclaim")
+    .map((move) => ({
+      sportId: move.sportId,
+      targetId: move.targetId ?? null,
+      share: base * (move.targetId === undefined ? effect : config.rivalAI.contest.effect),
+    }));
 }

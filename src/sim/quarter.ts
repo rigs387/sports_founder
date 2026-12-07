@@ -1,5 +1,5 @@
 import { QUARTERS_PER_YEAR, yearOfQuarter } from "./calendar";
-import { reclaimShare, rivalConversionBoosts } from "./countermoves";
+import { rivalConversionBoosts, runningReclaims } from "./countermoves";
 import { curseWeights, traditionShelter, traditionWeights, venueStrengths } from "./culture";
 import { leagueIncomePerQuarter } from "./deals";
 import { directorFactors, holdingMoney } from "./directors";
@@ -72,9 +72,10 @@ import { youthConversion } from "./youth";
 // rest once the cause ends. "Other sports" never converts casual fans: it recruits hardcore fans
 // straight from people with no hardcore sport at its corrected rate, and its poached fans churn
 // away as casual fans.
-// Reclaim (GDD v1.17): while a rival's reclaim runs in a country, a share of the player's hardcore
-// fans there above the turnover floor become that rival's hardcore fans at the end of the quarter,
-// with no random rolls. They stay casual about the player's sport, as poached fans do.
+// Reclaim (GDD v1.17; against rivals too, GDD v1.47): while a rival's reclaim runs in a country, a
+// share of its target's hardcore fans there above the turnover floor become that rival's hardcore
+// fans at the end of the quarter, with no random rolls. They stay casual about the sport they
+// left, as poached fans do.
 // Hardcore poaching (src/sim/poaching.ts): every sport's hardcore fans demote to casual about the
 // same sport at a rate set by the sports pulling on them.
 // Traditions (GDD v1.22, src/sim/culture.ts) shelter the player's hardcore fans where they are
@@ -132,8 +133,9 @@ export function stepQuarter(
     );
   }
 
-  // Every rival's rates come from the same model (GDD v1.47, src/sim/fan-model.ts).
-  const correction = fanCorrection(world);
+  // Every rival's rates come from the same model (GDD v1.47, src/sim/fan-model.ts), corrected to
+  // rest at this year's projected shares (the trends, topic 3.3).
+  const correction = fanCorrection(world, Math.floor(state.quarter / QUARTERS_PER_YEAR));
   const genomes = genomesById(state.genome, state.rivals);
   const exposures = state.sports.map((sport, s) =>
     sport.kind === "rival" ? sportExposure(state.countries, world, s) : [],
@@ -421,37 +423,47 @@ function stepCountryFans(
     };
   });
 
-  // Reclaim: each rival with one running wins back its share of the player's hardcore fans above
-  // the turnover floor, in sport order, never more than are there.
-  const player = moved[PLAYER_INDEX];
-  const reclaimable = Math.max(0, (player?.hardcore ?? 0) - turnoverFloor);
-  let available = reclaimable;
-  const reclaimed = moved.map((fans, index) => {
-    const sport = sports[index];
-    if (sport?.kind !== "rival" || available <= 0) return 0;
-    const share =
-      reclaimShare(countryState, sport.id, config, factors.countermoveEffect) * shelter.poaching;
-    // Never more people than are not already the rival's hardcore fans.
-    const room = population - fans.hardcore;
-    const won = Math.min(available, Math.round(reclaimable * share), room);
-    available -= won;
-    return won;
-  });
-  const lost = reclaimable - available;
-  if (lost === 0) return { ...countryState, fans: moved };
+  // Reclaim: each running reclaim wins its share of its target's hardcore fans above the
+  // turnover floor (the player, sheltered by traditions, or a rival), in the order bought, never
+  // more than are there. The fans who switch stay casual about the sport they left, as poached
+  // fans do; for the winner they come from its casual fans first, then from people it had not
+  // reached.
+  const reclaims = runningReclaims(countryState, config, factors.countermoveEffect);
+  if (reclaims.length === 0) return { ...countryState, fans: moved };
+  const indexOf = new Map(sports.map((sport, index) => [sport.id, index]));
+  const reclaimable = moved.map((fans) => Math.max(0, fans.hardcore - turnoverFloor));
+  const available = [...reclaimable];
+  const change = moved.map(() => 0);
+  for (const reclaim of reclaims) {
+    const winner = indexOf.get(reclaim.sportId);
+    const target = reclaim.targetId === null ? PLAYER_INDEX : indexOf.get(reclaim.targetId);
+    if (winner === undefined || target === undefined || winner === target) continue;
+    const share = reclaim.share * (target === PLAYER_INDEX ? shelter.poaching : 1);
+    // Never more people than are not already the winner's hardcore fans.
+    const room = population - (moved[winner]?.hardcore ?? 0) - Math.max(0, change[winner] ?? 0);
+    const won = Math.max(
+      0,
+      Math.min(available[target] ?? 0, Math.round((reclaimable[target] ?? 0) * share), room),
+    );
+    if (won === 0) continue;
+    available[target] = (available[target] ?? 0) - won;
+    change[target] = (change[target] ?? 0) - won;
+    change[winner] = (change[winner] ?? 0) + won;
+  }
+  if (change.every((c) => c === 0)) return { ...countryState, fans: moved };
   return {
     ...countryState,
-    // The player's fans who switch stay casual about the player's sport, as poached fans do. For
-    // the rival they come from its casual fans first, then from people it had not reached.
     fans: moved.map((fans, index) => {
-      if (index === PLAYER_INDEX)
-        return { ...fans, casual: fans.casual + lost, hardcore: fans.hardcore - lost };
-      const won = reclaimed[index] ?? 0;
-      return {
-        ...fans,
-        casual: fans.casual - Math.min(won, fans.casual),
-        hardcore: fans.hardcore + won,
-      };
+      const delta = change[index] ?? 0;
+      if (delta < 0)
+        return { ...fans, casual: fans.casual - delta, hardcore: fans.hardcore + delta };
+      if (delta > 0)
+        return {
+          ...fans,
+          casual: fans.casual - Math.min(delta, fans.casual),
+          hardcore: fans.hardcore + delta,
+        };
+      return fans;
     }),
   };
 }

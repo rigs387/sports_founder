@@ -10,6 +10,8 @@ export interface DriftFacts {
   years: number[];
   /** Per sport (rivals and "other"): world fans, casual and hardcore, at each mark. */
   fans: Record<string, number[]>;
+  /** Per sport: world fans the trends project at each mark (GDD v1.47 topic 3.4). */
+  projected: Record<string, number[]>;
   /** Countries whose leading rival by Fandom Score changed from the start to the end. */
   leaderChanges: string[];
   /** Countries where some rival had fans at the start: the leader-change share's base. */
@@ -18,6 +20,8 @@ export interface DriftFacts {
   peakCulture: { countryId: string; share: number; year: number };
   /** "sport in country": a rival with hardcore fans above the poaching floor at the start, none at the end. */
   eliminated: string[];
+  /** Rival against rival (GDD v1.47 topic 2): escalations and countermoves by kind. */
+  contest: { escalations: number; countermoves: Record<string, number> };
 }
 
 export function driftFacts(state: GameState, world: World): DriftFacts {
@@ -100,5 +104,22 @@ export function driftFacts(state: GameState, world: World): DriftFacts {
         eliminated.push(`${sport.id} in ${country.id}`);
     });
   });
-  return { years, fans, leaderChanges, ledCountries, peakCulture, eliminated };
+  const contest = { escalations: 0, countermoves: {} as Record<string, number> };
+  for (const landmark of state.landmarks) {
+    if (landmark.kind === "contestEscalated") contest.escalations += 1;
+    if (landmark.kind === "contestCountermove")
+      contest.countermoves[landmark.move] = (contest.countermoves[landmark.move] ?? 0) + 1;
+  }
+  const projected: Record<string, number[]> = {};
+  for (const mark of years) {
+    const rows = world.countries.map((_country, c) => startingFans(world, c, sports, mark));
+    for (const { sport, s: index } of modeled) {
+      const total = rows.reduce(
+        (sum, row) => sum + (row[index]?.casual ?? 0) + (row[index]?.hardcore ?? 0),
+        0,
+      );
+      projected[sport.id] = [...(projected[sport.id] ?? []), total];
+    }
+  }
+  return { years, fans, projected, leaderChanges, ledCountries, peakCulture, eliminated, contest };
 }

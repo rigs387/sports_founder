@@ -23,7 +23,7 @@ import { MAX_SEED } from "./rng";
 import { type GameState, MIN_WAGES, type World } from "./types";
 
 /** Bump when the save shape changes, and add a migration from the previous version. */
-export const SAVE_FORMAT_VERSION = 37;
+export const SAVE_FORMAT_VERSION = 38;
 
 export class SaveError extends Error {
   override name = "SaveError";
@@ -163,6 +163,26 @@ const landmarkSchema = z.discriminatedUnion("kind", [
     quarter: count,
     countryId: z.string().min(1),
     sportId: z.string().min(1),
+    move: timedCountermoveSchema,
+    endQuarter: count,
+  }),
+  z.strictObject({
+    kind: z.enum(["contestEscalated", "contestDeescalated"]),
+    turn: z.int().min(1),
+    quarter: count,
+    countryId: z.string().min(1),
+    sportId: z.string().min(1),
+    targetId: z.string().min(1),
+    from: escalationLevelSchema,
+    to: escalationLevelSchema,
+  }),
+  z.strictObject({
+    kind: z.literal("contestCountermove"),
+    turn: z.int().min(1),
+    quarter: count,
+    countryId: z.string().min(1),
+    sportId: z.string().min(1),
+    targetId: z.string().min(1),
     move: timedCountermoveSchema,
     endQuarter: count,
   }),
@@ -702,10 +722,23 @@ const gameStateSchema = z.strictObject({
           calmQuarters: count,
         }),
       ),
+      // Field order as the sim builds a front (newFront, then the target), so a loaded save
+      // re-serializes byte for byte.
+      contests: z.array(
+        z.strictObject({
+          sportId: z.string().min(1),
+          level: escalationLevelSchema,
+          pressure: z.number().min(0),
+          quartersAtLevel: count,
+          calmQuarters: count,
+          targetId: z.string().min(1),
+        }),
+      ),
       countermoves: z.array(
         z.strictObject({
           kind: timedCountermoveSchema,
           sportId: z.string().min(1),
+          targetId: z.string().min(1).optional(),
           endQuarter: count,
         }),
       ),
@@ -1001,9 +1034,27 @@ type RawSave = { formatVersion: number; state: Record<string, unknown> };
  * Format 37 (the remaining rival sports, GDD v1.45, tech plan 2.36 step 3) has no migration and
  * the chain before it was dropped: a world of eight rivals cannot be read into a campaign begun
  * with two, and only the designer plays (decided 2026-10-08), so every older save is refused with
- * the usual message. A later format adds its migration from 37 here.
+ * the usual message.
+ *
+ * Format 38 (the rivals compete, GDD v1.47, build plan 2.38 step 3): every country gains an empty
+ * list of rival-against-rival fronts. Older countermoves were all aimed at the player, which an
+ * absent target means.
  */
-const migrations: Record<number, (save: RawSave, world: World) => RawSave> = {};
+const migrations: Record<number, (save: RawSave, world: World) => RawSave> = {
+  37: (save) => {
+    const countries = Array.isArray(save.state.countries) ? save.state.countries : [];
+    return {
+      formatVersion: 38,
+      state: {
+        ...save.state,
+        countries: countries.map((country: Record<string, unknown>) => ({
+          ...country,
+          contests: [],
+        })),
+      },
+    };
+  },
+};
 
 export function serializeSave(state: GameState): string {
   return JSON.stringify({ formatVersion: SAVE_FORMAT_VERSION, state });

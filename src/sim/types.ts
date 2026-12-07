@@ -127,10 +127,21 @@ export interface RivalFront {
   calmQuarters: number;
 }
 
+/**
+ * One rival's front against another rival in one country (GDD v1.47 topic 2.2): it escalates
+ * against `targetId` gaining hardcore fans on its ground, by the same ladder as its front against
+ * the player. Kept only while escalated or under pressure (CountryState.contests is sparse).
+ */
+export interface ContestFront extends RivalFront {
+  targetId: string;
+}
+
 /** A rival countermove with a lasting effect in one country. */
 export interface ActiveCountermove {
   kind: TimedCountermoveKind;
   sportId: string;
+  /** The rival it was bought against (GDD v1.47 topic 2.3); absent when aimed at the player. */
+  targetId?: string;
   /** The last quarter the effect applies to. */
   endQuarter: number;
 }
@@ -157,8 +168,10 @@ export interface CountryState {
   leaguesFolded: number;
   /** Earliest quarter a league may form (after a fold). */
   formationReadyQuarter: number;
-  /** Each rival's escalation here, same order as GameState.rivals. */
+  /** Each rival's escalation against the player here, same order as GameState.rivals. */
   defense: RivalFront[];
+  /** Rivals' fronts against other rivals here (GDD v1.47), only those escalated or pressed. */
+  contests: ContestFront[];
   /** Rival countermoves in effect here. */
   countermoves: ActiveCountermove[];
 }
@@ -539,6 +552,28 @@ export type Landmark =
       quarter: number;
       countryId: string;
       sportId: string;
+      move: TimedCountermoveKind;
+      endQuarter: number;
+    }
+  /** A rival's front against another rival changed level (GDD v1.47 topic 2.2). */
+  | {
+      kind: "contestEscalated" | "contestDeescalated";
+      turn: number;
+      quarter: number;
+      countryId: string;
+      sportId: string;
+      targetId: string;
+      from: EscalationLevel;
+      to: EscalationLevel;
+    }
+  /** A rival bought a countermove against another rival (GDD v1.47 topic 2.3). */
+  | {
+      kind: "contestCountermove";
+      turn: number;
+      quarter: number;
+      countryId: string;
+      sportId: string;
+      targetId: string;
       move: TimedCountermoveKind;
       endQuarter: number;
     }

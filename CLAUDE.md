@@ -180,10 +180,14 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   convert, churn and spread on the player's base rates (`dynamics.player`) with their own genome
   fit, similarity and exposure (media weighted by `wealthLevels.levels[].mediaWeight`), so
   zeroing the player's rates freezes the rivals too (tests remove the player: `withoutPlayer`
-  in `tests/helpers.ts`). `fanCorrection` multiplies each rival's casual and hardcore conversion
-  per country so the real 2026 world rests with no player; solved once per world from content,
+  in `tests/helpers.ts`). `fanCorrection(world, years)` multiplies each rival's casual and
+  hardcore conversion per country so the world rests with no player at that in-game year's
+  projected shares (the real 2026 shares moved by each rival's trend, `startingFans(..., years)`;
+  GDD v1.47 topic 3.3, build plan 2.38 step 4): solved once per world and year from content,
   under that world's config, never saved (with no hardcore losses configured, a rival converts
-  nobody). A rival with no 2026 fans in a market has correction 0 there: no entry for now.
+  nobody). Trends are `sports.yaml` `trends` (`trendRate`: country override, else continent),
+  each halving every `trends.halfLifeYears` (`trendMultiplier`, the approved review's formula);
+  tests that need the 2026 world at rest use `noTrends` (`tests/helpers.ts`). A rival with no 2026 fans in a market has correction 0 there: no entry for now.
   "Other sports" is pulled by every modeled sport and recruits from people with no hardcore
   sport at its 2026 poaching loss (`otherRecruit`).
 - Numeric conditions on country attributes (genome options and growth nodes) are relative to the
@@ -197,6 +201,21 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   runs once per quarter in `src/sim/rivals.ts`, uses no randomness, and records every escalation
   change and countermove as a landmark. Rival genomes are campaign state. Budgets never appear in
   the `TurnSnapshot`.
+- Rival against rival (GDD v1.47 topic 2, build plan 2.38 step 3): every modeled sport poaches
+  every other (a rival's front against the puller resists it; "other" never pulls). A rival's
+  fronts against other rivals are `CountryState.contests` (sparse `ContestFront`s with
+  `targetId`), climbing on ground taken: the target's hardcore above its 2026 level there ÷ that
+  level (or the meaningful share of the population if larger), on `rivalAI.contest.thresholds`
+  ÷ market value, never the near-#1 intensity, so random noise never starts a fight; a rival
+  presses only while it is itself below its own 2026 level there (losing fans), so two rising
+  rivals never feed an arms race, and countermoves against a rival run at `rivalAI.contest.effect`
+  of their size (both decided 2026-12-06 for the drift check, step 4). Against a
+  rival only reclaim (no near-#1 gate), media blitz and youth programs (`ActiveCountermove.targetId`;
+  absent means the player); at a level, fronts against the player are served first. Their
+  landmarks are their own kinds (`contestEscalated`, `contestDeescalated`, `contestCountermove`),
+  so player-facing cards never read them. Each rival tries countermoves in its own order with the
+  reason beside it (`rivalAI.preference.<id>`). Rule copying stays inside the guardrails
+  (`ruleGuard`, `ruleCopying.locked`, `maxSteps`, `maxTraitsChanged`; an invariant checks them).
 - Every player action goes through `applyAction` in `src/sim/actions.ts`; bots use the same path.
 - An anchor league collapse before the win sets `outcome` and ends the campaign; `endTurn` refuses
   to continue. Retiring after the win is the other ending (`outcome.kind`).
@@ -470,11 +489,12 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `win.holdQuarters` (as turns) at PP tier `win.requiredTier`. After the win an anchor collapse folds the
   league and records a `birthplaceOutlived` landmark instead of ending the game.
 - Rivals rest at their real starting shares (the correction): only the player's poaching, their
-  own countermoves and their world championships move them, and they recover toward rest after
+  own countermoves, each other's fights and their world championships move them, and they
+  recover toward rest after
   (youth programs and a championship lift a rival while they run; that ground ages away after).
   `--experiment drift` (`src/runner/drift.ts`, facts in `drift-facts.ts`, bands in
-  `balanceTargets.drift`) plays with no player at all (`CampaignPlan.noPlayer`) and gates every
-  balance run.
+  `balanceTargets.drift`) plays with no player at all (`CampaignPlan.noPlayer`), judges each
+  sport's world fans against the trends' projection, and gates every balance run.
 - Rivals win ground back (GDD v1.17): world championships (`src/sim/tournaments.ts`, real
   quadrennial cycles in `rivalAI.tournaments`, generic names in `names.yaml`) lift a rival
   everywhere for a year. Six have one (none for American football or combat sports); `weight`
@@ -638,10 +658,11 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   decisions with their content-defined free, no-effect default before simulating quarters.
   New cards are offered after the turn from real audience, league and rival facts. Choices and
   collections go through `applyAction`; temporary effects are local and expire by quarter.
-- Save format 37 (GDD v1.45, tech plan 2.36 step 3: the six new rivals) has no migration, and
+- Save format 38; format 37 (GDD v1.45, tech plan 2.36 step 3: the six new rivals) has no migration, and
   the chain from formats 1–36 was removed with its tests: a world of eight rivals cannot be read
   into a campaign begun with two, so every older save is refused with the usual "no migration"
-  message. The next format bump adds its migration from 37 in `migrations` (`src/sim/save.ts`).
+  message. Format 38 (GDD v1.47, build plan 2.38 step 3) adds `CountryState.contests`; its
+  migration from 37 gives every country an empty list. The next bump adds its migration from 38.
 - The saves folder (GDD v1.35) is `savesFolder` in `src/main/save-files.ts`: Saved Games\Sports
   Founder on Windows. Each session save carries a `header` for the Load screen (the Campaign
   menu's list, `campaign:list` / `campaign:open-named`); an autosave after each turn keeps

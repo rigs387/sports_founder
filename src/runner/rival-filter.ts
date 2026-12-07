@@ -86,6 +86,13 @@ export function restrictRivals(sources: ContentSources, keep: readonly string[])
 
   const config = asRecord(parse(sources.config.text));
   const rivalAI = asRecord(config.rivalAI);
+  // Each rival's countermove order and locked traits (GDD v1.47) go with it.
+  const preference = asRecord(rivalAI.preference);
+  const locked = asRecord(asRecord(asRecord(rivalAI.countermoves).ruleCopying).locked);
+  for (const id of dropped) {
+    delete preference[id];
+    delete locked[id];
+  }
   rivalAI.tournaments = ((rivalAI.tournaments as Yaml[]) ?? []).filter(
     (tournament) => !dropped.has(String(tournament.sportId)),
   );

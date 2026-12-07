@@ -6,8 +6,8 @@ import type { Play, PlayedSummary } from "./pool";
 // The drift check (GDD v1.47 topic 3 decision 6, build plan 2.38 step 2): the `none` bot plays with
 // no player at all (CampaignPlan.noPlayer: an inert player still spreads from its founding fans)
 // and the world must stay inside the bands in
-// `balanceTargets.drift` before any balance run counts. Until trends are read (step 4) the
-// projection is the real 2026 world itself.
+// `balanceTargets.drift` before any balance run counts. Each sport's world fans are judged against
+// where the trends project them (GDD v1.47 topic 3.4).
 
 export interface DriftSettings {
   /** Any market: with no player it makes no difference. */
@@ -19,8 +19,10 @@ export interface DriftSettings {
 export interface DriftSportResult {
   sportId: string;
   start: number;
-  /** The projection the end is judged against (the start until trends are read, step 4). */
+  /** The trends' projection at the last mark, which the end is judged against. */
   projected: number;
+  /** The projection at each mark ÷ the start. */
+  projectedRatio: number[];
   /** Per mark, the median across campaigns of fans ÷ the start. */
   medianRatio: number[];
   /** The campaign whose end is furthest from the projection, as a ratio to it. */
@@ -37,6 +39,8 @@ export interface DriftReport {
   leaderChangeShare: { worst: number; limit: number; countries: string[]; passed: boolean };
   ceiling: { worst: DriftFacts["peakCulture"]; limit: number; passed: boolean };
   eliminated: string[];
+  /** Median per campaign: rival-against-rival escalations and countermoves by kind. */
+  contest: { escalations: number; countermoves: Record<string, number> };
   passed: boolean;
 }
 
@@ -82,7 +86,8 @@ export function runDrift(
   const sportIds = Object.keys(facts[0]?.fans ?? {});
   const sports = sportIds.map((sportId): DriftSportResult => {
     const start = facts[0]?.fans[sportId]?.[0] ?? 0;
-    const projected = start;
+    const projectedAt = facts[0]?.projected[sportId] ?? [];
+    const projected = projectedAt[years.length - 1] ?? start;
     const ends = facts.map((f) => (f.fans[sportId]?.[years.length - 1] ?? 0) / (projected || 1));
     const worstEndRatio = ends.reduce((w, r) => (Math.abs(r - 1) > Math.abs(w - 1) ? r : w), 1);
     return {
@@ -92,6 +97,7 @@ export function runDrift(
       medianRatio: years.map((_, m) =>
         median(facts.map((f) => (f.fans[sportId]?.[m] ?? 0) / (start || 1))),
       ),
+      projectedRatio: years.map((_, m) => (projectedAt[m] ?? start) / (start || 1)),
       worstEndRatio,
       passed: Math.abs(worstEndRatio - 1) <= bands.worldTolerance,
     };
@@ -116,6 +122,13 @@ export function runDrift(
     passed: worstLeader.share <= bands.maxLeaderChangeShare,
   };
   const ceiling = { worst: worstCulture, limit, passed: worstCulture.share <= limit };
+  const kinds = [...new Set(facts.flatMap((f) => Object.keys(f.contest.countermoves)))].sort();
+  const contest = {
+    escalations: median(facts.map((f) => f.contest.escalations)),
+    countermoves: Object.fromEntries(
+      kinds.map((kind) => [kind, median(facts.map((f) => f.contest.countermoves[kind] ?? 0))]),
+    ),
+  };
   return {
     settings,
     campaigns: facts.length,
@@ -125,6 +138,7 @@ export function runDrift(
     leaderChangeShare,
     ceiling,
     eliminated,
+    contest,
     passed:
       sports.every((s) => s.passed) &&
       leaderChangeShare.passed &&

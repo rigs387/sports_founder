@@ -2552,9 +2552,47 @@ Steps, each measured before the next:
 3. **Rival against rival** (topic 2, 3.0): symmetric poaching with the floor for all, fronts
    with a target sport, countermove targets, per-sport preference orders with reasons, rule
    copying guardrails. Measured: `drift` with competition alone.
+   *Built 2026-12-06.* `poachingRates` is one rule for every pair of modeled sports (a rival's
+   front against the puller resists it; "other" never pulls); the correction is solved with it.
+   Rivals' fronts against rivals are `CountryState.contests` (sparse, save format 38 with a
+   migration from 37). The decided pressure rule (smoothed gains) let noise start fights (204
+   escalations and 39 countermoves in 20 years with no championship, chaining), so the designer
+   chose ground taken the same day: the target's hardcore above its 2026 level ÷ that level (or
+   2% of the population if larger), on `rivalAI.contest.thresholds` (+10/+20/+40%) ÷ market
+   value. Against a rival: reclaim (Entrenched, the incumbent, no near-#1 gate), media blitz and
+   youth programs (`ActiveCountermove.targetId`); fronts against the player first at a level;
+   their own landmark kinds. `rivalAI.preference` holds each rival's order with its reason (hand
+   calls: soccer, baseball, ice hockey and rugby lead with youth programs; cricket and American
+   football with broadcast deals; basketball and combat sports with media blitz). Rule copying
+   guardrails (`ruleGuard`): soccer, cricket and baseball keep their structure, one step from the
+   real rule, two traits changed at most, checked by an invariant. Tests: `tests/rival-contests.test.ts`
+   and the poaching tests. Measured (`drift`, 3 seeds × 340 turns, competition alone, trends
+   off): every sport holds for about 50 years, then fights chain from championship ground;
+   FAILED on basketball +25.3% (band ±25%) and the ceiling (Puerto Rico 0.906 against 0.75); 4%
+   leader changes, no elimination; about 460 escalations and 240 countermoves (media
+   blitz 93, reclaim 84, youth programs 59) a campaign. Tuned in step 4 on the rivals' side (the
+   countermove sizes, youth programs ×11, drive the runaways). Speed 2.13 s per 100 turns; the
+   120-year save 4.9 MB.
 4. **Trends on** (topic 3): the approved trends into content, fading by half-life; `drift`
    must pass its bands (world ±25% of the projection, ≤10% leader changes, the ceiling, no
    elimination), tuned on the rivals' side only.
+   *Built 2026-12-06.* The sim reads `sports.yaml` `trends` (`trendRate`: country override, else
+   continent) with `trends.halfLifeYears` 25 in config (`trendMultiplier`, the review's formula).
+   The resting point follows the projection: `fanCorrection(world, years)` is solved each
+   in-game year at the projected shares (`startingFans(..., years)`, rivals' hardcore fitted to
+   what "other" leaves). The drift check judges each sport against the projection. With the trends
+   in, rivals fell into two-way arms races (soccer's US trend read as ground taken, each
+   countermove gave the other side ground; US soccer 43% → 86% in ten years; the ceiling failed at
+   Australia 0.934). Measured: countermoves against rivals at a quarter size alone failed (US
+   0.803); ground measured from the projection alone failed (0.871); a rival pressing only while
+   below its own 2026 level failed at full size (Canada 0.833). The designer chose the losing rule
+   with quarter size (`rivalAI.contest.effect` 0.25, rivals' side only; the contest with the
+   player untouched). `drift` (3 seeds × 340 turns) PASSED: every sport within 14% of its
+   projection (baseball −13% the furthest, soccer −6%), 5% leader changes (the Baltics, Greece,
+   Serbia, Slovenia, Japan, South Korea, Australia), ceiling 0.706 (Australia), no elimination;
+   about 110 escalations and 47 countermoves between rivals a campaign. Tests: the resting point
+   follows the projection (`tests/fan-model.test.ts`); rest tests run with `noTrends`. Speed 2.00
+   s per 100 turns.
 5. **On screen** (topic 5): toasts, card lines, standings direction and marks; smoke
    screenshots of the card and the standings.
 6. **The contest retune** (topic 4): pacing on all eight with the new world, `nearTop` and

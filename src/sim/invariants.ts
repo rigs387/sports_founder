@@ -1,4 +1,4 @@
-import { genomeSchema, IDENTITY_AXES } from "../content";
+import { genomeSchema, IDENTITY_AXES, RULE_AXES } from "../content";
 import { agreementProblems } from "./agreement";
 import { QUARTERS_PER_YEAR } from "./calendar";
 import { cultureProblems } from "./culture";
@@ -9,7 +9,7 @@ import { forkOf } from "./growth";
 import { hallProblems } from "./hall-of-fame";
 import { identityStateProblems } from "./identity";
 import { legacyProblems } from "./legacy";
-import { rulesProblems } from "./rules";
+import { driftSteps, rulesProblems } from "./rules";
 import { standoutProblems } from "./standouts";
 import {
   ESCALATION_LEVELS,
@@ -161,6 +161,24 @@ export function invariantsOf(state: GameState, world: World): string[] {
           problems.push(`${where}: identity trait ${axis} changed`);
         }
       }
+      // Rule-copying guardrails (GDD v1.47 topic 3.0): locked traits kept, every trait within
+      // maxSteps of the real rule, at most maxTraitsChanged traits away from it.
+      if (content) {
+        const copying = world.config.rivalAI.countermoves.ruleCopying;
+        const locked = copying.locked[rival.sportId] ?? [];
+        let changed = 0;
+        for (const axis of RULE_AXES) {
+          if (rival.genome[axis] === content[axis]) continue;
+          changed += 1;
+          if (locked.includes(axis)) problems.push(`${where}: locked trait ${axis} changed`);
+          if (driftSteps(axis, content[axis], rival.genome[axis], world) > copying.maxSteps)
+            problems.push(`${where}: ${axis} moved more than ${copying.maxSteps} step(s)`);
+        }
+        if (changed > copying.maxTraitsChanged)
+          problems.push(
+            `${where}: ${changed} rule traits changed (at most ${copying.maxTraitsChanged})`,
+          );
+      }
       // A rival that never copies rules (combat sports, GDD v1.45 topic 5) keeps its whole genome.
       if (content && world.rivals[i]?.copiesRules === false) {
         for (const [axis, option] of Object.entries(content)) {
@@ -242,10 +260,33 @@ export function invariantsOf(state: GameState, world: World): string[] {
         problems.push(`${where}: pressure ${front.pressure} is invalid`);
       }
     }
+    const contested = new Set<string>();
+    for (const front of countryState.contests) {
+      const where = `${country.id}/${front.sportId} against ${front.targetId}`;
+      if (!rivalIds.includes(front.sportId) || !rivalIds.includes(front.targetId))
+        problems.push(`${where}: a contest front must be between two rivals`);
+      if (front.sportId === front.targetId) problems.push(`${where}: a rival against itself`);
+      if (contested.has(`${front.sportId}|${front.targetId}`)) problems.push(`${where}: twice`);
+      contested.add(`${front.sportId}|${front.targetId}`);
+      if (!ESCALATION_LEVELS.includes(front.level)) problems.push(`${where}: bad escalation level`);
+      if (!Number.isFinite(front.pressure) || front.pressure < 0) {
+        problems.push(`${where}: pressure ${front.pressure} is invalid`);
+      }
+    }
     const inEffect = new Set<string>();
     for (const move of countryState.countermoves) {
       const where = `${country.id}: ${move.kind} by "${move.sportId}"`;
       if (!rivalIds.includes(move.sportId)) problems.push(`${where}: not a rival`);
+      if (
+        move.targetId !== undefined &&
+        (!rivalIds.includes(move.targetId) || move.targetId === move.sportId)
+      )
+        problems.push(`${where}: target "${move.targetId}" is not another rival`);
+      if (
+        move.targetId !== undefined &&
+        !["reclaim", "mediaBlitz", "youthPrograms"].includes(move.kind)
+      )
+        problems.push(`${where}: only reclaim, media blitz and youth programs aim at a rival`);
       if (move.endQuarter <= state.quarter) {
         problems.push(`${where} ended at quarter ${move.endQuarter} but is still in effect`);
       }

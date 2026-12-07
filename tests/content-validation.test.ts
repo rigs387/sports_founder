@@ -360,11 +360,30 @@ describe("content validation", () => {
         "config.yaml at rivalAI.escalation.thresholds.defending: must be above the watching threshold",
       ],
       [
-        ["rivalAI", "preference"],
+        ["rivalAI", "preference", "soccer", "order"],
         ["mediaBlitz", "youthPrograms"],
-        'config.yaml at rivalAI.preference: must list every countermove; "broadcastDeal" is missing',
+        'config.yaml at rivalAI.preference.soccer.order: must list every countermove; "reclaim" is missing',
       ],
-      [["rivalAI", "preference", 0], "bribery", "config.yaml at rivalAI.preference[0]"],
+      [
+        ["rivalAI", "preference", "soccer", "order", 0],
+        "bribery",
+        "config.yaml at rivalAI.preference.soccer.order[0]",
+      ],
+      [
+        ["rivalAI", "preference", "rugby"],
+        undefined,
+        "config.yaml at rivalAI.preference.rugby: every rival needs an order",
+      ],
+      [
+        ["rivalAI", "countermoves", "ruleCopying", "locked", "soccer"],
+        ["surface"],
+        'config.yaml at rivalAI.countermoves.ruleCopying.locked.soccer[0]: "surface" is not a rule trait',
+      ],
+      [
+        ["rivalAI", "contest", "thresholds", "defending"],
+        0.05,
+        "config.yaml at rivalAI.contest.thresholds: must rise from watching to entrenched",
+      ],
       [
         ["rivalAI", "countermoves", "broadcastDeal", "minLevel"],
         "none",

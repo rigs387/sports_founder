@@ -10,7 +10,7 @@ import {
 } from "./derive";
 import { eventsFileSchema } from "./events";
 import { optionNetDeltaAt } from "./genome";
-import { AXIS_IDS, type AxisId, GENOME_AXES } from "./genome-axes";
+import { AXIS_IDS, type AxisId, GENOME_AXES, RULE_AXES } from "./genome-axes";
 import {
   CONTINENTS,
   COUNTERMOVES,
@@ -665,21 +665,52 @@ function checkCrossReferences(world: World, sources: ContentSources, issues: Con
       "must be above the defending threshold",
     );
   }
-  const listed = new Set<string>();
-  rivalAI.preference.forEach((move, i) => {
-    if (listed.has(move)) {
-      issue(sources.config, `rivalAI.preference[${i}]`, `"${move}" is listed more than once`);
+  const contestLadder = rivalAI.contest.thresholds;
+  if (
+    contestLadder.defending <= contestLadder.watching ||
+    contestLadder.entrenched <= contestLadder.defending
+  ) {
+    issue(sources.config, "rivalAI.contest.thresholds", "must rise from watching to entrenched");
+  }
+  // Each rival's countermove character (GDD v1.47 topic 2.5).
+  for (const id of Object.keys(rivalAI.preference)) {
+    if (!rivalIds.has(id)) issue(sources.config, `rivalAI.preference.${id}`, "is not a rival");
+  }
+  for (const rival of world.rivals) {
+    const entry = rivalAI.preference[rival.id];
+    if (!entry) {
+      issue(sources.config, `rivalAI.preference.${rival.id}`, "every rival needs an order");
+      continue;
     }
-    listed.add(move);
-  });
-  for (const move of COUNTERMOVES) {
-    if (!listed.has(move)) {
-      issue(
-        sources.config,
-        "rivalAI.preference",
-        `must list every countermove; "${move}" is missing`,
-      );
+    const listed = new Set<string>();
+    entry.order.forEach((move, i) => {
+      if (listed.has(move)) {
+        issue(
+          sources.config,
+          `rivalAI.preference.${rival.id}.order[${i}]`,
+          `"${move}" is listed more than once`,
+        );
+      }
+      listed.add(move);
+    });
+    for (const move of COUNTERMOVES) {
+      if (!listed.has(move)) {
+        issue(
+          sources.config,
+          `rivalAI.preference.${rival.id}.order`,
+          `must list every countermove; "${move}" is missing`,
+        );
+      }
     }
+  }
+  // Rule-copying guardrails (GDD v1.47 topic 3.0): locked traits are rule traits of real rivals.
+  for (const [id, axes] of Object.entries(rivalAI.countermoves.ruleCopying.locked)) {
+    const where = `rivalAI.countermoves.ruleCopying.locked.${id}`;
+    if (!rivalIds.has(id)) issue(sources.config, where, "is not a rival");
+    axes.forEach((axis, i) => {
+      if (!(RULE_AXES as readonly string[]).includes(axis))
+        issue(sources.config, `${where}[${i}]`, `"${axis}" is not a rule trait`);
+    });
   }
   if (world.config.focus.exposedQuarters > world.config.focus.coldLaunchQuarters) {
     issue(

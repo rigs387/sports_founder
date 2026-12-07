@@ -54,7 +54,7 @@ export interface FanCorrection {
   otherRecruit: number[];
 }
 
-type Countries = readonly Pick<CountryState, "fans" | "defense">[];
+type Countries = readonly Pick<CountryState, "fans" | "defense" | "contests">[];
 
 /** Each sport's genome by id: the player's and each rival's as the campaign has it. */
 export function genomesById(genome: Genome, rivals: readonly RivalGenome[]): Map<string, Genome> {
@@ -193,49 +193,120 @@ export function campaignSports(world: World): SportState[] {
 }
 
 /**
- * The real 2026 fans of one country, in campaign sport order, the player at nothing. "Other
- * sports"' casual fans start where its poached fans would settle (its poaching loss ÷ the churn
- * rate), so it is at rest from the first quarter.
+ * A rival's trend in a country (GDD v1.47 topic 3.3): its country override, else its continent's
+ * rate; 0 for the player and "other".
+ */
+export function trendRate(world: World, sportId: string, countryIndex: number): number {
+  const trends = world.rivals.find((rival) => rival.id === sportId)?.trends;
+  const country = world.countries[countryIndex];
+  if (!trends || !country) return 0;
+  return trends.countries[country.id] ?? trends.continents[country.continent] ?? 0;
+}
+
+/**
+ * How a fan share has moved after `years` whole in-game years of its trend: year y runs at rate ×
+ * 0.5^(y ÷ half-life) (config `trends.halfLifeYears`), as the approved review projected it.
+ */
+export function trendMultiplier(rate: number, years: number, halfLifeYears: number): number {
+  let multiplier = 1;
+  for (let y = 0; y < years; y += 1) multiplier *= 1 + rate * 0.5 ** (y / halfLifeYears);
+  return multiplier;
+}
+
+/**
+ * The fans of one country, in campaign sport order, the player at nothing: the real 2026 fans
+ * moved by `years` of each rival's trend (the projection; topic 3.3), never past the population.
+ * "Other sports"' casual fans start where its poached fans would settle (its poaching loss ÷ the
+ * churn rate), so it is at rest from the first quarter.
  */
 export function startingFans(
   world: World,
   countryIndex: number,
   sports: readonly SportState[],
+  years = 0,
 ): CountryState["fans"] {
   const country = world.countries[countryIndex];
   if (!country) throw new Error(`No country #${countryIndex}`);
   const { config } = world;
+  const population = country.population;
   const fans = sports.map((sport) => {
     if (sport.kind === "player") return { sportId: sport.id, casual: 0, hardcore: 0 };
     if (sport.kind === "other") {
       const share = world.derived[countryIndex]?.otherHardcoreShare ?? 0;
-      return { sportId: sport.id, casual: 0, hardcore: Math.floor(country.population * share) };
+      return { sportId: sport.id, casual: 0, hardcore: Math.floor(population * share) };
     }
-    const counts = startingRivalFanCounts(country.population, country.startingRivalFans[sport.id]);
-    return { sportId: sport.id, ...counts };
+    const counts = startingRivalFanCounts(population, country.startingRivalFans[sport.id]);
+    if (years === 0) return { sportId: sport.id, ...counts };
+    const m = trendMultiplier(
+      trendRate(world, sport.id, countryIndex),
+      years,
+      config.trends.halfLifeYears,
+    );
+    const hardcore = Math.min(population, Math.round(counts.hardcore * m));
+    return {
+      sportId: sport.id,
+      casual: Math.min(population - hardcore, Math.round(counts.casual * m)),
+      hardcore,
+    };
   });
-  const rates = poachingRates({ fans, defense: [] }, sports, country.population, config);
+  // Hardcore is exclusive: projected rivals never hold more than the people "other" leaves.
+  const rivalHardcore = fans.reduce(
+    (sum, f, s) => (sports[s]?.kind === "rival" ? sum + f.hardcore : sum),
+    0,
+  );
+  const otherIndex = sports.findIndex((sport) => sport.kind === "other");
+  const room = population - (fans[otherIndex]?.hardcore ?? 0);
+  const fitted =
+    rivalHardcore > room
+      ? fans.map((f, s) =>
+          sports[s]?.kind === "rival"
+            ? { ...f, hardcore: Math.floor((f.hardcore * room) / rivalHardcore) }
+            : f,
+        )
+      : fans;
+  const rates = poachingRates(
+    { fans: fitted, defense: [], contests: [] },
+    sports,
+    population,
+    config,
+  );
   const churn = config.dynamics.player.casualChurnRate;
-  return fans.map((f, s) => {
+  return fitted.map((f, s) => {
     if (sports[s]?.kind !== "other" || churn <= 0) return f;
-    const poached = poachableHardcore(f.hardcore, country.population, config) * (rates[s] ?? 0);
-    return { ...f, casual: Math.min(Math.round(poached / churn), country.population - f.hardcore) };
+    const poached = poachableHardcore(f.hardcore, population, config) * (rates[s] ?? 0);
+    return { ...f, casual: Math.min(Math.round(poached / churn), population - f.hardcore) };
   });
 }
 
-const corrections = new WeakMap<World, FanCorrection>();
+const corrections = new WeakMap<World, Map<number, FanCorrection>>();
 
-/** The correction for a world (solved once, at the real 2026 shares with no player). */
-export function fanCorrection(world: World): FanCorrection {
-  const cached = corrections.get(world);
+/**
+ * The correction for a world in its `years`-th in-game year: solved at the projected shares that
+ * year with no player (the real 2026 shares at 0), so the resting point follows the trends (GDD
+ * v1.47 topic 3.3). Solved once per world and year, never saved.
+ */
+export function fanCorrection(world: World, years = 0): FanCorrection {
+  let byYear = corrections.get(world);
+  if (!byYear) {
+    byYear = new Map();
+    corrections.set(world, byYear);
+  }
+  const cached = byYear.get(years);
   if (cached) return cached;
+  const result = solveCorrection(world, years);
+  byYear.set(years, result);
+  return result;
+}
+
+function solveCorrection(world: World, years: number): FanCorrection {
   const { config } = world;
   const sports = campaignSports(world);
   // No player: the 2026 world as the data has it.
   const genomes = new Map<string, Genome>(world.rivals.map((rival) => [rival.id, rival.genome]));
   const countries = world.countries.map((_country, index) => ({
-    fans: startingFans(world, index, sports),
+    fans: startingFans(world, index, sports, years),
     defense: [],
+    contests: [],
   }));
   const exposures = sports.map((sport, index) =>
     sport.kind === "rival" ? sportExposure(countries, world, index) : [],
@@ -248,7 +319,7 @@ export function fanCorrection(world: World): FanCorrection {
     const totalHardcore = fans.reduce((sum, sport) => sum + sport.hardcore, 0);
     const unattached = population - totalHardcore;
     const unattachedShare = unattached / population;
-    const poaching = poachingRates({ fans, defense: [] }, sports, population, config);
+    const poaching = poachingRates({ fans, defense: [], contests: [] }, sports, population, config);
     const floor = Math.ceil(config.turnover.floorShare * population);
     return sports.map((sport, s) => {
       const own = fans[s];
@@ -273,7 +344,5 @@ export function fanCorrection(world: World): FanCorrection {
     });
   });
 
-  const result = { rivals: solved, otherRecruit };
-  corrections.set(world, result);
-  return result;
+  return { rivals: solved, otherRecruit };
 }

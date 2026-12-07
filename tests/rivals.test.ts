@@ -17,6 +17,7 @@ import {
   PLAYER_INDEX,
   quarterlyTurnoverRate,
   revenuePerQuarter,
+  ruleGuard,
   ruleToCopy,
   runTurns,
   similarity,
@@ -31,6 +32,7 @@ import {
 import { leagueCosts } from "../src/sim/league-costs";
 import {
   countryIndex,
+  noTrends,
   presetGenome,
   setupFor,
   withConfig,
@@ -46,6 +48,20 @@ import {
 const ANCHOR_COUNTRY = "austria";
 const RIVAL = "soccer";
 const population = (w: World, id: string) => w.countries[countryIndex(w, id)]?.population ?? 0;
+
+/** Every rival tries rule copying first (GDD v1.47: each rival has its own order). */
+function copyRulesFirst(config: World["config"]): void {
+  for (const entry of Object.values(config.rivalAI.preference)) {
+    entry.order = [
+      "ruleCopying",
+      "reclaim",
+      "youthPrograms",
+      "mediaBlitz",
+      "sponsorLockout",
+      "broadcastDeal",
+    ];
+  }
+}
 
 /** Player hardcore gain per quarter equal to `annualShare` of a country's population per year. */
 const perQuarter = (w: World, countryId: string, annualShare: number) =>
@@ -133,7 +149,7 @@ describe("rivals hold their ground", () => {
     // No player, so nothing pulls on the rivals or provokes a countermove (GDD v1.47: the
     // correction rests the real 2026 world). World championships lift rivals on a schedule (GDD
     // v1.17; tests/contest.test.ts): off here.
-    const w = withConfig(world, (config) => {
+    const w = withConfig(noTrends(world), (config) => {
       config.rivalAI.tournaments = [];
     });
     const start = withoutPlayer(createCampaign(w, setupFor(1, ANCHOR_COUNTRY)));
@@ -566,19 +582,13 @@ describe("each countermove has its effect", () => {
 
   it("rule copying adopts a player rule trait popular there, changing the rival genome and the similarity it produces", () => {
     const copyFirst = withConfig(world, (config) => {
-      config.rivalAI.preference = [
-        "ruleCopying",
-        "youthPrograms",
-        "mediaBlitz",
-        "sponsorLockout",
-        "broadcastDeal",
-      ];
+      copyRulesFirst(config);
     });
     const player = presetGenome("long-innings");
     const index = countryIndex(copyFirst, ANCHOR_COUNTRY);
     let start = createCampaign(copyFirst, setupFor(1, ANCHOR_COUNTRY, player));
     const original = rivalOf(start).genome;
-    const copy = ruleToCopy(copyFirst, player, original, index);
+    const copy = ruleToCopy(copyFirst, player, original, index, ruleGuard(copyFirst, RIVAL));
     if (!copy) throw new Error("expected a popular rule trait to copy in Austria");
     start = withLevel(start, copyFirst, ANCHOR_COUNTRY, "entrenched");
     start = {
@@ -626,13 +636,10 @@ describe("each countermove has its effect", () => {
           rivals: world.rivals.map((r) => (r.id === COMBAT ? { ...r, copiesRules } : r)),
         },
         (config) => {
-          config.rivalAI.preference = [
-            "ruleCopying",
-            "youthPrograms",
-            "mediaBlitz",
-            "sponsorLockout",
-            "broadcastDeal",
-          ];
+          copyRulesFirst(config);
+          // Loose guardrails in both worlds: only `copiesRules` differs.
+          config.rivalAI.countermoves.ruleCopying.maxSteps = 3;
+          config.rivalAI.countermoves.ruleCopying.maxTraitsChanged = 6;
         },
       );
     expect(world.rivals.find((r) => r.id === COMBAT)?.copiesRules).toBe(false);
