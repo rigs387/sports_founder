@@ -2595,6 +2595,25 @@ Steps, each measured before the next:
    s per 100 turns.
 5. **On screen** (topic 5): toasts, card lines, standings direction and marks; smoke
    screenshots of the card and the standings.
+   *Built 2026-12-07.* `src/sim/rival-news.ts` reads, at each year's end in `stepQuarter`, the
+   year's fans against the last yearly record: `rivalLeads` (a rival becomes a country's #1,
+   `fromId` the old leader), `rivalBreaksIn` (hardcore reaches `rivalAI.meaningfulHardcoreShare`
+   for the first time where the rival began below it) and `sportPassed` (world Fandom Score, the
+   player included), recorded for every country. Measured before choosing the cap (three
+   60-year campaigns): about one leader change a year, with close races (Wales, Latvia, Jamaica)
+   flipping, a break-in every three years, a pass every six. `src/sim/rival-news-cards.ts`
+   tells them as the minor no-slot cards `sport-passed` (the wire, the player's biggest market),
+   `rival-new-leader` and `rival-breaks-in` (the player's markets: the card's `minFans`), picked
+   by id (`RIVAL_NEWS_CARDS`, trigger `rivalNews`), at most `events.settings.rivalNews.perYear`
+   (2) a year, passes first, the new-leader card on a 40-quarter country cooldown; event facts
+   `rivalNews` (`sportId`, `otherId`). Direction is measured from the yearly records over config
+   `standings.directionYears` (5), steady within `steadyShare` (2%): `SportStanding.change` and
+   `direction`, `countryDirections` on `CountrySnapshot.sports`; `RivalDefenseSnapshot.contesting`
+   lists escalated contest targets; `StandingsSnapshot.passes` comes from the landmarks and is
+   drawn as dated marks on the chart. No save format change. Tests: `tests/rival-news.test.ts`.
+   Smoke step `src/main/rival-news-smoke.ts` (late-game save, after the spend step); the full
+   smoke waits on step 6, since its late-game campaign needs a win; the step was run alone on a
+   350-turn save without one and passed. Speed 2.09 s per 100 turns.
 6. **The contest retune** (topic 4): pacing on all eight with the new world, `nearTop` and
    championship sizes only, against the same bands; post-win losses reported. Save format 38
    (new front and correction-free state): migrate or refuse, the designer's call, as 37 was.

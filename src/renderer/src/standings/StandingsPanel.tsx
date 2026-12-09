@@ -21,15 +21,6 @@ export function sportName(snapshot: TurnSnapshot, names: Names | null, sportId: 
   return sportId === "player" ? snapshot.identity.sportName : (names?.sports[sportId] ?? sportId);
 }
 
-/** The change a sport's world Fandom Score made over the last ten recorded years. */
-function tenYearChange(snapshot: TurnSnapshot, sportId: string): number | null {
-  const series = snapshot.standings.series;
-  const now = snapshot.standings.sports.find((s) => s.sportId === sportId)?.fandomScore;
-  const then = series.at(-10)?.scores[sportId];
-  if (now === undefined || then === undefined || then <= 0) return null;
-  return now / then - 1;
-}
-
 /** The world Fandom Score of each sport by recorded year; the retrospective shows it too. */
 export function StandingsChart({
   snapshot,
@@ -75,6 +66,10 @@ export function StandingsChart({
   const endX = x(series.length - 1);
   const ends = drawn.map((id) => y(series.at(-1)?.scores[id] ?? 0));
   const labels = spreadLabels(ends, LABEL_GAP, pad.top + 4, height - pad.bottom);
+  // Passes between sports both on the chart (hidden sports' marks go with their lines).
+  const passes = snapshot.standings.passes.filter(
+    (pass) => !hidden.has(pass.sportId) && !hidden.has(pass.passedId),
+  );
   const toggle = (id: string) =>
     setHidden((previous) => {
       const next = new Set(previous);
@@ -178,6 +173,38 @@ export function StandingsChart({
             </title>
           </rect>
         ))}
+        {/* A sport passing another worldwide (GDD v1.47 topic 5.4): a dated mark on the passer,
+            above the hover layer so its own title shows. */}
+        {passes.map((pass) => {
+          const i = series.findIndex((point) => point.year === pass.year);
+          const score = series[i]?.scores[pass.sportId];
+          if (i < 0 || score === undefined) return null;
+          const lead = colored.has(pass.sportId);
+          return (
+            <g
+              key={`${pass.year}/${pass.sportId}/${pass.passedId}`}
+              className="standings-pass"
+              data-testid="standings-pass"
+              data-sport={pass.sportId}
+            >
+              <rect
+                x={x(i) - 3.5}
+                y={y(score) - 3.5}
+                width={7}
+                height={7}
+                transform={`rotate(45 ${x(i)} ${y(score)})`}
+                stroke={lead ? sportColor(pass.sportId) : "var(--sport-rest)"}
+              />
+              <title>
+                {t("standings.pass", {
+                  year: pass.year,
+                  sport: sportName(snapshot, names, pass.sportId),
+                  other: sportName(snapshot, names, pass.passedId),
+                })}
+              </title>
+            </g>
+          );
+        })}
       </svg>
       <fieldset className="standings-legend">
         <legend className="sr-only">{t("standings.legend")}</legend>
@@ -261,14 +288,18 @@ export function StandingsPanel({
             <th scope="col">{t("standings.casual")}</th>
             <th scope="col">{t("standings.hardcore")}</th>
             <th scope="col">{t("standings.numberOne")}</th>
-            <th scope="col">{t("standings.change")}</th>
+            <th scope="col">{t("standings.change", { count: snapshot.directionYears })}</th>
           </tr>
         </thead>
         <tbody>
           {snapshot.standings.sports.map((sport) => {
-            const change = tenYearChange(snapshot, sport.sportId);
+            const { change, direction } = sport;
             return (
-              <tr key={sport.sportId} data-sport={sport.sportId}>
+              <tr
+                key={sport.sportId}
+                data-sport={sport.sportId}
+                data-direction={direction ?? "none"}
+              >
                 <th scope="row">
                   <SportChip sportId={sport.sportId} />
                   {sportName(snapshot, names, sport.sportId)}
@@ -277,7 +308,11 @@ export function StandingsPanel({
                 <td>{t("format.compact", { value: sport.casual })}</td>
                 <td>{t("format.compact", { value: sport.hardcore })}</td>
                 <td>{sport.numberOne}</td>
-                <td>{change === null ? "—" : t("standings.changeValue", { value: change })}</td>
+                <td className={direction ? `standings-direction ${direction}` : undefined}>
+                  {change === null || direction === null
+                    ? "—"
+                    : t("standings.changeValue", { value: change, context: direction })}
+                </td>
               </tr>
             );
           })}

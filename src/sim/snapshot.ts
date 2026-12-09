@@ -40,7 +40,9 @@ import { shapeFactors } from "./shape";
 import { computeExposure } from "./spread";
 import {
   type CountrySportStanding,
+  countryDirections,
   countryStandings,
+  type Direction,
   leadingSport,
   type StandingsSnapshot,
   standingsSnapshot,
@@ -111,8 +113,11 @@ export interface CountrySnapshot {
   population: number;
   /** The market's wealth level id (GDD v1.21): what its fans can spend on sport. */
   wealthLevel: string;
-  /** Every modeled sport's fans here, best first (GDD v1.35 standings). */
-  sports: CountrySportStanding[];
+  /**
+   * Every modeled sport's fans here, best first (GDD v1.35 standings), and which way each has gone
+   * here over the direction window (GDD v1.47 topic 5.3; null until there are enough records).
+   */
+  sports: (CountrySportStanding & { change: number | null; direction: Direction | null })[];
   /** The player's place among the modeled sports here, 1 = first. */
   localRank: number;
   /** The sport leading here, if any has fans. */
@@ -162,6 +167,8 @@ export interface RivalDefenseSnapshot {
   sportId: string;
   level: EscalationLevel;
   countermoves: TimedCountermoveKind[];
+  /** The rivals it is fighting here (GDD v1.47 topic 5.2): its escalated fronts' targets. */
+  contesting: string[];
 }
 
 export interface TierTrackSnapshot {
@@ -279,6 +286,8 @@ export interface TurnSnapshot {
   bulkPromotions: { to: LeagueTierId; countryIds: string[] }[];
   /** Dollars per unit of the simulation's cash, for display only (GDD v1.34). */
   dollarsPerCash: number;
+  /** The years direction is measured over (GDD v1.47 topic 5.3, config standings). */
+  directionYears: number;
   /** The federation fund (GDD v1.44): its cash and what came in last turn, by source. */
   federation: FederationState & { duesShare: number };
   offseasonOpen: boolean;
@@ -519,6 +528,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
     if (!country || !fans) throw new Error(`Country #${index} is missing from content or state`);
     const levers = leverMultipliers(world, state.genome, index, shape.climateFit);
     const score = fandomScore(fans.casual, fans.hardcore, casualWeight);
+    const directions = countryDirections(state, world, index);
     const league = countryState.league;
     const costs = leagueCosts(state, world, index);
     const income = leagueIncomePerQuarter(state, world, index);
@@ -537,7 +547,11 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
         finalSeason: player.finalSeason,
       })),
       atFlagship: abroad.filter((player) => player.countryId === country.id).map((p) => p.name),
-      sports: countryStandings(state, world, index),
+      sports: countryStandings(state, world, index).map((sport) => ({
+        ...sport,
+        change: directions[sport.sportId]?.change ?? null,
+        direction: directions[sport.sportId]?.direction ?? null,
+      })),
       localRank: localRank(state, world, index),
       leaderSportId: leadingSport(state, world, index),
       casual: fans.casual,
@@ -594,6 +608,9 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
         countermoves: countryState.countermoves
           .filter((move) => move.sportId === front.sportId)
           .map((move) => move.kind),
+        contesting: countryState.contests
+          .filter((contest) => contest.sportId === front.sportId && contest.level !== "none")
+          .map((contest) => contest.targetId),
       })),
     };
   });
@@ -613,6 +630,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
     ppTier: state.ppTier,
     turnLengthQuarters: turnLengthQuarters(state.ppTier, world.config),
     dollarsPerCash: world.config.money.dollarsPerCash,
+    directionYears: world.config.standings.directionYears,
     federation: { ...state.federation, duesShare: world.config.federation.duesShare },
     bulkPromotions: offseasonOpen(state)
       ? LEAGUE_TIERS.slice(1)

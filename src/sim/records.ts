@@ -133,6 +133,27 @@ export const landmarks = {
     sportId,
     year,
   }),
+  rivalLeads: (
+    turn: number,
+    quarter: number,
+    countryId: string,
+    sportId: string,
+    fromId: string | null,
+  ): Landmark => ({ kind: "rivalLeads", turn, quarter, countryId, sportId, fromId }),
+  rivalBreaksIn: (turn: number, quarter: number, countryId: string, sportId: string): Landmark => ({
+    kind: "rivalBreaksIn",
+    turn,
+    quarter,
+    countryId,
+    sportId,
+  }),
+  sportPassed: (
+    turn: number,
+    quarter: number,
+    sportId: string,
+    passedId: string,
+    year: number,
+  ): Landmark => ({ kind: "sportPassed", turn, quarter, sportId, passedId, year }),
   rivalCountermove: (
     turn: number,
     quarter: number,

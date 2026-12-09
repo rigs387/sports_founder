@@ -536,6 +536,27 @@ export type Landmark =
     }
   /** A rival's world championship began (GDD v1.17): it lifts the rival everywhere for a while. */
   | { kind: "rivalTournament"; turn: number; quarter: number; sportId: string; year: number }
+  /** A rival became a country's #1 by Fandom Score (GDD v1.47 topic 5), read at a year's end. */
+  | {
+      kind: "rivalLeads";
+      turn: number;
+      quarter: number;
+      countryId: string;
+      sportId: string;
+      /** The sport that led the year before, or null where none had fans. */
+      fromId: string | null;
+    }
+  /** A rival's hardcore share reached the meaningful share for the first time (GDD v1.47). */
+  | { kind: "rivalBreaksIn"; turn: number; quarter: number; countryId: string; sportId: string }
+  /** A sport passed another in world Fandom Score (GDD v1.47 topic 5), read at a year's end. */
+  | {
+      kind: "sportPassed";
+      turn: number;
+      quarter: number;
+      sportId: string;
+      passedId: string;
+      year: number;
+    }
   /** The player amended a rule (GDD v1.20); `demoted` hardcore fans turned casual in protest. */
   | {
       kind: "ruleAmended";

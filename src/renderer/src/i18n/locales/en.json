@@ -460,6 +460,22 @@
         "title": "{{rival}} crowns a world champion",
         "body": "The world is watching {{tournament}}. It is not the sport's biggest stage, but for a year it pulls a few new fans to {{rival}} in every country, {{country}} included."
       },
+      "sport-passed": {
+        "title": "{{subject}} passes {{other}} worldwide",
+        "body": "The wire's count is in: {{subject}} now has more fans worldwide than {{other}}. {{Voice}} called it a sign of things to come.",
+        "body_you": "The wire's count is in: {{subject}} now has more fans worldwide than {{other}}. {{Voice}} said the world had made its choice.",
+        "body_player": "The wire's count is in: {{subject}} now has more fans worldwide than {{other}}. {{Voice}} said it will not last."
+      },
+      "rival-new-leader": {
+        "title": "{{subject}} leads in {{country}}",
+        "body": "{{Voice}} celebrated in {{country}}: {{subject}} is now the most followed sport there, ahead of {{other}}.",
+        "body_you": "{{Voice}} celebrated in {{country}}: {{subject}} is now the most followed sport there. {{other}} is no longer first.",
+        "body_none": "{{Voice}} celebrated in {{country}}: {{subject}} is now the most followed sport there."
+      },
+      "rival-breaks-in": {
+        "title": "{{subject}} breaks into {{country}}",
+        "body": "{{Voice}} found a new following in {{country}}: {{subject}} now has a real hardcore base there, and it will be fighting for the same fans as you."
+      },
       "tradition-born": {
         "title": "A tradition is born: {{name}}",
         "title_v1": "{{name}} becomes a tradition",
@@ -1781,6 +1797,13 @@
     "rivalsNone": "No rival sport has fans here.",
     "rivalShares": "{{casual, number(style: percent; maximumSignificantDigits: 2)}} casual · {{hardcore, number(style: percent; maximumSignificantDigits: 2)}} hardcore",
     "rivalMoves": "In effect: {{moves}}",
+    "rivalContesting": "Contesting {{sports}}",
+    "direction": {
+      "rising": "▲ Rising",
+      "falling": "▼ Falling",
+      "steady": "→ Steady"
+    },
+    "directionHint": "Its following here over the last {{years}} years.",
     "dominant": "Dominant",
     "dominantHint": "The rival your sport is measured against here: resembling it wins casual fans more easily and hardcore fans less easily.",
     "moreRivals": "+{{count}} more",
@@ -2593,8 +2616,12 @@
     "casual": "Casual",
     "hardcore": "Hardcore",
     "numberOne": "#1 in",
-    "change": "10 years",
-    "changeValue": "{{value, number(style: percent; signDisplay: always; maximumFractionDigits: 0)}}",
+    "change_one": "{{count}} year",
+    "change_other": "{{count}} years",
+    "changeValue_rising": "▲ {{value, number(style: percent; signDisplay: exceptZero; maximumFractionDigits: 1)}}",
+    "changeValue_falling": "▼ {{value, number(style: percent; signDisplay: exceptZero; maximumFractionDigits: 1)}}",
+    "changeValue_steady": "→ {{value, number(style: percent; signDisplay: exceptZero; maximumFractionDigits: 1)}}",
+    "pass": "{{year}}: {{sport}} passed {{other}} worldwide",
     "chartLabel": "World Fandom Score by sport, {{from}} to {{to}}",
     "noHistory": "The chart starts once a year has been recorded.",
     "year": "{{year}}\n{{scores}}",

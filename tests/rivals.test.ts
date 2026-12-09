@@ -269,9 +269,11 @@ describe("escalation ladder", () => {
     const start = createCampaign(noHardcoreGains, setupFor(3, ANCHOR_COUNTRY));
     const quiet = runTurns(start, noHardcoreGains, 60);
     expect(quiet.quarter).toBeGreaterThanOrEqual(60);
-    // World championships come on a schedule whatever the player does (GDD v1.17).
+    // World championships come on a schedule whatever the player does (GDD v1.17); rival news
+    // (GDD v1.47 topic 5) is read from the fans, not the rival AI.
+    const news = ["rivalTournament", "rivalLeads", "rivalBreaksIn"];
     expect(
-      quiet.landmarks.filter((l) => l.kind.startsWith("rival") && l.kind !== "rivalTournament"),
+      quiet.landmarks.filter((l) => l.kind.startsWith("rival") && !news.includes(l.kind)),
     ).toEqual([]);
     expect(quiet.rivals.every((rival) => rival.budgetSpent === 0 && rival.budget > 0)).toBe(true);
     expect(quiet.countries.every((c) => c.countermoves.length === 0)).toBe(true);

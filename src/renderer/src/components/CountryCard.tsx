@@ -304,6 +304,7 @@ function CountryRivals({ country }: { country: CountrySnapshot }) {
           const defense = country.rivals.find((rival) => rival.sportId === sport.sportId);
           const level = defense?.level ?? "none";
           const moves = defense?.countermoves ?? [];
+          const contesting = defense?.contesting ?? [];
           const dominant = sport.sportId === country.dominantRivalId;
           return (
             <li
@@ -311,6 +312,7 @@ function CountryRivals({ country }: { country: CountrySnapshot }) {
               data-sport={sport.sportId}
               data-level={level}
               data-dominant={dominant}
+              data-direction={sport.direction ?? "none"}
             >
               <SportChip sportId={sport.sportId} size={18} />
               <div>
@@ -332,7 +334,23 @@ function CountryRivals({ country }: { country: CountrySnapshot }) {
                     casual: share(sport.casual),
                     hardcore: share(sport.hardcore),
                   })}
+                  {sport.direction && (
+                    <span
+                      className={`rival-direction ${sport.direction}`}
+                      data-testid="rival-direction"
+                      title={t("map.directionHint", { years: snapshot.directionYears })}
+                    >
+                      {t(`map.direction.${sport.direction}`)}
+                    </span>
+                  )}
                 </small>
+                {contesting.length > 0 && (
+                  <small className="country-rival-contesting" data-testid="rival-contesting">
+                    {t("map.rivalContesting", {
+                      sports: list.format(contesting.map((id) => sportName(snapshot, names, id))),
+                    })}
+                  </small>
+                )}
                 {moves.length > 0 && (
                   <small className="country-rival-moves">
                     {t("map.rivalMoves", {

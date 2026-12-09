@@ -1054,6 +1054,11 @@ export const configFileSchema = z.strictObject({
     .refine((bounds) => bounds.minRate < bounds.maxRate, {
       message: "minRate must be below maxRate",
     }),
+  /** Measured direction (GDD v1.47 topic 5.3): the window in years and the steady band. */
+  standings: z.strictObject({
+    directionYears: z.int().positive(),
+    steadyShare: z.number().min(0).lt(1),
+  }),
   leagues: z.strictObject({
     tiers: z.strictObject({
       amateur: leagueTierConfigSchema,

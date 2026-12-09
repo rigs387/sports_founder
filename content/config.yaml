@@ -468,6 +468,14 @@ trends:
   maxRate: 0.05
   halfLifeYears: 25
 
+# Measured direction on screen (GDD v1.47 topic 5.3, build plan 2.38 step 5): the standings show
+# each sport's world Fandom Score change over the last directionYears recorded years, and the
+# country card whether each rival is rising or falling there over the same years. A change within
+# steadyShare either way reads as steady. Read from the yearly records, never the trends table.
+standings:
+  directionYears: 5
+  steadyShare: 0.02
+
 # Leagues (GDD League tiers, Business Layer Phase 0 subset, League Health Ladder). Cash is per
 # country and never produces PP.
 leagues:

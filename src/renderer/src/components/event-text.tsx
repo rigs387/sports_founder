@@ -382,6 +382,24 @@ export function useEventText() {
     const voice = names?.voices[event.facts.rivalId ?? ""] ?? "";
     return { voice, Voice: voice.charAt(0).toLocaleUpperCase() + voice.slice(1) };
   };
+  // Rival news (GDD v1.47 topic 5) names the sport it is about and the other it names; either
+  // may be the player's. The context picks the wording: the player passing (player), the player
+  // passed or losing first place (you), or no old leader (none).
+  const newsVars = (event: EventRecord) => {
+    const news = event.facts.rivalNews;
+    if (!news) return {};
+    const name = (id: string | null) =>
+      id === null ? "" : id === "player" ? snapshot.identity.sportName : (names?.sports[id] ?? id);
+    const context =
+      news.sportId === "player"
+        ? "player"
+        : news.otherId === "player"
+          ? "you"
+          : news.otherId === null
+            ? "none"
+            : undefined;
+    return { subject: name(news.sportId), other: name(news.otherId), context };
+  };
   // Headline variety (GDD v1.33): a card may carry title_v1, title_v2…; a stable hash of the event
   // picks one, so a card never changes on reload. A title for the card's context wins.
   const title = (event: EventRecord) => {
@@ -390,6 +408,7 @@ export function useEventText() {
       rival: names?.sports[event.facts.rivalId ?? ""] ?? "",
       ...voiceVars(event),
       ...textVars(event),
+      ...newsVars(event),
     };
     const base = `events.cards.${event.templateId}`;
     const context = (vars as { context?: string }).context;
@@ -414,6 +433,7 @@ export function useEventText() {
       demoted: event.facts.director?.demoted ?? 0,
       player: player(event.facts.director?.standoutId),
       ...textVars(event),
+      ...newsVars(event),
     });
   /** A Hall of Fame class's inductees, one line each, from the facts recorded at induction. */
   const hallLines = (event: EventRecord) => {

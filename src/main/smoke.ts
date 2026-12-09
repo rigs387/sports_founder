@@ -16,6 +16,7 @@ import { verifyLeagues } from "./league-smoke";
 import { verifyMap } from "./map-smoke";
 import { verifyPopups } from "./popup-smoke";
 import { verifyRetirement } from "./retire-smoke";
+import { verifyRivalNews } from "./rival-news-smoke";
 import { verifyAmendment } from "./rules-smoke";
 import type { FilePrompts } from "./save-files";
 import { verifySaves } from "./save-smoke";
@@ -187,6 +188,8 @@ async function run(
   const lateRewards = await verifyLateRewards(win, outDir, filePrompts, screenshot);
   // "How much?" cards (GDD v1.44) on a staged late-game save.
   const spendLevels = await verifySpendLevels(win, outDir, filePrompts, screenshot);
+  // Rival news, direction and fights between rivals (GDD v1.47 topic 5) on the late-game save.
+  const rivalNews = await verifyRivalNews(win, outDir, filePrompts, screenshot);
   if (errors.length || remoteRequests.length)
     throw new Error(JSON.stringify({ errors, remoteRequests }));
   const report = {
@@ -220,6 +223,7 @@ async function run(
     stoppage,
     lateRewards,
     spendLevels,
+    rivalNews,
     retirement,
     errors,
     remoteRequests,

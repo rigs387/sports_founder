@@ -147,6 +147,13 @@ export const eventRecordSchema = z.strictObject({
       })
       .nullable()
       .default(null),
+    /**
+     * Rival news (GDD v1.47 topic 5): the sport the news is about and the other sport it names
+     * (the one passed or the old leader; null for none). Either may be the player's sport.
+     */
+    rivalNews: z
+      .strictObject({ sportId: z.string().min(1), otherId: z.string().min(1).nullable() })
+      .optional(),
     /** A World Championship story (GDD v1.37); absent in older records. */
     championship: championshipFactsSchema.nullable().default(null),
     /** The fork a growth-fork card offers (GDD v1.44). */

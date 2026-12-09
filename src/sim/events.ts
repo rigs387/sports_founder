@@ -18,6 +18,7 @@ import { outletOf, wireOutlet } from "./press";
 import { acceptProposal, proposalBlocker, proposalFacts } from "./proposals";
 import { moveClub, relocationBlocker } from "./relocation";
 import { offerRivalChampionshipCards } from "./rival-championship-cards";
+import { offerRivalNewsCards } from "./rival-news-cards";
 import { seasonFacts, seasonStories } from "./season-stories";
 import {
   applyStarEffect,
@@ -367,9 +368,11 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
     dealEvents,
     caps.moment - used("moment", dealEvents.pending),
   );
-  const pending = [...tournamentEvents.pending];
-  const offered = { ...state.events.offered };
-  let nextId = tournamentEvents.nextId;
+  // Rival news (GDD v1.47 topic 5): minor toasts, no slot, capped a year.
+  const newsEvents = offerRivalNewsCards(state, world, recent, tournamentEvents);
+  const pending = [...newsEvents.pending];
+  const offered = { ...newsEvents.offered };
+  let nextId = newsEvents.nextId;
   for (const card of [...world.events.cards].sort((a, b) => b.priority - a.priority)) {
     if (
       card.trigger === "seasonEnd" ||
@@ -387,7 +390,8 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
       card.trigger === "ruleProposed" ||
       card.trigger === "growthFork" ||
       card.trigger === "growthLevel" ||
-      card.trigger === "rivalTournament"
+      card.trigger === "rivalTournament" ||
+      card.trigger === "rivalNews"
     )
       continue;
     if (state.quarter < card.minQuarter || state.ppTier < card.minTier) continue;
@@ -950,7 +954,7 @@ export function eventSnapshots(state: GameState, world: World) {
       payer: eventChoicePayer(event),
       // The paper the story runs in (GDD v1.33): presentation only.
       outlet:
-        card.trigger === "rivalTournament"
+        card.trigger === "rivalTournament" || card.id === "sport-passed"
           ? wireOutlet(world)
           : outletOf(state, world, event.countryId, event.quarter),
       tone: card.tone,

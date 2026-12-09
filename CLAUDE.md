@@ -190,6 +190,15 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   tests that need the 2026 world at rest use `noTrends` (`tests/helpers.ts`). A rival with no 2026 fans in a market has correction 0 there: no entry for now.
   "Other sports" is pulled by every modeled sport and recruits from people with no hardcore
   sport at its 2026 poaching loss (`otherRecruit`).
+- Rival news (GDD v1.47 topic 5, build plan 2.38 step 5): `src/sim/rival-news.ts` compares
+  each year's end with the last yearly record (`rivalLeads`, `rivalBreaksIn`, `sportPassed`
+  landmarks, every country); `src/sim/rival-news-cards.ts` tells them as minor no-slot toasts in
+  the rival's voice (player's markets only; passes on the wire), at most
+  `events.settings.rivalNews.perYear` a year. Direction on screen is measured from the yearly
+  records, never the trends table (config `standings`: `SportStanding.direction`,
+  `countryDirections`); `RivalDefenseSnapshot.contesting` is the card's "Contesting" line; the
+  chart's pass marks are `StandingsSnapshot.passes`. Its smoke step
+  (`src/main/rival-news-smoke.ts`) runs last, on the late-game save.
 - Numeric conditions on country attributes (genome options and growth nodes) are relative to the
   world: `CountryDerived.position` is 0 at the population-weighted average country and ±1 at the
   most extreme one. A genome option's climate deltas are centred the same way at load

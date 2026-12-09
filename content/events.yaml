@@ -26,6 +26,13 @@ settings:
   # 2026-10-31) becomes base PP income × (1 + incomeShare); prices are measured without it.
   # Measured: taking that PP away, or rewards that won fans (casual fans, a star's pull at the
   # seat), each made #1 lost before the win far more likely (12/24 builder campaigns to ~18/24).
+  # Rival news (GDD v1.47 topic 5, build plan 2.38 step 5): minor toasts in the rival's voice,
+  # read once a year (src/sim/rival-news.ts). Measured 2026-12-06 (three 60-year campaigns): about
+  # one country changed leader a year, a third of a break-in and a sixth of a worldwide pass, with
+  # close races (Wales, Latvia, Jamaica) flipping back and forth; so at most perYear a year, and
+  # the new-leader card's country cooldown keeps a flipping race to one toast a decade.
+  rivalNews:
+    perYear: 2
   lateRewards:
     fromTier: 4
     cashQuarters: 1
@@ -285,6 +292,63 @@ cards:
     anchorOnly: false
     scope: campaign
     cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  # Rival news (GDD v1.47 topic 5, src/sim/rival-news-cards.ts): picked by id, minor, no slot,
+  # in the rival's voice. A sport passing another worldwide runs on the wire, told in the player's
+  # biggest market; a rival leading or breaking into a country only where the player has minFans.
+  - id: sport-passed
+    kind: moment
+    weight: minor
+    noSlot: true
+    tone: pressure
+    priority: 72
+    trigger: rivalNews
+    minQuarter: 0
+    minFans: 1000
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: 1
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  - id: rival-new-leader
+    kind: moment
+    weight: minor
+    noSlot: true
+    tone: pressure
+    priority: 71
+    trigger: rivalNews
+    minQuarter: 0
+    minFans: 1000
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: country
+    cooldownQuarters: 40
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  - id: rival-breaks-in
+    kind: moment
+    weight: minor
+    noSlot: true
+    tone: pressure
+    priority: 70
+    trigger: rivalNews
+    minQuarter: 0
+    minFans: 1000
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: country
+    cooldownQuarters: 1
     health: []
     effects: []
     choices: []

@@ -24,6 +24,7 @@ import { poachableHardcore, poachingRates } from "./poaching";
 import { ppWeights, quarterPpIncome } from "./prices";
 import { landmarks, yearlySnapshot } from "./records";
 import { resentmentDemotionShare, stepResentment } from "./resentment";
+import { rivalNewsLandmarks } from "./rival-news";
 import { stepRivals } from "./rivals";
 import { nextFloat, type Rng, restoreRng, saveRng } from "./rng";
 import { shapeFactors } from "./shape";
@@ -273,6 +274,11 @@ export function stepQuarter(
   const ppIncome =
     quarterPpIncome(countries, growth, config, ppWeights(world)) * lateIncomeFactor(state, world);
   const yearEnded = quarter % QUARTERS_PER_YEAR === 0;
+  // Rival news (GDD v1.47 topic 5) is read as the year's record is written.
+  if (yearEnded)
+    found.push(
+      ...rivalNewsLandmarks(state, countries, world, quarter, yearOfQuarter(quarter - 1, config)),
+    );
 
   // Prestige never banks (GDD v1.44): the quarter's income is invested in the tracks.
   const stepped: GameState = {

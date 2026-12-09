@@ -1,7 +1,7 @@
 // The maintained progress snapshot. Edit this file when a feature lands; see README.md.
 // Counts describe the checklist below, not effort, time remaining, or release readiness.
 window.SF_PROGRESS = {
-  updated: "2026-12-06",
+  updated: "2026-12-07",
   design: "GDD v1.45",
   stage: "Phase 1 · make it matter",
   markets: 213,
@@ -20,7 +20,7 @@ window.SF_PROGRESS = {
     smoke:
       "UI smoke passed: after a star card it opens the flagship's Stars panel in both layouts (no overflow, every table row naming its leading player), plays to the offseason, backs a star through the review step, sees the influence bar, and finds the backed star named in Brazil's map tooltip; it founds the sport on the new second setup page (name, club in a real town, terms, emblem), opens the Rulebook in both layouts, sees star cards in the sport's terms, opens the soccer world championship card, and amends a rule through the review step late in the campaign; it then finds traditions in the Rulebook, the trophy card and tradition tags on the flagship screen, and the seat country's traditions with map pennants, in both layouts with no overflow; save/resume continued identically. On the world map a decision pops up with its country outlined and the selection untouched; hover shows the full effects, a paid choice asks first, a free one answers at once, Decide later answers nothing and a moment toast collects; the next offseason opens its own screen on the season in review, with no overflow in either layout. The flagship screen shows its Broadcast card, and the United States tooltip names the broadcast from Brazil's seat. On the offseason screen it signs a deal through the review (a demand states what a breach costs), sees it in its slot in both layouts with no overflow, and finds the Flagship tab's Deals card read-only. It then reviews and builds the next venue level on the offseason screen (the review states the price and when it opens), checks the narrow layout, and finds the Flagship tab's venue card read-only. Last, it plays on until a Hall of Fame class is inducted, shoots the class card, opens the Almanac (plaques, the Moments wing, the Waiting list, records) in both layouts with no overflow, and follows a plaque to its country, whose card names its Hall of Fame players. The pop-up step also sees a minor story collected automatically (Auto-collect on by default) and, with it off, a toast collected by click. On the late-game save's offseason it opens the director's ask on the board (declining states the patience it costs), finds five league directors, reviews a candidate (the review states the severance), appoints them, and checks the narrow layout. On the late-game save the Almanac shows a Builders plaque (one builder inducted). On the offseason screen it reviews a ticket price raise (the review states the hardcore fans it costs) and asks for cheap prices, then puts them back. The founding page names the founder and family (side by side, the launch control still fits), the season in review is signed by the head of the family, and the late-game Almanac shows the Family wing (two heads handed over). On the late-game offseason the Youth programs card lists the seat and focus leagues (Amateur ones say they need a promotion, programs kept after focus left are read-only), reviews and funds a level (the review states the price, when it opens and that only later players benefit), checks the narrow layout and the Flagship tab's read-only card, and the seat's country card shows its youth level.. The flagship step first puts a focus slot back on the anchor (resentment, GDD v1.40) and plays on until the broadcast reaches the United States, and the late-game anchor's country card shows its resentment and why. The backable star's card shows three spend levels in dollars on the board, and on a staged late-game save a community drive pops up with its three levels side by side, cheap naming its catch and lavish greyed out naming the federation fund; the cheap drive is funded through the confirmation. The standings list all nine sports with their glyphs, color the player and the top three rivals with no end labels overlapping, hide and show a sport from the legend, and fit a narrow window; the #1 sport view (home view) keys only the sports leading somewhere, most countries first, draws glyphs and, with patterns on, hatches every sport; hovering the United States names American football; the United States card lists its eight rivals, three then +5 more, American football labeled dominant, in both layouts; the retrospective's chart is the same.",
   },
-  eventDeck: { current: 63, target: "40–60" },
+  eventDeck: { current: 66, target: "40–60" },
   phases: [
     {
       name: "Phase 0",
@@ -142,6 +142,13 @@ window.SF_PROGRESS = {
     },
   ],
   history: [
+    {
+      date: "2026-12-07",
+      type: "Built",
+      title: "Rival news on screen (build plan 2.38 step 5)",
+      text: "At each year's end the sim compares the fans with the last yearly record and records three facts as landmarks: a rival becoming a country's #1 (and from whom), a rival breaking into a country (its hardcore share reaching 2% for the first time where it began below), and a sport passing another in world Fandom Score, the player's included. They become minor toasts in the rival's voice with no moment slot: leaders and break-ins only where the player has 1,000 fans, passes on the wire in the player's biggest market, at most 2 a year (passes first), and a 10-year cooldown per country on new leaders. Measured over three 60-year campaigns before choosing the cap: about one leader change a year (close races in Wales, Latvia and Jamaica flip back and forth), a break-in every three years, a pass every six. The country card's rivals show \"Contesting <sport>\" for each escalated fight with another rival and whether each is rising, falling or steady there; the standings' change column is now five years, measured from the yearly records (steady within 2%, config standings), with an arrow beside the percent, and the chart marks each pass with a dated diamond. No save format change (the landmarks and facts are additive). Speed 2.09 s per 100 turns. Checks: types, purity and tests pass (766 tests in 96 files); Biome passes on src, tests, content and scripts (its one error is in the untracked docs/game-review.html). The full smoke cannot run until step 6: its late-game campaign needs a win, and since step 2 none wins. The new smoke step (src/main/rival-news-smoke.ts) was run alone on a 350-turn save with no win: the standings show every sport's arrow and change and 10 pass marks, Denmark's card shows soccer contesting ice hockey with rising and steady rivals, and the journal's toast reads \"Baseball leads in Chinese Taipei\" in the baseball establishment's voice.",
+      system: "rivals",
+    },
     {
       date: "2026-12-06",
       type: "Built",
@@ -1281,7 +1288,7 @@ window.SF_PROGRESS = {
       icon: "07",
       summary:
         "Incumbents defend their territory, win fans back near global #1 and swing with their world championships.",
-      next: "The rivals compete (GDD v1.47, build plan 2.38): steps 1 (the trends data), 2 (one fan model, the correction and the drift check) 3 (rival against rival) and 4 (trends on; the drift check passes) are built (2026-12-06). Next: step 5, on screen (rival toasts, contesting lines, measured direction), then step 6 retunes the #1 contest. The #1 contest is off (0 of 36 builder campaigns reached #1) until step 6 retunes it.",
+      next: "The rivals compete (GDD v1.47, build plan 2.38): steps 1 (the trends data), 2 (one fan model, the correction and the drift check), 3 (rival against rival) and 4 (trends on; the drift check passes) are built (2026-12-06). Step 5 (on screen) is built (2026-12-07). Next: step 6 retunes the #1 contest, which is off (0 of 36 builder campaigns reached #1). Until then the full smoke cannot run: its late-game campaign needs a win.",
       depends: ["world"],
       sources: [
         ["Rival simulation", "../../src/sim/rivals.ts"],
@@ -1331,8 +1338,12 @@ window.SF_PROGRESS = {
           "Real trends move the world, fading over decades; the no-player drift check passes (GDD v1.47, build plan 2.38 step 4)",
         ],
         [
+          "built",
+          "Rival news on screen: capped toasts in the rival's voice, \"Contesting\" on the country card, five-year direction in the standings and on the card, pass marks on the chart (GDD v1.47, build plan 2.38 step 5)",
+        ],
+        [
           "planned",
-          "Rival news on screen and the #1 contest retuned (GDD v1.47, build plan 2.38 steps 5-6)",
+          "The #1 contest retuned with the new world (GDD v1.47, build plan 2.38 step 6)",
         ],
       ],
     },

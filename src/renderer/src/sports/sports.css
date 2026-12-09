@@ -113,6 +113,22 @@
 .country-rivals .country-rival-moves {
   color: var(--warning);
 }
+/* Which way a rival has gone here (GDD v1.47 topic 5.3): an arrow and a word, never color alone. */
+.country-rivals .rival-direction {
+  margin-left: 6px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.country-rivals .rival-direction.rising {
+  color: var(--second);
+}
+.country-rivals .rival-direction.falling {
+  color: var(--warning);
+}
+/* A rival's fights with other rivals here (GDD v1.47 topic 5.2). */
+.country-rivals .country-rival-contesting {
+  color: var(--ink);
+}
 .dominant-badge,
 .escalation-pill {
   padding: 1px 6px;

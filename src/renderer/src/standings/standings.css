@@ -136,6 +136,21 @@
 .standings-legend button[aria-pressed="false"] .sport-chip {
   opacity: 0.35;
 }
+/* The five-year change (GDD v1.47 topic 5.3): an arrow with the percent, never color alone. */
+.standings-table td.standings-direction.rising {
+  color: var(--second);
+}
+.standings-table td.standings-direction.falling {
+  color: var(--warning);
+}
+/* A sport passing another worldwide (GDD v1.47 topic 5.4). */
+.standings-pass rect {
+  fill: #fbfcfd;
+  stroke-width: 1.5;
+}
+.standings-pass:hover rect {
+  fill: var(--highlight);
+}
 .standings-hit {
   fill: transparent;
 }

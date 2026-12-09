@@ -96,6 +96,12 @@ export const TRADITION_CARD_IDS: readonly (readonly [string, TraditionCard])[] =
   ["national-name-lost", "lost"],
   ["curse-born", "born"],
 ];
+/**
+ * Rival news (GDD v1.47 topic 5), picked by id in this order within a year: a sport passing
+ * another worldwide, a rival becoming a country's #1, a rival breaking into a country.
+ */
+export const RIVAL_NEWS_CARDS = ["sport-passed", "rival-new-leader", "rival-breaks-in"] as const;
+export type RivalNewsCard = (typeof RIVAL_NEWS_CARDS)[number];
 /** A World Championship's stories (GDD v1.37): the champion, the seat's run, an underdog's. */
 export const CHAMPIONSHIP_CARDS = ["champion", "seatRun", "underdog"] as const;
 export type ChampionshipCard = (typeof CHAMPIONSHIP_CARDS)[number];
@@ -210,6 +216,8 @@ const template = z
       "growthFork",
       /** Investment opened a growth level (GDD v1.44): a toast, told from the landmark. */
       "growthLevel",
+      /** Rival news (GDD v1.47 topic 5): minor toasts told from the year's rival facts. */
+      "rivalNews",
     ]),
     /** directorAsk cards only: the ask the card tells. */
     ask: z.enum(DIRECTOR_ASKS).nullable().default(null),
@@ -278,6 +286,14 @@ const template = z
         issue("Tradition cards are moments that follow recorded facts: no cooldown");
       if (card.scope !== "campaign" || card.anchorOnly || card.health.length)
         issue("Tradition cards tell their own country: campaign scope, no anchor or health filter");
+    }
+    if (card.trigger === "rivalNews") {
+      if (!(RIVAL_NEWS_CARDS as readonly string[]).includes(card.id))
+        issue(`Rival news cards are picked by id: one of ${RIVAL_NEWS_CARDS.join(", ")}`);
+      if (card.kind !== "moment" || card.weight !== "minor" || !card.noSlot)
+        issue("Rival news cards are minor moments with no slot");
+      if (card.anchorOnly || card.health.length || card.effects.length)
+        issue("Rival news cards have no anchor or health filter and no effects");
     }
     const deal = card.trigger === "deal";
     if (deal !== (card.deal !== null)) issue("Deal cards need the deal trigger");
@@ -558,6 +574,8 @@ export const eventsFileSchema = z
          * tradition at home in the card's country. The PP the cards stop paying becomes base PP
          * income × (1 + incomeShare).
          */
+        /** Rival news toasts (GDD v1.47 topic 5): at most this many a year. */
+        rivalNews: z.strictObject({ perYear: z.int().positive() }),
         lateRewards: z.strictObject({
           fromTier: z.int().positive(),
           cashQuarters: z.number().positive(),
@@ -612,6 +630,14 @@ export const eventsFileSchema = z
           message: `Card "${id}" must exist and tell a tradition ${fact}`,
         });
     }
+    // Rival news cards are picked by id (GDD v1.47 topic 5): each must exist.
+    for (const id of RIVAL_NEWS_CARDS)
+      if (data.cards.find((c) => c.id === id)?.trigger !== "rivalNews")
+        ctx.addIssue({
+          code: "custom",
+          path: ["cards"],
+          message: `Card "${id}" must exist with the rivalNews trigger`,
+        });
     if (data.cards.filter((c) => c.trigger === "hall").length > 1)
       ctx.addIssue({ code: "custom", path: ["cards"], message: "Only one Hall of Fame card" });
     if (data.cards.filter((c) => c.trigger === "legacy").length > 1)
