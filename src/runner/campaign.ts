@@ -145,6 +145,14 @@ export function playCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
   return played;
 }
 
+/** Turns from the win to the first fall from #1 after it, or null (none, or no win). */
+function firstLossAfterWin(state: GameState): number | null {
+  const won = state.win.won?.turn;
+  if (won === undefined) return null;
+  const loss = state.landmarks.find((l) => l.kind === "rankOneLost" && l.turn > won);
+  return loss ? loss.turn - won : null;
+}
+
 /** The campaign with the player's sport removed from the world (CampaignPlan.noPlayer). */
 function withoutPlayer(state: GameState): GameState {
   return {
@@ -218,6 +226,9 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
   let anchorOvertakeYears: number | null = null;
   let firstTopTurn: number | null = null;
   let longestTopStreak = 0;
+  /** Turns played after the win, and those ended at #1 (GDD v1.47 topic 4, reported only). */
+  let afterWinTurns = 0;
+  let afterWinTopTurns = 0;
   /** Per observed turn: the flagship broadcast's share of world media reach exposure. */
   const broadcastShares: number[] = [];
   let broadcastReaches = false;
@@ -585,6 +596,11 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
     if (!player) throw new Error("Snapshot has no player sport");
     if (snap.win.rank === 1 && firstTopTurn === null) firstTopTurn = t + 1;
     longestTopStreak = Math.max(longestTopStreak, snap.win.turnsHeld);
+    const winTurn = state.win.won?.turn;
+    if (winTurn !== undefined && t + 1 > winTurn) {
+      afterWinTurns += 1;
+      if (snap.win.rank === 1) afterWinTopTurns += 1;
+    }
     const anchorSnap = snap.countries[anchorIndex];
     const anchorLeague = anchorSnap?.league ?? null;
     turnRows.push({
@@ -722,6 +738,9 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
         (l) =>
           l.kind === "rankOneLost" && l.turn <= (state.win.won?.turn ?? Number.POSITIVE_INFINITY),
       ),
+      firstLossAfterWin: firstLossAfterWin(state),
+      afterWinTurns,
+      afterWinTopShare: afterWinTurns > 0 ? afterWinTopTurns / afterWinTurns : null,
       birthplaceOutlived: count("birthplaceOutlived"),
       ppTier: state.ppTier,
       peakTier: state.tierTrack.peakTier,

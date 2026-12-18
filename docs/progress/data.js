@@ -1,7 +1,7 @@
 // The maintained progress snapshot. Edit this file when a feature lands; see README.md.
 // Counts describe the checklist below, not effort, time remaining, or release readiness.
 window.SF_PROGRESS = {
-  updated: "2026-12-07",
+  updated: "2026-12-18",
   design: "GDD v1.45",
   stage: "Phase 1 · make it matter",
   markets: 213,
@@ -142,6 +142,13 @@ window.SF_PROGRESS = {
     },
   ],
   history: [
+    {
+      date: "2026-12-18",
+      type: "Built",
+      title: "The #1 contest retuned with the new world (build plan 2.38 step 6)",
+      text: "Measured first: since the one fan model no builder campaign reached #1, and the allowed knobs could not change that: with the near-#1 ramp off and every championship at zero the player still reached only about 0.9 of soccer's Fandom Score after 80 years. The player grew about as fast as before step 2, but soccer grew from 1.7 to 2.5 billion while the player rose: the rivals' defensive media blitzes and youth programs, no longer capped at a home level, won lasting ground. With both at zero the builder won in years 62–70. The designer added their sizes to the contest's knobs (GDD v1.47 topic 4.3, revised): media blitz 4 → 0.4, youth programs 10 → 1. Then the ramp: with its peak at 1.05 only 14% lost #1 before the win, since reclaim (bought only at the peak) never fired; the peak read 53% / 42% / 33% / 22% at 1.0 / 1.005 / 1.01 / 1.02 and is set to 1.005. Pacing (builder, 12 typical anchors × 5 seeds, 340 turns): #1 lost before the win in 25 of 60 (42%, band 35–65%), the win in year 70.4 (band 54–82), growth levels inside their targets, no rival eliminated; 46 of 60 won by turn 340 (58 of 60 before step 2). Tiers 2 and 4 still arrive early, as before. The drift check reran and passes (baseball −13% of its projection the furthest, 5% leader changes, ceiling 0.686). The runner now reports the hold after the win: 15 builder campaigns from Sweden played to turn 400 never lost #1 after winning. Save format 38 keeps its migration from 37 (the designer's call). Checks: types, purity and tests pass (766 tests in 96 files); Biome passes apart from the untracked docs/game-review.html. The full smoke, unblocked now that its late-game campaign can win, was running at commit time; its result is not recorded yet.",
+      system: "rivals",
+    },
     {
       date: "2026-12-07",
       type: "Built",
@@ -1288,7 +1295,7 @@ window.SF_PROGRESS = {
       icon: "07",
       summary:
         "Incumbents defend their territory, win fans back near global #1 and swing with their world championships.",
-      next: "The rivals compete (GDD v1.47, build plan 2.38): steps 1 (the trends data), 2 (one fan model, the correction and the drift check), 3 (rival against rival) and 4 (trends on; the drift check passes) are built (2026-12-06). Step 5 (on screen) is built (2026-12-07). Next: step 6 retunes the #1 contest, which is off (0 of 36 builder campaigns reached #1). Until then the full smoke cannot run: its late-game campaign needs a win.",
+      next: "The rivals compete (GDD v1.47, build plan 2.38): steps 1 (the trends data), 2 (one fan model, the correction and the drift check), 3 (rival against rival) and 4 (trends on; the drift check passes) are built (2026-12-06). Step 5 (on screen) is built (2026-12-07), and step 6 (the contest retune) on 2026-12-18: the defensive countermoves shrank to a tenth (the designer added their sizes to the contest's knobs) and nearTop.peakRatio moved to 1.005; #1 lost before the win in 42%, the win in year 70. Build plan 2.38 is complete. Next: tech plan 2.37 item 2 (map lenses).",
       depends: ["world"],
       sources: [
         ["Rival simulation", "../../src/sim/rivals.ts"],
@@ -1339,11 +1346,11 @@ window.SF_PROGRESS = {
         ],
         [
           "built",
-          "Rival news on screen: capped toasts in the rival's voice, \"Contesting\" on the country card, five-year direction in the standings and on the card, pass marks on the chart (GDD v1.47, build plan 2.38 step 5)",
+          'Rival news on screen: capped toasts in the rival\'s voice, "Contesting" on the country card, five-year direction in the standings and on the card, pass marks on the chart (GDD v1.47, build plan 2.38 step 5)',
         ],
         [
-          "planned",
-          "The #1 contest retuned with the new world (GDD v1.47, build plan 2.38 step 6)",
+          "built",
+          "The #1 contest retuned with the new world: smaller defensive countermoves and the ramp's peak at parity, the hold after the win reported (GDD v1.47, build plan 2.38 step 6)",
         ],
       ],
     },

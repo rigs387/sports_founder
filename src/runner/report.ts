@@ -95,6 +95,11 @@ export interface CampaignResult {
   rankOneLosses: number;
   /** The player's sport fell from #1 at least once before the win (or with no win): the hold was contested. */
   rankOneLostBeforeWin: boolean;
+  /** Turns from the win to the first fall from #1 after it; null with no win or no fall. */
+  firstLossAfterWin: number | null;
+  /** Turns played after the win, and the share of them ended at #1 (null when none). */
+  afterWinTurns: number;
+  afterWinTopShare: number | null;
   /** Anchor league collapses after the win (each a Moment, not the end). */
   birthplaceOutlived: number;
   ppTier: number;
@@ -1145,6 +1150,12 @@ export function aggregate(results: CampaignResult[], tierCount: number) {
       longestTopStreak: distribution(results.map((r) => r.longestTopStreak)),
       rankOneLosses: results.reduce((sum, r) => sum + r.rankOneLosses, 0),
       lostBeforeWin: results.filter((r) => r.rankOneLostBeforeWin).length,
+      afterWin: {
+        playedOn: results.filter((r) => r.afterWinTurns > 0).length,
+        lost: results.filter((r) => r.firstLossAfterWin !== null).length,
+        firstLoss: distribution(present(results.map((r) => r.firstLossAfterWin))),
+        topShare: distribution(present(results.map((r) => r.afterWinTopShare))),
+      },
       birthplaceOutlived: results.reduce((sum, r) => sum + r.birthplaceOutlived, 0),
     },
     peakPlayerHardcoreShare: {
@@ -1264,6 +1275,9 @@ export function campaignsCsv(results: CampaignResult[], tierCount: number): stri
     "longest_top_streak",
     "rank_one_losses",
     "rank_one_lost_before_win",
+    "first_loss_after_win",
+    "after_win_turns",
+    "after_win_top_share",
     "birthplace_outlived",
     "pp_tier",
     "peak_tier",
@@ -1318,6 +1332,9 @@ export function campaignsCsv(results: CampaignResult[], tierCount: number): stri
     r.longestTopStreak,
     r.rankOneLosses,
     r.rankOneLostBeforeWin,
+    r.firstLossAfterWin,
+    r.afterWinTurns,
+    r.afterWinTopShare,
     r.birthplaceOutlived,
     r.ppTier,
     r.peakTier,

@@ -542,6 +542,12 @@ function printRivalActivity(agg: ReturnType<typeof aggregate>): void {
   console.log(
     `  Wins: ${wins.won}/${agg.campaigns}; win turn median ${fmt(wins.turn.median)} (p10 ${fmt(wins.turn.p10)}, p90 ${fmt(wins.turn.p90)}), in-game years median ${fmt(wins.years.median)}; reached #1 in ${wins.reachedFirst}/${agg.campaigns}, first at turn median ${fmt(wins.firstTopTurn.median)}; longest win hold median ${fmt(wins.longestTopStreak.median)}, max ${fmt(wins.longestTopStreak.max)} turns; #1 lost ${wins.rankOneLosses} time(s), before the win in ${wins.lostBeforeWin}/${wins.reachedFirst} campaigns that reached #1; anchor collapses after a win ${wins.birthplaceOutlived}`,
   );
+  const after = wins.afterWin;
+  if (after.playedOn > 0) {
+    console.log(
+      `  After the win (reported only, GDD v1.47 topic 4): ${after.playedOn} campaign(s) played on; #1 lost in ${after.lost}/${after.playedOn}, first at median ${fmt(after.firstLoss.median)} turns after the win (min ${fmt(after.firstLoss.min)}); share of turns after the win at #1 median ${share(after.topShare.median)} (min ${share(after.topShare.min)})`,
+    );
+  }
   const overtake = agg.anchorOvertakeYears;
   console.log(
     `  Years until the player's hardcore fans outnumber every rival's in the anchor: overtook in ${overtake.overtook}/${overtake.of}; median ${overtake.median === null ? "-" : overtake.median.toFixed(1)}, p10 ${overtake.p10 === null ? "-" : overtake.p10.toFixed(1)}, p90 ${overtake.p90 === null ? "-" : overtake.p90.toFixed(1)}`,

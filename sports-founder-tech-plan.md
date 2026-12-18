@@ -2618,6 +2618,30 @@ Steps, each measured before the next:
    championship sizes only, against the same bands; post-win losses reported. Save format 38
    (new front and correction-free state): migrate or refuse, the designer's call, as 37 was.
    CLAUDE.md's rival lines and the drift gate updated.
+   *Built 2026-12-18.* Measured first (four typical anchors, builder, 340 turns): the player's
+   Fandom Score reached only 0.81–0.93 of soccer's by year 80, and the knobs allowed could not
+   close it: with `maxIntensity` 1 and with every championship at zero as well, no campaign
+   reached #1. Before step 2 the player was as strong (about 10% slower) but soccer stayed near
+   1.86 billion; now it grew to 2.5 billion while the player rose. The cause is the defensive
+   countermoves: on the shared fan model, without the old cap at a home level, media blitz
+   (casual conversion × 5) and youth programs (hardcore × 11) win real, lasting ground. With both
+   boosts at zero the builder won in years 62–70; at a quarter it stalled under #1; at a tenth it
+   won in years 72–81. The designer added their sizes to the contest's knobs (GDD v1.47 topic
+   4.3, revised 2026-12-18): media blitz 4 → 0.4, youth programs 10 → 1. Then `nearTop`: with
+   `peakRatio` 1.05 only 14% lost #1 before the win and `maxIntensity` 4.5 moved it to 17%
+   (reclaim, bought only at the ramp's peak, was never bought); `peakRatio` read at 1.0 /
+   1.005 / 1.01 / 1.02 gave 53% / 42% / 33% / 22%. Set to 1.005 (`maxIntensity` 3.75 kept).
+   Pacing (12 typical anchors × 5 seeds, 340 turns): #1 lost before the win in 25 of 60 (42%,
+   band 35–65%), the win in year 70.4 (band 54–82 around 68), levels inside `levelsAt` at every
+   milestone and at the win, no rival eliminated, combined defense at most 4; 46 of 60 won by
+   turn 340 (58 of 60 before step 2: a lost #1 is harder to win back with reclaim in play).
+   Tiers 2 and 4 still arrive early (years 6.3 and 19.6), as before step 2; not tuned. The
+   drift check reran and passes (every sport within 14% of its projection, baseball −13% the
+   furthest; leader changes 5%; ceiling 0.686 in Australia; no elimination). The runner now
+   reports after the win (`firstLossAfterWin`, `afterWinTurns`, `afterWinTopShare`, an
+   "After the win" line and CSV columns): 15 builder campaigns from Sweden played to turn 400
+   never lost #1 after the win (100% of later turns at #1). Save format 38: the designer kept the
+   migration from 37 as built in step 3.
 
 
 

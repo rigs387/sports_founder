@@ -2972,6 +2972,13 @@ snowballing. Works alongside tier-scaled costs, tier-scaled negative events, and
          overtakes soccer, the ramp follows basketball.
       3. *What tunes the contest:* only `rivalAI.nearTop` and championship sizes. Trends and the
          correction answer to the drift bands alone, never to the player's contest.
+         *Revised 2026-12-18 (build plan 2.38 step 6):* the sizes of the defensive countermoves
+         (media blitz and youth program boosts) tune it too. Measured, those two knobs could not
+         reach the bands: with the near-#1 ramp off and no championships the builder never took
+         #1 in 80 years. Since the one fan model, the boosts run without the old cap at a home
+         level, and soccer grew from 1.7 to 2.5 billion while the player rose; with the two boosts
+         at zero the builder won in years 62–70. Trends and the correction still answer to the
+         drift bands alone.
       4. *Targets once built:* the same bands: #1 lost before the win 35–65% of campaigns that
          reach it, the win within ±20% of year 68 (2026-12-05, eight rivals), growth levels
          inside `levelsAt`, no rival eliminated.

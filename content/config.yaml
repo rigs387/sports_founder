@@ -308,9 +308,15 @@ rivalAI:
   # builder, 12 typical anchors × 5 seeds) #1 was lost before the win in 72% of campaigns. Read
   # at 3.5 / 3.7 / 3.75 / 3.8 / 3.9 / 4: 22% / 43% / 45% / 62% / 60% / 72%; steep between 3.5
   # and 3.8, so move it in small steps. 3.75 sits mid-band (35–65%).
+  # Retuned with the smaller countermoves (build plan 2.38 step 6, 2026-12-18; builder, 12
+  # typical anchors): with peakRatio 1.05 only 14% lost #1 before the win, and maxIntensity 4.5
+  # moved it to 17%, since reclaim (bought only at the ramp's peak) was never bought. peakRatio
+  # read at 1.0 / 1.005 / 1.01 / 1.02 (maxIntensity 3.75): 53% / 42% / 33% / 22% lost before
+  # the win, and 27/36, 46/60, 30/36, 32/36 won by turn 340; steep, so move it in small steps.
+  # 1.005: 42%, the win in year 70.
   nearTop:
     startRatio: 0.85
-    peakRatio: 1.05
+    peakRatio: 1.005
     maxIntensity: 3.75
     # Near #1 rivals defend their global position, not just where the player is gaining (step 7,
     # 2026-09-19: escalation keyed only to the player's gains fell away at the top as markets
@@ -380,11 +386,16 @@ rivalAI:
     # Ground won above home ages away after it ends.
     reclaim: { minLevel: entrenched, baseCost: 2500, durationQuarters: 12, sharePerQuarter: 0.005, minNearTopProgress: 1 }
     # Rival casual conversion × (1 + casualConversionBoost) in that country.
-    mediaBlitz: { minLevel: defending, baseCost: 1800, durationQuarters: 12, casualConversionBoost: 4 }
+    # Media blitz and youth program sizes tune the #1 contest (GDD v1.47 topic 4.3, revised
+    # 2026-12-18, build plan 2.38 step 6): on the shared fan model, without the old cap at a
+    # home level, the boosts of 4 and 10 grew soccer from 1.7 to 2.5 billion fans as the player
+    # rose and no campaign reached #1 (none even with the near-#1 ramp off and no
+    # championships). Read at a quarter of those sizes the builder stalled just under #1; at a
+    # tenth (0.4 and 1) it won in year 71. Countermoves against rivals are these × contest.effect.
+    mediaBlitz: { minLevel: defending, baseCost: 1800, durationQuarters: 12, casualConversionBoost: 0.4 }
     # Rival hardcore conversion × (1 + hardcoreConversionBoost) in that country. On the shared fan
-    # model (GDD v1.47) the ground it wins ages back to rest after it ends; sizes are retuned in
-    # build plan 2.38 step 6.
-    youthPrograms: { minLevel: defending, baseCost: 3000, durationQuarters: 20, hardcoreConversionBoost: 10 }
+    # model (GDD v1.47) the ground it wins ages back to rest after it ends.
+    youthPrograms: { minLevel: defending, baseCost: 3000, durationQuarters: 20, hardcoreConversionBoost: 1 }
     # Blocks the player's media reach spread channel into that country. Bought only while the
     # player has media reach exposure there, and never on top of another rival's deal.
     broadcastDeal: { minLevel: defending, baseCost: 3200, durationQuarters: 16 }

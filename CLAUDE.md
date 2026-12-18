@@ -68,8 +68,8 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   and a Remembers line (GDD v1.31): Hall of Fame inductees, chants and their spread, the anchor's
   shrine weight and how often bots buy Culture nodes.
 - `npm run sim -- --experiment pacing --turns 340 --campaigns 3`: one balance experiment (12
-  anchors × 3 seeds, about 80 s on 15 threads; 5 seeds, 60 campaigns, about 110 s, measured
-  2026-12-06 with all eight rivals; campaigns stop at the win, near turn 273, in-game year 68;
+  anchors × 3 seeds, about 2 minutes on 15 threads; 5 seeds, 60 campaigns, about 200 s, measured
+  2026-12-18 with all eight rivals; campaigns stop at the win, near turn 282, in-game year 70;
   it also gives the win contest; it judges tier arrival and the win in in-game years
   (`balanceTargets.yearsInTier`, `tierTurnsJudged` on since 2026-12-06) and growth levels open
   at each milestone). Experiments: differentiation, collapse, hard-anchor, pacing, dials, forks,
@@ -632,7 +632,13 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   countermoves per quarter. The runner reports how many campaigns lost #1 before winning; the
   target is about half (35–65%). Each rival defends on its own, so every added rival adds a
   whole defense: `maxIntensity` went from 4 to 3.75 for eight rivals (2026-12-05), and the
-  contest is steep in it (22% at 3.5, 72% at 4), so move it in small steps.
+  contest is steep in it (22% at 3.5, 72% at 4), so move it in small steps. On the one fan model
+  (build plan 2.38 step 6, 2026-12-18) the contest is tuned by `nearTop`, championship sizes and
+  the defensive countermoves' sizes (media blitz and youth boosts, a tenth of their old size: at
+  full size no campaign reached #1); trends and the correction answer to the drift check alone.
+  `peakRatio` 1.005 puts reclaim (bought only at the ramp's peak) just past parity; it is
+  steeper still (53% at 1.0, 22% at 1.02). The runner reports, never judges, the hold after
+  the win (`firstLossAfterWin`, `afterWinTopShare`).
 
 ## Steam
 - Steam is deferred until the game is playable. Do not add steamworks.js, a Steam adapter, or
