@@ -2641,7 +2641,10 @@ Steps, each measured before the next:
    reports after the win (`firstLossAfterWin`, `afterWinTurns`, `afterWinTopShare`, an
    "After the win" line and CSV columns): 15 builder campaigns from Sweden played to turn 400
    never lost #1 after the win (100% of later turns at #1). Save format 38: the designer kept the
-   migration from 37 as built in step 3.
+   migration from 37 as built in step 3. The full smoke, which waited on a win, first failed its
+   save round-trip: a step 5 rival news record was written with its keys in another order than
+   a loaded save writes them; `eventRecordSchema` now lists `rivalNews` after `stoppage`, as
+   the card writes it, with a test (`tests/rival-news.test.ts`), and the full smoke passed.
 
 
 

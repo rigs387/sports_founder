@@ -13,6 +13,7 @@ import {
   standingsSnapshot,
   yearlySnapshot,
 } from "../src/sim";
+import { eventRecordSchema } from "../src/sim/events-state";
 import { countryIndex, setupFor, world } from "./helpers";
 
 // New Zealand: rugby leads, cricket second.
@@ -144,6 +145,14 @@ describe("rival news toasts (GDD v1.47 topic 5.1)", () => {
     expect(pending[0]?.templateId).toBe("rival-new-leader");
     expect(pending[0]?.facts.rivalId).toBe("cricket");
     expect(pending[0]?.facts.rivalNews).toEqual({ sportId: "cricket", otherId: "rugby" });
+  });
+
+  it("writes a news record that a loaded save re-serializes byte for byte", () => {
+    const state = withPlayer([COUNTRY]);
+    const news = [landmarks.rivalLeads(1, 8, COUNTRY, "cricket", "rugby")];
+    const record = offerRivalNewsCards(state, world, news, state.events).pending[0];
+    expect(record).toBeDefined();
+    expect(JSON.stringify(eventRecordSchema.parse(record))).toBe(JSON.stringify(record));
   });
 
   it("caps a year's news, passes first, and keeps a flipping race to its cooldown", () => {

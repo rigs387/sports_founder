@@ -147,13 +147,6 @@ export const eventRecordSchema = z.strictObject({
       })
       .nullable()
       .default(null),
-    /**
-     * Rival news (GDD v1.47 topic 5): the sport the news is about and the other sport it names
-     * (the one passed or the old leader; null for none). Either may be the player's sport.
-     */
-    rivalNews: z
-      .strictObject({ sportId: z.string().min(1), otherId: z.string().min(1).nullable() })
-      .optional(),
     /** A World Championship story (GDD v1.37); absent in older records. */
     championship: championshipFactsSchema.nullable().default(null),
     /** The fork a growth-fork card offers (GDD v1.44). */
@@ -171,6 +164,14 @@ export const eventRecordSchema = z.strictObject({
       .strictObject({ season: z.int().positive(), term: z.int().positive() })
       .nullable()
       .default(null),
+    /**
+     * Rival news (GDD v1.47 topic 5): the sport the news is about and the other sport it names
+     * (the one passed or the old leader; null for none). Either may be the player's sport. After
+     * stoppage, where rival-news-cards.ts writes it: a loaded save must re-serialize byte for byte.
+     */
+    rivalNews: z
+      .strictObject({ sportId: z.string().min(1), otherId: z.string().min(1).nullable() })
+      .optional(),
     /** A relocation ask (GDD v1.41): the club and its old and new town. */
     relocation: z
       .strictObject({
