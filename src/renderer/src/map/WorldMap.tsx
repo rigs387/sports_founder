@@ -7,9 +7,11 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { MapPolygon } from "../../../content/map";
 import type { TurnSnapshot } from "../../../sim";
+import { type LensId, type LensView, namedSources, routeColor } from "../lens/lens";
 import { SPORT_HATCH } from "../sports/palette";
 import { pickMarket } from "./hit-test";
 import { geometry, heatBand, mapSettings } from "./model";
+import { drawRoute } from "./routes";
 import { CHIP_PIXELS, chipTexture, hatchTexture } from "./sport-marks";
 
 export interface MapCommand {
@@ -33,6 +35,9 @@ const PENNANT = 0xd8b23a;
 const GLYPH = { size: 15, area: 1400 };
 const RING = { radius: 6, glyphRadius: 12, thin: 1.25, thick: 3 };
 
+/** A lens's badge and watch ring (GDD v1.48), in screen pixels. */
+const BADGE = { radius: 9.5, watchRadius: 5, stroke: 3 };
+
 /** One ring a country (GDD v1.45 topic 9): its highest escalation and how many rivals escalated. */
 interface Escalation {
   entrenched: boolean;
@@ -47,8 +52,12 @@ interface Props {
   highlighted: string | null;
   command: MapCommand;
   patterns: boolean;
-  /** Tint markets by the sport leading them instead of the player's share (GDD v1.35). */
-  topSport?: boolean;
+  /** What the map colors (GDD v1.48). */
+  lens: LensId;
+  /** The colors and marks of a lens with a key; null for fandom strength and the #1 sport. */
+  view: LensView | null;
+  /** The country whose routes the spread lens draws; the selected one when null. */
+  pointed: string | null;
   rivals: boolean;
   onSelect: (id: string) => void;
   onHover: (hover: MapHover | null) => void;
@@ -61,9 +70,18 @@ interface MapController {
   update: (
     state: Pick<
       Props,
-      "snapshot" | "selected" | "highlighted" | "patterns" | "topSport" | "rivals" | "countryNames"
+      | "snapshot"
+      | "selected"
+      | "highlighted"
+      | "patterns"
+      | "lens"
+      | "view"
+      | "rivals"
+      | "countryNames"
     >,
   ) => void;
+  /** Redraws the routes after the pointed country changes. */
+  point: () => void;
   command: (command: MapCommand) => void;
 }
 
@@ -219,6 +237,10 @@ function MapScene(props: SceneProps) {
         return [id, glyph] as const;
       }),
     );
+    // The spread lens's routes (GDD v1.48).
+    const routes = new Graphics();
+    routes.eventMode = "none";
+    viewport.addChild(routes);
     // One escalation ring a country, with a count where two or more rivals escalated.
     const rivalMarks = new Graphics();
     rivalMarks.eventMode = "none";
@@ -271,6 +293,10 @@ function MapScene(props: SceneProps) {
     const markers = new Graphics();
     markers.eventMode = "none";
     viewport.addChild(markers);
+    const badgeTexts = new Container();
+    badgeTexts.eventMode = "none";
+    viewport.addChild(badgeTexts);
+    const badgeLabels: Text[] = [];
     const labels = new Container();
     labels.eventMode = "none";
     viewport.addChild(labels);
@@ -306,7 +332,77 @@ function MapScene(props: SceneProps) {
     let renderedFrames = 0;
     let disposed = false;
     let baseScale = 1;
+    const drawLensMarks = (view: LensView | null, unit: number) => {
+      let used = 0;
+      for (const id of view?.rings ?? []) {
+        const center = geometry.markets[id]?.center;
+        if (center)
+          markers
+            .circle(...center, BADGE.watchRadius * unit)
+            .fill(0xffffff)
+            .stroke({ color: color("--lens-struggling"), width: BADGE.stroke * unit });
+      }
+      for (const [id, badge] of view?.badges ?? []) {
+        const center = geometry.markets[id]?.center;
+        if (!center) continue;
+        markers
+          .circle(...center, BADGE.radius * unit)
+          .fill(0xffffff)
+          .stroke({ color: color(badge.color), width: BADGE.stroke * unit });
+        let text = badgeLabels[used];
+        if (!text) {
+          text = new Text({
+            text: "",
+            style: {
+              fontFamily: "Segoe UI",
+              fontSize: 12,
+              fontWeight: "800",
+              fill: color("--ink"),
+            },
+            resolution: 3,
+          });
+          text.anchor.set(0.5);
+          badgeLabels.push(text);
+          badgeTexts.addChild(text);
+        }
+        used += 1;
+        text.text = badge.glyph;
+        text.visible = true;
+        text.scale.set(unit);
+        text.position.set(...center);
+      }
+      for (const text of badgeLabels.slice(used)) text.visible = false;
+      host.dataset.badges = String(used);
+      host.dataset.watched = String(view?.rings.size ?? 0);
+    };
+    const drawRoutes = (unit: number) => {
+      routes.clear();
+      const { lens, pointed, selected, snapshot } = latest.current;
+      const from = lens === "spread" ? (pointed ?? selected) : null;
+      const country = snapshot.countries.find((entry) => entry.countryId === from);
+      const center = from ? geometry.markets[from]?.center : undefined;
+      let drawn = 0;
+      if (country && center) {
+        for (const target of country.spread.targets) {
+          const end = geometry.markets[target.countryId]?.center;
+          if (!end) continue;
+          drawRoute(routes, center, end, color(routeColor(target.route)), 1.6, unit, true);
+          drawn += 1;
+        }
+        for (const source of namedSources(country)) {
+          const start = geometry.markets[source.countryId]?.center;
+          if (!start) continue;
+          const width = 1.4 + source.share * 4;
+          drawRoute(routes, start, center, color(routeColor(source.route)), width, unit, false);
+          drawn += 1;
+        }
+      }
+      host.dataset.routes = String(drawn);
+      host.dataset.routesFrom = drawn > 0 ? (from ?? "") : "";
+    };
     const syncCamera = () => {
+      const { view } = latest.current;
+      const classColor = new Map(view?.classes.map((row) => [row.id, color(row.color)]));
       markers.clear();
       for (const [id, market] of Object.entries(geometry.markets)) {
         const [left, top, right, bottom] = market.bounds;
@@ -316,18 +412,23 @@ function MapScene(props: SceneProps) {
         ) {
           markers
             .circle(...market.center, 3 / viewport.scale.x)
-            .fill(id === latest.current.selected ? color("--accent") : color("--second"))
+            .fill(
+              classColor.get(view?.fills.get(id) ?? "") ??
+                (id === latest.current.selected ? color("--accent") : color("--second")),
+            )
             .stroke({ width: 1 / viewport.scale.x, color: 0xf4ffff });
         }
       }
       // A pennant where the player's fans keep traditions (GDD v1.22) or Hall of Fame legends
-      // add shrine weight (GDD v1.31); the country card names them.
-      const held = new Set([
+      // add shrine weight (GDD v1.31); the country card names them. The lenses with a
+      // key show their own marks only (GDD v1.48).
+      const keepers = [
         ...latest.current.snapshot.culture.traditions.flatMap((tradition) =>
           tradition.lost === null ? tradition.followers : [],
         ),
         ...latest.current.snapshot.hallOfFame.inductees.map((inductee) => inductee.countryId),
-      ]);
+      ];
+      const held = new Set(view ? [] : keepers);
       const unit = 1 / viewport.scale.x;
       for (const id of held) {
         const market = geometry.markets[id];
@@ -348,6 +449,8 @@ function MapScene(props: SceneProps) {
           .fill(PENNANT);
       }
       host.dataset.traditionMarkers = String(held.size);
+      drawLensMarks(view, unit);
+      drawRoutes(unit);
       // Glyphs keep their size on screen and show where the market has room for one.
       let shownGlyphs = 0;
       const glyphAt = new Set<string>();
@@ -418,7 +521,7 @@ function MapScene(props: SceneProps) {
       selectedBubble.visible = !!selected;
       if (selected) {
         markers
-          .circle(...selected.center, 8 / viewport.scale.x)
+          .circle(...selected.center, (view ? 15 : 8) / viewport.scale.x)
           .stroke({ color: color("--accent"), width: 2 / viewport.scale.x });
         const screen = viewport.toScreen(...selected.center);
         selectedText.text = latest.current.countryNames[latest.current.selected ?? ""] ?? "";
@@ -514,27 +617,40 @@ function MapScene(props: SceneProps) {
       selectedLand.clear();
       highlightedLand.clear();
       let hatched = 0;
+      const topSport = current.lens === "topSport";
+      const classes = new Map(
+        current.view?.classes.map((row) => [row.id, { ...row, fill: color(row.color) }]),
+      );
       for (const entry of entries) {
         if (!entry.shape.market) continue;
         const country = countries.get(entry.shape.market);
         const bin = heatBand(country?.share ?? 0, mapSettings.heatBands);
-        const leader = current.topSport ? (country?.leaderSportId ?? null) : null;
+        const leader = topSport ? (country?.leaderSportId ?? null) : null;
+        const lensClass = classes.get(current.view?.fills.get(entry.shape.market) ?? "");
         // With patterns on, the "#1 sport" view hatches each sport (GDD v1.45 topic 9) and the
         // strength view hatches its bands.
         const pattern = !current.patterns
           ? ""
-          : current.topSport
-            ? leader && hatches.has(leader)
-              ? `sport/${leader}`
+          : lensClass
+            ? lensClass.pattern > 0
+              ? `band/${lensClass.pattern}`
               : ""
-            : bin > 0
-              ? `band/${bin}`
-              : "";
+            : topSport
+              ? leader && hatches.has(leader)
+                ? `sport/${leader}`
+                : ""
+              : bin > 0
+                ? `band/${bin}`
+                : "";
         if (entry.pattern !== pattern) {
           drawShape(
             entry.face,
             entry.shape.polygons,
-            pattern === "" ? undefined : leader ? hatches.get(leader) : textures.get(bin),
+            pattern === ""
+              ? undefined
+              : leader
+                ? hatches.get(leader)
+                : textures.get(lensClass?.pattern ?? bin),
           );
           entry.pattern = pattern;
         }
@@ -544,11 +660,13 @@ function MapScene(props: SceneProps) {
           glyph.leader = leader;
           if (leader) glyph.sprite.texture = chipFor(leader);
         }
-        entry.face.tint = leader
-          ? color(`--sport-${leader}`)
-          : current.topSport
-            ? color("--neutral-land")
-            : (palette[bin] ?? palette[0] ?? "#b8d89c");
+        entry.face.tint = lensClass
+          ? lensClass.fill
+          : leader
+            ? color(`--sport-${leader}`)
+            : topSport
+              ? color("--neutral-land")
+              : (palette[bin] ?? palette[0] ?? "#b8d89c");
         if (entry.shape.market === current.selected) {
           for (const polygon of entry.shape.polygons)
             selectedLand.poly(polygon.outer).stroke({ color: color("--accent"), width: 2 });
@@ -562,7 +680,7 @@ function MapScene(props: SceneProps) {
         }
       }
       escalations = new Map();
-      if (current.rivals)
+      if (current.rivals && !current.view)
         for (const country of current.snapshot.countries) {
           const escalated = country.rivals.filter(
             (rival) => rival.level === "defending" || rival.level === "entrenched",
@@ -574,7 +692,7 @@ function MapScene(props: SceneProps) {
           });
         }
       host.dataset.hatched = String(hatched);
-      host.dataset.topSport = String(current.topSport ?? false);
+      host.dataset.lens = current.lens;
       host.dataset.turn = String(current.snapshot.turn);
       host.dataset.patterns = String(current.patterns);
       host.dataset.rivals = String(current.rivals);
@@ -585,6 +703,7 @@ function MapScene(props: SceneProps) {
     };
     controller.current = {
       update,
+      point: invalidate,
       command(command) {
         latest.current.onHover(null);
         if (command.kind === "burst") {
@@ -634,7 +753,8 @@ function MapScene(props: SceneProps) {
       selected: props.selected,
       highlighted: props.highlighted,
       patterns: props.patterns,
-      topSport: props.topSport ?? false,
+      lens: props.lens,
+      view: props.view,
       rivals: props.rivals,
     });
   }, [
@@ -642,10 +762,15 @@ function MapScene(props: SceneProps) {
     props.selected,
     props.highlighted,
     props.patterns,
-    props.topSport,
+    props.lens,
+    props.view,
     props.rivals,
     props.countryNames,
   ]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the scene reads the latest pointed country
+  useEffect(() => {
+    controller.current?.point();
+  }, [props.pointed]);
   useEffect(() => {
     controller.current?.command(props.command);
   }, [props.command]);

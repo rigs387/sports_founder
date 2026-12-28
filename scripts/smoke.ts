@@ -27,24 +27,33 @@ const outDir = resolve(process.argv[2] ?? "runs/smoke");
 // are tried in order and the first campaign with both is used: a balance change that reshuffles
 // one campaign does not fail the smoke.
 const LATE_GAME = { seeds: [4, 6, 7, 5, 8, 9, 10, 11], anchorCountryId: "nigeria", turns: 350 };
+// The map lenses (GDD v1.48) are checked at this turn of the same campaign too.
+const MID_GAME_TURN = 40;
 {
   const world = loadWorldFromDisk();
   const genome = world.genome.presets[0]?.genome;
   if (!genome) throw new Error("Content has no genome preset");
-  let chosen: ReturnType<typeof createCampaign> | null = null;
+  let chosen: GameState | null = null;
+  let chosenMid: GameState | null = null;
   for (const seed of LATE_GAME.seeds) {
+    let mid: GameState | null = null;
     let state = createCampaign(world, { seed, anchorCountryId: LATE_GAME.anchorCountryId, genome });
-    for (let turn = 0; turn < LATE_GAME.turns && state.outcome === null; turn += 1)
+    for (let turn = 0; turn < LATE_GAME.turns && state.outcome === null; turn += 1) {
       state = endTurn(runBot("builder", state, world).state, world);
+      if (state.turn === MID_GAME_TURN) mid = state;
+    }
     if (state.win.won !== null && state.hallOfFame.builders.length > 0) {
       console.log(`[smoke] late-game campaign: seed ${seed}`);
       chosen = state;
+      chosenMid = mid;
       break;
     }
     console.log(`[smoke] late-game seed ${seed} has no win or no Builders plaque; trying the next`);
   }
-  if (!chosen) throw new Error("No late-game smoke campaign won with a Builders plaque");
+  if (!chosen || !chosenMid)
+    throw new Error("No late-game smoke campaign won with a Builders plaque");
   mkdirSync(outDir, { recursive: true });
+  writeFileSync(join(outDir, "mid-game.sfsave"), serializeSave(chosenMid));
   writeFileSync(join(outDir, "late-game.sfsave"), serializeSave(chosen));
   writeFileSync(join(outDir, "spend-drive.sfsave"), serializeSave(stageDrive(chosen, world)));
 }

@@ -31,13 +31,21 @@ import { lateIncomeFactor } from "./late-rewards";
 import { bulkPromotable, type LeagueActions, leagueActions } from "./league-actions";
 import { type LeagueCosts, leagueCosts, leagueReserve } from "./league-costs";
 import { type LegacySnapshot, legacySnapshot } from "./legacy";
+import {
+  type FitReason,
+  fitReasons,
+  type LeagueTrouble,
+  leagueTrouble,
+  type SpreadSnapshot,
+  spreadSnapshots,
+} from "./lens-facts";
 import { type NationalTeamSnapshot, nationalTeamSnapshots } from "./national-teams";
 import { ppWeights, priceIncome, quarterPpIncome } from "./prices";
 import { type ResentmentSnapshot, resentmentSnapshot } from "./resentment";
 import { type RetrospectiveSnapshot, retrospectiveSnapshot } from "./retrospective";
 import { type RulesSnapshot, rulesSnapshot } from "./rules";
 import { shapeFactors } from "./shape";
-import { computeExposure } from "./spread";
+import { computeExposure, outboundStrengths } from "./spread";
 import {
   type CountrySportStanding,
   countryDirections,
@@ -88,6 +96,10 @@ export interface LeagueSnapshot {
   reserve: number;
   /** What a quarter at today's income and costs would pay out to the clubs. */
   paidOutPerQuarter: number;
+  /** What it pays the federation fund a quarter: dues, and the levy on that payout. */
+  fund: { dues: number; levy: number };
+  /** Why it is in trouble or worth watching (GDD v1.48, the league health lens). */
+  trouble: LeagueTrouble;
   /** The venue (GDD v1.30): capacity caps the gate only at the seat. */
   venue: {
     level: number;
@@ -143,11 +155,15 @@ export interface CountrySnapshot {
   /** Current PP price of assigning a slot here, computed from organic exposure. */
   focusCost: number;
   exposure: number;
+  /** How the sport reaches the country and whom it feeds (GDD v1.48, the spread lens). */
+  spread: SpreadSnapshot;
   /** The flagship broadcast's lift on media reach here, 0 where it does not air (GDD v1.27). */
   broadcastLift: number;
   /** Casual fans lost here each quarter to a Near-Collapse flagship's troubles (GDD v1.23). */
   broadcastRipple: number;
   affinity: number;
+  /** What each rule adds to affinity here, largest first (GDD v1.48, the affinity lens). */
+  fitReasons: FitReason[];
   accessibility: number;
   depth: number;
   /** Similarity to the country's dominant rival, 0–1. */
@@ -511,6 +527,7 @@ export interface StandoutSnapshot {
 
 export function snapshot(state: GameState, world: World): TurnSnapshot {
   const exposure = computeExposure(state, world);
+  const spread = spreadSnapshots(world, outboundStrengths(state, world), exposure);
   const broadcast = broadcastEffects(state, world);
   const { casualWeight } = world.config.fandomScore;
   const shape = shapeFactors(world, state);
@@ -533,6 +550,9 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
     const costs = leagueCosts(state, world, index);
     const income = leagueIncomePerQuarter(state, world, index);
     const reserve = leagueReserve(state, world, index);
+    const paidOut = league
+      ? Math.max(0, Math.min(income - costs.total, league.cash + income - costs.total - reserve))
+      : 0;
     return {
       countryId: country.id,
       population: country.population,
@@ -561,9 +581,11 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
       focused: exposure[index]?.focused ?? false,
       focusCost: focusCostFromExposure(exposure[index]?.organic ?? 0, state, world, index),
       exposure: exposure[index]?.total ?? 0,
+      spread: spread[index] as SpreadSnapshot,
       broadcastLift: broadcast.boost * (broadcast.reach.get(index) ?? 0),
       broadcastRipple: broadcast.ripple.get(index) ?? 0,
       affinity: levers.affinity,
+      fitReasons: fitReasons(state, world, index, shape.climateFit),
       accessibility: levers.accessibility,
       depth: levers.depth,
       rivalSimilarity: similarityEffect(
@@ -588,10 +610,9 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
             costs,
             lastFlowPerQuarter: league.lastFlowPerQuarter,
             reserve,
-            paidOutPerQuarter: Math.max(
-              0,
-              Math.min(income - costs.total, league.cash + income - costs.total - reserve),
-            ),
+            paidOutPerQuarter: paidOut,
+            fund: { dues: costs.dues, levy: world.config.federation.payoutLevyShare * paidOut },
+            trouble: leagueTrouble(state, world, country.id, league, income - costs.total),
             venue: {
               level: league.venue.level,
               capacity: venueCapacity(world, index, league.venue.level),

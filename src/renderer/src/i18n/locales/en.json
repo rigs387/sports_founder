@@ -1809,6 +1809,214 @@
     "moreRivals": "+{{count}} more",
     "fewerRivals": "Show fewer"
   },
+  "lens": {
+    "menu": "Map shows",
+    "names": {
+      "fandom": "Fandom strength",
+      "topSport": "#1 sport",
+      "health": "League health",
+      "finances": "Finances",
+      "spread": "Spread",
+      "affinity": "Affinity"
+    },
+    "rivalsHidden": "Rival rings are hidden while this map is showing.",
+    "keyLabel": "Map key",
+    "previous": "Previous country",
+    "next": "Next country",
+    "position": "{{list}}: {{position}} of {{count}}",
+    "total": "{{list}}: {{count}}",
+    "more": "+{{count}} more: open one and use the arrows.",
+    "share": "{{value, number(style: percent; maximumSignificantDigits: 2)}}",
+    "noLeague": "No league here yet.",
+    "making": "Making {{value}} a quarter.",
+    "losing": "Losing {{value}} a quarter.",
+    "quarters_zero": "less than a quarter",
+    "quarters_one": "{{count}} quarter",
+    "quarters_other": "{{count}} quarters",
+    "years_one": "about {{count}} year",
+    "years_other": "about {{count}} years",
+    "card": {
+      "health": "The league",
+      "finances": "What it brings in",
+      "spread": "How the sport gets here",
+      "affinity": "How it suits your sport"
+    },
+    "health": {
+      "heading": "League health",
+      "count": "Leagues",
+      "list": "Needs you",
+      "listEmpty": "No league needs you this turn.",
+      "classes": {
+        "near-collapse": "Near-Collapse",
+        "struggling": "Struggling",
+        "watch": "Healthy, but watch",
+        "elite": "Elite",
+        "professional": "Professional",
+        "semi-pro": "Semi-Pro",
+        "amateur": "Amateur",
+        "none": "No league"
+      },
+      "reasons": {
+        "money": "losing money",
+        "fans": "losing fans",
+        "resentment": "resentment",
+        "recovering": "recovering"
+      },
+      "watching": "Healthy, but watch it",
+      "league": "{{tier}} league · {{cash}} in the bank",
+      "money": "Losing {{loss}} a quarter. Its cash lasts {{time}}.",
+      "fans": "Losing {{value, number(style: percent; maximumSignificantDigits: 2)}} of its hardcore fans a quarter.",
+      "rivals": "Pushing back here: {{sports}}.",
+      "resentment": "Fans at home feel neglected, and it drags the league down.",
+      "recovering": "The trouble has passed. It improves a level each time it is judged.",
+      "youCan": "You can {{actions}}.",
+      "actions": {
+        "bailout": "bail it out",
+        "stepDown": "drop it a tier",
+        "focus": "focus here"
+      }
+    },
+    "finances": {
+      "heading": "Share of the fund's income",
+      "count": "Leagues",
+      "list": "Top payers",
+      "listEmpty": "No league pays the fund yet.",
+      "classes": {
+        "band-4": "Over 5%",
+        "band-3": "2–5%",
+        "band-2": "0.5–2%",
+        "band-1": "0.1–0.5%",
+        "band-0": "Under 0.1%",
+        "loss": "Losing money",
+        "none": "No league"
+      },
+      "fund": "Paid to the fund a quarter",
+      "dues": "Dues",
+      "levy": "Cut of extra profit",
+      "pays": "Pays the fund {{value}} a quarter.",
+      "ofFund": "{{value, number(style: percent; maximumSignificantDigits: 2)}} of all it gets from leagues",
+      "savings": "Savings: {{cash}} of {{reserve}}",
+      "full": "Savings are full, so extra profit goes to its clubs and you get a cut.",
+      "fullIdle": "Savings are full, but there is no extra profit to share.",
+      "fills": "At this rate its savings fill in {{time}}. Then you get a cut of its extra profit.",
+      "shrinking": "Its savings are shrinking."
+    },
+    "spread": {
+      "heading": "Strongest route in",
+      "count": "Countries",
+      "list": "Still catching on",
+      "listEmpty": "Everywhere is full.",
+      "classes": {
+        "proximity": "Neighbors",
+        "language": "Shared language",
+        "media": "Media",
+        "local": "Its own fans",
+        "full": "Full",
+        "barely": "Barely reached"
+      },
+      "focus": "Your focus slots",
+      "lines": "Point at a country to see its routes. Solid lines feed it; dashed lines show whom it feeds.",
+      "barelyShort": "barely reached",
+      "there": "{{value, number(style: percent; maximumSignificantDigits: 2)}} there",
+      "barely": "Barely reached so far.",
+      "full": "Full. More spread adds nothing here.",
+      "level": "{{value, number(style: percent; maximumSignificantDigits: 2)}} of the way to full.",
+      "from": "From abroad, mostly {{countries}}",
+      "focusHere": "You have a focus slot here.",
+      "focusFull": "You have a focus slot here. Reach is full, so it only speeds up winning fans over."
+    },
+    "affinity": {
+      "heading": "Suits your sport",
+      "count": "Countries",
+      "list": "Good fits, behind",
+      "listEmpty": "None right now.",
+      "classes": {
+        "fit-4": "Great",
+        "fit-3": "Good",
+        "fit-2": "Average",
+        "fit-1": "Poor",
+        "fit-0": "Very poor",
+        "undiscovered": "Not discovered"
+      },
+      "fits": {
+        "0": "Very poor fit",
+        "1": "Poor fit",
+        "2": "Average fit",
+        "3": "Good fit",
+        "4": "Great fit"
+      },
+      "strong": "{{value, number(style: percent; maximumFractionDigits: 1)}} strong",
+      "undiscovered": "Not discovered yet.",
+      "discover": "You'll learn how it fits once the sport reaches {{value, number(style: percent; maximumFractionDigits: 2)}} fandom strength here.",
+      "behind": "{{value, number(style: percent; maximumFractionDigits: 1)}} fandom strength, behind the {{average, number(style: percent; maximumFractionDigits: 1)}} average for this fit.",
+      "ahead": "{{value, number(style: percent; maximumFractionDigits: 1)}} fandom strength, at or above the {{average, number(style: percent; maximumFractionDigits: 1)}} average for this fit.",
+      "noReasons": "Nothing here helps or hurts much.",
+      "plus": "+",
+      "minus": "−",
+      "sources": {
+        "base": "everywhere",
+        "climate": "the climate",
+        "wealth": "what people can spend",
+        "urbanDensity": "how people live",
+        "sportCulture": "the sports culture",
+        "mediaMarket": "the media market"
+      },
+      "rules": {
+        "surface": {
+          "grass": "Grass fields",
+          "indoor": "Indoor courts",
+          "street": "Playing in the street",
+          "ice": "Playing on ice"
+        },
+        "equipment": {
+          "ball-only": "Needing only a ball",
+          "stick-or-bat": "Needing a stick or bat",
+          "protective-gear": "Needing protective gear"
+        },
+        "physical": {
+          "speed": "A game of speed",
+          "strength": "A game of strength",
+          "precision": "A game of precision",
+          "endurance": "A game of endurance"
+        },
+        "footprint": {
+          "small": "A small field",
+          "medium": "A medium field",
+          "large": "A large field"
+        },
+        "contact": {
+          "none": "No contact",
+          "incidental": "Little contact",
+          "full": "Full contact"
+        },
+        "teamSize": {
+          "small": "Small teams",
+          "medium": "Medium teams",
+          "large": "Large teams"
+        },
+        "matchLength": {
+          "short": "Short games",
+          "standard": "Standard-length games",
+          "long": "Long games"
+        },
+        "scoring": {
+          "low": "Low scores",
+          "medium": "Medium scores",
+          "high": "High scores"
+        },
+        "complexity": {
+          "simple": "Simple rules",
+          "moderate": "Moderate rules",
+          "intricate": "Intricate rules"
+        },
+        "structure": {
+          "continuous": "Nonstop play",
+          "stop-start": "Stop-start play",
+          "innings": "Playing in innings"
+        }
+      }
+    }
+  },
   "flagship": {
     "eyebrow": "The commissioner's seat",
     "title": "The {{country}} league",

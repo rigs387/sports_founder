@@ -81,6 +81,8 @@ export interface LeagueState {
   paidOut: number;
   /** Operating cash flow per quarter over the last evaluated turn; null before the first. */
   lastFlowPerQuarter: number | null;
+  /** Relative change in hardcore fans a quarter at the last evaluation; null before the first. */
+  lastHardcoreRate: number | null;
   /** Player hardcore fans in the country at the last health evaluation (before demotions). */
   hardcoreAtLastEval: number;
   formedQuarter: number;

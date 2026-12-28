@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlmanacScreen } from "./almanac/AlmanacScreen";
 import { ChampionshipScreen } from "./championship/ChampionshipScreen";
@@ -15,6 +15,9 @@ import { FlagshipScreen } from "./flagship/FlagshipScreen";
 import { BackedStars } from "./flagship/StarsPanel";
 import { GrowthScreen } from "./growth/GrowthScreen";
 import { Emblem } from "./identity/Emblem";
+import { LensFacts } from "./lens/LensFacts";
+import { LensKey } from "./lens/LensKey";
+import { isKeyLens, LENS_IDS, type LensId, lensView } from "./lens/lens";
 import { heatBand, mapSettings } from "./map/model";
 import { type MapCommand, type MapHover, WorldMap } from "./map/WorldMap";
 import { OffseasonScreen } from "./offseason/OffseasonScreen";
@@ -43,7 +46,10 @@ export function App() {
   const [command, setCommand] = useState<MapCommand>({ kind: "home", serial: 0 });
   const [hover, setHover] = useState<MapHover | null>(null);
   const [patterns, setPatterns] = useState(false);
-  const [topSport, setTopSport] = useState(false);
+  const [lens, setLens] = useState<LensId>("fandom");
+  const topSport = lens === "topSport";
+  // The country pointed at in the key's list, as if on the map (GDD v1.48).
+  const [listed, setListed] = useState<string | null>(null);
   const [standings, setStandings] = useState(false);
   const [rivals, setRivals] = useState(true);
   const [autoCollect, setAutoCollect] = useState(readAutoCollect);
@@ -57,6 +63,11 @@ export function App() {
   useEffect(() => {
     void loadSetup();
   }, [loadSetup]);
+  // A lens's colors, marks and list (GDD v1.48), worked out once a snapshot.
+  const view = useMemo(
+    () => (snapshot && isKeyLens(lens) ? lensView(lens, snapshot) : null),
+    [snapshot, lens],
+  );
   const news = snapshot ? bigMoments(snapshot.events).length : 0;
   const fullPage =
     overview === "growth" ||
@@ -367,7 +378,11 @@ export function App() {
           onWorld={() => setOverview(null)}
         />
       )}
-      <section className="world-stage" hidden={fullPage} aria-label={t("map.stage")}>
+      <section
+        className={`world-stage${view && selected ? " has-lens-bar" : ""}`}
+        hidden={fullPage}
+        aria-label={t("map.stage")}
+      >
         {snapshot && (
           <WorldMap
             countryNames={names?.countries ?? {}}
@@ -376,13 +391,29 @@ export function App() {
             highlighted={overview === null ? highlighted : null}
             command={command}
             patterns={patterns}
-            topSport={topSport}
+            lens={lens}
+            view={view}
+            pointed={lens === "spread" ? (hover?.id ?? listed) : null}
             rivals={rivals}
             onSelect={selectCountry}
             onHover={setHover}
           />
         )}
         {topSport && names && <TopSportLegend snapshot={snapshot} names={names} />}
+        {view && names && (
+          <LensKey
+            view={view}
+            snapshot={snapshot}
+            names={names}
+            selected={selectedCountryId}
+            onPoint={setListed}
+            onSelect={(id) => {
+              setListed(null);
+              selectCountry(id);
+              navigate("locate", id);
+            }}
+          />
+        )}
         {overview === null && (
           <EventLayer
             autoCollect={autoCollect}
@@ -504,6 +535,14 @@ export function App() {
               .map((i) => snapshot.flagship.players.find((p) => p.id === i.playerId)?.name ?? "")}
             onClose={() => selectCountry(null)}
             onLocate={() => navigate("locate", selected.countryId)}
+            lensFacts={
+              view && (
+                <section className="lens-card">
+                  <h3>{t(`lens.card.${view.id}`)}</h3>
+                  <LensFacts lens={view.id} country={selected} snapshot={snapshot} names={names} />
+                </section>
+              )
+            }
             leagueControls={
               selected.league && (
                 <details
@@ -539,71 +578,79 @@ export function App() {
             role="tooltip"
             style={{
               left: Math.max(12, Math.min(hover.x + 18, window.innerWidth - 275)),
-              top: Math.max(140, Math.min(hover.y + 16, window.innerHeight - 310)),
+              top: Math.max(140, Math.min(hover.y + 16, window.innerHeight - (view ? 430 : 310))),
             }}
           >
             <div className="quick-heading">
               <strong>{countryName(hover.id)}</strong>
               <span aria-hidden="true">&#8599;</span>
             </div>
-            <div className="quick-body">
-              <div>
-                <b>
-                  {t(
-                    hovered.share > 0 && hovered.share < 0.001
-                      ? "map.tinyShare"
-                      : "format.strength",
-                    { value: hovered.share },
-                  )}
-                </b>
-                <small>{t("map.strength")}</small>
-              </div>
-              <div>
-                <b>{compact(hovered.casual + hovered.hardcore)}</b>
-                <small>{t("map.totalFans")}</small>
-              </div>
-            </div>
-            <div className={`quick-meter band-${heatBand(hovered.share, mapSettings.heatBands)}`} />
-            {topSport && snapshot && (
-              <p
-                className="quick-leader"
-                data-testid="map-tooltip-leader"
-                data-sport={hovered.leaderSportId ?? ""}
-              >
-                {hovered.leaderSportId ? (
-                  <>
-                    <SportChip sportId={hovered.leaderSportId} />
-                    {t("map.leaderHere", {
-                      sport: sportName(snapshot, names, hovered.leaderSportId),
-                    })}
-                  </>
-                ) : (
-                  t("map.noLeader")
-                )}
-              </p>
-            )}
-            {snapshot && hovered.countryId === snapshot.flagship.countryId && (
-              <BackedStars stars={snapshot.flagship.stars} />
-            )}
-            {hovered.broadcastRipple > 0 ? (
-              <p className="quick-broadcast ripple" data-testid="map-tooltip-broadcast">
-                {t("map.broadcastRipple")}
-              </p>
+            {view && names ? (
+              <LensFacts lens={view.id} country={hovered} snapshot={snapshot} names={names} />
             ) : (
-              hovered.broadcastLift >= 0.005 && (
-                <p className="quick-broadcast" data-testid="map-tooltip-broadcast">
-                  {t("map.broadcast", { lift: hovered.broadcastLift })}
-                </p>
-              )
+              <>
+                <div className="quick-body">
+                  <div>
+                    <b>
+                      {t(
+                        hovered.share > 0 && hovered.share < 0.001
+                          ? "map.tinyShare"
+                          : "format.strength",
+                        { value: hovered.share },
+                      )}
+                    </b>
+                    <small>{t("map.strength")}</small>
+                  </div>
+                  <div>
+                    <b>{compact(hovered.casual + hovered.hardcore)}</b>
+                    <small>{t("map.totalFans")}</small>
+                  </div>
+                </div>
+                <div
+                  className={`quick-meter band-${heatBand(hovered.share, mapSettings.heatBands)}`}
+                />
+                {topSport && snapshot && (
+                  <p
+                    className="quick-leader"
+                    data-testid="map-tooltip-leader"
+                    data-sport={hovered.leaderSportId ?? ""}
+                  >
+                    {hovered.leaderSportId ? (
+                      <>
+                        <SportChip sportId={hovered.leaderSportId} />
+                        {t("map.leaderHere", {
+                          sport: sportName(snapshot, names, hovered.leaderSportId),
+                        })}
+                      </>
+                    ) : (
+                      t("map.noLeader")
+                    )}
+                  </p>
+                )}
+                {snapshot && hovered.countryId === snapshot.flagship.countryId && (
+                  <BackedStars stars={snapshot.flagship.stars} />
+                )}
+                {hovered.broadcastRipple > 0 ? (
+                  <p className="quick-broadcast ripple" data-testid="map-tooltip-broadcast">
+                    {t("map.broadcastRipple")}
+                  </p>
+                ) : (
+                  hovered.broadcastLift >= 0.005 && (
+                    <p className="quick-broadcast" data-testid="map-tooltip-broadcast">
+                      {t("map.broadcast", { lift: hovered.broadcastLift })}
+                    </p>
+                  )
+                )}
+                <div className="quick-footer">
+                  <span>
+                    {hovered.league
+                      ? t("map.leagueName", { tier: t(`league.tiers.${hovered.league.tier}`) })
+                      : t("league.none")}
+                  </span>
+                  <b>{t("map.clickToPin")}</b>
+                </div>
+              </>
             )}
-            <div className="quick-footer">
-              <span>
-                {hovered.league
-                  ? t("map.leagueName", { tier: t(`league.tiers.${hovered.league.tier}`) })
-                  : t("league.none")}
-              </span>
-              <b>{t("map.clickToPin")}</b>
-            </div>
           </div>
         )}
         {snapshot && objectiveDue && (
@@ -660,7 +707,24 @@ export function App() {
         {overview === "growth" && <p className="growth-footer-note">{t("growth.board.footer")}</p>}
         {overview === "flagship" && <p className="growth-footer-note">{t("flagship.footer")}</p>}
         {overview === "offseason" && <p className="growth-footer-note">{t("offseason.footer")}</p>}
-        <div className="map-legend" hidden={fullPage || topSport}>
+        <label className="lens-menu" hidden={fullPage}>
+          <span>{t("lens.menu")}</span>
+          <select
+            value={lens}
+            data-testid="map-lens"
+            onChange={(event) => {
+              setListed(null);
+              setLens(event.currentTarget.value as LensId);
+            }}
+          >
+            {LENS_IDS.map((id) => (
+              <option key={id} value={id}>
+                {t(`lens.names.${id}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="map-legend" hidden={fullPage || lens !== "fandom"}>
           <span>{t("map.strength")}</span>
           <div className="legend-swatches">
             {[null, ...mapSettings.heatBands].map((threshold, index) => (
@@ -713,22 +777,14 @@ export function App() {
             />
             {t("map.patterns")}
           </label>
-          <label>
+          <label title={view ? t("lens.rivalsHidden") : undefined}>
             <input
               type="checkbox"
-              checked={rivals}
+              checked={rivals && !view}
+              disabled={!!view}
               onChange={(event) => setRivals(event.currentTarget.checked)}
             />
             {t("map.rivals")}
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              data-testid="map-top-sport"
-              checked={topSport}
-              onChange={(event) => setTopSport(event.currentTarget.checked)}
-            />
-            {t("map.topSport")}
           </label>
           <label title={t("map.autoCollectHint")}>
             <input

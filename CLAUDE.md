@@ -386,6 +386,16 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   sport's world Fandom Score, fans and countries led, and a yearly series from `yearly`) and each
   country's `sports`, `localRank` and `leaderSportId`. The panel opens from the top bar's Fandom
   Score; the map's "#1 sport" view tints by `leaderSportId` (`--sport-*` colors).
+- Map lenses (GDD v1.48, tech plan 2.39): the "Map shows" menu holds one `LensId` (fandom, topSport,
+  health, finances, spread, affinity). The last four have a key: `lensView`
+  (`src/renderer/src/lens/lens.ts`, pure) gives the map its fills, badges, watch rings and named list;
+  `LensKey` folds into the bar above an open country card; `LensFacts` is both the hover and the
+  card's section. Rival rings and pennants are hidden in these four. Facts come from
+  `src/sim/lens-facts.ts` (`league.trouble`, `league.fund`, `spread`, `fitReasons` on the snapshot;
+  read-only, no rule reads them); limits are `lenses` in `content/map.yaml` and
+  `leagues.health.watchShare`. Colors are `--lens-*`, checked with the dataviz validator like the
+  sports'. `SF_SMOKE_ONLY=lenses` runs only its smoke step (saves must already be in the output
+  folder).
 - Leagues overview (GDD v1.34): the Leagues tab lists every league (`LeaguesTable`, sortable) and
   `BulkPromotion` (also on the offseason screen) promotes every eligible league into a tier with
   the `promoteLeagues` action; the flagship is never included.

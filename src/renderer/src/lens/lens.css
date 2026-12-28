@@ -1,0 +1,274 @@
+/* The map lenses (GDD v1.48): the menu, the key, the bar above a country card, and the facts. */
+.lens-menu {
+  display: block;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.lens-menu[hidden] {
+  display: none;
+}
+.lens-menu select {
+  display: block;
+  width: 150px;
+  margin-top: 4px;
+  padding: 6px 8px;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid #2d5482;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.lens-key,
+.lens-bar {
+  position: absolute;
+  z-index: 1;
+  right: 23px;
+  top: 24px;
+  width: 292px;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid #2d5482;
+  border-radius: 10px;
+  box-shadow: 4px 5px #7da6bf;
+  font-size: 12px;
+}
+.lens-key {
+  max-height: calc(100% - 49px);
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 13px 15px;
+}
+.lens-key header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.lens-key ul,
+.lens-facts ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+.lens-key li,
+.lens-facts li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lens-key li b,
+.lens-facts li > b:last-child {
+  margin-left: auto;
+}
+.lens-swatch,
+.lens-ring,
+.lens-glyph {
+  flex: none;
+  width: 17px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid #0003;
+}
+.lens-ring {
+  width: 13px;
+  height: 13px;
+  margin: 0 2px;
+  background: #fff;
+  border: 3px solid;
+  border-radius: 50%;
+}
+.lens-glyph {
+  height: auto;
+  border: 0;
+  text-align: center;
+  font-style: normal;
+}
+.lens-key-part {
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.lens-key-part p,
+.lens-hint {
+  margin: 0;
+  color: var(--muted);
+}
+.lens-hint {
+  margin-top: 10px;
+  font-size: 11px;
+}
+.lens-key-part small {
+  color: var(--muted);
+}
+.lens-key-part button {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  min-height: 24px;
+  padding: 2px 4px;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 5px;
+  font-weight: 700;
+  text-align: left;
+}
+.lens-key-part button small {
+  flex: none;
+  font-weight: 400;
+}
+.lens-key-part button:hover {
+  background: #e6edf7;
+}
+.lens-bar {
+  height: 58px;
+  padding: 8px 10px 0;
+}
+.lens-strip {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+.lens-strip i {
+  flex: 1;
+  border: 1px solid #0002;
+  border-radius: 2px;
+}
+.lens-steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 3px;
+  font-weight: 700;
+}
+.lens-steps button {
+  width: 34px;
+  height: 28px;
+  padding: 0 0 3px;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  font-size: 22px;
+  line-height: 1;
+}
+.world-stage.has-lens-bar .country-card {
+  top: 91px;
+  max-height: calc(100% - 116px);
+}
+.lens-card {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.lens-card h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+.lens-facts {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.lens-facts p {
+  margin: 6px 0;
+}
+.lens-facts small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.lens-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.lens-actions {
+  font-weight: 700;
+}
+.lens-meter {
+  height: 9px;
+  margin: 7px 0 4px;
+  overflow: hidden;
+  background: #e6edf7;
+  border-radius: 4px;
+}
+.lens-meter i {
+  display: block;
+  height: 100%;
+}
+.lens-meter.is-mix {
+  display: flex;
+  height: 12px;
+  margin-bottom: 8px;
+}
+.lens-meter.is-mix i {
+  border-right: 2px solid #fff;
+}
+.lens-reasons li > b:first-child {
+  width: 9px;
+}
+.lens-reasons li > span:nth-child(2) {
+  flex: 1;
+  line-height: 1.25;
+}
+.lens-reasons small {
+  display: block;
+}
+.lens-reason-bar {
+  width: 58px;
+  height: 8px;
+  overflow: hidden;
+  background: #e6edf7;
+  border-radius: 3px;
+}
+.lens-reason-bar i {
+  display: block;
+  height: 100%;
+}
+@media (max-width: 1050px) {
+  .lens-key,
+  .lens-bar {
+    width: 270px;
+    right: 16px;
+  }
+}
+@media (max-height: 740px) and (min-width: 851px) {
+  .lens-key,
+  .lens-bar {
+    top: 15px;
+  }
+  .lens-key {
+    max-height: calc(100% - 32px);
+  }
+  .world-stage.has-lens-bar .country-card {
+    top: 82px;
+    max-height: calc(100% - 99px);
+  }
+}
+@media (max-width: 850px) {
+  .lens-key,
+  .lens-bar {
+    top: 420px;
+    right: 20px;
+    width: min(310px, calc(100% - 40px));
+  }
+  .lens-key {
+    max-height: 565px;
+  }
+  .world-stage.has-lens-bar .country-card {
+    top: 487px;
+    max-height: 498px;
+  }
+}

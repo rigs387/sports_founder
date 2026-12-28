@@ -2441,7 +2441,7 @@ controller, Steam, localization, sound) are outside this order.
    because the world stands still until the player arrives and #1 is never lost once taken
    (bumblewin209), and because it moves balance everywhere: what is tuned or rated on balance
    comes after it.
-2. **Map lenses:** league health, finances, spread channels and affinity (fandom, rival signals
+2. **Map lenses** (built 2026-12-28, 2.39)**:** league health, finances, spread channels and affinity (fandom, rival signals
    and the #1 sport view exist). Mostly UI with little balance risk; it makes manual playthroughs
    readable and gives item 1 a place to show. May be built while item 1 is being designed.
 3. **Broader negative events and personal stories,** tier-weighted. Mid-game tension is thin;
@@ -2465,7 +2465,9 @@ controller, Steam, localization, sound) are outside this order.
 10. **The final tuning,** from manual playthrough data and the runner, against the bands in
     `balanceTargets`, including the misses accepted on 2026-12-06 (2.36 step 9: tiers 2 and 4
     early, the dial check, the builder's fork picks, Tuvalu) and the watch items (a late money
-    sink, the Semi-Pro deal slate, rule proposals never accepted).
+    sink, the Semi-Pro deal slate, rule proposals never accepted, and whether spread levels and
+    broadcasts still do anything once countries reach the exposure cap: 211 of 213 by turn 120 in
+    one builder campaign, 2026-12-28, effect not measured).
 11. **Country difficulty, recommended starts and difficulty presets.** Ratings hold only once
     balance has settled (item 10).
 12. **A UI pass,** last: every screen reviewed for consistency with the visual direction
@@ -2646,7 +2648,29 @@ Steps, each measured before the next:
    a loaded save writes them; `eventRecordSchema` now lists `rivalNews` after `stoppage`, as
    the card writes it, with a test (`tests/rival-news.test.ts`), and the full smoke passed.
 
+### 2.39 Build Plan: The Map Lenses (GDD v1.48)
 
+Designed and built 2026-12-28, one lens at a time from interactive mockups (GDD "Map lenses", topics
+1–4). No rule or balance number changed: the simulation only records and reports more.
+
+1. **The menu, the key and the bar.** "Map shows" in the bottom bar replaces the #1 sport checkbox.
+   `src/renderer/src/lens/lens.ts` is the pure part (`lensView`: fills, counts, badges, rings and
+   the named list); `LensKey` is the key on the right and, with a country card open, the slim bar
+   above it; `LensFacts` is the hover and the card's section. `WorldMap` draws the view.
+2. **League health.** `LeagueState.lastHardcoreRate` keeps the rate the health check judged (joined
+   save format 38 with a null default). `leagueTrouble` gives the reason and Watch
+   (`leagues.health.watchShare`). A Healthy league's money is read from today's profit, so Watch and
+   the Finances lens agree; a troubled league's from the evaluation it was judged on.
+3. **Finances.** `LeagueSnapshot.fund` (dues and levy).
+4. **Spread.** `spreadSnapshots` shares each route's exposure out among its links, giving the five
+   strongest sources and targets; `src/renderer/src/map/routes.ts` draws them.
+5. **Affinity.** `fitReasons` gives each rule's part of the affinity lever.
+
+Band limits, list lengths and the discovery share are in `content/map.yaml` `lenses`. The colors are
+`--lens-*` in `styles.css`, checked with the dataviz validator. Tests: `tests/lens.test.ts`; smoke:
+`src/main/lens-smoke.ts` on the late-game campaign at turn 40 (`mid-game.sfsave`) and at its end.
+
+## 3. Design Prerequisites (GDD Gaps That Block the Build)
 
 These come from the GDD review. Items 1–4 must be specified before Phase 0 implementation begins.
 

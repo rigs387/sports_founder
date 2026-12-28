@@ -173,6 +173,7 @@ export function newLeague(
     cash,
     paidOut: 0,
     lastFlowPerQuarter: null,
+    lastHardcoreRate: null,
     hardcoreAtLastEval: hardcore,
     formedQuarter: quarter,
     bailoutReadyQuarter: quarter,
@@ -397,6 +398,7 @@ export function evaluateLeagues(
       ...league,
       paidOut: 0,
       lastFlowPerQuarter: flowPerQuarter,
+      lastHardcoreRate: signals.hardcoreRatePerQuarter,
       hardcoreAtLastEval: fans.hardcore,
     };
     const withFans = (share: number) =>

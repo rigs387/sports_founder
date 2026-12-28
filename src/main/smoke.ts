@@ -13,6 +13,7 @@ import { verifyFlagship } from "./flagship-smoke";
 import { verifyRulebook } from "./identity-smoke";
 import { verifyLateRewards } from "./late-rewards-smoke";
 import { verifyLeagues } from "./league-smoke";
+import { verifyLenses } from "./lens-smoke";
 import { verifyMap } from "./map-smoke";
 import { verifyPopups } from "./popup-smoke";
 import { verifyRetirement } from "./retire-smoke";
@@ -128,6 +129,13 @@ async function run(
   };
 
   const setup = await verifySetup(win, screenshot);
+  // `SF_SMOKE_ONLY=lenses` checks one step quickly while working on it; `npm run smoke` runs all.
+  if (process.env.SF_SMOKE_ONLY === "lenses") {
+    const only = await verifyLenses(win, outDir, filePrompts, screenshot);
+    console.log(`[smoke] ${JSON.stringify(only)}`);
+    if (errors.length) throw new Error(JSON.stringify(errors));
+    return;
+  }
   // Auto-collect (GDD v1.32) is on by default; the early steps collect moments by hand, so it is
   // off until the pop-up step tests it and turns it back on (the preference is remembered).
   const autoCollectAtStart = (await win.webContents.executeJavaScript(
@@ -190,6 +198,8 @@ async function run(
   const spendLevels = await verifySpendLevels(win, outDir, filePrompts, screenshot);
   // Rival news, direction and fights between rivals (GDD v1.47 topic 5) on the late-game save.
   const rivalNews = await verifyRivalNews(win, outDir, filePrompts, screenshot);
+  // The map lenses (GDD v1.48), at turn 40 and late in the same campaign.
+  const lenses = await verifyLenses(win, outDir, filePrompts, screenshot);
   if (errors.length || remoteRequests.length)
     throw new Error(JSON.stringify({ errors, remoteRequests }));
   const report = {
@@ -224,6 +234,7 @@ async function run(
     lateRewards,
     spendLevels,
     rivalNews,
+    lenses,
     retirement,
     errors,
     remoteRequests,

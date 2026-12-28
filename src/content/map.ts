@@ -13,6 +13,12 @@ const ring = z
   .min(6)
   .refine((value) => value.length % 2 === 0);
 
+/** Four thresholds, each above the last: five bands. */
+const rising = z
+  .array(z.number().positive())
+  .length(4)
+  .refine((bands) => bands.every((band, i) => i === 0 || band > (bands[i - 1] ?? 0)));
+
 export const mapSettingsSchema = z.object({
   heatBands: z
     .array(z.number().min(0).max(1))
@@ -23,6 +29,22 @@ export const mapSettingsSchema = z.object({
   establishedThreshold: z.number().positive().max(1),
   historyLimit: z.int().min(2),
   labels: z.array(z.string()).refine((ids) => new Set(ids).size === ids.length),
+  lenses: z.strictObject({
+    listed: z.int().positive(),
+    shown: z.int().positive(),
+    finances: z.strictObject({ shareBands: rising, fullShare: z.number().positive().max(1) }),
+    spread: z.strictObject({
+      barely: z.number().positive().max(1),
+      full: z.number().positive().max(1),
+      minSourceShare: z.number().min(0).max(1),
+    }),
+    affinity: z.strictObject({
+      discoveredShare: z.number().min(0).max(1),
+      fitBands: rising,
+      reasonsShown: z.int().positive(),
+      minReason: z.number().min(0),
+    }),
+  }),
   camera: z
     .object({
       minZoom: z.number().positive(),

@@ -39,6 +39,7 @@ function withLeague(index: number, tier: LeagueTierId, cash: number): GameState 
       cash,
       paidOut: 0,
       lastFlowPerQuarter: null,
+      lastHardcoreRate: null,
       hardcoreAtLastEval: 500_000,
       formedQuarter: 0,
       bailoutReadyQuarter: 0,

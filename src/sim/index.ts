@@ -27,6 +27,7 @@ export * from "./league-actions";
 export * from "./league-costs";
 export * from "./leagues";
 export * from "./legacy";
+export * from "./lens-facts";
 export * from "./national-teams";
 export * from "./poaching";
 export * from "./press";

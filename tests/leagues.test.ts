@@ -52,6 +52,7 @@ function withCountry(
         cash: 0,
         paidOut: 0,
         lastFlowPerQuarter: null,
+        lastHardcoreRate: null,
         hardcoreAtLastEval: fans[PLAYER_INDEX]?.hardcore ?? 0,
         formedQuarter: 0,
         bailoutReadyQuarter: 0,

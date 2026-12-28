@@ -1087,6 +1087,7 @@ export const configFileSchema = z.strictObject({
       strugglingRunwayQuarters: z.number().positive(),
       nearCollapseRunwayQuarters: z.number().positive(),
       hardcoreFallingRate: z.number().min(0),
+      watchShare: unitInterval,
       demotionShare: z.strictObject({
         struggling: unitInterval,
         "near-collapse": unitInterval,

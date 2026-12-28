@@ -52,6 +52,8 @@ const leagueSchema = z.strictObject({
   // Joined format 32 without a bump (GDD v1.39): older saves have paid nothing out.
   paidOut: z.number().min(0).default(0),
   lastFlowPerQuarter: z.number().nullable(),
+  // Joined format 38 without a bump (GDD v1.48, the league health lens).
+  lastHardcoreRate: z.number().nullable().default(null),
   hardcoreAtLastEval: count,
   formedQuarter: count,
   bailoutReadyQuarter: count,

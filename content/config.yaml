@@ -572,6 +572,9 @@ leagues:
     strugglingRunwayQuarters: 12
     nearCollapseRunwayQuarters: 4
     hardcoreFallingRate: 0.002
+    # The league health lens (GDD v1.48) marks a Healthy league "Watch" when it loses money, or
+    # hardcore fans faster than this share of hardcoreFallingRate. Shown only; nothing reads it.
+    watchShare: 0.5
     demotionShare:
       struggling: 0.02
       near-collapse: 0.05

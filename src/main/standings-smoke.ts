@@ -113,8 +113,13 @@ export async function verifyStandings(
 
   // The "#1 sport" view: its key lists the leading sports, most countries first, every one with
   // a color of its own.
-  await evaluate(`document.querySelector('[data-testid="map-top-sport"]').click()`);
-  await wait(`document.querySelector('[data-testid="world-map"]').dataset.topSport === "true"`);
+  const showLens = async (id: string) => {
+    await evaluate(
+      `(() => { const menu = document.querySelector('[data-testid="map-lens"]'); menu.value = "${id}"; menu.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+    );
+    await wait(`document.querySelector('[data-testid="world-map"]').dataset.lens === "${id}"`);
+  };
+  await showLens("topSport");
   // The whole world, so the US and Canada show side by side.
   await evaluate(`document.querySelector('[data-testid="map-home"]').click()`);
   await wait(`Number(document.querySelector('[data-testid="world-map"]').dataset.zoom) === 1`);
@@ -222,7 +227,7 @@ export async function verifyStandings(
   await screenshot("60c-map-top-sport-hover.png");
   win.webContents.sendInputEvent({ type: "mouseMove", x: 5, y: 5 });
   await delay();
-  await evaluate(`document.querySelector('[data-testid="map-top-sport"]').click()`);
+  await showLens("fandom");
   return {
     rows,
     chart,

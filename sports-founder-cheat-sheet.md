@@ -393,7 +393,8 @@ Health Ladder per country: Healthy → Struggling → Near-Collapse → Collapse
 **Tone:** Dry sports humor, deadpan, almanac-with-a-wink.
 
 **UI & Onboarding:** Map is home; panels overlay it; every screen one click away. Six map
-lenses (fandom, rivals, league health, finances, spread, affinity). Guided first campaign with
+lenses (fandom, rivals, league health, finances, spread, affinity), chosen from a "Map shows" menu,
+each with a key that names where to look (v1.48). Guided first campaign with
 Founder's Notebook tips; quick-start genome templates; plain-language tooltips. Steam Deck and
 controller from day one. Accessibility baseline (colorblind-safe patterns, scaling, rebinding,
 reduced motion). English for EA; 1.0 languages by wishlist geography. Music postponed; SFX late.

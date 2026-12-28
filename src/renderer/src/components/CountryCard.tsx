@@ -28,6 +28,8 @@ interface Props {
   onLocate: () => void;
   children?: ReactNode;
   leagueControls?: ReactNode;
+  /** What the map's lens says about this country (GDD v1.48). */
+  lensFacts?: ReactNode;
   /** Traditions (GDD v1.22): the ones held here, and rivals' flavor traditions here. */
   culture?: CultureSnapshot;
   /** Hall of Fame players from here (GDD v1.31), by name. */
@@ -50,6 +52,7 @@ export function CountryCard({
   onLocate,
   children,
   leagueControls,
+  lensFacts,
   culture,
   inductees = [],
   youth,
@@ -155,6 +158,7 @@ export function CountryCard({
             {change === null ? t("map.firstTurn") : t("map.change", { value: change * 100 })}
           </span>
         </div>
+        {lensFacts}
         {children}
         <svg
           className="sparkline"

@@ -3,6 +3,30 @@ heatBands: [0, 0.001, 0.01, 0.05, 0.15, 0.3]
 establishedThreshold: 0.01
 historyLimit: 160
 labels: [united-states, brazil, france, nigeria, india, south-africa]
+# The map lenses (GDD v1.48). `listed` countries are named by a lens and stepped through from an open
+# country card; the key shows the first `shown`.
+lenses:
+  listed: 10
+  shown: 6
+  finances:
+    # A league's share of what all leagues pay the federation fund a quarter.
+    shareBands: [0.001, 0.005, 0.02, 0.05]
+    # Savings count as full from this share of the reserve.
+    fullShare: 0.98
+  spread:
+    # Exposure as a share of its cap: under `barely` the sport has hardly arrived; from `full` the
+    # country is full.
+    barely: 0.001
+    full: 0.999
+    # Sources bringing less than this share of what arrives are not drawn or named.
+    minSourceShare: 0.02
+  affinity:
+    # Fandom strength at which a country's fit is discovered.
+    discoveredShare: 0.001
+    # Very poor / poor / average / good / great.
+    fitBands: [0.6, 0.9, 1.1, 1.3]
+    reasonsShown: 5
+    minReason: 0.02
 camera:
   minZoom: 0.65
   maxZoom: 7
