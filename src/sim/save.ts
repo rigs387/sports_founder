@@ -25,6 +25,7 @@ import { newFanVoices } from "./fan-voices";
 import { invariantsOf } from "./invariants";
 import { newLifeStories } from "./life-stories";
 import { newReversals } from "./reversals";
+import { newRivalLeagues } from "./rival-leagues";
 import { MAX_SEED } from "./rng";
 import { type GameState, MIN_WAGES, type World } from "./types";
 
@@ -208,6 +209,25 @@ const landmarkSchema = z.discriminatedUnion("kind", [
     quarter: count,
     countryId: z.string().min(1),
     sportId: z.string().min(1),
+  }),
+  ...(["rivalLeagueTroubled", "rivalLeagueReturned"] as const).map((kind) =>
+    z.strictObject({
+      kind: z.literal(kind),
+      turn: z.int().min(1),
+      quarter: count,
+      countryId: z.string().min(1),
+      sportId: z.string().min(1),
+      tier: leagueTierSchema,
+    }),
+  ),
+  z.strictObject({
+    kind: z.literal("rivalLeagueCollapsed"),
+    turn: z.int().min(1),
+    quarter: count,
+    countryId: z.string().min(1),
+    sportId: z.string().min(1),
+    from: leagueTierSchema,
+    to: leagueTierSchema,
   }),
   z.strictObject({
     kind: z.literal("sportPassed"),
@@ -1201,6 +1221,25 @@ const gameStateSchema = z.strictObject({
       bubble: z.strictObject({ countryId: z.string().min(1), quarter: count }).nullable(),
     })
     .optional(),
+  // Rival leagues joined format 38 the same way (GDD v1.50): an older save's start Healthy at the
+  // fans it has now.
+  rivalLeagues: z
+    .array(
+      z.strictObject({
+        countryId: z.string().min(1),
+        sportId: z.string().min(1),
+        tier: leagueTierSchema,
+        health: healthLevelSchema,
+        cost: z.number().min(0),
+        cash: z.number(),
+        calmQuarters: count,
+        healthySince: count,
+        peakIncome: z.number().min(0),
+        peakQuarter: count,
+        fell: z.strictObject({ tier: leagueTierSchema, quarter: count }).nullable(),
+      }),
+    )
+    .optional(),
 });
 
 const saveFileSchema = z.strictObject({
@@ -1289,6 +1328,9 @@ export function deserializeSave(text: string, world: World): GameState {
     reversals: loaded.reversals ?? newReversals(loaded.seed),
     lifeStories: loaded.lifeStories ?? newLifeStories(loaded.seed),
     fanVoices: loaded.fanVoices ?? newFanVoices(loaded.seed),
+    rivalLeagues:
+      loaded.rivalLeagues ??
+      newRivalLeagues(world, loaded.countries, loaded.sports, loaded.quarter),
   };
   const problems = invariantsOf(state, world);
   if (problems.length > 0) {

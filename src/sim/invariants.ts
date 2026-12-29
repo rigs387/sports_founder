@@ -13,6 +13,7 @@ import { legacyProblems } from "./legacy";
 import { lifeStoryProblems } from "./life-stories";
 import { answerProblems } from "./reversal-answers";
 import { reversalsProblems } from "./reversals";
+import { rivalLeagueProblems } from "./rival-leagues";
 import { driftSteps, rulesProblems } from "./rules";
 import { standoutProblems } from "./standouts";
 import {
@@ -308,6 +309,7 @@ export function invariantsOf(state: GameState, world: World): string[] {
     }
   });
 
+  problems.push(...rivalLeagueProblems(state, world));
   if (state.win.turnsHeld > 0 && !state.win.atTop) {
     problems.push(`the win hold is ${state.win.turnsHeld} turn(s) but the sport is not #1`);
   }

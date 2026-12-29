@@ -2894,7 +2894,7 @@ answer is chosen almost always; the win and the contest stay in `balanceTargets`
 
 ### 2.41 Build Plan: Rival Leagues, Stars and Culture (GDD v1.50)
 
-Designed 2026-12-29, not built. Six steps; the game stays playable after each. Every number is
+Designed 2026-12-29; step 1 built 2026-12-29. Six steps; the game stays playable after each. Every number is
 config. Each step adds its runner line, tests and dashboard entry; screens get a smoke step.
 
 1. **Rival leagues, no effect yet.** `src/sim/rival-leagues.ts`: a league per country and rival
@@ -2907,6 +2907,13 @@ config. Each step adds its runner line, tests and dashboard entry; screens get a
    *Check:* the step 1 numbers against the reading made before the build (14 to 49 collapses of
    Professional and Elite leagues in 85 years), the no-player drift run (what trends alone
    break), and speed against `balanceTargets.secondsPer100Turns`: about 890 leagues each turn.
+   **Built 2026-12-29.** Money runs at one scale at every tier (what the fans would pay an Elite
+   league), so a change of tier never moves income; health improves a rung after a year of better
+   money, and a league climbs a tier after ten Healthy years when its fans qualify. Twelve builder
+   campaigns (12 anchors, 340 turns): a median of 24 Professional and Elite collapses (19–33), the
+   first in 2062, 13 leagues back at their old tier (8–20), and 63 collapses counting every tier.
+   Trends alone (no player, 2 campaigns): 5, the first in 2083; the drift check passes. Speed is
+   unchanged at 2.4 s per 100 turns.
 2. **What trouble does.** The demotion shares on that rival's hardcore fans; a cornered league's
    country comes first among its fronts; no broadcast deal or sponsor lockout there after a
    collapse until the old tier is back. The worldwide budget is untouched.

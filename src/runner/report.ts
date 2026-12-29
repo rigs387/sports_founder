@@ -16,6 +16,7 @@ import { type HealthLevel, MIN_WAGES, type MinWage, type SportTotals } from "../
 import type { DriftFacts } from "./drift-facts";
 import type { BotId } from "./policy";
 import type { ReversalFacts, ReversalTally, storyTally } from "./reversal-facts";
+import type { RivalLeagueTally } from "./rival-league-facts";
 
 /** Turns at which PP banked and spent are sampled for the growth tree report. */
 export const GROWTH_TIMELINE_TURNS = [10, 20, 50, 100, 150, 200];
@@ -77,6 +78,8 @@ export interface CampaignResult {
   reversals: ReversalTally;
   /** The personal stories it told (GDD v1.49, step 6). */
   stories: ReturnType<typeof storyTally>;
+  /** Rivals' leagues: troubles, collapses and returns (GDD v1.50). */
+  rivalLeagues: RivalLeagueTally;
   seed: number;
   anchorCountryId: string;
   genome: Genome;

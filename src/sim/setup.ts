@@ -16,6 +16,7 @@ import { newLegacy } from "./legacy";
 import { newLifeStories } from "./life-stories";
 import { landmarks } from "./records";
 import { newReversals } from "./reversals";
+import { newRivalLeagues } from "./rival-leagues";
 import { newFront, newRivalState } from "./rivals";
 import { createRngState, MAX_SEED } from "./rng";
 import { newStandouts } from "./standouts";
@@ -102,6 +103,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     | "reversals"
     | "lifeStories"
     | "fanVoices"
+    | "rivalLeagues"
   > = {
     seed: setup.seed,
     rng: createRngState(setup.seed),
@@ -159,6 +161,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     reversals: newReversals(setup.seed),
     lifeStories: newLifeStories(setup.seed),
     fanVoices: newFanVoices(setup.seed),
+    rivalLeagues: newRivalLeagues(world, countries, sports, 0),
   };
 }
 

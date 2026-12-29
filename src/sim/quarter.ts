@@ -27,6 +27,7 @@ import { landmarks, yearlySnapshot } from "./records";
 import { resentmentDemotionShare, stepResentment } from "./resentment";
 import { startReversals } from "./reversal-starts";
 import { advanceReversals, playerHold, rivalryShelter, rivalSurge } from "./reversals";
+import { stepRivalLeagues } from "./rival-leagues";
 import { rivalNewsLandmarks } from "./rival-news";
 import { stepRivals } from "./rivals";
 import { nextFloat, type Rng, restoreRng, saveRng } from "./rng";
@@ -287,6 +288,9 @@ export function stepQuarter(
 
   const defended = stepRivals(state, afterBusiness, quarter, world);
   found.push(...defended.landmarks);
+  // Rivals' leagues live on their fans (GDD v1.50); nothing reads them yet.
+  const rivalLeagues = stepRivalLeagues(state, defended.countries, world, quarter);
+  found.push(...rivalLeagues.landmarks);
   // The flagship plays on its own random stream (src/sim/flagship.ts).
   const flagshipQuarter = stepFlagshipQuarter(state, defended.countries, world, state.quarter);
   found.push(...flagshipQuarter.landmarks);
@@ -318,6 +322,7 @@ export function stepQuarter(
       modifiers: state.events.modifiers.filter((m) => m.endQuarter > quarter),
     },
     rivals: defended.rivals,
+    rivalLeagues: rivalLeagues.leagues,
     countries,
     flagship: flagshipQuarter.flagship,
     resentment: stepResentment(state, world, quarter),

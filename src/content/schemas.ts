@@ -1415,6 +1415,16 @@ export const configFileSchema = z.strictObject({
     linesPerMood: z.int().min(1),
     jobs: z.array(id).min(1),
   }),
+  /** Rival leagues (GDD v1.50, src/sim/rival-leagues.ts): see content/config.yaml. */
+  rivalLeagues: z.strictObject({
+    margin: z.number().min(0).lt(1),
+    riseQuarters: z.number().min(1),
+    fallQuarters: z.number().min(1),
+    reserveQuarters: z.number().positive(),
+    collapseCost: z.number().positive().max(1),
+    calmQuarters: z.int().min(1),
+    climbQuarters: z.int().min(1),
+  }),
   /** The federation fund (GDD v1.44, tech plan 2.35): see content/config.yaml. */
   federation: z.strictObject({
     seedQuarters: z.number().min(0),

@@ -553,6 +553,25 @@ export type Landmark =
     }
   /** A rival's hardcore share reached the meaningful share for the first time (GDD v1.47). */
   | { kind: "rivalBreaksIn"; turn: number; quarter: number; countryId: string; sportId: string }
+  /** A rival's league fell from Healthy, collapsed a tier, or is back where it fell from (GDD v1.50). */
+  | {
+      kind: "rivalLeagueTroubled" | "rivalLeagueReturned";
+      turn: number;
+      quarter: number;
+      countryId: string;
+      sportId: string;
+      tier: LeagueTierId;
+    }
+  | {
+      kind: "rivalLeagueCollapsed";
+      turn: number;
+      quarter: number;
+      countryId: string;
+      sportId: string;
+      from: LeagueTierId;
+      /** The same tier for an Amateur league, which has nowhere lower to go. */
+      to: LeagueTierId;
+    }
   /** A sport passed another in world Fandom Score (GDD v1.47 topic 5), read at a year's end. */
   | {
       kind: "sportPassed";
@@ -1213,6 +1232,28 @@ export interface GameState {
   lifeStories: LifeStoriesState;
   /** The regulars who speak for their markets (GDD v1.49, tech plan 2.40 step 7): no rule reads them. */
   fanVoices: FanVoicesState;
+  /** Every rival's league in each country, countries then sports in order (GDD v1.50). */
+  rivalLeagues: RivalLeague[];
+}
+
+/** One rival's league in one country (GDD v1.50; src/sim/rival-leagues.ts). */
+export interface RivalLeague {
+  countryId: string;
+  sportId: string;
+  tier: LeagueTierId;
+  health: HealthLevel;
+  /** Running cost per quarter: it follows income, quickly up and slowly down. */
+  cost: number;
+  cash: number;
+  /** Quarters in a row its money has looked better than its health. */
+  calmQuarters: number;
+  /** The quarter it last turned Healthy, or last changed tier. */
+  healthySince: number;
+  /** Its best quarter's income, and when. */
+  peakIncome: number;
+  peakQuarter: number;
+  /** Its last collapse, until it is back at `tier`, the highest it fell from; null for none. */
+  fell: { tier: LeagueTierId; quarter: number } | null;
 }
 
 /** Fan stories (GDD v1.49; src/sim/fan-voices.ts). */

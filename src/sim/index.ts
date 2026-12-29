@@ -45,6 +45,7 @@ export * from "./reversal-snapshot";
 export * from "./reversal-starts";
 export * from "./reversals";
 export * from "./rival-championship-cards";
+export * from "./rival-leagues";
 export * from "./rival-news";
 export * from "./rival-news-cards";
 export * from "./rivals";

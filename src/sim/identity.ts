@@ -149,6 +149,7 @@ export function foundSport(
     | "reversals"
     | "lifeStories"
     | "fanVoices"
+    | "rivalLeagues"
   >,
   world: World,
   setup: IdentitySetup,
@@ -167,6 +168,7 @@ export function foundSport(
   | "reversals"
   | "lifeStories"
   | "fanVoices"
+  | "rivalLeagues"
 > {
   const founding = foundingClubOf(state.flagship.clubs, state.anchorCountryId);
   if (!founding) throw new Error(`No flagship club at "${state.anchorCountryId}"`);

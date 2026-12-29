@@ -652,6 +652,15 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `{{Voice}}`, past tense after the voice. The UI is `src/renderer/src/fans/FanVoice.tsx`: the card's
   section and the bubble, a child of `WorldMap` placed by the scene's `--pin-x`/`--pin-y`
   (`pinned`). Smoke: `src/main/fan-smoke.ts` (`SF_SMOKE_ONLY=fans`).
+- Rival leagues (GDD v1.50, build plan 2.41; step 1 built, nothing reads them yet) are
+  `src/sim/rival-leagues.ts` and `GameState.rivalLeagues` (one list, countries then sports in
+  order; a league is never removed), config `rivalLeagues`. `stepRivalLeagues` runs each quarter
+  in `stepQuarter` after the rival AI, with no randomness. Money is at one scale at every tier
+  (`rivalLeagueIncome`: an Elite league at the first PP tier's media rate), so a tier is standing
+  only. Cost follows income fast up and slowly down; a collapse drops one tier with costs it can
+  pay (`fell` keeps the highest tier it fell from until it is back). Landmarks:
+  `rivalLeagueTroubled`, `rivalLeagueCollapsed`, `rivalLeagueReturned`. Every run and the drift
+  check print a Rival leagues line (`src/runner/rival-league-facts.ts`).
 - Reversals (GDD v1.49, tech plan 2.40; built) are `src/sim/reversals.ts` and
   `GameState.reversals` (their own random stream, `running`, `quietSince`, `championships`, `marks`). Config `reversals`: a cause (with a
   rival or not), a 12-year strength curve, sizes and spread. `stepQuarter` reads
@@ -747,8 +756,8 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   into a campaign begun with two, so every older save is refused with the usual "no migration"
   message. Format 38 (GDD v1.47, build plan 2.38 step 3) adds `CountryState.contests`; its
   migration from 37 gives every country an empty list. The next bump adds its migration from 38.
-  Reversals, personal stories and fan stories joined format 38 without a bump: `deserializeSave` gives an older
-  save none running.
+  Reversals, personal stories, fan stories and rival leagues joined format 38 without a bump:
+  `deserializeSave` gives an older save none running, and Healthy leagues at the fans it has.
 - The saves folder (GDD v1.35) is `savesFolder` in `src/main/save-files.ts`: Saved Games\Sports
   Founder on Windows. Each session save carries a `header` for the Load screen (the Campaign
   menu's list, `campaign:list` / `campaign:open-named`); an autosave after each turn keeps

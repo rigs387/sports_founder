@@ -271,7 +271,15 @@ describe("escalation ladder", () => {
     expect(quiet.quarter).toBeGreaterThanOrEqual(60);
     // World championships come on a schedule whatever the player does (GDD v1.17); rival news
     // (GDD v1.47 topic 5) is read from the fans, not the rival AI.
-    const news = ["rivalTournament", "rivalLeads", "rivalBreaksIn"];
+    // So are rivals' leagues (GDD v1.50), which fail as fans who convert nobody age out.
+    const news = [
+      "rivalTournament",
+      "rivalLeads",
+      "rivalBreaksIn",
+      "rivalLeagueTroubled",
+      "rivalLeagueCollapsed",
+      "rivalLeagueReturned",
+    ];
     expect(
       quiet.landmarks.filter((l) => l.kind.startsWith("rival") && !news.includes(l.kind)),
     ).toEqual([]);

@@ -78,6 +78,7 @@ import {
   youthAggregate,
 } from "./report";
 import { type ReversalReport, reversalPlans, runReversal } from "./reversal";
+import { rivalLeaguesLine } from "./rival-league-facts";
 
 const EXPERIMENTS = [
   "differentiation",
@@ -605,6 +606,7 @@ Drift (no player, ${report.campaigns} campaign(s); world fans ÷ the start at ye
   console.log(
     `  Rival against rival (median per campaign): ${report.contest.escalations} escalations; countermoves ${moves.length === 0 ? "none" : moves.map(([kind, n]) => `${kind} ${n}`).join(", ")}`,
   );
+  console.log(`  ${rivalLeaguesLine(report.rivalLeagues)}`);
   console.log(`  Drift check: ${report.passed ? "PASSED" : "FAILED"}`);
 }
 
@@ -1261,6 +1263,7 @@ async function main(): Promise<number> {
     console.log(
       `  Personal stories: ${stories.total} (median ${fmt(stories.perCampaign)} a campaign), a card every ${fmt(stories.yearsPerCard)} years; ${listed(stories.choices)}; came back as ${listed(stories.effects)}`,
     );
+    console.log(`  ${rivalLeaguesLine(results.map((r) => r.rivalLeagues))}`);
     const relocation = relocationAggregate(results);
     console.log(
       `  Club relocation: ${relocation.asks} asks (median ${fmt(relocation.perCampaign)} a campaign), ${relocation.moves} moves, owners' losses paid for staying ${millions(relocation.ownersLoss)}`,

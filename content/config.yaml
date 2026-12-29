@@ -915,6 +915,24 @@ fanVoices:
   linesPerMood: 2
   jobs: [cafe, taxi, teacher, barber, nurse, baker, bus, tailor, shop, post, mechanic, librarian]
 
+# Rival leagues (GDD v1.50, build plan 2.41 step 1): each rival's league in each country where its
+# hardcore fans meet the player's thresholds (leagues.formation, tiers and ceilings). Income is
+# what its fans would pay an Elite league by leagues.revenue at the first PP tier's media rate.
+# In 2026 a league costs (1 - margin) of its income. Cost closes 1/riseQuarters of the gap to that
+# share of income each quarter going up and 1/fallQuarters going down (wages signed in the good
+# times). It keeps at most reserveQuarters of cost in cash. Health reads leagues.health's runways
+# and improves a rung after calmQuarters of better money. A collapse is one tier down, costs at
+# collapseCost of the usual share, and a fresh reserve. A Healthy league climbs a tier after
+# climbQuarters when its fans qualify, a fallen one included.
+rivalLeagues:
+  margin: 0.05
+  riseQuarters: 4
+  fallQuarters: 40
+  reserveQuarters: 8
+  collapseCost: 0.8
+  calmQuarters: 4
+  climbQuarters: 40
+
 # The federation fund (GDD v1.44, tech plan 2.35 step 1): the sport's governing body, paying
 # for the world (focus launches, bailouts, the championship, cards abroad; step 2). Its money is in
 # the sim's cash unit. It starts with seedQuarters of the anchor's Amateur running cost; each

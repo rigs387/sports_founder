@@ -2,6 +2,7 @@ import { defaultGenome, type World } from "../sim";
 import type { CampaignPlan } from "./campaign";
 import type { DriftFacts } from "./drift-facts";
 import type { Play, PlayedSummary } from "./pool";
+import type { RivalLeagueTally } from "./rival-league-facts";
 
 // The drift check (GDD v1.47 topic 3 decision 6, build plan 2.38 step 2): the `none` bot plays with
 // no player at all (CampaignPlan.noPlayer: an inert player still spreads from its founding fans)
@@ -41,6 +42,8 @@ export interface DriftReport {
   eliminated: string[];
   /** Median per campaign: rival-against-rival escalations and countermoves by kind. */
   contest: { escalations: number; countermoves: Record<string, number> };
+  /** What the trends alone do to rivals' leagues (GDD v1.50): reported, not judged. */
+  rivalLeagues: RivalLeagueTally[];
   passed: boolean;
 }
 
@@ -65,9 +68,11 @@ export function runDrift(
   onCampaign?: (played: PlayedSummary) => void,
 ): DriftReport {
   const bands = world.config.balanceTargets.drift;
+  const rivalLeagues: RivalLeagueTally[] = [];
   const facts = driftPlans(world, settings).map((plan) => {
     const played = play(plan);
     onCampaign?.(played);
+    rivalLeagues.push(played.result.rivalLeagues);
     const found = played.result.drift;
     if (!found) throw new Error("a none campaign recorded no drift facts");
     return found;
@@ -139,6 +144,7 @@ export function runDrift(
     ceiling,
     eliminated,
     contest,
+    rivalLeagues,
     passed:
       sports.every((s) => s.passed) &&
       leaderChangeShare.passed &&
