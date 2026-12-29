@@ -23,6 +23,7 @@ import { type MapCommand, type MapHover, WorldMap } from "./map/WorldMap";
 import { OffseasonScreen } from "./offseason/OffseasonScreen";
 import { RetireControl } from "./retrospective/RetireControl";
 import { RetrospectiveScreen } from "./retrospective/RetrospectiveScreen";
+import { ReversalLines, ReversalStrip } from "./reversals/ReversalStrip";
 import { SportChip } from "./sports/SportChip";
 import { TopSportLegend } from "./sports/TopSportLegend";
 import { StandingsPanel, sportName } from "./standings/StandingsPanel";
@@ -399,6 +400,16 @@ export function App() {
             onHover={setHover}
           />
         )}
+        {names && (
+          <ReversalStrip
+            snapshot={snapshot}
+            names={names}
+            onLocate={(id) => {
+              selectCountry(id);
+              navigate("locate", id);
+            }}
+          />
+        )}
         {topSport && names && <TopSportLegend snapshot={snapshot} names={names} />}
         {view && names && (
           <LensKey
@@ -444,7 +455,7 @@ export function App() {
             })}
           </p>
         </div>
-        <div className="world-note">
+        <div className="world-note" hidden={snapshot.reversals.length > 0}>
           <i />
           {t("map.established", {
             count: established,
@@ -535,6 +546,9 @@ export function App() {
               .map((i) => snapshot.flagship.players.find((p) => p.id === i.playerId)?.name ?? "")}
             onClose={() => selectCountry(null)}
             onLocate={() => navigate("locate", selected.countryId)}
+            reversalLines={
+              <ReversalLines countryId={selected.countryId} snapshot={snapshot} names={names} />
+            }
             lensFacts={
               view && (
                 <section className="lens-card">

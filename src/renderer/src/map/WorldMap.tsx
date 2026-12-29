@@ -11,7 +11,7 @@ import { type LensId, type LensView, namedSources, routeColor } from "../lens/le
 import { SPORT_HATCH } from "../sports/palette";
 import { pickMarket } from "./hit-test";
 import { geometry, heatBand, mapSettings } from "./model";
-import { drawRoute } from "./routes";
+import { dashes, drawRoute, type Point } from "./routes";
 import { CHIP_PIXELS, chipTexture, hatchTexture } from "./sport-marks";
 
 export interface MapCommand {
@@ -37,6 +37,9 @@ const RING = { radius: 6, glyphRadius: 12, thin: 1.25, thick: 3 };
 
 /** A lens's badge and watch ring (GDD v1.48), in screen pixels. */
 const BADGE = { radius: 9.5, watchRadius: 5, stroke: 3 };
+
+/** Reversals (GDD v1.49), in map units and screen pixels: outlines, and a falling mark. */
+const REVERSAL = { width: 2.2, edge: 4.6, dash: 5, gap: 3.5, start: 9, reached: 5.5 };
 
 /** One ring a country (GDD v1.45 topic 9): its highest escalation and how many rivals escalated. */
 interface Escalation {
@@ -290,9 +293,41 @@ function MapScene(props: SceneProps) {
       };
       step();
     };
+    // Reversals (GDD v1.49), on every view: a solid outline where one started, dashed where it has
+    // spread, each with a falling mark, so islands and the color-blind can tell them too.
+    const reversalLand = new Graphics();
+    reversalLand.eventMode = "none";
+    viewport.addChildAt(reversalLand, viewport.getChildIndex(glyphs));
+    const reversalMarks = new Graphics();
+    reversalMarks.eventMode = "none";
+    let falling = new Map<string, "start" | "reached">();
+    const outline = (polygons: MapPolygon[], solid: boolean) => {
+      for (const stroke of [
+        { color: "#ffffff", width: REVERSAL.edge },
+        { color: color("--reversal"), width: REVERSAL.width },
+      ])
+        for (const { outer } of polygons) {
+          if (solid) {
+            reversalLand.poly(outer).stroke(stroke);
+            continue;
+          }
+          const points = Array.from(
+            { length: outer.length / 2 },
+            (_, i): Point => [outer[i * 2] ?? 0, outer[i * 2 + 1] ?? 0],
+          );
+          if (points[0]) points.push(points[0]);
+          for (const [first, ...rest] of dashes(points, REVERSAL.dash, REVERSAL.gap)) {
+            if (!first) continue;
+            reversalLand.moveTo(first[0], first[1]);
+            for (const point of rest) reversalLand.lineTo(point[0], point[1]);
+          }
+          reversalLand.stroke(stroke);
+        }
+    };
     const markers = new Graphics();
     markers.eventMode = "none";
     viewport.addChild(markers);
+    viewport.addChild(reversalMarks);
     const badgeTexts = new Container();
     badgeTexts.eventMode = "none";
     viewport.addChild(badgeTexts);
@@ -449,6 +484,19 @@ function MapScene(props: SceneProps) {
           .fill(PENNANT);
       }
       host.dataset.traditionMarkers = String(held.size);
+      reversalMarks.clear();
+      for (const [id, role] of falling) {
+        const center = geometry.markets[id]?.center;
+        if (!center) continue;
+        const size = REVERSAL[role] * unit;
+        const x = center[0] - 13 * unit;
+        const y = center[1];
+        reversalMarks
+          .poly([x - size, y - size * 0.8, x + size, y - size * 0.8, x, y + size])
+          .fill(color("--reversal"))
+          .stroke({ color: 0xffffff, width: 1.6 * unit });
+      }
+      host.dataset.reversals = String(falling.size);
       drawLensMarks(view, unit);
       drawRoutes(unit);
       // Glyphs keep their size on screen and show where the market has room for one.
@@ -616,6 +664,11 @@ function MapScene(props: SceneProps) {
       for (const { id, label } of countryLabels) label.text = current.countryNames[id] ?? id;
       selectedLand.clear();
       highlightedLand.clear();
+      reversalLand.clear();
+      falling = new Map();
+      for (const reversal of current.snapshot.reversals)
+        for (const id of reversal.reached) falling.set(id, "reached");
+      for (const reversal of current.snapshot.reversals) falling.set(reversal.countryId, "start");
       let hatched = 0;
       const topSport = current.lens === "topSport";
       const classes = new Map(
@@ -667,6 +720,8 @@ function MapScene(props: SceneProps) {
             : topSport
               ? color("--neutral-land")
               : (palette[bin] ?? palette[0] ?? "#b8d89c");
+        const role = falling.get(entry.shape.market);
+        if (role) outline(entry.shape.polygons, role === "start");
         if (entry.shape.market === current.selected) {
           for (const polygon of entry.shape.polygons)
             selectedLand.poly(polygon.outer).stroke({ color: color("--accent"), width: 2 });

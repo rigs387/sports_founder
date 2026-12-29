@@ -194,10 +194,16 @@ describe("the turning point", () => {
     expect(next.reversals.running[0]?.answer?.late).toBe(true);
   });
 
-  it("answered: keep going or pull out, which frees what is held", () => {
+  it("answered: keeping on takes the same again, and the default lets go", () => {
     const start = told(STAR);
     const state = toTurningPoint(applyAction(start, quiet, choice(start, "start", "focus")));
     expect(card(state, "holding")?.facts.reversal?.answer).toBe("focus");
+    const kept = applyAction(state, quiet, choice(state, "holding", "keep"));
+    const answer = kept.reversals.running[0]?.answer;
+    expect(answer).toMatchObject({ kind: "focus", quarter: state.quarter, late: false });
+    expect(checkInvariants(kept, quiet)).toEqual([]);
+    // Left alone, the card lets the answer go, like pulling out by hand.
+    expect(endTurn(state, quiet).reversals.running[0]?.answer?.pulledOut).toBe(state.quarter);
     const out = applyAction(state, quiet, choice(state, "holding", "pull-out"));
     expect(out.reversals.running[0]?.answer?.pulledOut).toBe(state.quarter);
     expect(checkAction(out, quiet, { type: "assignFocus", slot: 0, countryId: "brazil" })).toBe(
@@ -205,6 +211,28 @@ describe("the turning point", () => {
     );
     expect(checkInvariants(out, quiet)).toEqual([]);
   });
+});
+
+it("keeping a money answer going costs its first price again", () => {
+  const start = told(STAR);
+  const state = funded(toTurningPoint(applyAction(start, quiet, choice(start, "start", "money"))));
+  const cash = state.federation.cash;
+  const kept = applyAction(state, quiet, choice(state, "holding", "keep"));
+  const template = world.events.cards.find((c) => c.reversal === STAR.causeId);
+  const quarters = template?.choices.find((c) => c.id === "money")?.quarters ?? 0;
+  expect(cash - kept.federation.cash).toBeCloseTo(quarters * fundIncomePerQuarter(state, quiet), 6);
+});
+
+it("the strip's range narrows, falls once answered, and marks reach the snapshot", () => {
+  const start = told(STAR);
+  const line = (state: GameState) => snapshot(state, quiet).reversals[0];
+  const width = (state: GameState) => (line(state)?.high ?? 0) / Math.max(1, line(state)?.low ?? 0);
+  expect(line(start)).toMatchObject({ countryId: "japan", chapter: "growing", answer: null });
+  const later = { ...start, quarter: start.quarter + curve.buildQuarters / 2 };
+  expect(width(later)).toBeLessThan(width(start));
+  const paid = applyAction(start, quiet, choice(start, "start", "money"));
+  expect(line(paid)?.answer).toBe("money");
+  expect(line(paid)?.high).toBeLessThan(line(start)?.high ?? 0);
 });
 
 it("ends as a rivalry if answered early, a scar if let run or pulled out, else nothing", () => {

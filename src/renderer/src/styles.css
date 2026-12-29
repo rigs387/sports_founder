@@ -37,6 +37,9 @@
   --heat-4: #39ac7f;
   --heat-5: #1c917e;
   --heat-6: #167165;
+  /* Reversals on the map (GDD v1.49): always with a shape and a white edge, never color alone.
+     Told apart from every sport, the land and the rings by the dataviz validator (2026-12-29). */
+  --reversal: #74154f;
   /* The map lenses (GDD v1.48, src/renderer/src/lens/lens.ts), checked with the dataviz validator. */
   --lens-none: #f1f0e6;
   --lens-fog: #667b8c;

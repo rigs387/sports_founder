@@ -30,6 +30,8 @@ interface Props {
   leagueControls?: ReactNode;
   /** What the map's lens says about this country (GDD v1.48). */
   lensFacts?: ReactNode;
+  /** The reversals running here and the mark one left (GDD v1.49). */
+  reversalLines?: ReactNode;
   /** Traditions (GDD v1.22): the ones held here, and rivals' flavor traditions here. */
   culture?: CultureSnapshot;
   /** Hall of Fame players from here (GDD v1.31), by name. */
@@ -53,6 +55,7 @@ export function CountryCard({
   children,
   leagueControls,
   lensFacts,
+  reversalLines,
   culture,
   inductees = [],
   youth,
@@ -145,6 +148,7 @@ export function CountryCard({
         <p className="wealth-level" data-testid="country-rank">
           {t("map.countryRank", { rank: country.localRank })}
         </p>
+        {reversalLines}
         <div className="card-score">
           <div>
             <span className="eyebrow">{t("map.strength")}</span>

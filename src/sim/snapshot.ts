@@ -43,6 +43,7 @@ import { type NationalTeamSnapshot, nationalTeamSnapshots } from "./national-tea
 import { ppWeights, priceIncome, quarterPpIncome } from "./prices";
 import { type ResentmentSnapshot, resentmentSnapshot } from "./resentment";
 import { type RetrospectiveSnapshot, retrospectiveSnapshot } from "./retrospective";
+import { type ReversalSnapshot, reversalsSnapshot } from "./reversal-snapshot";
 import { type RulesSnapshot, rulesSnapshot } from "./rules";
 import { shapeFactors } from "./shape";
 import { computeExposure, outboundStrengths } from "./spread";
@@ -71,6 +72,7 @@ import {
   type PendingTierUp,
   PLAYER_INDEX,
   type PlayerOfYear,
+  type ReversalMark,
   type TimedCountermoveKind,
   type World,
 } from "./types";
@@ -320,6 +322,9 @@ export interface TurnSnapshot {
   growthDone: GrowthDone;
   /** The player's sport against the rival sports (GDD v1.35). */
   standings: StandingsSnapshot;
+  /** The reversals running, and what finished ones left (GDD v1.49). */
+  reversals: ReversalSnapshot[];
+  reversalMarks: ReversalMark[];
   landmarkCount: number;
   events: EventSnapshot[];
   eventHistory: EventState["history"];
@@ -702,6 +707,8 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
     growthNodes: growthNodeSnapshots(state, world),
     growthDone: growthDone(state, world),
     standings: standingsSnapshot(state, world),
+    reversals: reversalsSnapshot(state, world),
+    reversalMarks: state.reversals.marks.map((mark) => ({ ...mark })),
     landmarkCount: state.landmarks.length,
     flagship: flagshipSnapshot(state, world),
     identity: identitySnapshot(state, world),

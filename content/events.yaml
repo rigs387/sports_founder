@@ -1633,7 +1633,8 @@ cards:
       - { id: focus, quarters: 0, effects: [{ type: reversalAnswer, answer: focus }] }
       - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
       - { id: let-run, quarters: 0, effects: [] }
-  # The turning point of an answered reversal; then its news: each spread a toast, its end a story.
+  # The turning point of an answered reversal: the same answer once more at its first price, or let it
+  # go (pullOut, src/sim/reversal-answers.ts); then its news: each spread a toast, its end a story.
   - id: reversal-holding
     kind: decision
     tone: pressure
@@ -1649,10 +1650,10 @@ cards:
     cooldownQuarters: null
     health: []
     effects: []
-    defaultChoice: keep
+    defaultChoice: pull-out
     choices:
-      - { id: keep, quarters: 0, effects: [] }
-      - { id: pull-out, quarters: 0, effects: [{ type: reversalPullOut }] }
+      - { id: keep, quarters: 0, effects: [{ type: reversalRenew }] }
+      - { id: pull-out, quarters: 0, effects: [] }
   - id: reversal-spread
     kind: moment
     weight: minor

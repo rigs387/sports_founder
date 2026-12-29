@@ -920,7 +920,10 @@ the game does not stop that, it makes them play differently.
     starts, spreads, reaches a turning point and ends; the start and the turning point are
     decisions, the spread and the end are news.
   - *Changing the answer:* once, at the turning point. Stepping in late costs more and saves less
-    (about half is won back); a player who answered may pull out, and the losses resume.
+    (about half is won back). An answer given at the start lasts to the turning point: keeping it
+    going costs the same again (decided 2026-12-29), so it is a real choice; pulling out is free,
+    the losses resume and it ends in a scar. A card left alone pulls out, because nothing is ever
+    spent without the player's word.
   - *What the player is told:* a range of fans at risk ("Could cost 16M to 33M fans"), narrowing as
     it unfolds, never the exact number.
   - *The answers, cause by cause* (decided 2026-12-28 from an interactive mockup, tech plan 2.40

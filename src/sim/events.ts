@@ -21,6 +21,7 @@ import {
   answerBlocker,
   answerPrice,
   answerReversal,
+  moneyQuarters,
   pullOut,
   type ReversalAnswerBlocker,
   reversalTerms,
@@ -647,6 +648,11 @@ export function eventChoiceCost(
   // Backing from a breakout card costs what backing costs anywhere (GDD v1.35).
   if (choice.effects.some((effect) => effect.type === "starBack"))
     return backingPrice(state, world) * scale;
+  // Keeping a money answer going (GDD v1.49) costs its first price again.
+  if (choice.effects.some((effect) => effect.type === "reversalRenew"))
+    return event.facts.reversal?.answer === "money"
+      ? answerPrice(state, world, moneyQuarters(world, event.facts.reversal.causeId), false)
+      : 0;
   if (choice.quarters <= 0) return 0;
   // A reversal's money answer (GDD v1.49) is priced by the fund's income, more at the turning point.
   const reversal = event.facts.reversal;
@@ -714,7 +720,11 @@ export function eventBlocker(
       const why = answerBlocker(state, world, toldReversal(state, event), effect.answer, late);
       if (why !== null) return why;
     }
-    if (effect.type === "reversalPullOut" && !toldReversal(state, event)) return "reversalOver";
+    if (effect.type === "reversalRenew") {
+      const kind = event.facts.reversal?.answer ?? "money";
+      const why = answerBlocker(state, world, toldReversal(state, event), kind, false, true);
+      if (why !== null) return why;
+    }
   }
   return null;
 }
@@ -763,13 +773,11 @@ function applyEffects(
       next = moveClub(next, world, event);
       continue;
     }
-    if (effect.type === "reversalAnswer" || effect.type === "reversalPullOut") {
+    if (effect.type === "reversalAnswer" || effect.type === "reversalRenew") {
       const told = event.facts.reversal;
       if (!told) throw new Error("Reversal answer without a reversal");
-      next =
-        effect.type === "reversalPullOut"
-          ? pullOut(next, told.reversalId)
-          : answerReversal(next, world, told.reversalId, effect.answer, told.chapter === "late");
+      const kind = effect.type === "reversalAnswer" ? effect.answer : told.answer;
+      if (kind) next = answerReversal(next, world, told.reversalId, kind, told.chapter === "late");
       continue;
     }
     if (effect.type === "leagueCash") {
@@ -890,7 +898,10 @@ export function resolveEvent(
     (sum, effect) => sum + (effect.type === "pp" ? effect.amount : 0),
     0,
   );
-  const next = applyEffects(pay(state, eventChoicePayer(event), cost), world, event, effects);
+  const paid = applyEffects(pay(state, eventChoicePayer(event), cost), world, event, effects);
+  // Letting an answer to a reversal go (GDD v1.49) is the free default, so it is no effect.
+  const letGo = event.facts.reversal?.chapter === "holding" && choiceId === card.defaultChoice;
+  const next = letGo ? pullOut(paid, event) : paid;
   const settled: EventRecord = {
     ...event,
     resolution: {

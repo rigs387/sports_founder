@@ -1,0 +1,77 @@
+/* Reversals on the map (GDD v1.49, tech plan 2.40 step 4). */
+.reversal-strip {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  left: 432px;
+  right: 338px;
+  display: grid;
+  gap: 5px;
+}
+.reversal-strip button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1px 9px;
+  padding: 6px 11px;
+  text-align: left;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--reversal);
+  border-left-width: 5px;
+  border-radius: 8px;
+  box-shadow: 0 2px 0 rgb(16 40 70 / 0.16);
+  cursor: pointer;
+}
+.reversal-strip button:hover,
+.reversal-strip button:focus-visible {
+  background: #fbf1f7;
+}
+.reversal-strip .sport-chip {
+  grid-row: 1 / 3;
+}
+.reversal-strip strong {
+  font-size: 13px;
+  line-height: 1.3;
+}
+.reversal-strip b {
+  font-size: 11px;
+  color: var(--reversal);
+}
+.reversal-strip b.answered {
+  color: #2c66c8;
+}
+.reversal-strip small {
+  font-size: 11px;
+  color: #466b87;
+}
+.reversal-lines {
+  margin: 8px 0;
+  padding: 8px 11px;
+  font-size: 12px;
+  line-height: 1.45;
+  border-left: 4px solid var(--reversal);
+  background: #fbf1f7;
+}
+.reversal-lines p {
+  margin: 0;
+}
+.reversal-lines p + p {
+  margin-top: 5px;
+}
+@media (max-width: 1050px) {
+  .reversal-strip {
+    left: 350px;
+    right: 300px;
+  }
+  .reversal-strip small + small {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  .reversal-strip {
+    top: 100px;
+    left: 23px;
+    right: 23px;
+  }
+}

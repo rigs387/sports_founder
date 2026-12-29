@@ -2674,7 +2674,7 @@ Band limits, list lengths and the discovery share are in `content/map.yaml` `len
 ### 2.40 Build Plan: Reversals and Personal Stories (GDD v1.49)
 
 Designed 2026-12-28 in three topics from interactive mockups (GDD "Reversals: when the world pushes
-back", "Personal stories", "Fan stories"). Steps 1–2 built 2026-12-28; steps 3–8 not built. Sizes below are
+back", "Personal stories", "Fan stories"). Steps 1–2 built 2026-12-28, steps 3–4 built 2026-12-29; steps 5–8 not built. Sizes below are
 starting points for tuning; every one is config.
 
 What the code says, and why it matters:
@@ -2775,10 +2775,23 @@ Steps:
      It picked focus 212 times (almost always where offered), the flagship 60, a star 59, money 2 and
      a rule never: late in a campaign a focus slot does little, and a rule's backlash can cost more
      fans than the reversal (in the smoke's save, 160M against 160M–260M at risk).
-   - Pulling out at the turning point is nearly never worth it: the terms last 4 years at most, so by
-     then little is left to give back. Open question for the designer.
+   - Pulling out at the turning point was nearly never worth it: the terms last 4 years at most, so
+     by then little was left to give back. **Decided and built 2026-12-29 (with step 4):** keeping an
+     answer going costs the same again (effect `reversalRenew`, at the first price, still "early"
+     for what it saves and leaves); pulling out is free and the default (`pullOut`), since a default
+     never spends anything.
 4. **On screen.** The cards, the range of fans at risk, the countries marked on the map, and the
    strip above it (provisional until the UI pass). A smoke step and screenshots.
+   **Built 2026-12-29** (`src/sim/reversal-snapshot.ts`, `src/renderer/src/reversals/`, the marks in
+   `map/WorldMap.tsx`). A solid outline and a large falling mark where one started, dashed and small
+   where it has spread, on every map view; a strip line gives the cause, how far it has gone, the
+   range at risk (narrowing each quarter to the turning point) and the answer; the country card
+   names the reversal, rivalry or scar there.
+   - *Measured with the keep-going cost in* (builder, 12 typical anchors × 3 seeds, 340 turns): 25 of
+     36 won by turn 340; #1 lost before the win in 17 of 36 (47%); a real market fell 10% in 1% of
+     five-year stretches. Bots kept all 309 answers going, so **the renewed cost does not bite
+     yet**: step 5 has to make attention scarcer or dearer. Focus 206, a star 68, the flagship 54,
+     money and a rule never, let run 2.
 5. **Tuning, first pass.** Builder campaigns: how many countries lose ground in each five years, how
    many reversals, what answering saves, then the win year and the #1 contest.
 6. **Personal stories.** `src/sim/life-stories.ts`: up to two running, started from recorded facts.

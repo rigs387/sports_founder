@@ -142,7 +142,11 @@ export function EventLayer({
                 candidate: text.player(current.facts.star?.candidateId),
                 cash: option.leagueCash,
                 fork: current.facts.growth?.forkId,
-                reversal: { countryId: current.countryId, terms: current.reversalTerms },
+                reversal: {
+                  countryId: current.countryId,
+                  terms: current.reversalTerms,
+                  answer: current.facts.reversal?.answer ?? null,
+                },
               };
               const blocked =
                 option.blocker &&

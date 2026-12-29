@@ -11,6 +11,7 @@ import {
   eventChoiceCost,
   type GameState,
   PLAYER_INDEX,
+  type ReversalAnswer,
   serializeSave,
   startReversal,
   type World,
@@ -61,8 +62,8 @@ const MID_GAME_TURN = 40;
 }
 
 /**
- * Reversals (GDD v1.49): the late-game campaign with only two running, one that has just started
- * and one that reaches its turning point this turn, both unanswered.
+ * Reversals (GDD v1.49): the late-game campaign with only three running: one that has just
+ * started, and two that reach their turning point this turn, one unanswered and one answered.
  */
 function stageReversals(state: GameState, world: World): GameState {
   let staged: GameState = { ...state, reversals: { ...state.reversals, running: [] } };
@@ -71,12 +72,30 @@ function stageReversals(state: GameState, world: World): GameState {
     sportId: null,
     countryId: "india",
   });
-  const { buildQuarters } = world.config.reversals.curve;
-  const running = staged.reversals.running.map((reversal) => ({
-    ...reversal,
-    startQuarter: state.quarter - buildQuarters + 1,
-    reached: ["pakistan", "nepal"].map((countryId) => ({ countryId, quarter: state.quarter - 4 })),
-  }));
+  staged = startReversal(staged, world, {
+    causeId: "home-championship",
+    sportId: "baseball",
+    countryId: "japan",
+  });
+  const startQuarter = state.quarter - world.config.reversals.curve.buildQuarters + 1;
+  const answer: ReversalAnswer = {
+    kind: "flagship",
+    quarter: startQuarter + 1,
+    late: false,
+    season: 1,
+    playerIds: [],
+    pulledOut: null,
+  };
+  const running = staged.reversals.running.map((reversal) => {
+    const answered = reversal.countryId === "japan";
+    const reached = answered ? ["south-korea"] : ["pakistan", "nepal"];
+    return {
+      ...reversal,
+      startQuarter,
+      reached: reached.map((countryId) => ({ countryId, quarter: state.quarter - 4 })),
+      answer: answered ? answer : null,
+    };
+  });
   staged = { ...staged, reversals: { ...staged.reversals, running } };
   staged = startReversal(staged, world, {
     causeId: "generational-star",

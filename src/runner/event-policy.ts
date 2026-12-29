@@ -16,6 +16,7 @@ import {
   fansOf,
   type GameState,
   keepCost,
+  moneyQuarters,
   optionNetDelta,
   ownersLoss,
   PLAYER_INDEX,
@@ -178,7 +179,10 @@ function reversalValue(
     1,
     state.countries.reduce((sum, c) => sum + fansOf(c, PLAYER_INDEX), 0),
   );
-  const saved = ((told.low + told.high) / 2) * answerShare(world, answer, terms.late);
+  // At an answered turning point the card's range is what the answer leaves.
+  const share = answerShare(world, answer, terms.late);
+  const left = told.chapter === "holding" ? Math.max(1 - share, 0.01) : 1;
+  const saved = ((told.low + told.high) / 2 / left) * share;
   const cost = () => {
     switch (answer) {
       case "focus":
@@ -202,9 +206,7 @@ function reversalValue(
           );
         }, 0);
       case "money": {
-        const card = world.events.cards.find((c) => c.reversal === told.causeId);
-        const quarters = card?.choices.find((c) => c.id === "money")?.quarters ?? 0;
-        const price = answerPrice(state, world, quarters, terms.late);
+        const price = answerPrice(state, world, moneyQuarters(world, told.causeId), terms.late);
         return (price / Math.max(1, purseCash(state, "fund"))) * FUND_WORTH * all;
       }
     }
@@ -232,9 +234,11 @@ function effectValue(
   switch (effect.type) {
     case "reversalAnswer":
       return event ? reversalValue(state, world, event, effect.answer, weights) : 0;
-    // Pulling out gives up what the answer still saves; bots stay the course.
-    case "reversalPullOut":
-      return Number.NEGATIVE_INFINITY;
+    // The same answer once more, valued like the first (GDD v1.49).
+    case "reversalRenew": {
+      const kind = event?.facts.reversal?.answer;
+      return event && kind ? reversalValue(state, world, event, kind, weights) : 0;
+    }
     case "conversion":
     case "spread":
       return (effect.factor - 1) * (effect.quarters / 4) * weights[effect.target];
@@ -424,7 +428,8 @@ export function chooseEvents(
         choice.effects.some(
           (effect) =>
             effect.type === "ruleProposal" ||
-            (effect.type === "reversalAnswer" && effect.answer === "rule"),
+            (effect.type === "reversalAnswer" && effect.answer === "rule") ||
+            (effect.type === "reversalRenew" && event.facts.reversal?.answer === "rule"),
         )
       )
         continue;

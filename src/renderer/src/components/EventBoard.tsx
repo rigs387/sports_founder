@@ -290,6 +290,7 @@ export function EventBoard() {
                                       reversal: {
                                         countryId: current.countryId,
                                         terms: current.reversalTerms,
+                                        answer: current.facts.reversal?.answer ?? null,
                                       },
                                     }}
                                   />

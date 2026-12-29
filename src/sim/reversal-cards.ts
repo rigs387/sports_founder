@@ -1,25 +1,13 @@
 import type { EventRecord, EventState } from "./events-state";
-import { answerSaves, fansOf } from "./reversals";
-import { type GameState, type Landmark, PLAYER_INDEX, type Reversal, type World } from "./types";
+import { reversalRisk } from "./reversal-snapshot";
+import { type GameState, type Landmark, PLAYER_INDEX, type World } from "./types";
 
 // A reversal's cards (GDD v1.49, tech plan 2.40 step 3), told from its landmarks; none takes a
 // slot. The start and the turning point are decisions: the cause's own card (`start`), then the
-// same card at late prices if it was let run (`late`), or keep going or pull out (`holding`). The
+// same card at late prices if it was let run (`late`), or pay again or pull out (`holding`). The
 // spread and the end are news. A card gives the fans at risk as a range, never the exact number.
 
 type Told = NonNullable<EventRecord["facts"]["reversal"]>;
-
-/** The player's fans at risk over the reversal's life, low to high. */
-function atRisk(
-  world: World,
-  reversal: Reversal,
-  region: number,
-  chapter: "start" | "turning",
-): { low: number; high: number } {
-  const { low, high } = world.config.reversals.risk[chapter];
-  const left = 1 - answerSaves(reversal.answer, world.config);
-  return { low: Math.round(region * low * left), high: Math.round(region * high * left) };
-}
 
 const NEWS = { low: 0, high: 0, answer: null };
 
@@ -83,16 +71,13 @@ export function offerReversalCards(
         reached: [],
         outcome: null,
         chapter: "start",
-        ...atRisk(world, reversal, landmark.atStake, "start"),
+        ...reversalRisk(state, world, reversal),
         answer: null,
       });
     } else if (landmark.kind === "reversalTurned") {
       const reversal = running(landmark.reversalId);
       if (!reversal) continue;
       const reached = reversal.reached.map((r) => r.countryId);
-      const region = state.countries
-        .filter((c) => c.countryId === reversal.countryId || reached.includes(c.countryId))
-        .reduce((sum, country) => sum + fansOf(country, PLAYER_INDEX), 0);
       const { answer, causeId, countryId, sportId } = reversal;
       offer(answer ? "holding" : causeId, countryId, landmark.quarter, sportId, {
         reversalId: reversal.id,
@@ -100,7 +85,7 @@ export function offerReversalCards(
         reached,
         outcome: null,
         chapter: answer ? "holding" : "late",
-        ...atRisk(world, reversal, region, "turning"),
+        ...reversalRisk(state, world, reversal),
         answer: answer?.kind ?? null,
       });
     } else if (landmark.kind === "reversalSpread") {

@@ -26,8 +26,9 @@ import type { GameState, Reversal, World } from "./types";
 //             them
 //   money     the card's quarters of the federation fund's income
 // An answer takes a share off the reversal's strength everywhere it runs (reversals.ts). Stepping
-// in at the turning point costs lateCost times as much. Pulling out gives back whatever is still
-// held, and the strength returns.
+// in at the turning point costs lateCost times as much. An answer given at the start lasts to the
+// turning point: keeping it going takes the same again, and pulling out (the default) brings the
+// strength back.
 
 /** Why an answer cannot be given now. */
 export type ReversalAnswerBlocker =
@@ -119,8 +120,10 @@ export function answerBlocker(
   reversal: Reversal | null,
   kind: ReversalAnswerKind,
   late: boolean,
+  /** Whether it gives the running answer once more. */
+  renew = false,
 ): ReversalAnswerBlocker | null {
-  if (!reversal || reversal.answer !== null) return "reversalOver";
+  if (!reversal || (reversal.answer !== null) !== renew) return "reversalOver";
   switch (kind) {
     case "money":
       return null;
@@ -173,14 +176,21 @@ export function answerReversal(
   return withReversal(next, { ...reversal, answer });
 }
 
-/** Pulls out of an answer: whatever it still holds is free again, and the losses resume. */
-export function pullOut(state: GameState, reversalId: number): GameState {
-  const reversal = state.reversals.running.find((r) => r.id === reversalId);
+/**
+ * Lets an answer go at the turning point, by hand or because its card was left alone (the default,
+ * which has no effect of its own): whatever it still holds is free again, and the losses resume.
+ */
+export function pullOut(state: GameState, event: Pick<EventRecord, "facts">): GameState {
+  const reversal = toldReversal(state, event);
   if (!reversal?.answer) return state;
-  return withReversal(state, {
-    ...reversal,
-    answer: { ...reversal.answer, pulledOut: state.quarter },
-  });
+  const answer = { ...reversal.answer, pulledOut: state.quarter };
+  return withReversal(state, { ...reversal, answer });
+}
+
+/** The quarters of fund income a cause's money answer costs at its start. */
+export function moneyQuarters(world: World, causeId: string): number {
+  const card = world.events.cards.find((c) => c.reversal === causeId);
+  return card?.choices.find((c) => c.id === "money")?.quarters ?? 0;
 }
 
 function withReversal(state: GameState, reversal: Reversal): GameState {
@@ -219,7 +229,7 @@ export function reversalTerms(
 ): ReversalTerms | null {
   const told = event.facts.reversal;
   const reversal = toldReversal(state, event);
-  if (!told || !reversal || (told.chapter !== "start" && told.chapter !== "late")) return null;
+  if (!told || !reversal || told.chapter === "spread" || told.chapter === "ended") return null;
   const late = told.chapter === "late";
   const held = state.focus[answerSlot(state, world, reversal.countryId)] ?? null;
   const rule = answerRule(state, world, reversal.causeId);

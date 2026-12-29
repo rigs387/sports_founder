@@ -19,7 +19,12 @@ interface StarValues {
   /** The fork a growth-fork card offers (GDD v1.44). */
   fork?: string | null;
   /** The reversal's country and what each answer would commit now (GDD v1.49). */
-  reversal?: { countryId: string; terms: ReversalTerms | null };
+  reversal?: {
+    countryId: string;
+    terms: ReversalTerms | null;
+    /** The answer in force at an answered turning point. */
+    answer: ReversalAnswerKind | null;
+  };
 }
 
 /** What an answer to a reversal commits, what it costs, and what it saves (GDD v1.49). */
@@ -173,8 +178,17 @@ export function Effect({ effect, star = {} }: { effect: EventEffect; star?: Star
     ) : (
       <li>{t("events.effects.reversalAnswer")}</li>
     );
-  if (effect.type === "reversalPullOut")
-    return <li className="event-tradeoff">{t("events.effects.reversalPullOut")}</li>;
+  // The answer given, once more (GDD v1.49).
+  if (effect.type === "reversalRenew")
+    return star.reversal?.terms && star.reversal.answer ? (
+      <AnswerLines
+        kind={star.reversal.answer}
+        countryId={star.reversal.countryId}
+        terms={star.reversal.terms}
+      />
+    ) : (
+      <li>{t("events.effects.reversalRenew")}</li>
+    );
   // A fork side (GDD v1.44): the level it opens for good, and what that level does.
   if (effect.type === "growthSide") {
     const side = snapshot?.growthNodes.filter((node) => node.forkId === star.fork)[effect.side];
@@ -693,7 +707,7 @@ export function useEventText() {
     const told = event.facts.reversal;
     if (!told) return null;
     if (told.chapter === "holding")
-      return t("events.reversal.keep", { country: country(event.countryId) });
+      return t("events.reversal.letGo", { country: country(event.countryId) });
     const terms = (event as Partial<EventSnapshot>).reversalTerms;
     if (!terms) return null;
     return terms.late
@@ -708,13 +722,12 @@ export function useEventText() {
     const terms = event.reversalTerms;
     if (!terms) return null;
     const late = terms.late ? "Late" : "";
-    if (choiceId === "focus") return t("events.reversal.price.focus", { years: terms.focusYears });
-    if (choiceId === "flagship")
-      return t("events.reversal.price.flagship", { count: terms.openings });
-    if (choiceId === "rule") return t(`events.reversal.price.rule${late}`);
+    const kind = choiceId === "keep" ? event.facts.reversal?.answer : choiceId;
+    if (kind === "focus") return t("events.reversal.price.focus", { years: terms.focusYears });
+    if (kind === "flagship") return t("events.reversal.price.flagship", { count: terms.openings });
+    if (kind === "rule") return t(`events.reversal.price.rule${late}`);
     // A late players answer sends as many stars as a late flagship one opens seasons.
-    if (choiceId === "players")
-      return t("events.reversal.price.players", { count: terms.openings });
+    if (kind === "players") return t("events.reversal.price.players", { count: terms.openings });
     return null;
   };
   const noChange = (event: EventRecord) =>
@@ -735,7 +748,7 @@ export function useEventText() {
     t(
       event.facts.reversal
         ? event.facts.reversal.chapter === "holding"
-          ? "events.reversal.defaultKeep"
+          ? "events.reversal.defaultLetGo"
           : "events.reversal.defaultRun"
         : event.facts.proposal
           ? "events.defaultProposal"

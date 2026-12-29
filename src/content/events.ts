@@ -63,9 +63,9 @@ export const eventEffectSchema = z.union([
   z.strictObject({ type: z.literal("growthSide"), side: z.union([z.literal(0), z.literal(1)]) }),
   /** Moves the failing seat club the card names to its bigger town (GDD v1.41). */
   z.strictObject({ type: z.literal("clubMove") }),
-  /** Answers the reversal the card tells (GDD v1.49), or pulls out of the answer given. */
+  /** Answers the reversal the card tells (GDD v1.49), or pays the answer given once more. */
   z.strictObject({ type: z.literal("reversalAnswer"), answer: z.enum(REVERSAL_ANSWERS) }),
-  z.strictObject({ type: z.literal("reversalPullOut") }),
+  z.strictObject({ type: z.literal("reversalRenew") }),
   // The repeat-final card only (GDD v1.22): one extra meeting toward a derby between the two clubs.
   z.strictObject({ type: z.literal("derbyStoke") }),
   // Late rewards by kind (GDD v1.39): from settings.lateRewards.fromTier a card's PP becomes one of
@@ -542,7 +542,7 @@ function reversalIssues(card: {
   const issues: string[] = [];
   const told = card.reversal;
   const answers = card.choices.some((c) =>
-    c.effects.some((e) => e.type === "reversalAnswer" || e.type === "reversalPullOut"),
+    c.effects.some((e) => e.type === "reversalAnswer" || e.type === "reversalRenew"),
   );
   if ((card.trigger === "reversal") !== (told !== null) || (answers && told === null))
     issues.push("Reversal cards, and only they, name what they tell and answer it");
@@ -561,11 +561,11 @@ function reversalIssues(card: {
   }
   const ids = card.choices.map((c) => c.id);
   if (told === "holding") {
-    const out = card.choices.find((c) => c.id === "pull-out")?.effects;
-    if (ids.join() !== "keep,pull-out" || card.defaultChoice !== "keep")
-      issues.push("An answered reversal's turning point is keep or pull-out, keep by default");
-    if (out?.length !== 1 || out[0]?.type !== "reversalPullOut")
-      issues.push("Pulling out has the reversalPullOut effect");
+    const keep = card.choices.find((c) => c.id === "keep")?.effects;
+    if (ids.join() !== "keep,pull-out" || card.defaultChoice !== "pull-out")
+      issues.push("An answered reversal's turning point is keep or pull-out, pull-out by default");
+    if (keep?.length !== 1 || keep[0]?.type !== "reversalRenew")
+      issues.push("Keeping on has the reversalRenew effect");
     return issues;
   }
   const [first = "", second = "", money, run] = ids;

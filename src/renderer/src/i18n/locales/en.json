@@ -128,7 +128,7 @@
       "leagueCashAt": "{{cash, money}} into the reserve of the league in {{country}}. It stays there: only profit above the reserve is paid out to the clubs.",
       "traditionWeight": "{{tradition}} grows {{value, number(style: percent; maximumFractionDigits: 1)}} stronger here: its fans hold on longer.",
       "reversalAnswer": "You stepped in, and the losses are smaller for it.",
-      "reversalPullOut": "You get back whatever is still committed. The losses resume."
+      "reversalRenew": "You kept your answer going, and the losses stay smaller for it."
     },
     "blockers": {
       "missing": "This story has already been resolved.",
@@ -700,9 +700,9 @@
         }
       },
       "reversal-holding": {
-        "title": "{{country}}: your answer is holding",
-        "body": "“{{story}}”. You chose “{{answer}}”. It has spread to {{places}}, but it is weaker there.",
-        "body_alone": "“{{story}}”. You chose “{{answer}}”, and it has not crossed a border.",
+        "title": "{{country}}: your answer has held so far",
+        "body": "“{{story}}”. You chose “{{answer}}”. It has spread to {{places}}, but it is weaker there. To see it through, you have to commit the same again.",
+        "body_alone": "“{{story}}”. You chose “{{answer}}”, and it has not crossed a border. To see it through, you have to commit the same again.",
         "choices": {
           "keep": "Keep going",
           "pull-out": "Pull out"
@@ -728,16 +728,14 @@
     "seasonScorer_other": "{{player}} won {{crown}}: the {{seasonNoun}}'s top scorer, with {{count, number}} {{scoreNoun}}.",
     "reversal": {
       "risk": "Could cost {{low, number(notation: compact; maximumSignificantDigits: 2)}} to {{high, number(notation: compact; maximumSignificantDigits: 2)}} fans in the region if you let it run.",
-      "riskHolding": "Could still cost {{low, number(notation: compact; maximumSignificantDigits: 2)}} to {{high, number(notation: compact; maximumSignificantDigits: 2)}} fans in the region.",
+      "riskHolding": "Could still cost {{low, number(notation: compact; maximumSignificantDigits: 2)}} to {{high, number(notation: compact; maximumSignificantDigits: 2)}} fans in the region if you keep going, and more if you pull out.",
       "lateTitle": "{{country}}: it is still growing",
       "lateBody": "“{{story}}”. You let it run, and it has spread to {{places}}.",
       "lateBodyAlone": "“{{story}}”. You let it run. It has not crossed a border yet.",
       "letRun": "It grows for {{years}} years, then you can step in late, at {{cost}} times the price.",
       "letRunLate_one": "It will fade by itself within a year. Some fans will not come back.",
       "letRunLate_other": "It will fade by itself in about {{count}} years. Some fans will not come back.",
-      "keep": "Stay with it to the end. Afterwards, hardcore fans in {{country}} are harder to win away.",
       "defaultRun": "If left unresolved, Next Turn chooses “{{choice}}”: nobody steps in.",
-      "defaultKeep": "If left unresolved, Next Turn chooses “{{choice}}”.",
       "focusKept": "Your focus slot in {{country}} is committed for {{years}} years.",
       "focusEmpty": "Your empty focus slot goes to {{country}} for {{years}} years.",
       "focusMoved": "The focus slot in {{from}} moves to {{country}} for {{years}} years. {{from}} loses its focus boost.",
@@ -765,7 +763,9 @@
         "money": "Keeps about half of the fans at risk.",
         "attentionLate": "Wins back about half.",
         "moneyLate": "Wins back a little."
-      }
+      },
+      "letGo": "You get back whatever is still committed. The losses resume, and some fans in {{country}} will not come back.",
+      "defaultLetGo": "If left unresolved, Next Turn chooses “{{choice}}”: nothing more is committed."
     }
   },
   "saves": {
@@ -2996,5 +2996,41 @@
     "legendHeading": "#1 sport",
     "legendCount": "Countries led",
     "legendLabel": "Sports leading at least one country, by countries led"
+  },
+  "reversals": {
+    "heading": "Reversals",
+    "goThere": "Show {{country}} on the map",
+    "causes": {
+      "generational-star": "{{country}} has a {{sport}} star",
+      "home-championship": "{{country}} won at home: {{sport}}",
+      "underdog-run": "{{country}}'s underdogs: {{sport}}",
+      "hit-series": "{{country}} is hooked on a {{sport}} series",
+      "street-version": "{{country}} plays its own version",
+      "parents-sport": "Too old for the young in {{country}}",
+      "ignored-small-countries": "{{country}} feels forgotten",
+      "schools-choose-another": "{{country}}'s schools chose {{sport}}"
+    },
+    "growing_zero": "Growing, not yet across a border",
+    "growing_one": "Growing, has reached {{count}} neighbor",
+    "growing_other": "Growing, has reached {{count}} neighbors",
+    "peak_zero": "At its height, never crossed a border",
+    "peak_one": "At its height, has reached {{count}} neighbor",
+    "peak_other": "At its height, has reached {{count}} neighbors",
+    "fading_one": "Fading, over within a year",
+    "fading_other": "Fading, over in about {{count}} years",
+    "risk": "{{low, number(notation: compact; maximumSignificantDigits: 2)}} to {{high, number(notation: compact; maximumSignificantDigits: 2)}} fans at risk",
+    "unanswered": "Unanswered",
+    "answers": {
+      "focus": "Focus slot sent",
+      "flagship": "Flagship sent",
+      "rule": "Rule changed",
+      "players": "Star sent",
+      "money": "Paid for"
+    },
+    "losing": "Losing ground:",
+    "marks": {
+      "rivalry": "A rivalry: your hardcore fans here are harder to win away, for good.",
+      "scar": "A scar: some of the fans lost here never came back."
+    }
   }
 }

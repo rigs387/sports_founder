@@ -39,6 +39,7 @@ export * from "./relocation";
 export * from "./resentment";
 export * from "./retrospective";
 export * from "./reversal-answers";
+export * from "./reversal-snapshot";
 export * from "./reversal-starts";
 export * from "./reversals";
 export * from "./rival-championship-cards";
