@@ -2445,7 +2445,8 @@ controller, Steam, localization, sound) are outside this order.
    and the #1 sport view exist). Mostly UI with little balance risk; it makes manual playthroughs
    readable and gives item 1 a place to show. May be built while item 1 is being designed.
 3. **Broader negative events and personal stories,** tier-weighted. Mid-game tension is thin;
-   rivals fighting each other (item 1) give the cards new facts to tell.
+   rivals fighting each other (item 1) give the cards new facts to tell. Designed
+   2026-12-28 (GDD v1.49), build plan 2.40; not built.
 4. **Rival leagues, rival stars and culture** (GDD v1.46 stage c). Leagues on the simple league
    model on top of item 1's fan model; invented stars on the standouts model with an MVP at each
    rival championship, traditions born from rival facts, an Almanac Rival sports wing, the
@@ -2465,7 +2466,7 @@ controller, Steam, localization, sound) are outside this order.
 10. **The final tuning,** from manual playthrough data and the runner, against the bands in
     `balanceTargets`, including the misses accepted on 2026-12-06 (2.36 step 9: tiers 2 and 4
     early, the dial check, the builder's fork picks, Tuvalu) and the watch items (a late money
-    sink, the Semi-Pro deal slate, rule proposals never accepted, and whether spread levels and
+    sink, which also decides whether a reversal's money answer is a real choice, the Semi-Pro deal slate, rule proposals never accepted, and whether spread levels and
     broadcasts still do anything once countries reach the exposure cap: 211 of 213 by turn 120 in
     one builder campaign, 2026-12-28, effect not measured).
 11. **Country difficulty, recommended starts and difficulty presets.** Ratings hold only once
@@ -2669,6 +2670,59 @@ Designed and built 2026-12-28, one lens at a time from interactive mockups (GDD 
 Band limits, list lengths and the discovery share are in `content/map.yaml` `lenses`. The colors are
 `--lens-*` in `styles.css`, checked with the dataviz validator. Tests: `tests/lens.test.ts`; smoke:
 `src/main/lens-smoke.ts` on the late-game campaign at turn 40 (`mid-game.sfsave`) and at its end.
+
+### 2.40 Build Plan: Reversals and Personal Stories (GDD v1.49)
+
+Designed 2026-12-28 in three topics from interactive mockups (GDD "Reversals: when the world pushes
+back", "Personal stories", "Fan stories"). Not built. Sizes below are starting points for tuning;
+every one is config.
+
+What the code says, and why it matters:
+
+- **A rival's surge alone would take almost nothing.** Casual fans are not exclusive, and the
+  player's own conversion runs in every exposed country. A reversal therefore does two things in its
+  countries: it lifts the rival's conversion (as a championship does, `rivalConversionBoosts`) and
+  it loosens the player's own hold (lower conversion, higher casual churn, more hardcore turnover).
+- **Rivals' triumphs can use real dates.** Championships already run on their real cycles
+  (`tournaments.ts`), but nobody wins them. A host and a winner are drawn on the reversals' own
+  random stream, so the rest of the world's random sequence does not move.
+- **The late game is already contested.** The win contest was retuned on 2026-12-18 and is steep. Up
+  to three reversals near #1 will lower it further, so it is measured with them on.
+
+Steps:
+
+1. **The engine.** `src/sim/reversals.ts` and `GameState.reversals`: cause, rival, starting country,
+   neighbors, strength over time (build, peak, fade), its own random stream. Applied in
+   `stepQuarter`. Spreads along land borders and shared languages. Proved by forcing one in a test
+   campaign and comparing it with the same campaign without it: about a quarter of the region's
+   fans lost by year nine or so.
+2. **When and what.** The chance rises with each quiet year, from 2040; one at a time, up to three
+   near #1. Only where it matters (the region holds a real share of the player's fans) and only from
+   true facts: a baseball star needs a country with baseball. First causes, eight: generational star,
+   home championship win, underdog run, hit series; street version, their parents' sport, ignored
+   small countries; schools choosing another sport.
+3. **Answers and what they leave.** The start and the turning point as decisions, the spread and the
+   end as news. A focus answer holds the slot for its term, the flagship answer uses the opening
+   month, the money answer is paid by the fund. A rivalry shelters hardcore fans; a scar keeps some
+   with the rival. Bots answer by weights, so campaigns show whether any answer is always best.
+4. **On screen.** The cards, the range of fans at risk, the countries marked on the map, and the
+   strip above it (provisional until the UI pass). A smoke step and screenshots.
+5. **Tuning, first pass.** Builder campaigns: how many countries lose ground in each five years, how
+   many reversals, what answering saves, then the win year and the #1 contest.
+6. **Personal stories.** `src/sim/life-stories.ts`: up to two running, started from recorded facts.
+   First three kinds: a director let go when the focus moves, a player who became a star late, the
+   founder's heir. The return can start, worsen or soften a reversal. "The story so far" and the
+   Almanac's Lives page. The heir's story ends the family being flavor only (GDD v1.40).
+7. **Fan stories.** A mockup first. Then invented fans whose words are chosen by their market's state,
+   read-only: no rule reads them.
+8. **More causes and the final pass.** The remaining eight causes, a second tuning run with stories
+   on, documents and dashboard.
+
+Old saves: reversals and stories start empty, so a format 38 save still loads.
+
+Accepted when, in builder campaigns: from 2040 on most five-year stretches have a region losing
+ground; an unanswered reversal costs about a quarter of its region and an answered one much less; no
+answer is chosen almost always; the win and the contest stay in `balanceTargets`' bands.
 
 ## 3. Design Prerequisites (GDD Gaps That Block the Build)
 

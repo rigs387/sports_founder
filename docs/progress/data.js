@@ -2,7 +2,7 @@
 // Counts describe the checklist below, not effort, time remaining, or release readiness.
 window.SF_PROGRESS = {
   updated: "2026-12-28",
-  design: "GDD v1.48",
+  design: "GDD v1.49",
   stage: "Phase 1 · make it matter",
   markets: 213,
   headline: "The world works. Give it a history.",
@@ -51,7 +51,7 @@ window.SF_PROGRESS = {
     {
       system: "rivals",
       title: "The remaining build order",
-      text: "Tech plan 2.37, decided 2026-12-06: (1) the rivals compete — rival-to-rival competition and one fan model (GDD v1.46 stages a and b, design session first); (2) map lenses for league health, finances, spread channels and affinity (built 2026-12-28, tech plan 2.39); (3) broader negative events and personal stories; (4) rival leagues, stars and culture (v1.46 stage c); (5) the sheltering effect, only if measured as needed; (6) the animated turn recap and story pickups; (7) deeper player tiers, transfers and contracts, with awards' pull; (8) the Almanac's leaderboards, timelapse and charts; (9) a content depth pass; (10) the final tuning from playthrough data; (11) country difficulty, recommended starts and presets; (12) a UI pass, last. Phase 2 and player readiness are outside this order.",
+      text: "Tech plan 2.37, decided 2026-12-06: (1) the rivals compete — rival-to-rival competition and one fan model (GDD v1.46 stages a and b, design session first); (2) map lenses for league health, finances, spread channels and affinity (built 2026-12-28, tech plan 2.39); (3) broader negative events and personal stories (designed 2026-12-28, build plan 2.40, not built); (4) rival leagues, stars and culture (v1.46 stage c); (5) the sheltering effect, only if measured as needed; (6) the animated turn recap and story pickups; (7) deeper player tiers, transfers and contracts, with awards' pull; (8) the Almanac's leaderboards, timelapse and charts; (9) a content depth pass; (10) the final tuning from playthrough data; (11) country difficulty, recommended starts and presets; (12) a UI pass, last. Phase 2 and player readiness are outside this order.",
       tag: "Next build",
     },
     {
@@ -142,6 +142,13 @@ window.SF_PROGRESS = {
     },
   ],
   history: [
+    {
+      date: "2026-12-28",
+      type: "Design",
+      title: "Reversals and personal stories designed (GDD v1.49, build plan 2.40)",
+      text: "Not built. Measured first on three builder campaigns: from turn 40 to turn 100 no country lost ground over any five years. Reversals answer that: another sport's triumph, the player's own success or the wider world takes ground in a region for years, and answering costs attention or money. Personal stories follow players, directors and the founder's family through one choice that comes back years later. Fan stories are words only and show how a market is doing.",
+      system: "events",
+    },
     {
       date: "2026-12-28",
       type: "Built",
@@ -1272,7 +1279,7 @@ window.SF_PROGRESS = {
       gdd: "GDD system 5",
       icon: "06",
       summary: "Real campaign facts produce playable moments and decisions.",
-      next: "Broader negative events and personal stories as teams and stars supply richer facts.",
+      next: "Build reversals, personal stories and fan stories (GDD v1.49, build plan 2.40).",
       depends: ["foundation"],
       sources: [
         ["Event board and initial deck", "../events/README.md"],
@@ -1290,7 +1297,12 @@ window.SF_PROGRESS = {
         ],
         ["built", "Auto-collect for minor moments (on by default, GDD v1.32)"],
         ["built", "Event library: 48 cards in content/events.yaml (planned 40–60)"],
-        ["planned", "Broader tier-weighted negative events and personal stories"],
+        [
+          "planned",
+          "Reversals: rivals' triumphs and other setbacks that build for years (GDD v1.49)",
+        ],
+        ["planned", "Personal stories that return years after one choice (GDD v1.49)"],
+        ["planned", "Fan stories that show how a market is doing (GDD v1.49)"],
         ["built", "Bots that weigh and choose non-default options"],
       ],
     },
