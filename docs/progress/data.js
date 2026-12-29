@@ -2,7 +2,7 @@
 // Counts describe the checklist below, not effort, time remaining, or release readiness.
 window.SF_PROGRESS = {
   updated: "2026-12-29",
-  design: "GDD v1.49",
+  design: "GDD v1.50",
   stage: "Phase 1 · make it matter",
   markets: 213,
   headline: "The world works. Give it a history.",
@@ -51,7 +51,7 @@ window.SF_PROGRESS = {
     {
       system: "rivals",
       title: "The remaining build order",
-      text: "Tech plan 2.37, decided 2026-12-06: (1) the rivals compete — rival-to-rival competition and one fan model (GDD v1.46 stages a and b, design session first); (2) map lenses for league health, finances, spread channels and affinity (built 2026-12-28, tech plan 2.39); (3) broader negative events and personal stories (designed 2026-12-28, build plan 2.40; reversals run, start by themselves and can be answered, and personal stories come back years later, and fans say how a market is doing, built 2026-12-29); (4) rival leagues, stars and culture (v1.46 stage c); (5) the sheltering effect, only if measured as needed; (6) the animated turn recap and story pickups; (7) deeper player tiers, transfers and contracts, with awards' pull; (8) the Almanac's leaderboards, timelapse and charts; (9) a content depth pass; (10) the final tuning from playthrough data; (11) country difficulty, recommended starts and presets; (12) a UI pass, last. Phase 2 and player readiness are outside this order.",
+      text: "Tech plan 2.37, decided 2026-12-06: (1) the rivals compete — rival-to-rival competition and one fan model (GDD v1.46 stages a and b, design session first); (2) map lenses for league health, finances, spread channels and affinity (built 2026-12-28, tech plan 2.39); (3) broader negative events and personal stories (designed 2026-12-28, build plan 2.40; reversals run, start by themselves and can be answered, and personal stories come back years later, and fans say how a market is doing, built 2026-12-29); (4) rival leagues, stars and culture (designed 2026-12-29, GDD v1.50, build plan 2.41, not built); (5) the sheltering effect, only if measured as needed; (6) the animated turn recap and story pickups; (7) deeper player tiers, transfers and contracts, with awards' pull; (8) the Almanac's leaderboards, timelapse and charts; (9) a content depth pass; (10) the final tuning from playthrough data; (11) country difficulty, recommended starts and presets; (12) a UI pass, last. Phase 2 and player readiness are outside this order.",
       tag: "Next build",
     },
     {
@@ -142,6 +142,30 @@ window.SF_PROGRESS = {
     },
   ],
   history: [
+    {
+      date: "2026-12-29",
+      type: "Design",
+      title: "Rival leagues, stars and culture designed (GDD v1.50, build plan 2.41)",
+      text: "The last topic: a rival tradition is born when its sport wins the championship at home, a legend retires or it takes #1 back from the player, and lost when its league there collapses or its fans fall away; four in play per rival. The Almanac gets a page per rival sport, and all rival news shares two places a year in a fixed order. Long defenses no longer make traditions: they would have made 309 in one campaign. Six build steps; the contest is measured as soon as leagues affect it. Nothing built.",
+    },
+    {
+      date: "2026-12-29",
+      type: "Design",
+      title: "Rival leagues, topic 3: rival stars",
+      text: "28 invented stars at once, more for bigger sports; an MVP from each champion country and a Player of the Year per sport; the once-in-a-generation star reversal names one of them; a legend (10 honor points) retiring is a toast. A trial over one replay gave 43 legends in 85 years. Nothing built. Next: rival traditions and the Almanac wing.",
+    },
+    {
+      date: "2026-12-29",
+      type: "Design",
+      title: "Rival leagues, topic 2: what the player sees",
+      text: "The country card says a rival league's tier, health and, in trouble, why and what it means; the Leagues tab gets a Rivals view, troubled first; the League health lens gets a sport menu; trouble, collapse and comeback are toasts inside the two-a-year rival news limit. Nothing built. Next: rival stars.",
+    },
+    {
+      date: "2026-12-29",
+      type: "Design",
+      title: "Rival leagues, topic 1: how they rise and fall",
+      text: "Tech plan 2.37 item 4, design session begun. A rival league's costs follow its income slowly (about ten years to come down), trouble turns its hardcore fans casual by the player's own rule, the rival defends a cornered league first and loses its business countermoves there after a collapse, and a collapsed league drops one tier and can climb back. The cost rule read on three finished campaigns gave 14, 15 and 49 collapses in 85 years. Nothing built. Next: what the player sees.",
+    },
     {
       date: "2026-12-29",
       type: "Built",
@@ -1338,7 +1362,7 @@ window.SF_PROGRESS = {
       gdd: "GDD system 5",
       icon: "06",
       summary: "Real campaign facts produce playable moments and decisions.",
-      next: "Build plan 2.40 is complete. Next: tech plan 2.37 item 4 (rival leagues, stars and culture).",
+      next: "Build plan 2.40 is complete. Rival league, star and tradition news comes with build plan 2.41.",
       depends: ["foundation"],
       sources: [
         ["Event board and initial deck", "../events/README.md"],
@@ -1376,7 +1400,7 @@ window.SF_PROGRESS = {
       icon: "07",
       summary:
         "Incumbents defend their territory, win fans back near global #1 and swing with their world championships.",
-      next: "The rivals compete (GDD v1.47, build plan 2.38): steps 1 (the trends data), 2 (one fan model, the correction and the drift check), 3 (rival against rival) and 4 (trends on; the drift check passes) are built (2026-12-06). Step 5 (on screen) is built (2026-12-07), and step 6 (the contest retune) on 2026-12-18: the defensive countermoves shrank to a tenth (the designer added their sizes to the contest's knobs) and nearTop.peakRatio moved to 1.005; #1 lost before the win in 42%, the win in year 70. Build plan 2.38 is complete. Next: tech plan 2.37 item 2 (map lenses).",
+      next: "The rivals compete (GDD v1.47, build plan 2.38): steps 1 (the trends data), 2 (one fan model, the correction and the drift check), 3 (rival against rival) and 4 (trends on; the drift check passes) are built (2026-12-06). Step 5 (on screen) is built (2026-12-07), and step 6 (the contest retune) on 2026-12-18: the defensive countermoves shrank to a tenth (the designer added their sizes to the contest's knobs) and nearTop.peakRatio moved to 1.005; #1 lost before the win in 42%, the win in year 70. Build plan 2.38 is complete. Next: build plan 2.41 step 1 (rival leagues, no effect yet).",
       depends: ["world"],
       sources: [
         ["Rival simulation", "../../src/sim/rivals.ts"],
@@ -1432,6 +1456,15 @@ window.SF_PROGRESS = {
         [
           "built",
           "The #1 contest retuned with the new world: smaller defensive countermoves and the ramp's peak at parity, the hold after the win reported (GDD v1.47, build plan 2.38 step 6)",
+        ],
+        [
+          "planned",
+          "Rival leagues that rise, struggle and collapse, and change how a rival defends (GDD v1.50, build plan 2.41 steps 1 to 3)",
+        ],
+        ["planned", "Rival stars with MVPs and legends (GDD v1.50, build plan 2.41 step 4)"],
+        [
+          "planned",
+          "Rival traditions born and lost in play, and the Almanac's Rival sports wing (GDD v1.50, build plan 2.41 steps 5 and 6)",
         ],
       ],
     },

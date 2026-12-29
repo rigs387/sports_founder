@@ -2450,7 +2450,12 @@ controller, Steam, localization, sound) are outside this order.
 4. **Rival leagues, rival stars and culture** (GDD v1.46 stage c). Leagues on the simple league
    model on top of item 1's fan model; invented stars on the standouts model with an MVP at each
    rival championship, traditions born from rival facts, an Almanac Rival sports wing, the
-   country card and a few capped toasts, no crossovers.
+   country card and a few capped toasts, no crossovers. *Designed 2026-12-29 (GDD v1.50):*
+   topic 1 decided (costs follow income slowly, the player's demotion rule, cornered then
+   beaten, one tier down after a collapse; GDD Rival AI) and topic 2 (reasons on the country
+   card, a Rivals view on the Leagues tab, a sport menu on the health lens, capped toasts) and topic 3 (28 rival stars, MVPs from the
+   champion country, a Player of the Year per sport, legends at 10 honor points) and topic 4 (traditions from three
+   moments, lost when their home breaks, an Almanac wing). Build plan 2.41.
 5. **The sheltering effect** (GDD v1.46): small, and only if measuring items 1–4 asks for it.
 6. **The animated turn recap and story pickups on the map.** Feedback is worth most once the
    world moves (items 1–4). Includes marking countries whose leading sport changed (GDD v1.47
@@ -2886,6 +2891,46 @@ Old saves: reversals and stories start empty, so a format 38 save still loads.
 Accepted when, in builder campaigns: from 2040 on most five-year stretches have a region losing
 ground; an unanswered reversal costs about a quarter of its region and an answered one much less; no
 answer is chosen almost always; the win and the contest stay in `balanceTargets`' bands.
+
+### 2.41 Build Plan: Rival Leagues, Stars and Culture (GDD v1.50)
+
+Designed 2026-12-29, not built. Six steps; the game stays playable after each. Every number is
+config. Each step adds its runner line, tests and dashboard entry; screens get a smoke step.
+
+1. **Rival leagues, no effect yet.** `src/sim/rival-leagues.ts`: a league per country and rival
+   where its hardcore fans meet the player's tier thresholds and ceilings, from 2026. Income by
+   the player's revenue formula at a media multiplier of 1; costs that follow income (margin,
+   years to rise and to fall, reserve); health once a turn on the player's rungs; collapse (one
+   tier down, costs it can pay), climbing back. Landmarks for trouble, collapse and return.
+   Starts at rest with every league Healthy; no randomness. An older save starts its leagues
+   Healthy at its current fans.
+   *Check:* the step 1 numbers against the reading made before the build (14 to 49 collapses of
+   Professional and Elite leagues in 85 years), the no-player drift run (what trends alone
+   break), and speed against `balanceTargets.secondsPer100Turns`: about 890 leagues each turn.
+2. **What trouble does.** The demotion shares on that rival's hardcore fans; a cornered league's
+   country comes first among its fronts; no broadcast deal or sponsor lockout there after a
+   collapse until the old tier is back. The worldwide budget is untouched.
+   *Check:* the drift check must pass; then the #1 contest (12 typical anchors × 3 seeds, 340
+   turns, against 23 of 36 won, year 73 and 58% lost before the win at 2.40 step 8). The risk is
+   a spiral: fewer fans, less income, another collapse. The knobs are the cost years, the
+   reserve and the demotion shares, then `rivalAI.nearTop`.
+3. **On screen.** The country card's league line and reason, the Leagues tab's Rivals view, the
+   League health lens's sport menu, the three toasts, and the order of all rival news.
+4. **Rival stars.** `src/sim/rival-stars.ts` on its own random stream: places by sport, the
+   flagship's career rules, Player of the Year, champions from the 2030 editions and their MVPs
+   (editions before 2040 drawn on this stream, so reversals keep their rolls), the
+   once-in-a-generation star named, legends and their toast, names on the country card.
+5. **Rival traditions.** Births, renewals, losses and the limit in play; the 27 starting ones move
+   from flavor to state; names and song pools; the shelter effect at zero; toasts told with their
+   moments.
+6. **The Almanac wing and the final pass.** One sport at a time; the full smoke; a last contest and
+   drift run; whether item 5 of 2.37 (the shelter) is needed; documents and dashboard.
+
+Accepted when: the drift check passes; the win and the contest stay in `balanceTargets`' bands;
+no rival is eliminated; collapses follow the player's rise or a recorded event rather than chance;
+stars and traditions change no fan number (a test plays a campaign with and without them).
+
+---
 
 ## 3. Design Prerequisites (GDD Gaps That Block the Build)
 

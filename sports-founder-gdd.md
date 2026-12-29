@@ -1,5 +1,5 @@
 # Sports Founder — Game Design Document
-*Version 1.49 | December 28, 2026 — all core and Phase 2 design decisions made; Phase 0 build gaps being closed (v1.4: slow hardcore poaching between sports; v1.5: Phase 0 growth tree, generational turnover rules, "choose pain"; v1.6: the real-world dataset as built; v1.7: the win needs tier 5, rivals hold their ground; v1.8: the win hold is a contest; v1.9: growth node prices grow with the sport; v1.10: climate conditions are relative to the world; v1.11: the player is commissioner of the flagship league; v1.12: culture emerges as traditions, founding character, backed stars, artifacts and famous venues; v1.13: the seat moves only to Professional leagues and returns home when a flagship folds; v1.14: the flagship season — club counts by tier, a European or American format chosen at creation, drifting club strength, the purist cost of moving the seat; v1.15: the flagship season as event cards; v1.16: flagship stars; v1.17: rivals win ground back near #1 — reclaim and world championships; v1.18: sport identity — names, founding club and ground, founding character, terms, emblem, rulebook and field diagram; v1.19: turn-based core kept, auto-advance as the real-time feel; v1.20: rules evolution, first build — amendments, purist backlash, dated rulebook; v1.21: big markets are many audiences, wealth levels weigh Prestige and rival defense, purists remember the founding rules; v1.22: culture, first build — six tradition types born from facts, stickiness, betrayal, founding character, the Culture category; v1.23: the flagship broadcasts — media reach earned by season interest and league health, season pulses, a ripple when it fails; v1.24: living time — play and pause with speeds, cards pop up as they happen, the offseason screen; v1.25: the clock is dropped after playtest — Next Turn stays, cards pop up after each turn; v1.26: moments have weight — minor toasts, big back pages, headline front pages, flagship scaling with its tier; v1.27: the broadcast lifts all media where it airs; v1.28: flagship deals — slots, offers, locked terms, demands that never block, rule demands rare; v1.29: partners want the product — balance, star and fan clauses, satisfaction instead of a cliff; v1.30: venues — a hard gate cap, built over seasons, record crowds and modernization; payroll — star wages that rise with careers; standing policies parked; v1.31: what the sport remembers — a lightweight Hall of Fame and the Almanac, chants and anthems; the gear brand stays a deal partner; v1.32: playtest follow-ups — no worthless deal offers, minor news collects itself, front pages for rare stories only, firsts with scale; card PP scaling tried and reverted; v1.33: awards and lightweight press; v1.34: second playtest follow-ups — PP prices in quarters of income, money in dollars benchmarked on real leagues, rival TV lockouts cut offers instead of blocking, attendance against max capacity, realistic scorelines, digital press by weight, a leagues overview with bulk promotion, stale firsts skipped; no Britishisms by default; v1.35: third playtest follow-ups — league tiers capped by market size; v1.36: fourth playtest follow-ups; v1.37: the world stage — standouts in other leagues, talent pull, a signing card and Player of the Year; national teams assembled for each championship; the World Championship founded, hosted and played on its own page; v1.38: a late game with an ending — legacy goals, retiring and the retrospective built; v1.39: the late surplus — a collective bargaining agreement at the flagship and late card rewards by kind, built; v1.40: the parked items reviewed — league directors in focus countries, rule proposals from directors and deal partners, a Builders wing; standing policies cut; only the flagship signs deals, a forced free seat move when the birthplace is outlived, a seat league stepping down below Professional loses the seat; youth programs at the seat and in focus countries, paying off in generations; flagship ticket pricing with a cost for raising it; the founding family as flavor, with a Family wing; regional name pools and outlet words by language; water, term points and the sim in dollars cut; anchor resentment as a stored value; v1.41: directors push their own league, not the rulebook: one ask a year from a list by trait, patience that runs out, and rule proposals rare, small and from deal partners only; owners ask to move a failing flagship club to a bigger town; v1.42: youth program sizes, losing a level, the community drive opening a level, the builder buying them, one Youth card; v1.43: the growth tree settled — Infrastructure folded into Institutions, no Global track, tracks open at tiers 1/2/3/3, forks judged situational, the pay fork and youth academies to be replaced; v1.44: investment, not purchases — Prestige income split across the tracks by dials, levels unlocking at thresholds, forks as cards, efficiency between notches, every other PP price becomes money from the seat league or a new federation fund (dues from every league, a payout levy), "how much?" cards; v1.45: the remaining modeled rivals — basketball, American football, baseball, ice hockey, rugby and combat sports; v1.46: the rivals' end state set as the direction — rivals compete with each other, sports grow beyond their home markets, and rivals run leagues by the simple league model, with lightweight rival stars and culture; rival commissioners running a flagship as the player does are ruled out; staged, not yet built; v1.47: the rivals compete, designed (stages a and b, build plan 2.38) — one fan model for every sport, calibrated so 2026 rests and moved by rival competition and sourced real trends fading over decades, rivals poaching and countering each other with a character per sport, rule copying with guardrails, a no-player drift check, the win and contest bands unchanged, capped rival toasts and measured direction on screen; v1.48: the map lenses — league health, finances, spread and affinity, chosen from a "Map shows" menu, each with a key that names where to look, built; v1.49: reversals and personal stories, designed (build plan 2.40) — other sports' triumphs, your own success and the wider world take ground back for years at a time, answered with attention or money; people from your game return years after one choice; ordinary fans speak for their market)*
+*Version 1.50 | December 29, 2026 — all core and Phase 2 design decisions made; Phase 0 build gaps being closed (v1.4: slow hardcore poaching between sports; v1.5: Phase 0 growth tree, generational turnover rules, "choose pain"; v1.6: the real-world dataset as built; v1.7: the win needs tier 5, rivals hold their ground; v1.8: the win hold is a contest; v1.9: growth node prices grow with the sport; v1.10: climate conditions are relative to the world; v1.11: the player is commissioner of the flagship league; v1.12: culture emerges as traditions, founding character, backed stars, artifacts and famous venues; v1.13: the seat moves only to Professional leagues and returns home when a flagship folds; v1.14: the flagship season — club counts by tier, a European or American format chosen at creation, drifting club strength, the purist cost of moving the seat; v1.15: the flagship season as event cards; v1.16: flagship stars; v1.17: rivals win ground back near #1 — reclaim and world championships; v1.18: sport identity — names, founding club and ground, founding character, terms, emblem, rulebook and field diagram; v1.19: turn-based core kept, auto-advance as the real-time feel; v1.20: rules evolution, first build — amendments, purist backlash, dated rulebook; v1.21: big markets are many audiences, wealth levels weigh Prestige and rival defense, purists remember the founding rules; v1.22: culture, first build — six tradition types born from facts, stickiness, betrayal, founding character, the Culture category; v1.23: the flagship broadcasts — media reach earned by season interest and league health, season pulses, a ripple when it fails; v1.24: living time — play and pause with speeds, cards pop up as they happen, the offseason screen; v1.25: the clock is dropped after playtest — Next Turn stays, cards pop up after each turn; v1.26: moments have weight — minor toasts, big back pages, headline front pages, flagship scaling with its tier; v1.27: the broadcast lifts all media where it airs; v1.28: flagship deals — slots, offers, locked terms, demands that never block, rule demands rare; v1.29: partners want the product — balance, star and fan clauses, satisfaction instead of a cliff; v1.30: venues — a hard gate cap, built over seasons, record crowds and modernization; payroll — star wages that rise with careers; standing policies parked; v1.31: what the sport remembers — a lightweight Hall of Fame and the Almanac, chants and anthems; the gear brand stays a deal partner; v1.32: playtest follow-ups — no worthless deal offers, minor news collects itself, front pages for rare stories only, firsts with scale; card PP scaling tried and reverted; v1.33: awards and lightweight press; v1.34: second playtest follow-ups — PP prices in quarters of income, money in dollars benchmarked on real leagues, rival TV lockouts cut offers instead of blocking, attendance against max capacity, realistic scorelines, digital press by weight, a leagues overview with bulk promotion, stale firsts skipped; no Britishisms by default; v1.35: third playtest follow-ups — league tiers capped by market size; v1.36: fourth playtest follow-ups; v1.37: the world stage — standouts in other leagues, talent pull, a signing card and Player of the Year; national teams assembled for each championship; the World Championship founded, hosted and played on its own page; v1.38: a late game with an ending — legacy goals, retiring and the retrospective built; v1.39: the late surplus — a collective bargaining agreement at the flagship and late card rewards by kind, built; v1.40: the parked items reviewed — league directors in focus countries, rule proposals from directors and deal partners, a Builders wing; standing policies cut; only the flagship signs deals, a forced free seat move when the birthplace is outlived, a seat league stepping down below Professional loses the seat; youth programs at the seat and in focus countries, paying off in generations; flagship ticket pricing with a cost for raising it; the founding family as flavor, with a Family wing; regional name pools and outlet words by language; water, term points and the sim in dollars cut; anchor resentment as a stored value; v1.41: directors push their own league, not the rulebook: one ask a year from a list by trait, patience that runs out, and rule proposals rare, small and from deal partners only; owners ask to move a failing flagship club to a bigger town; v1.42: youth program sizes, losing a level, the community drive opening a level, the builder buying them, one Youth card; v1.43: the growth tree settled — Infrastructure folded into Institutions, no Global track, tracks open at tiers 1/2/3/3, forks judged situational, the pay fork and youth academies to be replaced; v1.44: investment, not purchases — Prestige income split across the tracks by dials, levels unlocking at thresholds, forks as cards, efficiency between notches, every other PP price becomes money from the seat league or a new federation fund (dues from every league, a payout levy), "how much?" cards; v1.45: the remaining modeled rivals — basketball, American football, baseball, ice hockey, rugby and combat sports; v1.46: the rivals' end state set as the direction — rivals compete with each other, sports grow beyond their home markets, and rivals run leagues by the simple league model, with lightweight rival stars and culture; rival commissioners running a flagship as the player does are ruled out; staged, not yet built; v1.47: the rivals compete, designed (stages a and b, build plan 2.38) — one fan model for every sport, calibrated so 2026 rests and moved by rival competition and sourced real trends fading over decades, rivals poaching and countering each other with a character per sport, rule copying with guardrails, a no-player drift check, the win and contest bands unchanged, capped rival toasts and measured direction on screen; v1.48: the map lenses — league health, finances, spread and affinity, chosen from a "Map shows" menu, each with a key that names where to look, built; v1.49: reversals and personal stories, designed (build plan 2.40) — other sports' triumphs, your own success and the wider world take ground back for years at a time, answered with attention or money; people from your game return years after one choice; ordinary fans speak for their market; v1.50: rival leagues, stars and traditions, designed (build plan 2.41) — each rival runs a league per country whose costs follow its income slowly, a league in trouble fights hardest before it breaks, 28 invented rival stars, rival traditions born and lost from facts, a Rival sports wing in the Almanac)*
 
 ---
 
@@ -2952,7 +2952,7 @@ snowballing. Works alongside tier-scaled costs, tier-scaled negative events, and
        Never real players (naming boundary). Each rival world championship names an MVP from
        them, and the championship card names that MVP.
     3. *Traditions born and lost in play:* from rival facts, in the player's tradition types,
-       capped per rival (a long Entrenched defense makes a fortress, a great star's retirement a
+       capped per rival; births revised in v1.50 (a long Entrenched defense makes a fortress, a great star's retirement a
        star legacy, hosting a championship a famous venue; rival league facts add more once
        stage (c) is built). Today's static flavor traditions become their starting set.
     4. *What the player sees:* a "Rival sports" wing in the Almanac (each rival's stars,
@@ -3100,6 +3100,87 @@ snowballing. Works alongside tier-scaled costs, tier-scaled negative events, and
          (tech plan 2.37 item 6); nothing new on the map now.
     - *The session closed 2026-12-06:* stages (a) and (b) are designed; build plan 2.38. Stage (c)
       and rival stars and culture keep their own session.
+  - *Design session: rival leagues, stars and culture (v1.50, stage c, tech plan 2.37 item 4,
+    build plan 2.41).* Four topics: (1) what makes a rival league rise or fall and what that changes,
+    (2) what the player sees of it and where, (3) rival stars, (4) rival traditions and the
+    Almanac's Rival sports wing.
+    - *Topic 1, rise and fall (decided 2026-12-29).*
+      1. *Costs follow income, slowly:* a rival league starts 2026 just in profit (about 5%). Its
+         costs climb with income within about a year and take about ten years to come down (wages
+         signed in the good times), over a reserve of about two years of costs. Not the player's
+         cost table: at base media rates 74 of the 378 Professional and Elite rival leagues would
+         lose money on day one, and with the player's tier 5 media multiplier almost none ever
+         would. All numbers in config.
+      2. *Fans:* the player's own rule. Each step down turns that rival's hardcore fans there
+         casual (2% Struggling, 5% Near-Collapse, 25% Collapsed). They stay casual about the
+         rival; no sport is handed them.
+      3. *Defense, cornered then beaten:* while a league is Struggling or Near-Collapse the rival
+         defends that country before any other. After a collapse it buys no broadcast deals or
+         sponsor lockouts there until the league is back at its old tier. The worldwide budget
+         still comes from the rival's Fandom Score, never from its leagues.
+      4. *After a collapse:* the league drops one tier with costs it can pay, never folds, and
+         climbs back when it has the fans and has stayed Healthy for some years (config). The
+         same league can fall more than once.
+      - *Measured beforehand:* the cost rule applied to three finished builder campaigns gave 49,
+        15 and 14 collapses in 85 years, mostly from 2060. Fans and defense did not react in
+        that reading, so the build measures the #1 contest (35–65%) and the drift check again.
+    - *Topic 2, what the player sees (decided 2026-12-29).*
+      1. *Country card:* each rival's league tier and health; while it is in trouble or
+         rebuilding, one line of reason ("Income down 42% since 2040") and what it means for the
+         player (cornered: defends here first; or no broadcast and sponsor deals here). Healthy
+         leagues say nothing more. No money figures: rival budgets stay hidden.
+      2. *Leagues tab:* a Yours / Rivals switch. Rivals lists Professional and Elite rival
+         leagues, troubled first, then the biggest, with a filter by sport; a row opens the
+         country.
+      3. *Map:* the League health lens gets a sport menu, the player's sport by default; a
+         rival's leagues use the same colors and key.
+      4. *News:* minor toasts for trouble, collapse and a return to the old tier, Professional
+         and Elite leagues only, only in the player's markets, no moment slot, inside the rival
+         news limit (`rivalNews.perYear`, 2 a year), a collapse first.
+      - *Measured beforehand:* in one replay (Nigeria start) no Semi-Pro or better rival league
+        was in trouble before 2062, and 47 Professional or Elite ones collapsed in 85 years.
+        The quiet start is accepted: trouble follows the player's rise.
+    - *Topic 3, rival stars (decided 2026-12-29).* Within v1.46's bounds (invented, no effect, no
+      matches, no crossovers).
+      1. *How many:* by the sport's size, 28 at once: soccer 6, cricket 5, basketball 4,
+         American football, baseball and combat sports 3, ice hockey and rugby 2 (config). Born
+         where the sport is strongest.
+      2. *Honors:* the world championship's MVP, and a Player of the Year in every rival sport,
+         recorded with no news (American football and combat sports have no championship).
+      3. *The MVP* comes from the champion country: its best star, or a new one who breaks through
+         there while a lesser star fades away. Champions are drawn from the 2030 editions on
+         (reversals draw them from 2040 today); the 2026 and 2027 editions belong to real life.
+      4. *The "once-in-a-generation star" reversal* names one of these stars: the country's best,
+         or a new one born for it. Its size does not change.
+      5. *News:* a legend's retirement is a minor toast, only in the player's markets, inside the
+         rival news limit. A legend has at least 10 honor points: 3 for an MVP, 1 for a Player of
+         the Year (config).
+      - *Measured beforehand:* a trial over one replay gave about 225 stars and 126 MVPs in 85
+        years (just over half of the MVPs breakthroughs), careers of about 11 years and 43
+        legends. One MVP or three Player of the Year awards made half of all stars legends.
+    - *Topic 4, rival traditions and the Almanac wing (decided 2026-12-29).*
+      1. *Births,* from three moments: the world championship won at home (a famous ground), a
+         legend's retirement (a legacy), and taking #1 in a country back from the player (a
+         song). Only in countries of a million people or more. The same moment there again renews
+         the tradition. Not from a long Entrenched defense, v1.46's idea: that was true 309 times
+         in one campaign.
+      2. *Losses:* when that sport's league there collapses, or its hardcore fans there fall 40%
+         below their best since the tradition began. The starting traditions can be lost this
+         way too.
+      3. *Limit:* four born in play per rival; a fifth pushes out the one longest without a new
+         moment. The 27 starting traditions do not count toward it and never fade this way.
+      4. *The Almanac's Rival sports wing:* one sport at a time, opening on the strongest: stars
+         and their honors, legends, traditions kept and lost, championship MVPs, leagues in
+         numbers. The country card names that country's rival stars and traditions.
+      5. *News:* all rival news keeps sharing two places a year, in this order: a league
+         collapses; a sport passes another worldwide; a tradition is lost; a rival takes #1 in a
+         country; a league in trouble; a legend retires; a league is back at its old tier; a
+         rival breaks into a country. A tradition's birth is told with its moment, and one lost
+         with its league in the collapse's news.
+      - *Measured beforehand:* 37 births, 4 losses and 10 pushed out in 85 years of one replay.
+        Rival news came to 218 items worldwide, with more than two in 33 of the years.
+      - The sheltering effect (v1.46) is built at zero and stays off unless measuring asks for it.
+    - *The session closed 2026-12-29:* stage (c) is designed; build plan 2.41.
 - **Rivals hold their ground (decided 2026-09-18).** Each rival's real starting fan shares in a
   country are its home level. Left alone it stays there: it neither spreads to new countries nor
   grows past the real data. It loses ground only to the player's poaching, drifts back toward home
@@ -3378,9 +3459,8 @@ deadline forcing exclusions. Instead:
 Items flagged during the interview that need further discussion in future sessions:
 
 - The rivals' end state (direction set 2026-12-04, v1.46): stages (a) and (b) designed in v1.47
-  (build plan 2.38); stage (c), rival leagues with rival stars and culture, still needs its
-  session (what the player sees of a rival league, feedback into rival fans and budgets). See
-  Rival AI.
+  (build plan 2.38); stage (c), rival leagues with rival stars and culture, designed in v1.50
+  (build plan 2.41). See Rival AI.
 - Music direction: postponed by choice. Reviewed 2026-11-01 (v1.40): decided with sound in the
   release work (Player readiness checklist), not "if ever".
 - Commercial decisions — deferred by choice (2026-09-13): price, Early Access timing, demo scope,
