@@ -1310,6 +1310,8 @@ export const configFileSchema = z.strictObject({
       lateSaves: z.strictObject({ attention: unitInterval, money: unitInterval }),
       /** What stepping in late costs against the start: whole stars and seasons. */
       lateCost: z.int().min(1),
+      /** Reversals attention of any kind can answer at once; money has no limit. */
+      attentionAtOnce: z.int().min(1),
       focusQuarters: z.int().min(1),
       openingMonth: z.strictObject({ gateCut: unitInterval, hardcoreLoss: unitInterval }),
       /** Each cause's rule answer, in order: a trait one step toward its first or last option. */

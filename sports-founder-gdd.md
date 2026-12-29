@@ -943,10 +943,15 @@ the game does not stop that, it makes them play differently.
     (about three quarters), money about half. It costs a year of the federation fund's income.
   - *Stepping in late* (decided 2026-12-28): the same answers at double the cost. Attention wins back
     about half, money a little.
+  - *One place at a time* (decided 2026-12-29): attention of any kind can answer only one reversal
+    at once, for as long as that answer runs. With two or three running, the others are paid for
+    or let go. Money has no such limit.
   - *An answer that cannot be given* is shown greyed out with the reason, never swapped for another
     (decided 2026-12-28): the player feels what they spent earlier.
   - *Where it is followed:* a strip at the top of the map, one line per reversal, up to three, on
-    every map view; a click goes there. **Provisional:** the designer is unsure, and the later UI
+    every map view; a click goes there. Two or more fold into one bar that says how many regions
+    are losing ground and how many are unanswered, and opens to the lines (decided 2026-12-29).
+    **Provisional:** the designer is unsure, and the later UI
     pass decides.
   - *What it leaves:* a mark either way. Answered early, a rivalry that makes the player's hardcore
     fans in that country harder to win away; let run, the rival keeps some of the fans it took for

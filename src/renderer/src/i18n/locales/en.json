@@ -147,7 +147,8 @@
       "noStar_one": "You have no star free to send.",
       "noStar_other": "You need {{count}} stars free to send.",
       "ruleUsed": "You already changed a rule this year.",
-      "noRule": "Your rules already go as far this way as they can."
+      "noRule": "Your rules already go as far this way as they can.",
+      "attentionBusy": "Your attention is already on another region. It is free when that is over, or if you pull out at its turning point."
     },
     "cards": {
       "open-doors": {
@@ -3031,6 +3032,11 @@
     "marks": {
       "rivalry": "A rivalry: your hardcore fans here are harder to win away, for good.",
       "scar": "A scar: some of the fans lost here never came back."
-    }
+    },
+    "running_one": "{{count}} region is losing ground",
+    "running_other": "{{count}} regions are losing ground",
+    "unansweredCount_zero": "All answered",
+    "unansweredCount_one": "{{count}} unanswered",
+    "unansweredCount_other": "{{count}} unanswered"
   }
 }

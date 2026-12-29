@@ -2674,7 +2674,7 @@ Band limits, list lengths and the discovery share are in `content/map.yaml` `len
 ### 2.40 Build Plan: Reversals and Personal Stories (GDD v1.49)
 
 Designed 2026-12-28 in three topics from interactive mockups (GDD "Reversals: when the world pushes
-back", "Personal stories", "Fan stories"). Steps 1–2 built 2026-12-28, steps 3–4 built 2026-12-29; steps 5–8 not built. Sizes below are
+back", "Personal stories", "Fan stories"). Steps 1–2 built 2026-12-28, steps 3–5 built 2026-12-29; steps 6–8 not built. Sizes below are
 starting points for tuning; every one is config.
 
 What the code says, and why it matters:
@@ -2794,6 +2794,23 @@ Steps:
      money and a rule never, let run 2.
 5. **Tuning, first pass.** Builder campaigns: how many countries lose ground in each five years, how
    many reversals, what answering saves, then the win year and the #1 contest.
+   **Built 2026-12-29.** The designer chose scarcer attention over weaker answers. Config
+   `reversals.answers.attentionAtOnce` (1): focus, flagship, star and rule answers together can be in
+   force on one reversal at a time (blocker `attentionBusy`); money is not limited. The strip also
+   folds into one bar from two reversals up.
+   - *Measured* (builder, 12 typical anchors × 3 seeds, 340 turns each):
+
+     | | won by 340 | #1 lost before the win | stretches with a market 10% down | let run |
+     |---|---|---|---|---|
+     | step 4 (no limit) | 25 | 47% | 1% | 2 of 330 |
+     | one reversal per kind of attention | 23 | 47% | 8% | 8 of 337 |
+     | two reversals in all | 25 | 50% | 10% | 17 of 341 |
+     | **one reversal in all (kept)** | 23 | 58% | 24% | 59 of 351 |
+
+     The win's median is in-game year 72.5 (target 77.5, allowed 54–101). Answers: money 35%, focus
+     32%, let run 17%, a star 9%, the flagship 8%.
+   - *Open for step 8:* a rule is never chosen (its backlash costs too much), and "most stretches lose
+     ground" is not met at 24%. Pushing further would take the contest past its 65% limit.
 6. **Personal stories.** `src/sim/life-stories.ts`: up to two running, started from recorded facts.
    First three kinds: a director let go when the focus moves, a player who became a star late, the
    founder's heir. The return can start, worsen or soften a reversal. "The story so far" and the

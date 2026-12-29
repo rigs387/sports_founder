@@ -27,7 +27,26 @@
 .reversal-strip button:focus-visible {
   background: #fbf1f7;
 }
-.reversal-strip .sport-chip {
+.reversal-strip .reversal-bar {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+.reversal-chips {
+  display: flex;
+  gap: 4px;
+}
+.reversal-bar i {
+  width: 7px;
+  height: 7px;
+  margin: -4px 2px 0;
+  border: solid var(--ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.reversal-bar[aria-expanded="true"] i {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+.reversal-strip button > .sport-chip {
   grid-row: 1 / 3;
 }
 .reversal-strip strong {

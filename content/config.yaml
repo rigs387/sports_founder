@@ -778,7 +778,9 @@ reversals:
   # Answers (tech plan 2.40 step 3, src/sim/reversal-answers.ts). saves and lateSaves are the share
   # taken off the reversal's strength from the answer on, given at its start or at its turning point
   # (when it stops building). lateCost multiplies every price: focus years, opening months, rule
-  # years, stars, money. openingMonth is the flagship's season start played abroad: off that
+  # years, stars, money. attentionAtOnce: how many reversals attention (focus, flagship, rule, players)
+  # can answer at once, for as long as the answer is in force (tech plan 2.40 step 5), so with two or
+  # three running the others are paid for or let go. openingMonth is the flagship's season start played abroad: off that
   # season's gate, and the seat's hardcore fans who turn casual as it starts. The money answer's
   # price is its quarters in events.yaml × the federation fund's income. rules: each cause's wants
   # in order, the first that can still move; the last ones are there for a sport already at the end
@@ -787,6 +789,7 @@ reversals:
     saves: { attention: 0.75, money: 0.5 }
     lateSaves: { attention: 0.55, money: 0.3 }
     lateCost: 2
+    attentionAtOnce: 1
     focusQuarters: 16
     openingMonth: { gateCut: 0.08, hardcoreLoss: 0.02 }
     rules:

@@ -79,10 +79,10 @@ function stageReversals(state: GameState, world: World): GameState {
   });
   const startQuarter = state.quarter - world.config.reversals.curve.buildQuarters + 1;
   const answer: ReversalAnswer = {
-    kind: "flagship",
+    kind: "money",
     quarter: startQuarter + 1,
     late: false,
-    season: 1,
+    season: null,
     playerIds: [],
     pulledOut: null,
   };

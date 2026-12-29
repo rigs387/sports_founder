@@ -25,7 +25,8 @@ import type { GameState, Reversal, World } from "./types";
 //   players   the biggest star spends the flagship's next season there: their club plays without
 //             them
 //   money     the card's quarters of the federation fund's income
-// An answer takes a share off the reversal's strength everywhere it runs (reversals.ts). Stepping
+// Attention can be on config attentionAtOnce reversals at a time, for as long as its answer is in
+// force; money has no such limit. An answer takes a share off the reversal's strength everywhere it runs (reversals.ts). Stepping
 // in at the turning point costs lateCost times as much. An answer given at the start lasts to the
 // turning point: keeping it going takes the same again, and pulling out (the default) brings the
 // strength back.
@@ -35,6 +36,8 @@ export type ReversalAnswerBlocker =
   | "reversalOver"
   | "focusHeld"
   | "flagshipHome"
+  /** Attention is already on another reversal (config `attentionAtOnce`). */
+  | "attentionBusy"
   | "flagshipAway"
   | "noStar"
   | "ruleUsed"
@@ -113,6 +116,14 @@ export function answerPrice(
   return fundPrice(state, world, quarters * answerScale(world, late));
 }
 
+/** The other reversals that an answer of attention, not money, is in force for. */
+function attentionElsewhere(state: GameState, reversalId: number): number {
+  return state.reversals.running.filter(
+    ({ id, answer }) =>
+      id !== reversalId && answer !== null && answer.kind !== "money" && answer.pulledOut === null,
+  ).length;
+}
+
 /** Why an answer cannot be given now, or null when it can. Money is checked by its price. */
 export function answerBlocker(
   state: GameState,
@@ -124,6 +135,9 @@ export function answerBlocker(
   renew = false,
 ): ReversalAnswerBlocker | null {
   if (!reversal || (reversal.answer !== null) !== renew) return "reversalOver";
+  const { answers } = world.config.reversals;
+  if (kind !== "money" && attentionElsewhere(state, reversal.id) >= answers.attentionAtOnce)
+    return "attentionBusy";
   switch (kind) {
     case "money":
       return null;

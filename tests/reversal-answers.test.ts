@@ -213,6 +213,30 @@ describe("the turning point", () => {
   });
 });
 
+it("gives attention to one reversal at a time, until its answer is let go", () => {
+  const first = told(STAR);
+  const elsewhere = (answer: ReversalAnswer | null): GameState => {
+    const other = { ...first.reversals.running[0], id: 99, countryId: "spain", answer };
+    const running = [...first.reversals.running, other as (typeof first.reversals.running)[0]];
+    return { ...first, reversals: { ...first.reversals, running } };
+  };
+  const answer: ReversalAnswer = {
+    kind: "flagship",
+    quarter: first.quarter,
+    late: false,
+    season: 1,
+    playerIds: [],
+    pulledOut: null,
+  };
+  const check = (state: GameState, id: string) =>
+    checkAction(state, quiet, choice(state, "start", id));
+  expect(check(elsewhere(answer), "focus")).toBe("attentionBusy");
+  expect(check(elsewhere(answer), "money")).toBe(null);
+  for (const free of [null, { ...answer, pulledOut: first.quarter }])
+    expect(check(elsewhere(free), "focus")).toBe(null);
+  expect(check(elsewhere({ ...answer, kind: "money", season: null }), "focus")).toBe(null);
+});
+
 it("keeping a money answer going costs its first price again", () => {
   const start = told(STAR);
   const state = funded(toTurningPoint(applyAction(start, quiet, choice(start, "start", "money"))));

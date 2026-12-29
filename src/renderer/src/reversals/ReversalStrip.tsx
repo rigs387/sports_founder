@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type { ReversalSnapshot, TurnSnapshot } from "../../../sim";
@@ -5,7 +6,8 @@ import { SportChip } from "../sports/SportChip";
 import "./reversals.css";
 
 // Reversals on the map (GDD v1.49, tech plan 2.40 step 4): one line each in a strip at the top of
-// every map view, up to three; a click goes there. Provisional until the UI pass (tech plan 2.37
+// every map view, up to three; a click goes there. Two or more fold into one bar that opens to the
+// lines (designer, 2026-12-29), so they never cover the map unasked. Provisional until the UI pass (tech plan 2.37
 // item 12). The marks on the map itself are in WorldMap.tsx.
 
 interface Props {
@@ -38,14 +40,38 @@ function useReversalWords(names: Names) {
 export function ReversalStrip({ snapshot, names, onLocate }: Props) {
   const { t } = useTranslation();
   const words = useReversalWords(names);
-  if (snapshot.reversals.length === 0) return null;
+  const [open, setOpen] = useState(false);
+  const { reversals } = snapshot;
+  if (reversals.length === 0) return null;
+  const folds = reversals.length > 1;
+  const unanswered = reversals.filter((reversal) => reversal.answer === null).length;
   return (
     <section
       className="reversal-strip"
       data-testid="reversal-strip"
       aria-label={t("reversals.heading")}
     >
-      {snapshot.reversals.map((reversal) => (
+      {folds && (
+        <button
+          type="button"
+          className="reversal-bar"
+          data-testid="reversal-bar"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <span className="reversal-chips">
+            {reversals.map((reversal) => (
+              <SportChip key={reversal.id} sportId={reversal.sportId ?? "player"} size={18} />
+            ))}
+          </span>
+          <strong>{t("reversals.running", { count: reversals.length })}</strong>
+          <b className={unanswered === 0 ? "answered" : undefined}>
+            {t("reversals.unansweredCount", { count: unanswered })}
+          </b>
+          <i aria-hidden="true" />
+        </button>
+      )}
+      {(open || !folds ? reversals : []).map((reversal) => (
         <button
           type="button"
           key={reversal.id}

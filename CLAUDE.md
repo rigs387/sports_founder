@@ -626,7 +626,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   anchor's backlash factor (`rules.ts`) and seat-leaving share (`seatLeaveShare`): there are
   no fixed anchor stand-ins. The anchor starts in a focus slot. `TurnSnapshot.resentment` feeds
   the anchor's country card. Builder and media-rush tend home from 30%; greedy-spread never does.
-- Reversals (GDD v1.49, tech plan 2.40; steps 1–4 built) are `src/sim/reversals.ts` and
+- Reversals (GDD v1.49, tech plan 2.40; steps 1–5 built) are `src/sim/reversals.ts` and
   `GameState.reversals` (their own random stream, `running`, `quietSince`, `championships`, `marks`). Config `reversals`: a cause (with a
   rival or not), a 12-year strength curve, sizes and spread. `stepQuarter` reads
   `rivalSurge` (into `rivalConversionBoosts`) and `playerHold` (the player's conversion, churn and
@@ -647,13 +647,14 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   and again at `reversalTurned` for `lateCost` times as much; an answered one gets
   `reversal-holding`: `keep` gives the same answer again at its first price (`reversalRenew`),
   `pull-out` is the free default and has no effect of its own (`resolveEvent` calls `pullOut`). An answer scales `reversalStrength` (`answerSaves`).
-  Commitments are read where they bite, never copied: `focusHeld` (assign, drop), `openingMonthAway`
+  Attention of any kind answers `answers.attentionAtOnce` (1) reversal at a time (`attentionBusy`);
+  money is unlimited. Commitments are read where they bite, never copied: `focusHeld` (assign, drop), `openingMonthAway`
   (gate, `closeOffseason`), `playersAway` (matches), `ruleYearHeld` (`amendedThisYear`). It ends as
   a mark: `rivalry` (early), `scar` (let run or pulled out) or none (late). Cards are offered by
   `src/sim/reversal-cards.ts` (no slot); `EventSnapshot.reversalTerms` says what each answer would
   commit now. On screen (step 4): `src/sim/reversal-snapshot.ts` gives `TurnSnapshot.reversals`
   (`reversalRisk` is the one range, for cards and strip) and `reversalMarks`;
-  `src/renderer/src/reversals/ReversalStrip.tsx` is the strip and the country card's lines, and
+  `src/renderer/src/reversals/ReversalStrip.tsx` is the strip (two or more fold into a bar) and the country card's lines, and
   `WorldMap.tsx` outlines the countries on every lens (`--reversal`). Its smoke step is
   `src/main/reversal-smoke.ts` (`SF_SMOKE_ONLY=reversals`).
 - Retiring and the retrospective (GDD v1.38): the `retire` action is legal once `win.won` is

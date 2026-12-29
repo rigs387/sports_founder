@@ -81,12 +81,18 @@ export async function verifyReversals(
       seen[id] = await reach(id);
       await delay(500);
       await screenshot(`${64 + ids.indexOf(id)}-${id}.png`);
-      const answer = await evaluate<string>(
-        `[...document.querySelectorAll('${popup(id)} [data-testid="event-popup-choice"]')]
-          .find((b) => !b.disabled && b.dataset.cost === "0" && b.dataset.choice !== "let-run")
-          .dataset.choice`,
+      // The star goes to Spain, so India's turning point greys attention out and takes money.
+      const { answer, busy } = await evaluate<{ answer: string; busy: string[] }>(
+        `(() => { const all = [...document.querySelectorAll('${popup(id)} [data-testid="event-popup-choice"]')];
+          return { answer: all.find((b) => !b.disabled && b.dataset.choice !== "let-run").dataset.choice,
+            busy: all.filter((b) => b.disabled).map((b) => b.dataset.choice) }; })()`,
       );
+      if (id === "reversal-parents-sport" && busy.join() !== "rule,players")
+        throw new Error(`Attention is not greyed out: ${busy.join()}`);
       await click(`${popup(id)} [data-choice="${answer}"]`);
+      await delay(200);
+      if (await exists('[data-testid="event-popup-confirm-choice"]'))
+        await click('[data-testid="event-popup-confirm-choice"]');
       await wait(`!document.querySelector('${popup(id)}')`);
     }
     // The strip and the marks (step 4), with every decision set aside.
@@ -94,6 +100,12 @@ export async function verifyReversals(
       await click('[data-testid="event-popup-later"]');
       await delay(150);
     }
+    // Three fold into one bar, which opens to the lines.
+    if (await exists('[data-testid="reversal-line"]')) throw new Error("The strip starts open");
+    await delay(300);
+    await screenshot("67-reversal-bar.png");
+    await click('[data-testid="reversal-bar"]');
+    await wait(`!!document.querySelector('[data-testid="reversal-line"]')`);
     const lines = await evaluate<{ text: string; country: string; answer: string }[]>(
       `[...document.querySelectorAll('[data-testid="reversal-line"]')].map((b) => ({
         text: b.textContent, country: b.dataset.country, answer: b.dataset.answer }))`,
