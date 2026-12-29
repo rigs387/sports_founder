@@ -61,6 +61,10 @@ const MID_GAME_TURN = 40;
   writeFileSync(join(outDir, "spend-drive.sfsave"), serializeSave(stageDrive(chosen, world)));
   writeFileSync(join(outDir, "reversal.sfsave"), serializeSave(stageReversals(chosen, world)));
   writeFileSync(join(outDir, "stories.sfsave"), serializeSave(stageStories(chosen, world)));
+  writeFileSync(
+    join(outDir, "rival-leagues.sfsave"),
+    serializeSave(stageRivalLeagues(chosen, world)),
+  );
   // A regular in South Korea speaks on the map this turn (GDD v1.49, step 7).
   writeFileSync(
     join(outDir, "fans.sfsave"),
@@ -72,6 +76,43 @@ const MID_GAME_TURN = 40;
       },
     }),
   );
+}
+
+/**
+ * Rival leagues (GDD v1.50): at the end of a year, the biggest Elite soccer league is close to
+ * collapse, the second collapses this turn (the year's first rival news) and the third struggles.
+ */
+function stageRivalLeagues(state: GameState, world: World): GameState {
+  let staged = state;
+  while (staged.quarter % 4 !== 3) staged = endTurn(runBot("builder", staged, world).state, world);
+  const hardcore = (countryId: string) =>
+    staged.countries
+      .find((c) => c.countryId === countryId)
+      ?.fans.find((f) => f.sportId === "soccer")?.hardcore ?? 0;
+  const biggest = staged.rivalLeagues
+    .filter((l) => l.sportId === "soccer" && l.tier === "elite" && l.fell === null)
+    .sort((a, b) => hardcore(b.countryId) - hardcore(a.countryId));
+  const trouble = [
+    { health: "near-collapse", quarters: 2.5 },
+    { health: "near-collapse", quarters: -1 },
+    { health: "struggling", quarters: 8 },
+  ] as const;
+  const rivalLeagues = staged.rivalLeagues.map((league) => {
+    const told = trouble[biggest.indexOf(league)];
+    if (!told) return league;
+    // Cost a fifth over what it is now, and `quarters` of that loss in the bank.
+    const cost = league.cost * 1.25;
+    return {
+      ...league,
+      health: told.health,
+      cost,
+      cash: cost * 0.2 * told.quarters,
+      calmQuarters: 0,
+      peakIncome: league.peakIncome * 1.6,
+      peakQuarter: 60,
+    };
+  });
+  return endTurn({ ...staged, rivalLeagues }, world);
 }
 
 /**

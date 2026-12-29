@@ -1,4 +1,61 @@
-/* The leagues overview and bulk promotion (GDD v1.34). */
+/* The leagues overview and bulk promotion (GDD v1.34); Yours and Rivals (GDD v1.50). */
+.leagues-switch {
+  display: inline-flex;
+  margin: 0 0 12px;
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+}
+.leagues-switch button {
+  padding: 6px 18px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.leagues-switch button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--accent);
+}
+.rival-leagues-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+.rival-leagues-bar p {
+  margin: 0;
+}
+.leagues-table-wrap.is-rivals {
+  max-height: 560px;
+}
+.leagues-table .rival-league-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.leagues-table td.rival-league-why {
+  white-space: normal;
+}
+/* A rival's league on the country card (GDD v1.50). */
+.country-rivals .country-rival-league {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.country-rivals .country-rival-trouble span {
+  display: block;
+  color: var(--warning);
+}
 .bulk-promotion {
   margin: 0 0 12px;
 }
@@ -75,6 +132,9 @@
   padding: 6px 10px;
   border-bottom: 1px solid #e6ecf0;
   white-space: nowrap;
+}
+.leagues-table tbody th {
+  text-align: left;
 }
 .leagues-table tbody tr {
   cursor: pointer;

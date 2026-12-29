@@ -3174,8 +3174,9 @@ snowballing. Works alongside tier-scaled costs, tier-scaled negative events, and
          numbers. The country card names that country's rival stars and traditions.
       5. *News:* all rival news keeps sharing two places a year, in this order: a league
          collapses; a sport passes another worldwide; a tradition is lost; a rival takes #1 in a
-         country; a league in trouble; a legend retires; a league is back at its old tier; a
-         rival breaks into a country. A tradition's birth is told with its moment, and one lost
+         country; a league is back at its old tier; a league in trouble; a legend retires; a
+         rival breaks into a country (comebacks moved ahead of trouble 2026-12-29: behind it, one
+         campaign told 41 troubles and 1 comeback). A tradition's birth is told with its moment, and one lost
          with its league in the collapse's news.
       - *Measured beforehand:* 37 births, 4 losses and 10 pushed out in 85 years of one replay.
         Rival news came to 218 items worldwide, with more than two in 33 of the years.

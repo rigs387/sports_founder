@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type { Action, TurnSnapshot } from "../../../sim";
+import { RivalLeaguesTable } from "../rival-leagues/RivalLeaguesTable";
 import { BulkPromotion } from "./BulkPromotion";
 import { LeagueControls } from "./LeagueControls";
 import { LeaguesTable } from "./LeaguesTable";
@@ -16,14 +17,39 @@ interface Props {
   onInspect: (id: string) => void;
 }
 
-export function LeagueOverview({
-  snapshot,
-  names,
-  busy,
-  initialCountryId,
-  onAction,
-  onInspect,
-}: Props) {
+/** The Leagues tab: the player's leagues, or the rivals' (GDD v1.50 topic 2). */
+export function LeagueOverview(props: Props) {
+  const { t } = useTranslation();
+  const [view, setView] = useState<"yours" | "rivals">("yours");
+  return (
+    <>
+      <fieldset className="leagues-switch" aria-label={t("rivalLeagues.switch")}>
+        {(["yours", "rivals"] as const).map((id) => (
+          <button
+            key={id}
+            type="button"
+            data-testid={`leagues-${id}`}
+            aria-pressed={view === id}
+            onClick={() => setView(id)}
+          >
+            {t(`rivalLeagues.${id}`)}
+          </button>
+        ))}
+      </fieldset>
+      {view === "yours" ? (
+        <YourLeagues {...props} />
+      ) : (
+        <RivalLeaguesTable
+          snapshot={props.snapshot}
+          names={props.names}
+          onInspect={props.onInspect}
+        />
+      )}
+    </>
+  );
+}
+
+function YourLeagues({ snapshot, names, busy, initialCountryId, onAction, onInspect }: Props) {
   const { t, i18n } = useTranslation();
   const [selected, setSelected] = useState(initialCountryId ?? snapshot.anchorCountryId);
   const name = (id: string) => names.countries[id] ?? id;

@@ -2,7 +2,16 @@ import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type { CountrySnapshot, TurnSnapshot } from "../../../sim";
 import { mapSettings } from "../map/model";
-import { barelyReached, FOCUS_GLYPH, fundIncome, fundTotals, type LensView } from "./lens";
+import { useRivalLeagueWords } from "../rival-leagues/words";
+import { sportName } from "../standings/StandingsPanel";
+import {
+  barelyReached,
+  FOCUS_GLYPH,
+  fundIncome,
+  fundTotals,
+  type LensView,
+  rivalLeagueIn,
+} from "./lens";
 import "./lens.css";
 
 interface Props {
@@ -21,11 +30,20 @@ export function LensKey(props: Props) {
   return props.selected ? <FoldedKey {...props} /> : <FullKey {...props} />;
 }
 
+/** The strings that differ when the key shows a rival's leagues (GDD v1.50). */
+const listKey = (view: LensView) =>
+  view.sportId === "player" ? `lens.${view.id}` : "lens.rivalHealth";
+
 /** What the list says beside a country's name. */
 function useListValue(view: LensView, snapshot: TurnSnapshot) {
   const { t } = useTranslation();
+  const words = useRivalLeagueWords();
   const total = view.id === "finances" ? fundTotals(snapshot).total : 0;
   return (country: CountrySnapshot): string => {
+    if (view.sportId !== "player") {
+      const league = rivalLeagueIn(country, view.sportId);
+      return league ? words.short(league) : "";
+    }
     switch (view.id) {
       case "health":
         return t(`lens.health.reasons.${country.league?.trouble.reason ?? "recovering"}`);
@@ -55,10 +73,13 @@ function FullKey({ view, snapshot, names, onSelect, onPoint }: Props) {
       className="lens-key"
       data-testid="lens-key"
       data-lens={view.id}
+      data-sport={view.sportId}
       aria-label={t("lens.keyLabel")}
     >
       <header>
-        <span>{t(`lens.${view.id}.heading`)}</span>
+        <span>
+          {t(`${listKey(view)}.heading`, { sport: sportName(snapshot, names, view.sportId) })}
+        </span>
         <span>{t(`lens.${view.id}.count`)}</span>
       </header>
       <ul>
@@ -103,9 +124,9 @@ function FullKey({ view, snapshot, names, onSelect, onPoint }: Props) {
       )}
       <div className="lens-key-part">
         <header>
-          <span>{t(`lens.${view.id}.list`)}</span>
+          <span>{t(`${listKey(view)}.list`)}</span>
         </header>
-        {shown.length === 0 && <p>{t(`lens.${view.id}.listEmpty`)}</p>}
+        {shown.length === 0 && <p>{t(`${listKey(view)}.listEmpty`)}</p>}
         {shown.map((id) => {
           const country = byId.get(id);
           return (
@@ -141,7 +162,7 @@ function FoldedKey({ view, selected, onSelect }: Props) {
     const id = listed[(next + listed.length) % listed.length];
     if (id) onSelect(id);
   };
-  const name = t(`lens.${view.id}.list`);
+  const name = t(`${listKey(view)}.list`);
   return (
     <section
       className="lens-bar"

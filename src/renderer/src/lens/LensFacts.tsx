@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type { CountrySnapshot, LeagueSnapshot, TurnSnapshot } from "../../../sim";
 import { mapSettings } from "../map/model";
+import { useRivalLeagueWords } from "../rival-leagues/words";
 import { sportName } from "../standings/StandingsPanel";
 import {
   barelyReached,
@@ -16,6 +17,7 @@ import {
   namedSources,
   quartersToFull,
   reachFull,
+  rivalLeagueIn,
   routeColor,
   savingsFull,
 } from "./lens";
@@ -23,6 +25,8 @@ import "./lens.css";
 
 interface Props {
   lens: KeyLensId;
+  /** Whose leagues the health lens shows (GDD v1.50). */
+  sportId: string;
   country: CountrySnapshot;
   snapshot: TurnSnapshot;
   names: Names;
@@ -34,7 +38,9 @@ const QUARTERS_PER_YEAR = 4;
 export function LensFacts(props: Props) {
   return (
     <div className="lens-facts" data-testid="lens-facts" data-lens={props.lens}>
-      {props.lens === "health" ? (
+      {props.lens === "health" && props.sportId !== "player" ? (
+        <RivalHealthFacts {...props} />
+      ) : props.lens === "health" ? (
         <HealthFacts {...props} />
       ) : props.lens === "finances" ? (
         <FinanceFacts {...props} />
@@ -129,6 +135,37 @@ function HealthFacts({ country, snapshot, names }: Props) {
           })}
         </p>
       )}
+    </>
+  );
+}
+
+const HEALTH_COLORS = {
+  healthy: "--lens-tier-3",
+  struggling: "--lens-struggling",
+  "near-collapse": "--lens-collapse",
+} as const;
+
+/** A rival's league (GDD v1.50): tier, health and, in trouble or rebuilding, why and what it means. */
+function RivalHealthFacts({ country, snapshot, names, sportId }: Props) {
+  const { t } = useTranslation();
+  const words = useRivalLeagueWords();
+  const league = rivalLeagueIn(country, sportId);
+  const sport = sportName(snapshot, names, sportId);
+  if (!league) return <p>{t("lens.rivalHealth.none", { sport })}</p>;
+  const reason = words.reason(league);
+  return (
+    <>
+      <p className="lens-status">
+        <Swatch color={HEALTH_COLORS[league.health]} />
+        <strong>{t(`league.healthLevels.${league.health}`)}</strong>
+      </p>
+      <small>
+        {t("lens.rivalHealth.league", { sport, tier: t(`league.tiers.${league.tier}`) })}
+      </small>
+      {reason && <p>{reason}</p>}
+      {words.meanings(league).map((line) => (
+        <p key={line}>{line}</p>
+      ))}
     </>
   );
 }

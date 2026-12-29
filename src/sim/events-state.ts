@@ -172,7 +172,12 @@ export const eventRecordSchema = z.strictObject({
      * stoppage, where rival-news-cards.ts writes it: a loaded save must re-serialize byte for byte.
      */
     rivalNews: z
-      .strictObject({ sportId: z.string().min(1), otherId: z.string().min(1).nullable() })
+      .strictObject({
+        sportId: z.string().min(1),
+        otherId: z.string().min(1).nullable(),
+        /** League news (GDD v1.50): the tier in trouble, returned to or fallen from, and to. */
+        league: z.strictObject({ tier: leagueTierSchema, to: leagueTierSchema }).optional(),
+      })
       .optional(),
     /** A relocation ask (GDD v1.41): the club and its old and new town. */
     relocation: z

@@ -353,6 +353,62 @@ cards:
     effects: []
     choices: []
     defaultChoice: null
+  # A rival's Professional or Elite league in trouble, collapsed or back at its old tier (GDD v1.50),
+  # told at the year's end inside the same yearly limit; a collapse comes before all other news.
+  - id: rival-league-collapsed
+    kind: moment
+    weight: minor
+    noSlot: true
+    tone: positive
+    priority: 73
+    trigger: rivalNews
+    minQuarter: 0
+    minFans: 1000
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: country
+    cooldownQuarters: 1
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  - id: rival-league-troubled
+    kind: moment
+    weight: minor
+    noSlot: true
+    tone: positive
+    priority: 70
+    trigger: rivalNews
+    minQuarter: 0
+    minFans: 1000
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: country
+    cooldownQuarters: 20
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  - id: rival-league-returned
+    kind: moment
+    weight: minor
+    noSlot: true
+    tone: pressure
+    priority: 70
+    trigger: rivalNews
+    minQuarter: 0
+    minFans: 1000
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: country
+    cooldownQuarters: 1
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
   # The flagship season as cards (GDD v1.15). Every season end offers the champion moment (PP by
   # league tier: config flagship.stories.championPP; it never takes a moment slot) and at most one
   # story card, the first that qualifies in the GDD's fixed order: foregone, runaway, dynasty,

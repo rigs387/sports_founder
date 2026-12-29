@@ -506,7 +506,12 @@ export function useEventText() {
           : news.otherId === null
             ? "none"
             : undefined;
-    return { subject: name(news.sportId), other: name(news.otherId), context };
+    // A league's news (GDD v1.50) names its tier, and the one it fell to.
+    const tiers = news.league && {
+      tier: t(`league.tiers.${news.league.tier}`),
+      toTier: t(`league.tiers.${news.league.to}`),
+    };
+    return { subject: name(news.sportId), other: name(news.otherId), context, ...tiers };
   };
   // A reversal's cards (GDD v1.49) recall the story that began it, the answer given and the
   // countries it reached.

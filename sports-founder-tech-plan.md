@@ -2894,7 +2894,7 @@ answer is chosen almost always; the win and the contest stay in `balanceTargets`
 
 ### 2.41 Build Plan: Rival Leagues, Stars and Culture (GDD v1.50)
 
-Designed 2026-12-29; steps 1 and 2 built 2026-12-29. Six steps; the game stays playable after each. Every number is
+Designed 2026-12-29; steps 1 to 3 built 2026-12-29. Six steps; the game stays playable after each. Every number is
 config. Each step adds its runner line, tests and dashboard entry; screens get a smoke step.
 
 1. **Rival leagues, no effect yet.** `src/sim/rival-leagues.ts`: a league per country and rival
@@ -2930,6 +2930,12 @@ config. Each step adds its runner line, tests and dashboard entry; screens get a
    `turnover.floorShare` of a country, the floor aging and poaching keep.
 3. **On screen.** The country card's league line and reason, the Leagues tab's Rivals view, the
    League health lens's sport menu, the three toasts, and the order of all rival news.
+   **Built 2026-12-29.** Leagues fail in any quarter, but their news waits for the year's end, so
+   it shares the year's two places in the agreed order and tells only what still holds. The Rivals
+   view keeps a league that fell below Professional while it climbs back. In one builder campaign
+   (Nigeria, seed 4, 340 turns): 97 rival news items, never more than two a year: 22 collapses, 32
+   troubles, 10 returns (told before trouble, decided 2026-12-29), 22 new leaders, 8 passes and 3 break-ins. Its smoke step runs on a staged
+   save (`SF_SMOKE_ONLY=rival-leagues`). Tradition and legend news join the order in steps 4 and 5.
 4. **Rival stars.** `src/sim/rival-stars.ts` on its own random stream: places by sport, the
    flagship's career rules, Player of the Year, champions from the 2030 editions and their MVPs
    (editions before 2040 drawn on this stream, so reversals keep their rolls), the

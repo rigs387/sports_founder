@@ -46,6 +46,7 @@ import { ppWeights, priceIncome, quarterPpIncome } from "./prices";
 import { type ResentmentSnapshot, resentmentSnapshot } from "./resentment";
 import { type RetrospectiveSnapshot, retrospectiveSnapshot } from "./retrospective";
 import { type ReversalSnapshot, reversalsSnapshot } from "./reversal-snapshot";
+import { type RivalLeagueSnapshot, rivalLeagueSnapshots } from "./rival-leagues";
 import { type RulesSnapshot, rulesSnapshot } from "./rules";
 import { shapeFactors } from "./shape";
 import { computeExposure, outboundStrengths } from "./spread";
@@ -180,6 +181,8 @@ export interface CountrySnapshot {
   league: LeagueSnapshot | null;
   /** Each rival's escalation here and its countermoves in effect. Budgets stay hidden. */
   rivals: RivalDefenseSnapshot[];
+  /** The rivals' leagues here (GDD v1.50 topic 2). */
+  rivalLeagues: RivalLeagueSnapshot[];
 }
 
 /** What the map shows of one rival in one country (GDD Rival AI: budgets are hidden). */
@@ -550,6 +553,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
       seatClubs.has(player.clubId) &&
       player.countryId !== state.flagship.countryId,
   );
+  const rivalLeagues = rivalLeagueSnapshots(state, world);
   const countries = state.countries.map((countryState, index): CountrySnapshot => {
     const country = world.countries[index];
     const fans = countryState.fans[PLAYER_INDEX];
@@ -644,6 +648,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
           .filter((contest) => contest.sportId === front.sportId && contest.level !== "none")
           .map((contest) => contest.targetId),
       })),
+      rivalLeagues: rivalLeagues[index] ?? [],
     };
   });
   const track = state.tierTrack;

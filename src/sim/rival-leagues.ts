@@ -1,3 +1,4 @@
+import { yearOfQuarter } from "./calendar";
 import { demoteHardcore, leagueTierIndex, revenuePerQuarter, stepHealth } from "./leagues";
 import { landmarks } from "./records";
 import {
@@ -5,6 +6,7 @@ import {
   type CountryState,
   type GameState,
   HEALTH_LEVELS,
+  type HealthLevel,
   type Landmark,
   LEAGUE_TIERS,
   type LeagueTierId,
@@ -280,6 +282,47 @@ export function stepRivalLeagues(
     return changed ? { ...country, fans: after } : country;
   });
   return { leagues, countries: moved, landmarks: found };
+}
+
+/** A rival's league as the player sees it (GDD v1.50 topic 2): no money figures, budgets stay hidden. */
+export interface RivalLeagueSnapshot {
+  sportId: string;
+  tier: LeagueTierId;
+  health: HealthLevel;
+  /** Its income now against its best quarter's: -0.42 is 42% down; 0 at its peak. */
+  incomeChange: number;
+  peakYear: number;
+  /** The tier it is climbing back to since a collapse, and that collapse's year; null for none. */
+  rebuilding: { tier: LeagueTierId; year: number } | null;
+}
+
+/** Each country's rival leagues, in the countries' order. */
+export function rivalLeagueSnapshots(
+  state: Pick<GameState, "rivalLeagues" | "countries">,
+  world: World,
+): RivalLeagueSnapshot[][] {
+  // A quarter's number is its end, so its year is that of the quarter before.
+  const year = (quarter: number) => yearOfQuarter(Math.max(0, quarter - 1), world.config);
+  const byCountry = new Map<string, RivalLeague[]>();
+  for (const league of state.rivalLeagues) {
+    const here = byCountry.get(league.countryId);
+    if (here) here.push(league);
+    else byCountry.set(league.countryId, [league]);
+  }
+  return state.countries.map((country, index) =>
+    (byCountry.get(country.countryId) ?? []).map((league) => {
+      const fans = country.fans.find((f) => f.sportId === league.sportId);
+      const income = fans ? rivalLeagueIncome(world, index, fans) : 0;
+      return {
+        sportId: league.sportId,
+        tier: league.tier,
+        health: league.health,
+        incomeChange: league.peakIncome > 0 ? Math.min(0, income / league.peakIncome - 1) : 0,
+        peakYear: year(league.peakQuarter),
+        rebuilding: league.fell && { tier: league.fell.tier, year: year(league.fell.quarter) },
+      };
+    }),
+  );
 }
 
 export function rivalLeagueProblems(

@@ -1,0 +1,201 @@
+import { join } from "node:path";
+import type { BrowserWindow } from "electron";
+import type { FilePrompts } from "./save-files";
+import { COLLECT_NEWS } from "./smoke-news";
+
+/**
+ * Rival leagues on screen (GDD v1.50 topic 2, build plan 2.41 step 3), on a staged late-game year's
+ * end (`rival-leagues.sfsave`): three of soccer's biggest Elite leagues in trouble, one of them
+ * just collapsed. The Leagues tab's Rivals view lists them first and filters by sport; a row opens
+ * the country, whose card gives the league, the reason and what it means; the League health lens
+ * shows soccer's leagues; and the collapse is in the journal.
+ */
+export async function verifyRivalLeagues(
+  win: BrowserWindow,
+  outDir: string,
+  prompts: FilePrompts,
+  screenshot: (name: string) => Promise<void>,
+) {
+  const original = { ...prompts };
+  const evaluate = <T>(code: string) => win.webContents.executeJavaScript(code, true) as Promise<T>;
+  const delay = (ms = 250) => new Promise((resolve) => setTimeout(resolve, ms));
+  const click = (selector: string) =>
+    evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  const text = (selector: string) =>
+    evaluate<string>(`document.querySelector(${JSON.stringify(selector)}).innerText`);
+  const wait = async (condition: string, ms = 30_000) => {
+    const deadline = Date.now() + ms;
+    while (Date.now() < deadline) {
+      if (await evaluate<boolean>(condition)) return;
+      await win.webContents.capturePage();
+      await delay(60);
+    }
+    throw new Error(`Rival leagues smoke timed out: ${condition}`);
+  };
+  const pick = (testId: string, value: string) =>
+    evaluate(
+      `(() => { const menu = document.querySelector('[data-testid="${testId}"]'); menu.value = "${value}"; menu.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+    );
+  const checkText = (where: string, value: string) => {
+    if (value.includes("{{") || /\b(rivalLeagues|lens|map|league|events)\.[a-zA-Z]/.test(value))
+      throw new Error(`${where} shows a missing string: ${value.slice(0, 300)}`);
+    if (/NaN|Infinity|undefined/.test(value))
+      throw new Error(`${where} shows a broken value: ${value.slice(0, 300)}`);
+  };
+  const noOverflow = async (where: string) => {
+    if (await evaluate<boolean>(`document.documentElement.scrollWidth > document.body.clientWidth`))
+      throw new Error(`${where} overflows the window`);
+  };
+
+  try {
+    prompts.open = async () => join(outDir, "rival-leagues.sfsave");
+    await wait(`!document.querySelector('[data-testid="campaign-files"]').disabled`);
+    await click('[data-testid="campaign-files"]');
+    await wait(`document.querySelector('[data-testid="save-dialog"]').open`);
+    await click('[data-testid="load-campaign"]');
+    await delay();
+    await evaluate(`document.querySelector('[data-testid="confirm-load"]')?.click()`);
+    await delay(400);
+    await wait(`document.querySelector('[data-testid="game"]')?.dataset.status === "ready"`);
+    await wait(`!document.querySelector(".save-dialog header button").disabled`);
+    await click(".save-dialog header button");
+    await click(".game-nav [data-view=world]");
+    await evaluate(COLLECT_NEWS);
+    await click(".game-nav [data-view=world]");
+    for (let i = 0; i < 12; i++) {
+      const later = await evaluate<boolean>(
+        `(() => { const b=document.querySelector('[data-testid="event-popup-later"]'); b?.click(); return !!b; })()`,
+      );
+      if (!later) break;
+      await delay();
+    }
+    await evaluate(`document.querySelector('.card-close')?.click()`);
+
+    // The Leagues tab: Yours by default, then Rivals, troubled first.
+    await click(".game-nav [data-view=leagues]");
+    await wait(`!!document.querySelector('[data-testid="leagues-table"]')`);
+    await click('[data-testid="leagues-rivals"]');
+    await wait(`!!document.querySelector('[data-testid="rival-leagues"]')`);
+    const readRows = () =>
+      evaluate<{ country: string; sport: string; trouble: boolean; text: string }[]>(
+        `[...document.querySelectorAll('[data-testid="rival-leagues"] tbody tr')].map((row) => ({ country: row.dataset.country, sport: row.dataset.sport, trouble: row.dataset.trouble === "true", text: row.innerText }))`,
+      );
+    const all = await readRows();
+    checkText("The Rivals view", await text('[data-testid="rival-leagues"]'));
+    const summary = await text('[data-testid="rival-leagues-summary"]');
+    const firstCalm = all.findIndex((row) => !row.trouble);
+    if (all.slice(firstCalm).some((row) => row.trouble))
+      throw new Error("A troubled rival league is listed after a calm one");
+    await screenshot("90-rival-leagues.png");
+    await pick("rival-leagues-sport", "soccer");
+    await delay();
+    const soccer = await readRows();
+    const troubled = soccer.filter((row) => row.trouble);
+    if (soccer.some((row) => row.sport !== "soccer") || troubled.length < 3)
+      throw new Error(`The soccer filter shows ${troubled.length} troubled leagues`);
+    const size = win.getContentSize();
+    win.setContentSize(720, 900);
+    await delay(500);
+    await noOverflow("The Rivals view in a narrow window");
+    await screenshot("90b-rival-leagues-narrow.png");
+    win.setContentSize(size[0] ?? 1280, size[1] ?? 800);
+    await delay(400);
+
+    // A row opens its country; the card names the league, why and what it means.
+    const worst = troubled[0]?.country ?? "";
+    await click(`[data-testid="rival-leagues"] tbody tr[data-country="${worst}"] button`);
+    await wait(
+      `document.querySelector('[data-testid="country-card"]')?.dataset.country === "${worst}"`,
+    );
+    const openCard = async (countryId: string) => {
+      await pick("market-picker", countryId);
+      await wait(
+        `document.querySelector('[data-testid="country-card"]')?.dataset.country === "${countryId}"`,
+      );
+      await evaluate(
+        `(() => { const more = document.querySelector('[data-testid="more-rivals"]'); if (more && more.getAttribute('aria-expanded') !== 'true') more.click(); })()`,
+      );
+      await delay();
+      await evaluate(
+        `document.querySelector('.country-rivals li[data-sport="soccer"]').scrollIntoView({ block: "center" })`,
+      );
+      await delay();
+      return text('.country-rivals li[data-sport="soccer"]');
+    };
+    const cornered = await openCard(worst);
+    checkText("The cornered league's card", cornered);
+    if (!/Income down \d+% since \d{4}/.test(cornered) || !/defends here first/.test(cornered))
+      throw new Error(`The cornered league's card reads: ${cornered}`);
+    await screenshot("91-rival-league-cornered.png");
+    const fallen = troubled.find((row) => /Professional\s+Healthy/.test(row.text))?.country;
+    if (!fallen) throw new Error("No collapsed soccer league is listed");
+    const rebuilding = await openCard(fallen);
+    checkText("The rebuilding league's card", rebuilding);
+    // Going from one country's card to another must not leave the last one's controls behind.
+    const controls = await evaluate<number>(
+      `document.querySelectorAll('[data-testid="country-league-controls"]').length`,
+    );
+    if (controls > 1)
+      throw new Error(`The country card shows its league controls ${controls} times`);
+    if (!/No new broadcast or sponsor deals/.test(rebuilding))
+      throw new Error(`The rebuilding league's card reads: ${rebuilding}`);
+    await screenshot("91b-rival-league-rebuilding.png");
+    await click(".card-close");
+
+    // The League health lens on soccer's leagues.
+    await pick("map-lens", "health");
+    await wait(`!!document.querySelector('[data-testid="lens-sport"]')`);
+    await pick("lens-sport", "soccer");
+    await wait(`document.querySelector('[data-testid="lens-key"]')?.dataset.sport === "soccer"`);
+    await delay(400);
+    const key = await evaluate<{ total: number; listed: number; text: string }>(
+      `(() => { const key = document.querySelector('[data-testid="lens-key"]'); return { total: [...key.querySelectorAll('li[data-class]')].reduce((sum, li) => sum + Number(li.dataset.count), 0), listed: key.querySelectorAll('[data-testid="lens-listed"]').length, text: key.innerText }; })()`,
+    );
+    checkText("The soccer health key", key.text);
+    if (key.total !== 213 || key.listed < 2)
+      throw new Error(`The soccer health key counts ${key.total} and lists ${key.listed}`);
+    await noOverflow("The map with the sport menu");
+    await screenshot("92-rival-league-lens.png");
+    await click('[data-testid="lens-listed"]');
+    await wait(`!!document.querySelector('[data-testid="lens-bar"]')`);
+    const facts = await text('[data-testid="country-card"] .lens-card');
+    checkText("The soccer health card", facts);
+    await delay(300);
+    await screenshot("92b-rival-league-lens-card.png");
+    await click(".card-close");
+    win.setContentSize(720, 900);
+    await delay(500);
+    await noOverflow("The sport menu in a narrow window");
+    await screenshot("92c-rival-league-lens-narrow.png");
+    win.setContentSize(size[0] ?? 1280, size[1] ?? 800);
+    await delay(400);
+    await pick("map-lens", "fandom");
+    await wait(`!document.querySelector('[data-testid="lens-sport"]')`);
+
+    // The collapse, in the journal.
+    await click('[data-testid="events-open"]');
+    await wait(`document.querySelector('[data-testid="event-board"]').open`);
+    const NEWS = '.event-ticket[data-event-template="rival-league-collapsed"]';
+    if (!(await evaluate<boolean>(`!!document.querySelector('${NEWS}')`)))
+      await click('[data-testid="events-history"]');
+    await wait(`!!document.querySelector('${NEWS}')`, 5_000);
+    await click(NEWS);
+    await wait(`!!document.querySelector('[data-testid="event-story"] h3')`);
+    const news = await text('[data-testid="event-story"]');
+    checkText("The collapse's news", news);
+    if (!/Soccer league collapses in /.test(news) || !/from Elite to Professional/.test(news))
+      throw new Error(`The collapse's news reads: ${news}`);
+    await screenshot("93-rival-league-news.png");
+    await click('[data-testid="events-close"]');
+    return {
+      summary,
+      troubled: troubled.map((row) => row.text),
+      cornered,
+      rebuilding,
+      facts,
+      news,
+    };
+  } finally {
+    Object.assign(prompts, original);
+  }
+}

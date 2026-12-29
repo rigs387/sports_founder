@@ -652,7 +652,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `{{Voice}}`, past tense after the voice. The UI is `src/renderer/src/fans/FanVoice.tsx`: the card's
   section and the bubble, a child of `WorldMap` placed by the scene's `--pin-x`/`--pin-y`
   (`pinned`). Smoke: `src/main/fan-smoke.ts` (`SF_SMOKE_ONLY=fans`).
-- Rival leagues (GDD v1.50, build plan 2.41; steps 1 and 2 built) are
+- Rival leagues (GDD v1.50, build plan 2.41; steps 1 to 3 built) are
   `src/sim/rival-leagues.ts` and `GameState.rivalLeagues` (one list, countries then sports in
   order; a league is never removed), config `rivalLeagues`. `stepRivalLeagues` runs each quarter
   in `stepQuarter` after the rival AI, with no randomness. Money is at one scale at every tier
@@ -664,6 +664,13 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `stepRivals` serves a cornered league's country (`isCornered`) before any other front and buys no
   broadcast deal or sponsor lockout where a league is rebuilding (`isRebuilding`). Every run and the drift
   check print a Rival leagues line (`src/runner/rival-league-facts.ts`).
+  On screen: `CountrySnapshot.rivalLeagues` (no money figures: income only as a change from its
+  best quarter) feeds the country card's rival list, the Leagues tab's Rivals view
+  (`src/renderer/src/rival-leagues/`: `useRivalLeagueWords` has every line of reason and meaning)
+  and the League health lens's sport menu (`lensView(id, snapshot, sportId)`). Their news is
+  `leagueNews` in `rival-news-cards.ts`: Professional and Elite only, read at the year's end;
+  `RIVAL_NEWS_CARDS` is the order a year's rival news is told. Smoke:
+  `src/main/rival-leagues-smoke.ts` (`SF_SMOKE_ONLY=rival-leagues`).
 - Reversals (GDD v1.49, tech plan 2.40; built) are `src/sim/reversals.ts` and
   `GameState.reversals` (their own random stream, `running`, `quietSince`, `championships`, `marks`). Config `reversals`: a cause (with a
   rival or not), a 12-year strength curve, sizes and spread. `stepQuarter` reads

@@ -19,6 +19,7 @@ import { verifyMap } from "./map-smoke";
 import { verifyPopups } from "./popup-smoke";
 import { verifyRetirement } from "./retire-smoke";
 import { verifyReversals } from "./reversal-smoke";
+import { verifyRivalLeagues } from "./rival-leagues-smoke";
 import { verifyRivalNews } from "./rival-news-smoke";
 import { verifyAmendment } from "./rules-smoke";
 import type { FilePrompts } from "./save-files";
@@ -150,6 +151,12 @@ async function run(
     if (errors.length) throw new Error(JSON.stringify(errors));
     return;
   }
+  if (process.env.SF_SMOKE_ONLY === "rival-leagues") {
+    const only = await verifyRivalLeagues(win, outDir, filePrompts, screenshot);
+    console.log(`[smoke] ${JSON.stringify(only)}`);
+    if (errors.length) throw new Error(JSON.stringify(errors));
+    return;
+  }
   // `SF_SMOKE_ONLY=lenses` checks one step quickly while working on it; `npm run smoke` runs all.
   if (process.env.SF_SMOKE_ONLY === "lenses") {
     const only = await verifyLenses(win, outDir, filePrompts, screenshot);
@@ -225,6 +232,7 @@ async function run(
   const fans = await verifyFans(win, outDir, filePrompts, screenshot);
   // Rival news, direction and fights between rivals (GDD v1.47 topic 5) on the late-game save.
   const rivalNews = await verifyRivalNews(win, outDir, filePrompts, screenshot);
+  const rivalLeagues = await verifyRivalLeagues(win, outDir, filePrompts, screenshot);
   // The map lenses (GDD v1.48), at turn 40 and late in the same campaign.
   const lenses = await verifyLenses(win, outDir, filePrompts, screenshot);
   if (errors.length || remoteRequests.length)
@@ -264,6 +272,7 @@ async function run(
     spendLevels,
     reversals,
     rivalNews,
+    rivalLeagues,
     lenses,
     retirement,
     errors,

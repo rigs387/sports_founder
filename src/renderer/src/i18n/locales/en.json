@@ -488,6 +488,18 @@
         "title": "{{subject}} breaks into {{country}}",
         "body": "{{Voice}} found a new following in {{country}}: {{subject}} now has a real hardcore base there, and it will be fighting for the same fans as you."
       },
+      "rival-league-collapsed": {
+        "title": "{{subject}} league collapses in {{country}}",
+        "body": "{{Voice}} could not pay the wages in {{country}}. The league drops from {{tier}} to {{toTier}}, and there will be no new broadcast or sponsor deals against you there until it is back."
+      },
+      "rival-league-troubled": {
+        "title": "{{subject}} league struggles in {{country}}",
+        "body": "{{Voice}} admitted that the {{tier}} league in {{country}} costs more than it earns. Expect that country to be defended before any other."
+      },
+      "rival-league-returned": {
+        "title": "{{subject}} league climbs back in {{country}}",
+        "body": "{{Voice}} celebrated in {{country}}: the league is {{tier}} again, and new broadcast and sponsor deals against you are possible there once more."
+      },
       "tradition-born": {
         "title": "A tradition is born: {{name}}",
         "title_v1": "{{name}} becomes a tradition",
@@ -2085,6 +2097,32 @@
     "moreRivals": "+{{count}} more",
     "fewerRivals": "Show fewer"
   },
+  "rivalLeagues": {
+    "switch": "Whose leagues",
+    "yours": "Yours",
+    "rivals": "Rivals",
+    "summary": "{{troubled, number}} of {{count, number}} Professional and Elite rival leagues in trouble or rebuilding",
+    "sport": "Sport",
+    "allSports": "All sports",
+    "none": "No Professional or Elite league.",
+    "name": "{{sport}}, {{country}}",
+    "columns": {
+      "league": "League",
+      "tier": "Tier",
+      "health": "Health",
+      "hardcore": "Hardcore",
+      "why": "Why"
+    },
+    "down": "Income down {{value, number(style: percent; maximumFractionDigits: 0)}} since {{year}}",
+    "downShort": "income down {{value, number(style: percent; maximumFractionDigits: 0)}}",
+    "whyRebuilding": "Climbing back to {{tier}}. {{reason}}",
+    "noTrouble": "—",
+    "costs": "Costs have outgrown its income",
+    "costsShort": "costs too high",
+    "rebuilding": "Rebuilding since its collapse in {{year}}",
+    "cornered": "Cornered: defends here first",
+    "noDeals": "No new broadcast or sponsor deals against you here until it is {{tier}} again"
+  },
   "lens": {
     "menu": "Map shows",
     "names": {
@@ -2095,6 +2133,7 @@
       "spread": "Spread",
       "affinity": "Affinity"
     },
+    "leaguesOf": "Leagues of",
     "rivalsHidden": "Rival rings are hidden while this map is showing.",
     "keyLabel": "Map key",
     "previous": "Previous country",
@@ -2113,6 +2152,7 @@
     "years_other": "about {{count}} years",
     "card": {
       "health": "The league",
+      "rivalHealth": "{{sport}} league",
       "finances": "What it brings in",
       "spread": "How the sport gets here",
       "affinity": "How it suits your sport"
@@ -2151,6 +2191,13 @@
         "stepDown": "drop it a tier",
         "focus": "focus here"
       }
+    },
+    "rivalHealth": {
+      "heading": "{{sport}} leagues",
+      "list": "In trouble",
+      "listEmpty": "No league is in trouble.",
+      "none": "No {{sport}} league here.",
+      "league": "{{sport}} · {{tier}} league"
     },
     "finances": {
       "heading": "Share of the fund's income",

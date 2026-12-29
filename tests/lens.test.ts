@@ -91,6 +91,8 @@ describe("map lenses", () => {
     expect(total).toBeCloseTo(dues + levy, 6);
     expect(total).toBeGreaterThan(0);
     const view = lensView("finances", shot);
+    // Only the health lens can show a rival's leagues.
+    expect(lensView("finances", shot, "soccer")).toEqual(view);
     const pays = (id: string | undefined) => {
       const league = shot.countries.find((c) => c.countryId === id)?.league;
       return league ? fundIncome(league) : 0;

@@ -1,18 +1,28 @@
 import { RIVAL_NEWS_CARDS, type RivalNewsCard } from "../content";
-import { turnsFor } from "./calendar";
+import { QUARTERS_PER_YEAR, turnsFor } from "./calendar";
 import type { EventState } from "./events-state";
-import { type GameState, type Landmark, PLAYER_INDEX, type World } from "./types";
+import {
+  type GameState,
+  type Landmark,
+  type LeagueTierId,
+  PLAYER_INDEX,
+  type World,
+} from "./types";
 
 // Rival news as toasts (GDD v1.47 topic 5): minor moments in the rival's voice, told from the
 // year's rival news landmarks (`rival-news.ts`), no moment slot. A rival leading a country or
 // breaking into one is told only in the player's markets (the card's minFans of the player's
 // fans there); a sport passing another worldwide runs on the wire, told in the player's biggest
-// market. At most `events.settings.rivalNews.perYear` a year: worldwide passes first, then new
-// leaders, then break-ins, each biggest market first. A card's country cooldown keeps a close
+// market. A rival's Professional or Elite league in trouble, collapsed or back at its old tier (GDD
+// v1.50) is told at the end of its year, as it stands then. At most
+// `events.settings.rivalNews.perYear` a year, in RIVAL_NEWS_CARDS order, each biggest market first. A card's country cooldown keeps a close
 // race in one country from coming back as news every year.
 
 /** The landmark each rival news card tells. */
 const TOLD: Record<RivalNewsCard, Landmark["kind"]> = {
+  "rival-league-collapsed": "rivalLeagueCollapsed",
+  "rival-league-troubled": "rivalLeagueTroubled",
+  "rival-league-returned": "rivalLeagueReturned",
   "sport-passed": "sportPassed",
   "rival-new-leader": "rivalLeads",
   "rival-breaks-in": "rivalBreaksIn",
@@ -41,6 +51,40 @@ interface Told {
   /** The sport the news is about, and the other sport it names (null for none). */
   sportId: string;
   otherId: string | null;
+  league?: { tier: LeagueTierId; to: LeagueTierId };
+}
+
+type LeagueLandmark = Extract<
+  Landmark,
+  { kind: "rivalLeagueTroubled" | "rivalLeagueCollapsed" | "rivalLeagueReturned" }
+>;
+const isLeagueNews = (l: Landmark): l is LeagueLandmark =>
+  l.kind === "rivalLeagueTroubled" ||
+  l.kind === "rivalLeagueCollapsed" ||
+  l.kind === "rivalLeagueReturned";
+const isBig = (tier: LeagueTierId) => tier === "professional" || tier === "elite";
+
+/**
+ * The league news of the year that ends this quarter (GDD v1.50): leagues fail in any quarter, but
+ * share the year's places with the news read from its record. Only what still holds: trouble that
+ * ended in a collapse, or has passed, is not told.
+ */
+export function leagueNews(
+  state: Pick<GameState, "quarter" | "landmarks" | "rivalLeagues">,
+): Landmark[] {
+  if (state.quarter === 0 || state.quarter % QUARTERS_PER_YEAR !== 0) return [];
+  const from = state.quarter - QUARTERS_PER_YEAR;
+  const news = state.landmarks
+    .filter(isLeagueNews)
+    .filter((l) => l.quarter > from && isBig(l.kind === "rivalLeagueCollapsed" ? l.from : l.tier));
+  const key = (l: { countryId: string; sportId: string }) => `${l.countryId}/${l.sportId}`;
+  const collapsed = new Set(news.filter((l) => l.kind === "rivalLeagueCollapsed").map(key));
+  const troubled = new Set(state.rivalLeagues.filter((l) => l.health !== "healthy").map(key));
+  return news.filter(
+    (l) =>
+      l.kind === "rivalLeagueCollapsed" ||
+      (!collapsed.has(key(l)) && (l.kind === "rivalLeagueReturned" || troubled.has(key(l)))),
+  );
 }
 
 /** What one landmark would tell, before the cap; null when it is not news to this player. */
@@ -72,6 +116,28 @@ function told(landmark: Landmark, market: string | null): Told | null {
         sportId: landmark.sportId,
         otherId: null,
       };
+    case "rivalLeagueCollapsed":
+      return {
+        card: "rival-league-collapsed",
+        landmark,
+        countryId: landmark.countryId,
+        sportId: landmark.sportId,
+        otherId: null,
+        league: { tier: landmark.from, to: landmark.to },
+      };
+    case "rivalLeagueTroubled":
+    case "rivalLeagueReturned":
+      return {
+        card:
+          landmark.kind === "rivalLeagueTroubled"
+            ? "rival-league-troubled"
+            : "rival-league-returned",
+        landmark,
+        countryId: landmark.countryId,
+        sportId: landmark.sportId,
+        otherId: null,
+        league: { tier: landmark.tier, to: landmark.tier },
+      };
     default:
       return null;
   }
@@ -92,7 +158,8 @@ export function offerRivalNewsCards(
   );
   const market = biggestMarket(state);
   const order = RIVAL_NEWS_CARDS.map((id) => TOLD[id]);
-  const candidates = recent
+  const yearOf = (landmark: Landmark) => Math.ceil(landmark.quarter / QUARTERS_PER_YEAR);
+  const candidates = [...recent.filter((l) => !isLeagueNews(l)), ...leagueNews(state)]
     .flatMap((landmark) => {
       const news = told(landmark, market);
       return news ? [news] : [];
@@ -104,7 +171,7 @@ export function offerRivalNewsCards(
     })
     .sort(
       (a, b) =>
-        a.landmark.quarter - b.landmark.quarter ||
+        yearOf(a.landmark) - yearOf(b.landmark) ||
         order.indexOf(a.landmark.kind) - order.indexOf(b.landmark.kind) ||
         playerFans(state, b.countryId) - playerFans(state, a.countryId),
     );
@@ -112,12 +179,11 @@ export function offerRivalNewsCards(
   const pending = [...events.pending];
   const offered = { ...events.offered };
   let nextId = events.nextId;
-  const perQuarter = new Map<number, number>();
+  const toldInYear = new Map<number, number>();
   for (const news of candidates) {
     const card = cards.get(news.card);
     if (!card) continue;
-    // The facts are read once a year, at the year's end: a year's news shares one quarter.
-    const count = perQuarter.get(news.landmark.quarter) ?? 0;
+    const count = toldInYear.get(yearOf(news.landmark)) ?? 0;
     if (count >= perYear) continue;
     const key = card.scope === "campaign" ? card.id : `${card.id}/${news.countryId}`;
     // Cooldowns run between turns: one year's news may tell several passes at once.
@@ -131,7 +197,7 @@ export function offerRivalNewsCards(
     const country = state.countries.find((c) => c.countryId === news.countryId);
     const fans = country?.fans[PLAYER_INDEX];
     if (!country || !fans) continue;
-    perQuarter.set(news.landmark.quarter, count + 1);
+    toldInYear.set(yearOf(news.landmark), count + 1);
     offered[key] = state.turn;
     const rivalId = news.sportId === "player" ? news.otherId : news.sportId;
     pending.push({
@@ -156,7 +222,11 @@ export function offerRivalNewsCards(
         championship: null,
         legacy: null,
         stoppage: null,
-        rivalNews: { sportId: news.sportId, otherId: news.otherId },
+        rivalNews: {
+          sportId: news.sportId,
+          otherId: news.otherId,
+          ...(news.league && { league: news.league }),
+        },
       },
       resolution: null,
     });

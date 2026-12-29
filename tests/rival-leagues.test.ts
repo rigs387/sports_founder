@@ -1,15 +1,22 @@
 import { describe, expect, it } from "vitest";
+import { lensView } from "../src/renderer/src/lens/lens";
+import { rivalLeagueRows } from "../src/renderer/src/rival-leagues/rows";
 import {
   checkInvariants,
   createCampaign,
   deserializeSave,
   type EscalationLevel,
+  eventRecordSchema,
   type GameState,
+  type Landmark,
   type LeagueTierId,
+  landmarks,
+  offerRivalNewsCards,
   qualifiedTier,
   type RivalLeague,
   runTurns,
   serializeSave,
+  snapshot,
   stepRivalLeague,
   stepRivalLeagues,
   stepRivals,
@@ -161,6 +168,64 @@ describe("rival leagues", () => {
       });
       expect(step.countries.filter((c, i) => c !== state.countries[i])).toHaveLength(1);
     }
+  });
+
+  it("shows the player its tier, health and lost income, with no money figures", () => {
+    const state = withLeague({
+      health: "struggling",
+      tier: "professional",
+      peakIncome: england.peakIncome * 2,
+      fell: { tier: "elite", quarter: 0 },
+    });
+    const shot = snapshot(state, world);
+    const league = shot.countries[countryIndex(world, "england")]?.rivalLeagues.find(
+      (l) => l.sportId === "soccer",
+    );
+    expect(league).toEqual({
+      sportId: "soccer",
+      tier: "professional",
+      health: "struggling",
+      incomeChange: expect.closeTo(-0.5, 3),
+      peakYear: 2026,
+      rebuilding: { tier: "elite", year: 2026 },
+    });
+    // The Rivals view puts it first; the health lens lists it and colors every country once.
+    const rows = rivalLeagueRows(shot);
+    expect(rows[0]?.country.countryId).toBe("england");
+    expect(rows.every((r) => ["professional", "elite"].includes(r.league.tier))).toBe(true);
+    const view = lensView("health", shot, "soccer");
+    expect(view.listed).toEqual(["england"]);
+    expect(view.fills.get("england")).toBe("struggling");
+    expect(view.classes.some((row) => row.id === "watch")).toBe(false);
+    expect([...view.counts.values()].reduce((a, b) => a + b, 0)).toBe(world.countries.length);
+  });
+
+  it("is news once a year, a collapse before all else, and only while it still holds", () => {
+    const told = (state: GameState, recent: Landmark[] = []) =>
+      offerRivalNewsCards(state, world, recent, { ...state.events, pending: [] }).pending;
+    const base = withLeague({ health: "struggling" });
+    const known = (landmarksToTell: Landmark[], quarter = 8): GameState => ({
+      ...base,
+      quarter,
+      countries: base.countries.map((c) => ({
+        ...c,
+        fans: c.fans.map((f, i) => (i === 0 ? { ...f, casual: 50_000 } : f)),
+      })),
+      landmarks: landmarksToTell,
+    });
+    const trouble = landmarks.rivalLeagueTroubled(1, 5, "england", "soccer", "elite");
+    const fell = landmarks.rivalLeagueCollapsed(1, 6, "germany", "soccer", "elite", "professional");
+    const pass = landmarks.sportPassed(1, 8, "rugby", "baseball", 2027);
+    const news = told(known([trouble, fell]), [pass]);
+    expect(news.map((e) => e.templateId)).toEqual(["rival-league-collapsed", "sport-passed"]);
+    expect(news[0]?.facts.rivalNews?.league).toEqual({ tier: "elite", to: "professional" });
+    expect(JSON.stringify(eventRecordSchema.parse(news[0]))).toBe(JSON.stringify(news[0]));
+    expect(told(known([trouble])).map((e) => e.templateId)).toEqual(["rival-league-troubled"]);
+    // Not before the year ends, not when it has passed, and not for small leagues.
+    expect(told(known([trouble], 7))).toEqual([]);
+    expect(told({ ...known([trouble]), rivalLeagues: start.rivalLeagues })).toEqual([]);
+    const small = landmarks.rivalLeagueCollapsed(1, 6, "germany", "rugby", "semi-pro", "amateur");
+    expect(told(known([small]))).toEqual([]);
   });
 
   it("is defended before any other country while cornered, whatever the level", () => {

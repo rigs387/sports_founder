@@ -11,6 +11,7 @@ import type {
 import { TraditionList } from "../culture/traditions";
 import { useTermVars } from "../identity/terms";
 import { geometry } from "../map/model";
+import { useRivalLeagueWords } from "../rival-leagues/words";
 import { SportChip } from "../sports/SportChip";
 import { sportName } from "../standings/StandingsPanel";
 import { useGameStore } from "../state/game-store";
@@ -231,7 +232,7 @@ export function CountryCard({
           )}
         </div>
         {leagueControls}
-        <CountryRivals key={country.countryId} country={country} />
+        <CountryRivals key={`rivals/${country.countryId}`} country={country} />
         {(held.length > 0 || rivalHeld.length > 0 || inductees.length > 0) && (
           <section className="culture-section" data-testid="country-traditions">
             <h3>{t("culture.heading")}</h3>
@@ -298,6 +299,7 @@ const RIVALS_SHOWN = 3;
 function CountryRivals({ country }: { country: CountrySnapshot }) {
   const { t, i18n } = useTranslation();
   const { snapshot, names } = useGameStore();
+  const words = useRivalLeagueWords();
   const [expanded, setExpanded] = useState(false);
   if (!snapshot) return null;
   const rivals = country.sports.filter(
@@ -318,6 +320,8 @@ function CountryRivals({ country }: { country: CountrySnapshot }) {
           const moves = defense?.countermoves ?? [];
           const contesting = defense?.contesting ?? [];
           const dominant = sport.sportId === country.dominantRivalId;
+          const league = country.rivalLeagues.find((l) => l.sportId === sport.sportId);
+          const reason = league && words.reason(league);
           return (
             <li
               key={sport.sportId}
@@ -356,6 +360,26 @@ function CountryRivals({ country }: { country: CountrySnapshot }) {
                     </span>
                   )}
                 </small>
+                {league && (
+                  <p
+                    className="country-rival-league"
+                    data-testid="rival-league"
+                    data-health={league.health}
+                    data-rebuilding={league.rebuilding !== null}
+                  >
+                    <span>{t("map.leagueName", { tier: t(`league.tiers.${league.tier}`) })}</span>
+                    <span className={`health-pill ${league.health}`}>
+                      {t(`league.healthLevels.${league.health}`)}
+                    </span>
+                  </p>
+                )}
+                {league && reason && (
+                  <small className="country-rival-trouble" data-testid="rival-league-reason">
+                    {[reason, ...words.meanings(league)].map((line) => (
+                      <span key={line}>{line}</span>
+                    ))}
+                  </small>
+                )}
                 {contesting.length > 0 && (
                   <small className="country-rival-contesting" data-testid="rival-contesting">
                     {t("map.rivalContesting", {

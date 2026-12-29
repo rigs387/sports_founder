@@ -32,6 +32,8 @@ export interface LensBadge {
 
 export interface LensView {
   id: KeyLensId;
+  /** Whose leagues the health lens shows (GDD v1.50): "player", or a rival. */
+  sportId: string;
   /** The key's rows, in order. */
   classes: LensClass[];
   /** Each country's fill, by class id. */
@@ -140,6 +142,9 @@ export function fitAverages(snapshot: TurnSnapshot): number[] {
   return sums.map(({ share, count }) => (count > 0 ? share / count : 0));
 }
 
+export const rivalLeagueIn = (country: CountrySnapshot, sportId: string) =>
+  country.rivalLeagues.find((league) => league.sportId === sportId);
+
 interface Placed {
   fill: string;
   /** The key row, when it is not the fill's. */
@@ -155,6 +160,20 @@ function placeHealth({ league }: CountrySnapshot): Placed {
     fill: league.health,
     badge: {
       glyph: TROUBLE_GLYPHS[reason ?? "recovering"],
+      color: league.health === "struggling" ? "--lens-struggling" : "--lens-collapse",
+    },
+  };
+}
+
+/** A rival's leagues in the same colors (GDD v1.50): only money troubles them. */
+function placeRivalHealth(country: CountrySnapshot, sportId: string): Placed {
+  const league = rivalLeagueIn(country, sportId);
+  if (!league) return { fill: "none" };
+  if (league.health === "healthy") return { fill: league.tier };
+  return {
+    fill: league.health,
+    badge: {
+      glyph: TROUBLE_GLYPHS.money,
       color: league.health === "struggling" ? "--lens-struggling" : "--lens-collapse",
     },
   };
@@ -210,7 +229,18 @@ function listCountries(id: KeyLensId, snapshot: TurnSnapshot): CountrySnapshot[]
   }
 }
 
-export function lensView(id: KeyLensId, snapshot: TurnSnapshot): LensView {
+/** A rival's leagues in trouble, the nearest to collapse first, then the biggest. */
+function listRivalHealth(snapshot: TurnSnapshot, sportId: string): CountrySnapshot[] {
+  const rung = (c: CountrySnapshot) => Number(rivalLeagueIn(c, sportId)?.health === "struggling");
+  const fans = (c: CountrySnapshot) => c.sports.find((s) => s.sportId === sportId)?.hardcore ?? 0;
+  return snapshot.countries
+    .filter((c) => (rivalLeagueIn(c, sportId)?.health ?? "healthy") !== "healthy")
+    .sort((a, b) => rung(a) - rung(b) || fans(b) - fans(a));
+}
+
+/** `sportId` is whose leagues the health lens shows; the other lenses are always the player's. */
+export function lensView(id: KeyLensId, snapshot: TurnSnapshot, sportId = "player"): LensView {
+  const rival = id === "health" && sportId !== "player";
   const fills = new Map<string, string>();
   const counts = new Map<string, number>();
   const badges = new Map<string, LensBadge>();
@@ -219,7 +249,9 @@ export function lensView(id: KeyLensId, snapshot: TurnSnapshot): LensView {
   for (const country of snapshot.countries) {
     const placed: Placed =
       id === "health"
-        ? placeHealth(country)
+        ? rival
+          ? placeRivalHealth(country, sportId)
+          : placeHealth(country)
         : id === "finances"
           ? placeFinances(country, total)
           : id === "spread"
@@ -232,10 +264,14 @@ export function lensView(id: KeyLensId, snapshot: TurnSnapshot): LensView {
     if (row === "watch") rings.add(country.countryId);
   }
   // Every troubled league is listed; the other lists stop where they stop being useful.
-  const listed = listCountries(id, snapshot).map((country) => country.countryId);
+  const listed = (rival ? listRivalHealth(snapshot, sportId) : listCountries(id, snapshot)).map(
+    (country) => country.countryId,
+  );
   return {
     id,
-    classes: LENS_CLASSES[id],
+    sportId: rival ? sportId : "player",
+    // Watching is for the player's own leagues.
+    classes: rival ? HEALTH.filter((row) => row.id !== "watch") : LENS_CLASSES[id],
     fills,
     counts,
     badges,

@@ -25,6 +25,7 @@ import { OffseasonScreen } from "./offseason/OffseasonScreen";
 import { RetireControl } from "./retrospective/RetireControl";
 import { RetrospectiveScreen } from "./retrospective/RetrospectiveScreen";
 import { ReversalLines, ReversalStrip } from "./reversals/ReversalStrip";
+import { SPORT_ORDER } from "./sports/palette";
 import { SportChip } from "./sports/SportChip";
 import { TopSportLegend } from "./sports/TopSportLegend";
 import { StandingsPanel, sportName } from "./standings/StandingsPanel";
@@ -52,6 +53,8 @@ export function App() {
   const [lens, setLens] = useState<LensId>("fandom");
   const topSport = lens === "topSport";
   // The country pointed at in the key's list, as if on the map (GDD v1.48).
+  // Whose leagues the League health lens shows (GDD v1.50).
+  const [leaguesOf, setLeaguesOf] = useState("player");
   const [listed, setListed] = useState<string | null>(null);
   const [standings, setStandings] = useState(false);
   const [rivals, setRivals] = useState(true);
@@ -61,6 +64,7 @@ export function App() {
     if (campaignRevision === 0) return;
     setOverview(null);
     setHover(null);
+    setLeaguesOf("player");
     setCommand((previous) => ({ kind: "home", serial: previous.serial + 1 }));
   }, [campaignRevision]);
   useEffect(() => {
@@ -68,8 +72,8 @@ export function App() {
   }, [loadSetup]);
   // A lens's colors, marks and list (GDD v1.48), worked out once a snapshot.
   const view = useMemo(
-    () => (snapshot && isKeyLens(lens) ? lensView(lens, snapshot) : null),
-    [snapshot, lens],
+    () => (snapshot && isKeyLens(lens) ? lensView(lens, snapshot, leaguesOf) : null),
+    [snapshot, lens, leaguesOf],
   );
   const news = snapshot ? bigMoments(snapshot.events).length : 0;
   const fullPage =
@@ -566,8 +570,18 @@ export function App() {
             lensFacts={
               view && (
                 <section className="lens-card">
-                  <h3>{t(`lens.card.${view.id}`)}</h3>
-                  <LensFacts lens={view.id} country={selected} snapshot={snapshot} names={names} />
+                  <h3>
+                    {t(`lens.card.${view.sportId === "player" ? view.id : "rivalHealth"}`, {
+                      sport: sportName(snapshot, names, view.sportId),
+                    })}
+                  </h3>
+                  <LensFacts
+                    lens={view.id}
+                    sportId={view.sportId}
+                    country={selected}
+                    snapshot={snapshot}
+                    names={names}
+                  />
                 </section>
               )
             }
@@ -575,7 +589,7 @@ export function App() {
               selected.league && (
                 <details
                   className="country-league-controls"
-                  key={selected.countryId}
+                  key={`controls/${selected.countryId}`}
                   data-testid="country-league-controls"
                 >
                   <summary>{t("league.manage.heading")}</summary>
@@ -614,7 +628,13 @@ export function App() {
               <span aria-hidden="true">&#8599;</span>
             </div>
             {view && names ? (
-              <LensFacts lens={view.id} country={hovered} snapshot={snapshot} names={names} />
+              <LensFacts
+                lens={view.id}
+                sportId={view.sportId}
+                country={hovered}
+                snapshot={snapshot}
+                names={names}
+              />
             ) : (
               <>
                 <div className="quick-body">
@@ -752,6 +772,25 @@ export function App() {
             ))}
           </select>
         </label>
+        {lens === "health" && snapshot && names && (
+          <label className="lens-menu" hidden={fullPage}>
+            <span>{t("lens.leaguesOf")}</span>
+            <select
+              value={leaguesOf}
+              data-testid="lens-sport"
+              onChange={(event) => {
+                setListed(null);
+                setLeaguesOf(event.currentTarget.value);
+              }}
+            >
+              {SPORT_ORDER.map((id) => (
+                <option key={id} value={id}>
+                  {sportName(snapshot, names, id)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="map-legend" hidden={fullPage || lens !== "fandom"}>
           <span>{t("map.strength")}</span>
           <div className="legend-swatches">

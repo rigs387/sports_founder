@@ -112,7 +112,15 @@ export const TRADITION_CARD_IDS: readonly (readonly [string, TraditionCard])[] =
  * Rival news (GDD v1.47 topic 5), picked by id in this order within a year: a sport passing
  * another worldwide, a rival becoming a country's #1, a rival breaking into a country.
  */
-export const RIVAL_NEWS_CARDS = ["sport-passed", "rival-new-leader", "rival-breaks-in"] as const;
+/** Rival news (GDD v1.47, v1.50), in the order a year's news is told. */
+export const RIVAL_NEWS_CARDS = [
+  "rival-league-collapsed",
+  "sport-passed",
+  "rival-new-leader",
+  "rival-league-returned",
+  "rival-league-troubled",
+  "rival-breaks-in",
+] as const;
 export type RivalNewsCard = (typeof RIVAL_NEWS_CARDS)[number];
 /**
  * A reversal's cards (GDD v1.49), picked by `reversal`: each cause's own (its start, and its
