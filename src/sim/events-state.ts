@@ -177,7 +177,19 @@ export const eventRecordSchema = z.strictObject({
         otherId: z.string().min(1).nullable(),
         /** League news (GDD v1.50): the tier in trouble, returned to or fallen from, and to. */
         league: z.strictObject({ tier: leagueTierSchema, to: leagueTierSchema }).optional(),
+        /** A legend's retirement (GDD v1.50): the name and the career's honors. */
+        legend: z
+          .strictObject({
+            name: z.string().min(1),
+            mvps: z.int().nonnegative(),
+            awards: z.int().nonnegative(),
+          })
+          .optional(),
       })
+      .optional(),
+    /** Who won a rival's world championship and its MVP (GDD v1.50 topic 3); none before 2030. */
+    rivalChampion: z
+      .strictObject({ countryId: z.string().min(1), mvp: z.string().min(1) })
       .optional(),
     /** A relocation ask (GDD v1.41): the club and its old and new town. */
     relocation: z
@@ -229,6 +241,8 @@ export const eventRecordSchema = z.strictObject({
         low: z.int().nonnegative(),
         high: z.int().nonnegative(),
         answer: z.enum(REVERSAL_ANSWERS).nullable(),
+        /** The once-in-a-generation star it is about (GDD v1.50 topic 3). */
+        star: z.string().min(1).optional(),
       })
       .optional(),
     /** The personal story a card tells (GDD v1.49, step 6), and the choice by then. */

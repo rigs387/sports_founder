@@ -572,6 +572,15 @@ export type Landmark =
       /** The same tier for an Amateur league, which has nowhere lower to go. */
       to: LeagueTierId;
     }
+  /** A rival sport's star retired a legend (GDD v1.50 topic 3). */
+  | {
+      kind: "rivalLegendRetired";
+      turn: number;
+      quarter: number;
+      countryId: string;
+      sportId: string;
+      starId: number;
+    }
   /** A sport passed another in world Fandom Score (GDD v1.47 topic 5), read at a year's end. */
   | {
       kind: "sportPassed";
@@ -1234,6 +1243,48 @@ export interface GameState {
   fanVoices: FanVoicesState;
   /** Every rival's league in each country, countries then sports in order (GDD v1.50). */
   rivalLeagues: RivalLeague[];
+  /** Rival sports' named stars and their honors (GDD v1.50 topic 3): no rule reads them. */
+  rivalStars: RivalStarsState;
+}
+
+/** A rival sport's star (GDD v1.50; src/sim/rival-stars.ts): an invented person with a record. */
+export interface RivalStar {
+  id: number;
+  sportId: string;
+  countryId: string;
+  name: string;
+  bornYear: number;
+  /** The year they became a star. */
+  sinceYear: number;
+  peakSkill: number;
+  skill: number;
+  finalSeason: boolean;
+  /** World championships they were MVP of. */
+  mvpYears: number[];
+  /** Years they were their sport's Player of the Year. */
+  awardYears: number[];
+  /** The "once-in-a-generation star" reversals they are the star of. */
+  reversalIds: number[];
+  /** Their last year as a star; null while they play. */
+  leftYear: number | null;
+}
+
+export interface RivalStarsState {
+  /** Their own random stream. */
+  rng: number[];
+  nextId: number;
+  active: RivalStar[];
+  /** Everyone who has retired or faded away, in that order. */
+  past: RivalStar[];
+  /** Rival world championships with a winner on record, oldest first. */
+  championships: {
+    sportId: string;
+    quarter: number;
+    championId: string;
+    mvpId: number;
+    /** Nobody knew the MVP before. */
+    breakthrough: boolean;
+  }[];
 }
 
 /** One rival's league in one country (GDD v1.50; src/sim/rival-leagues.ts). */

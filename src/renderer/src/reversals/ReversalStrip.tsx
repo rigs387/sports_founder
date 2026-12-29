@@ -22,6 +22,7 @@ function useReversalWords(names: Names) {
   const vars = (reversal: ReversalSnapshot) => ({
     country: names.countries[reversal.countryId] ?? reversal.countryId,
     sport: names.sports[reversal.sportId ?? ""] ?? "",
+    ...(reversal.star !== null && { star: reversal.star, context: "star" }),
   });
   return {
     cause: (reversal: ReversalSnapshot) =>

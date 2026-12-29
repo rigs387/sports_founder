@@ -1425,6 +1425,21 @@ export const configFileSchema = z.strictObject({
     calmQuarters: z.int().min(1),
     climbQuarters: z.int().min(1),
   }),
+  /** Rival stars (GDD v1.50 topic 3): see content/config.yaml. */
+  rivalStars: z.strictObject({
+    places: z.record(z.string(), z.int().min(0)),
+    sizePower: z.number().min(0),
+    peakLift: z.number(),
+    breakthroughLift: z.number().min(0),
+    form: unitInterval,
+    championshipsFromYear: z.int(),
+    generationMaxAge: z.int().min(1),
+    legend: z.strictObject({
+      mvp: z.number().min(0),
+      award: z.number().min(0),
+      points: z.number().positive(),
+    }),
+  }),
   /** The federation fund (GDD v1.44, tech plan 2.35): see content/config.yaml. */
   federation: z.strictObject({
     seedQuarters: z.number().min(0),

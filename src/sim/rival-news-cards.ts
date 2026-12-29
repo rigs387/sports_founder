@@ -14,7 +14,7 @@ import {
 // breaking into one is told only in the player's markets (the card's minFans of the player's
 // fans there); a sport passing another worldwide runs on the wire, told in the player's biggest
 // market. A rival's Professional or Elite league in trouble, collapsed or back at its old tier (GDD
-// v1.50) is told at the end of its year, as it stands then. At most
+// v1.50) is told at the end of its year, as it stands then, and so is a legend's retirement. At most
 // `events.settings.rivalNews.perYear` a year, in RIVAL_NEWS_CARDS order, each biggest market first. A card's country cooldown keeps a close
 // race in one country from coming back as news every year.
 
@@ -23,6 +23,7 @@ const TOLD: Record<RivalNewsCard, Landmark["kind"]> = {
   "rival-league-collapsed": "rivalLeagueCollapsed",
   "rival-league-troubled": "rivalLeagueTroubled",
   "rival-league-returned": "rivalLeagueReturned",
+  "rival-legend-retired": "rivalLegendRetired",
   "sport-passed": "sportPassed",
   "rival-new-leader": "rivalLeads",
   "rival-breaks-in": "rivalBreaksIn",
@@ -52,6 +53,7 @@ interface Told {
   sportId: string;
   otherId: string | null;
   league?: { tier: LeagueTierId; to: LeagueTierId };
+  legend?: { name: string; mvps: number; awards: number };
 }
 
 type LeagueLandmark = Extract<
@@ -88,8 +90,20 @@ export function leagueNews(
 }
 
 /** What one landmark would tell, before the cap; null when it is not news to this player. */
-function told(landmark: Landmark, market: string | null): Told | null {
+function told(state: GameState, landmark: Landmark, market: string | null): Told | null {
   switch (landmark.kind) {
+    case "rivalLegendRetired": {
+      const star = state.rivalStars.past.find((s) => s.id === landmark.starId);
+      if (!star) return null;
+      return {
+        card: "rival-legend-retired",
+        landmark,
+        countryId: landmark.countryId,
+        sportId: landmark.sportId,
+        otherId: null,
+        legend: { name: star.name, mvps: star.mvpYears.length, awards: star.awardYears.length },
+      };
+    }
     case "sportPassed":
       return market === null
         ? null
@@ -161,7 +175,7 @@ export function offerRivalNewsCards(
   const yearOf = (landmark: Landmark) => Math.ceil(landmark.quarter / QUARTERS_PER_YEAR);
   const candidates = [...recent.filter((l) => !isLeagueNews(l)), ...leagueNews(state)]
     .flatMap((landmark) => {
-      const news = told(landmark, market);
+      const news = told(state, landmark, market);
       return news ? [news] : [];
     })
     .filter((news) => {
@@ -226,6 +240,7 @@ export function offerRivalNewsCards(
           sportId: news.sportId,
           otherId: news.otherId,
           ...(news.league && { league: news.league }),
+          ...(news.legend && { legend: news.legend }),
         },
       },
       resolution: null,

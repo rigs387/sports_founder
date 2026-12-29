@@ -47,6 +47,7 @@ import { type ResentmentSnapshot, resentmentSnapshot } from "./resentment";
 import { type RetrospectiveSnapshot, retrospectiveSnapshot } from "./retrospective";
 import { type ReversalSnapshot, reversalsSnapshot } from "./reversal-snapshot";
 import { type RivalLeagueSnapshot, rivalLeagueSnapshots } from "./rival-leagues";
+import { type RivalStarSnapshot, rivalStarsSnapshot } from "./rival-stars";
 import { type RulesSnapshot, rulesSnapshot } from "./rules";
 import { shapeFactors } from "./shape";
 import { computeExposure, outboundStrengths } from "./spread";
@@ -334,6 +335,8 @@ export interface TurnSnapshot {
   lifeStories: LifeStorySnapshot[];
   /** The regulars who speak for their markets now (GDD v1.49, step 7). */
   fanVoices: FanVoiceSnapshot[];
+  /** Rival sports' stars playing now (GDD v1.50 topic 3), by sport, the most honored first. */
+  rivalStars: RivalStarSnapshot[];
   landmarkCount: number;
   events: EventSnapshot[];
   eventHistory: EventState["history"];
@@ -722,6 +725,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
     reversalMarks: state.reversals.marks.map((mark) => ({ ...mark })),
     lifeStories: lifeStoriesSnapshot(state, world),
     fanVoices: fanVoicesSnapshot(state, world),
+    rivalStars: rivalStarsSnapshot(state, world),
     landmarkCount: state.landmarks.length,
     flagship: flagshipSnapshot(state, world),
     identity: identitySnapshot(state, world),

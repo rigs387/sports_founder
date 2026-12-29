@@ -2894,7 +2894,7 @@ answer is chosen almost always; the win and the contest stay in `balanceTargets`
 
 ### 2.41 Build Plan: Rival Leagues, Stars and Culture (GDD v1.50)
 
-Designed 2026-12-29; steps 1 to 3 built 2026-12-29. Six steps; the game stays playable after each. Every number is
+Designed 2026-12-29; steps 1 to 4 built 2026-12-29. Six steps; the game stays playable after each. Every number is
 config. Each step adds its runner line, tests and dashboard entry; screens get a smoke step.
 
 1. **Rival leagues, no effect yet.** `src/sim/rival-leagues.ts`: a league per country and rival
@@ -2935,11 +2935,19 @@ config. Each step adds its runner line, tests and dashboard entry; screens get a
    view keeps a league that fell below Professional while it climbs back. In one builder campaign
    (Nigeria, seed 4, 340 turns): 97 rival news items, never more than two a year: 22 collapses, 32
    troubles, 10 returns (told before trouble, decided 2026-12-29), 22 new leaders, 8 passes and 3 break-ins. Its smoke step runs on a staged
-   save (`SF_SMOKE_ONLY=rival-leagues`). Tradition and legend news join the order in steps 4 and 5.
+   save (`SF_SMOKE_ONLY=rival-leagues`). Legend news joined the order in step 4; tradition news joins in step 5.
 4. **Rival stars.** `src/sim/rival-stars.ts` on its own random stream: places by sport, the
    flagship's career rules, Player of the Year, champions from the 2030 editions and their MVPs
    (editions before 2040 drawn on this stream, so reversals keep their rolls), the
    once-in-a-generation star named, legends and their toast, names on the country card.
+   **Built 2026-12-29.** The championship's card names the winner and the MVP. The reversal's card
+   says the best player in the sport comes from that country, so its star is made exactly that, and
+   a star older than `generationMaxAge` or in a final season is passed over for a new one: the
+   decade is built on them. Twelve builder campaigns (340 turns, seed 1), median: 231 stars,
+   careers of 10 years, 123 MVPs (73 breakthroughs), 37 legends of 203 retired. Of the legends, one
+   campaign told 15 (Nigeria, seed 4), still at most two rival news items a year. No effect: the
+   12 campaigns' wins match step 2's, and swapping the whole cast leaves every country identical
+   over 340 turns (3 campaigns). Speed is unchanged at 2.4 s per 100 turns.
 5. **Rival traditions.** Births, renewals, losses and the limit in play; the 27 starting ones move
    from flavor to state; names and song pools; the shelter effect at zero; toasts told with their
    moments.

@@ -2,6 +2,7 @@ import type { ReversalAnswerKind } from "../content";
 import { QUARTERS_PER_YEAR } from "./calendar";
 import { rivalPush } from "./life-stories";
 import { answerSaves, fansOf, reversalLength } from "./reversals";
+import { reversalStar } from "./rival-stars";
 import { type GameState, PLAYER_INDEX, type Reversal, type World } from "./types";
 
 // What the player sees of the reversals running (GDD v1.49, tech plan 2.40 step 4): a line each in
@@ -21,6 +22,8 @@ export interface ReversalSnapshot {
   /** The player's fans at risk over its life. */
   low: number;
   high: number;
+  /** The once-in-a-generation star it is about (GDD v1.50 topic 3); null for other causes. */
+  star: string | null;
   /** Years until it is over, rounded up. */
   yearsLeft: number;
 }
@@ -79,6 +82,7 @@ export function reversalsSnapshot(state: GameState, world: World): ReversalSnaps
             : "fading",
       answer: answer && answer.pulledOut === null ? answer.kind : null,
       ...reversalRisk(state, world, reversal),
+      star: reversalStar(state, reversal.id)?.name ?? null,
       yearsLeft: Math.max(
         1,
         Math.ceil((reversalLength(world.config) - elapsed) / QUARTERS_PER_YEAR),

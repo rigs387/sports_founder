@@ -10,6 +10,7 @@ import {
   endTurn,
   eventChoiceCost,
   type GameState,
+  isLegend,
   type LifeStory,
   PLAYER_INDEX,
   type ReversalAnswer,
@@ -65,6 +66,7 @@ const MID_GAME_TURN = 40;
     join(outDir, "rival-leagues.sfsave"),
     serializeSave(stageRivalLeagues(chosen, world)),
   );
+  writeFileSync(join(outDir, "rival-stars.sfsave"), serializeSave(stageRivalStars(chosen, world)));
   // A regular in South Korea speaks on the map this turn (GDD v1.49, step 7).
   writeFileSync(
     join(outDir, "fans.sfsave"),
@@ -113,6 +115,43 @@ function stageRivalLeagues(state: GameState, world: World): GameState {
     };
   });
   return endTurn({ ...staged, rivalLeagues }, world);
+}
+
+/**
+ * Rival stars (GDD v1.50 topic 3): Japan has just produced soccer's once-in-a-generation star, in
+ * the same turn a legend's retirement makes the news and with a championship's MVP on record. Stars
+ * already legends are made to announce a final season; everything else plays out by itself.
+ */
+function stageRivalStars(state: GameState, world: World): GameState {
+  let staged = state;
+  for (let turn = 0; turn < 80; turn += 1) {
+    if (staged.quarter % 4 === 3) {
+      const active = staged.rivalStars.active.map((star) =>
+        isLegend(star, world) ? { ...star, finalSeason: true } : star,
+      );
+      const calm: GameState = {
+        ...staged,
+        rivalStars: { ...staged.rivalStars, active },
+        reversals: { ...staged.reversals, running: [] },
+      };
+      const told = endTurn(
+        startReversal(calm, world, {
+          causeId: "generational-star",
+          sportId: "soccer",
+          countryId: "japan",
+        }),
+        world,
+      );
+      const { pending, history } = told.events;
+      if (
+        pending.some((e) => e.templateId === "rival-legend-retired") &&
+        history.some((e) => e.facts.rivalChampion !== undefined)
+      )
+        return told;
+    }
+    staged = endTurn(runBot("builder", staged, world).state, world);
+  }
+  throw new Error("No legend retired into the news for the rival stars' smoke save");
 }
 
 /**

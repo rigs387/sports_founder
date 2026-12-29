@@ -26,6 +26,7 @@ import { invariantsOf } from "./invariants";
 import { newLifeStories } from "./life-stories";
 import { newReversals } from "./reversals";
 import { newRivalLeagues } from "./rival-leagues";
+import { newRivalStars } from "./rival-stars";
 import { MAX_SEED } from "./rng";
 import { type GameState, MIN_WAGES, type World } from "./types";
 
@@ -228,6 +229,14 @@ const landmarkSchema = z.discriminatedUnion("kind", [
     sportId: z.string().min(1),
     from: leagueTierSchema,
     to: leagueTierSchema,
+  }),
+  z.strictObject({
+    kind: z.literal("rivalLegendRetired"),
+    turn: z.int().min(1),
+    quarter: count,
+    countryId: z.string().min(1),
+    sportId: z.string().min(1),
+    starId: z.int().min(1),
   }),
   z.strictObject({
     kind: z.literal("sportPassed"),
@@ -775,6 +784,22 @@ const flagshipSchema = z.strictObject({
     .default(null),
 });
 
+const rivalStarSchema = z.strictObject({
+  id: z.int().min(1),
+  sportId: z.string().min(1),
+  countryId: z.string().min(1),
+  name: z.string().min(1),
+  bornYear: z.int(),
+  sinceYear: z.int(),
+  peakSkill: z.number(),
+  skill: z.number(),
+  finalSeason: z.boolean(),
+  mvpYears: z.array(z.int()),
+  awardYears: z.array(z.int()),
+  reversalIds: z.array(z.int().min(1)),
+  leftYear: z.int().nullable(),
+});
+
 const gameStateSchema = z.strictObject({
   seed: z.int().min(0).max(MAX_SEED),
   rng: z.array(z.number()).min(1),
@@ -1240,6 +1265,24 @@ const gameStateSchema = z.strictObject({
       }),
     )
     .optional(),
+  // Rival stars too (GDD v1.50 topic 3): an older save meets its first ones as it loads.
+  rivalStars: z
+    .strictObject({
+      rng: z.array(z.number()).min(1),
+      nextId: z.int().min(1),
+      active: z.array(rivalStarSchema),
+      past: z.array(rivalStarSchema),
+      championships: z.array(
+        z.strictObject({
+          sportId: z.string().min(1),
+          quarter: count,
+          championId: z.string().min(1),
+          mvpId: z.int().min(1),
+          breakthrough: z.boolean(),
+        }),
+      ),
+    })
+    .optional(),
 });
 
 const saveFileSchema = z.strictObject({
@@ -1331,6 +1374,9 @@ export function deserializeSave(text: string, world: World): GameState {
     rivalLeagues:
       loaded.rivalLeagues ??
       newRivalLeagues(world, loaded.countries, loaded.sports, loaded.quarter),
+    rivalStars:
+      loaded.rivalStars ??
+      newRivalStars(loaded.seed, world, loaded.countries, loaded.sports, loaded.quarter),
   };
   const problems = invariantsOf(state, world);
   if (problems.length > 0) {

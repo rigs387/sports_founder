@@ -56,6 +56,17 @@
   display: block;
   color: var(--warning);
 }
+.country-rivals .country-rival-star span,
+.country-rivals .country-rival-star em {
+  display: block;
+  font-style: normal;
+}
+.country-rivals .country-rival-star em::first-letter {
+  text-transform: uppercase;
+}
+.country-rivals .country-rival-star span {
+  font-weight: 600;
+}
 .bulk-promotion {
   margin: 0 0 12px;
 }

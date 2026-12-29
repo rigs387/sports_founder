@@ -12,6 +12,7 @@ import { TraditionList } from "../culture/traditions";
 import { useTermVars } from "../identity/terms";
 import { geometry } from "../map/model";
 import { useRivalLeagueWords } from "../rival-leagues/words";
+import { useRivalStarWords } from "../rival-stars/words";
 import { SportChip } from "../sports/SportChip";
 import { sportName } from "../standings/StandingsPanel";
 import { useGameStore } from "../state/game-store";
@@ -300,6 +301,7 @@ function CountryRivals({ country }: { country: CountrySnapshot }) {
   const { t, i18n } = useTranslation();
   const { snapshot, names } = useGameStore();
   const words = useRivalLeagueWords();
+  const starWords = useRivalStarWords();
   const [expanded, setExpanded] = useState(false);
   if (!snapshot) return null;
   const rivals = country.sports.filter(
@@ -380,6 +382,17 @@ function CountryRivals({ country }: { country: CountrySnapshot }) {
                     ))}
                   </small>
                 )}
+                {snapshot.rivalStars
+                  .filter(
+                    (star) =>
+                      star.sportId === sport.sportId && star.countryId === country.countryId,
+                  )
+                  .map((star) => (
+                    <small key={star.id} className="country-rival-star" data-testid="rival-star">
+                      <span>{t("rivalStars.line", { name: star.name, year: star.bornYear })}</span>
+                      {starWords.honors(star) && <em>{starWords.honors(star)}</em>}
+                    </small>
+                  ))}
                 {contesting.length > 0 && (
                   <small className="country-rival-contesting" data-testid="rival-contesting">
                     {t("map.rivalContesting", {

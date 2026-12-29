@@ -7,6 +7,7 @@ import { useDealPartnerName } from "../deals/partners";
 import { Effects } from "../growth/GrowthScreen";
 import { PLAIN_TERMS, useTermVars } from "../identity/terms";
 import { variantOf } from "../press/outlet";
+import { useRivalStarWords } from "../rival-stars/words";
 import { useGameStore } from "../state/game-store";
 import { useStoryWords } from "../stories/words";
 
@@ -224,6 +225,7 @@ export function useEventText() {
   const termVars = useTermVars(snapshot?.identity.terms ?? PLAIN_TERMS);
   const words = useTraditionWords(snapshot);
   const storyWords = useStoryWords(snapshot);
+  const starWords = useRivalStarWords();
   const awards = useAwardWords(snapshot);
   const dealPartnerName = useDealPartnerName(names, snapshot?.identity.sportName ?? "");
   if (!snapshot) return null;
@@ -511,7 +513,17 @@ export function useEventText() {
       tier: t(`league.tiers.${news.league.tier}`),
       toTier: t(`league.tiers.${news.league.to}`),
     };
-    return { subject: name(news.sportId), other: name(news.otherId), context, ...tiers };
+    // A legend's retirement (GDD v1.50 topic 3) tells the career.
+    const legend = news.legend && {
+      star: news.legend.name,
+      honors: starWords.career(news.legend.mvps, news.legend.awards),
+    };
+    return { subject: name(news.sportId), other: name(news.otherId), context, ...tiers, ...legend };
+  };
+  // A rival's world championship has a winner and an MVP from 2030 (GDD v1.50 topic 3).
+  const championVars = (event: EventRecord) => {
+    const won = event.facts.rivalChampion;
+    return won ? { champion: country(won.countryId), star: won.mvp, context: "champion" } : {};
   };
   // A reversal's cards (GDD v1.49) recall the story that began it, the answer given and the
   // countries it reached.
@@ -526,12 +538,16 @@ export function useEventText() {
     if (!told) return {};
     const cause = `events.cards.reversal-${told.causeId}`;
     const alone = told.chapter === "holding" && told.reached.length === 0;
+    const star = told.star ? { star: told.star, context: "star" } : {};
     return {
       ...storyVars(event),
-      story: t(`${cause}.title`, storyVars(event)),
+      story: t(`${cause}.title`, { ...storyVars(event), ...star }),
       answer: told.answer ? t(`${cause}.choices.${told.answer}`, storyVars(event)) : "",
       places: new Intl.ListFormat(i18n.language).format(told.reached.map(country)),
-      context: alone ? "alone" : (told.outcome ?? undefined),
+      ...star,
+      ...(told.chapter !== "start" && {
+        context: alone ? "alone" : (told.outcome ?? undefined),
+      }),
     };
   };
   /** The personal story a card tells (GDD v1.49), with its words. */
@@ -548,6 +564,7 @@ export function useEventText() {
       ...voiceVars(event),
       ...textVars(event),
       ...newsVars(event),
+      ...championVars(event),
       ...reversalVars(event),
     };
     if (event.facts.reversal?.chapter === "late") return t("events.reversal.lateTitle", vars);
@@ -582,6 +599,7 @@ export function useEventText() {
       player: player(event.facts.director?.standoutId),
       ...textVars(event),
       ...newsVars(event),
+      ...championVars(event),
       ...reversalVars(event),
     });
   };

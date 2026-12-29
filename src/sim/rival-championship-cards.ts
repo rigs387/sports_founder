@@ -25,6 +25,14 @@ export function championshipMarket(state: GameState, sportId: string): string | 
   return best?.countryId ?? null;
 }
 
+/** The winner and MVP of the edition that started at `quarter`, if on record (GDD v1.50). */
+function championOf(state: GameState, sportId: string, quarter: number) {
+  const { championships, active, past } = state.rivalStars;
+  const edition = championships.find((e) => e.sportId === sportId && e.quarter === quarter);
+  const mvp = edition && [...active, ...past].find((star) => star.id === edition.mvpId);
+  return edition && mvp ? { countryId: edition.championId, mvp: mvp.name } : null;
+}
+
 /**
  * Offers the championship moments the recent landmarks call for, oldest first. Full-size ones
  * take a moment slot, `slots` of which are left; a full one with no slot left is not told.
@@ -53,6 +61,7 @@ export function offerRivalChampionshipCards(
     const fans = country?.fans[PLAYER_INDEX];
     if (!country || !fans) continue;
     if (slot) left -= 1;
+    const winner = championOf(state, landmark.sportId, landmark.quarter - 1);
     pending.push({
       id: nextId++,
       templateId: card.id,
@@ -75,6 +84,7 @@ export function offerRivalChampionshipCards(
         championship: null,
         legacy: null,
         stoppage: null,
+        ...(winner && { rivalChampion: winner }),
       },
       resolution: null,
     });

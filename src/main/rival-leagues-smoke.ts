@@ -4,7 +4,7 @@ import type { FilePrompts } from "./save-files";
 import { COLLECT_NEWS } from "./smoke-news";
 
 /**
- * Rival leagues on screen (GDD v1.50 topic 2, build plan 2.41 step 3), on a staged late-game year's
+ * Rival leagues and stars on screen (GDD v1.50 topic 2, build plan 2.41 step 3), on a staged late-game year's
  * end (`rival-leagues.sfsave`): three of soccer's biggest Elite leagues in trouble, one of them
  * just collapsed. The Leagues tab's Rivals view lists them first and filters by sport; a row opens
  * the country, whose card gives the league, the reason and what it means; the League health lens
@@ -47,8 +47,8 @@ export async function verifyRivalLeagues(
       throw new Error(`${where} overflows the window`);
   };
 
-  try {
-    prompts.open = async () => join(outDir, "rival-leagues.sfsave");
+  const load = async (file: string) => {
+    prompts.open = async () => join(outDir, file);
     await wait(`!document.querySelector('[data-testid="campaign-files"]').disabled`);
     await click('[data-testid="campaign-files"]');
     await wait(`document.querySelector('[data-testid="save-dialog"]').open`);
@@ -70,6 +70,10 @@ export async function verifyRivalLeagues(
       await delay();
     }
     await evaluate(`document.querySelector('.card-close')?.click()`);
+  };
+
+  try {
+    await load("rival-leagues.sfsave");
 
     // The Leagues tab: Yours by default, then Rivals, troubled first.
     await click(".game-nav [data-view=leagues]");
@@ -187,7 +191,70 @@ export async function verifyRivalLeagues(
       throw new Error(`The collapse's news reads: ${news}`);
     await screenshot("93-rival-league-news.png");
     await click('[data-testid="events-close"]');
+
+    // Rival stars (GDD v1.50 topic 3): the once-in-a-generation star has one name on the strip, on
+    // Japan's card and in the journal; a legend's farewell and a championship's MVP are news.
+    await load("rival-stars.sfsave");
+    const strip = await text('[data-testid="reversal-line"]');
+    checkText("The star's strip line", strip);
+    const star = /Japan has (.+): Soccer/.exec(strip)?.[1];
+    if (!star) throw new Error(`The strip does not name the star: ${strip}`);
+    const japan = await openCard("japan");
+    checkText("Japan's soccer line", japan);
+    if (!japan.includes(star)) throw new Error(`Japan's card does not name ${star}: ${japan}`);
+    await screenshot("94-rival-star-card.png");
+    await click(".card-close");
+    // A country with stars who have won something.
+    const home = await evaluate<string | null>(`(async () => {
+      const menu = document.querySelector('[data-testid="market-picker"]');
+      for (const option of [...menu.options].filter((o) => o.value)) {
+        menu.value = option.value;
+        menu.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise((done) => setTimeout(done, 40));
+        if ([...document.querySelectorAll('[data-testid="rival-star"]')].some((s) => /MVP/.test(s.innerText) && /Player of the Year/.test(s.innerText))) return option.value;
+      }
+      return null;
+    })()`);
+    if (!home) throw new Error("No country card shows an honored rival star");
+    await delay();
+    await evaluate(
+      `document.querySelector('[data-testid="rival-star"]').scrollIntoView({ block: "center" })`,
+    );
+    await delay();
+    const honored = await text('[data-testid="rival-star"]');
+    checkText("An honored star", honored);
+    await screenshot("94b-rival-star-honors.png");
+    await click(".card-close");
+    await click('[data-testid="events-open"]');
+    await wait(`document.querySelector('[data-testid="event-board"]').open`);
+    const story = async (template: string) => {
+      const ticket = `.event-ticket[data-event-template="${template}"]`;
+      if (!(await evaluate<boolean>(`!!document.querySelector('${ticket}')`)))
+        await click('[data-testid="events-history"]');
+      await wait(`!!document.querySelector('${ticket}')`, 5_000);
+      await click(ticket);
+      await delay();
+      const words = await text('[data-testid="event-story"]');
+      checkText(template, words);
+      return words;
+    };
+    const named = await story("reversal-generational-star");
+    if (!named.includes(`Japan has ${star}`)) throw new Error(`The star's card reads: ${named}`);
+    await screenshot("95-rival-star-reversal.png");
+    const legend = await story("rival-legend-retired");
+    if (!/has retired/.test(legend) || !/Player of the Year|MVP/.test(legend))
+      throw new Error(`The legend's news reads: ${legend}`);
+    await screenshot("95b-rival-legend.png");
+    const cups = await evaluate<string | null>(
+      `(() => { const t = [...document.querySelectorAll('.event-ticket[data-event-template^="rival-championship"]')][0]; return t?.dataset.eventTemplate ?? null; })()`,
+    );
+    if (!cups) throw new Error("No championship news in the journal");
+    const cup = await story(cups);
+    if (!/ won the .+ was the MVP/.test(cup)) throw new Error(`The championship reads: ${cup}`);
+    await screenshot("95c-rival-championship.png");
+    await click('[data-testid="events-close"]');
     return {
+      stars: { strip, japan, honored, legend, cup },
       summary,
       troubled: troubled.map((row) => row.text),
       cornered,

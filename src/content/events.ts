@@ -119,6 +119,7 @@ export const RIVAL_NEWS_CARDS = [
   "rival-new-leader",
   "rival-league-returned",
   "rival-league-troubled",
+  "rival-legend-retired",
   "rival-breaks-in",
 ] as const;
 export type RivalNewsCard = (typeof RIVAL_NEWS_CARDS)[number];

@@ -1,5 +1,6 @@
 import type { EventRecord, EventState } from "./events-state";
 import { reversalRisk } from "./reversal-snapshot";
+import { reversalStar } from "./rival-stars";
 import { type GameState, type Landmark, PLAYER_INDEX, type World } from "./types";
 
 // A reversal's cards (GDD v1.49, tech plan 2.40 step 3), told from its landmarks; none takes a
@@ -31,6 +32,8 @@ export function offerReversalCards(
     const country = state.countries.find((c) => c.countryId === countryId);
     const fans = country?.fans[PLAYER_INDEX];
     if (!card || !country || !fans) return;
+    // A once-in-a-generation star has a name (GDD v1.50 topic 3).
+    const star = reversalStar(state, told.reversalId);
     pending.push({
       id: nextId++,
       templateId: card.id,
@@ -53,7 +56,7 @@ export function offerReversalCards(
         championship: null,
         legacy: null,
         stoppage: null,
-        reversal: told,
+        reversal: star ? { ...told, star: star.name } : told,
       },
       resolution: null,
     });

@@ -933,6 +933,32 @@ rivalLeagues:
   calmQuarters: 4
   climbQuarters: 40
 
+# Rival stars (GDD v1.50 topic 3): named players of the rival sports, with no effect on any fan
+# number. places: how many each sport has at once. They are born where the sport is strongest
+# (hardcore share × hardcore fans ^ sizePower) with a peak skill peakLift above a flagship
+# player's, and live by the flagship's career rules; one who breaks through as a champion's MVP
+# gets breakthroughLift more. form: a season's luck in the Player of the Year vote (±). World
+# championships have a winner and an MVP from championshipsFromYear; the 2026 and 2027 ones belong
+# to real life. A star of generationMaxAge or younger may be a reversal's "once-in-a-generation
+# star". legend: honor points for an MVP and a Player of the Year, and the points a legend needs.
+rivalStars:
+  places:
+    soccer: 6
+    cricket: 5
+    basketball: 4
+    american-football: 3
+    baseball: 3
+    ice-hockey: 2
+    rugby: 2
+    combat-sports: 3
+  sizePower: 0.5
+  peakLift: 8
+  breakthroughLift: 6
+  form: 0.1
+  championshipsFromYear: 2030
+  generationMaxAge: 27
+  legend: { mvp: 3, award: 1, points: 10 }
+
 # The federation fund (GDD v1.44, tech plan 2.35 step 1): the sport's governing body, paying
 # for the world (focus launches, bailouts, the championship, cards abroad; step 2). Its money is in
 # the sim's cash unit. It starts with seedQuarters of the anchor's Amateur running cost; each

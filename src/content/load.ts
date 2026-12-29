@@ -242,6 +242,9 @@ function checkCrossReferences(world: World, sources: ContentSources, issues: Con
         );
     });
   }
+  for (const sportId of rivalIds)
+    if (world.config.rivalStars.places[sportId] === undefined)
+      issue(sources.config, `rivalStars.places.${sportId}`, "missing: every rival sport needs one");
   const tournamentSports = new Set<string>();
   world.config.rivalAI.tournaments.forEach((tournament, i) => {
     const field = `rivalAI.tournaments[${i}].sportId`;

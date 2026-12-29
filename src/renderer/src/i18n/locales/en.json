@@ -466,10 +466,12 @@
       },
       "rival-championship": {
         "title": "The world tunes in to {{rival}}",
+        "body_champion": "{{champion}} won {{tournament}}, and {{star}} was the MVP. For a year {{rival}} pulls new fans in every country, even in {{country}}, before the excitement fades.",
         "body": "This year belongs to {{tournament}}. For a year {{rival}} pulls new fans in every country, even in {{country}}, before the excitement fades."
       },
       "rival-championship-minor": {
         "title": "{{rival}} crowns a world champion",
+        "body_champion": "{{champion}} won {{tournament}}, and {{star}} was the MVP. It is not the sport's biggest stage, but for a year it pulls a few new fans to {{rival}} in every country, {{country}} included.",
         "body": "The world is watching {{tournament}}. It is not the sport's biggest stage, but for a year it pulls a few new fans to {{rival}} in every country, {{country}} included."
       },
       "sport-passed": {
@@ -499,6 +501,10 @@
       "rival-league-returned": {
         "title": "{{subject}} league climbs back in {{country}}",
         "body": "{{Voice}} celebrated in {{country}}: the league is {{tier}} again, and new broadcast and sponsor deals against you are possible there once more."
+      },
+      "rival-legend-retired": {
+        "title": "{{star}} has retired",
+        "body": "{{country}} says goodbye to a legend of {{subject}}: {{honors}}."
       },
       "tradition-born": {
         "title": "A tradition is born: {{name}}",
@@ -635,6 +641,8 @@
       },
       "reversal-generational-star": {
         "title": "{{country}} has a once-in-a-generation star",
+        "title_star": "{{country}} has {{star}}",
+        "body_star": "{{star}} is the best player in {{rival}}, and children in {{country}} want to be the next one. {{Voice}} will build a decade on it.",
         "body": "The best player in {{rival}} comes from {{country}}, and children there want to be the next one. {{Voice}} will build a decade on it.",
         "choices": {
           "players": "Send your own star",
@@ -2097,6 +2105,14 @@
     "moreRivals": "+{{count}} more",
     "fewerRivals": "Show fewer"
   },
+  "rivalStars": {
+    "line": "Star: {{name}}, born {{year}}",
+    "mvpYears": "world championship MVP in {{years}}",
+    "mvps_one": "once world championship MVP",
+    "mvps_other": "{{count}} times world championship MVP",
+    "awards_one": "once Player of the Year",
+    "awards_other": "{{count}} times Player of the Year"
+  },
   "rivalLeagues": {
     "switch": "Whose leagues",
     "yours": "Yours",
@@ -3173,6 +3189,7 @@
     "goThere": "Show {{country}} on the map",
     "causes": {
       "generational-star": "{{country}} has a {{sport}} star",
+      "generational-star_star": "{{country}} has {{star}}: {{sport}}",
       "home-championship": "{{country}} won at home: {{sport}}",
       "underdog-run": "{{country}}'s underdogs: {{sport}}",
       "hit-series": "{{country}} is hooked on a {{sport}} series",

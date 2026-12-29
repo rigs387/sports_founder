@@ -79,6 +79,7 @@ import {
 } from "./report";
 import { type ReversalReport, reversalPlans, runReversal } from "./reversal";
 import { rivalLeaguesLine } from "./rival-league-facts";
+import { rivalStarsLine } from "./rival-star-facts";
 
 const EXPERIMENTS = [
   "differentiation",
@@ -1264,6 +1265,7 @@ async function main(): Promise<number> {
       `  Personal stories: ${stories.total} (median ${fmt(stories.perCampaign)} a campaign), a card every ${fmt(stories.yearsPerCard)} years; ${listed(stories.choices)}; came back as ${listed(stories.effects)}`,
     );
     console.log(`  ${rivalLeaguesLine(results.map((r) => r.rivalLeagues))}`);
+    console.log(`  ${rivalStarsLine(results.map((r) => r.rivalStars))}`);
     const relocation = relocationAggregate(results);
     console.log(
       `  Club relocation: ${relocation.asks} asks (median ${fmt(relocation.perCampaign)} a campaign), ${relocation.moves} moves, owners' losses paid for staying ${millions(relocation.ownersLoss)}`,

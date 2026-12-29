@@ -49,9 +49,12 @@ function weighted(rng: Rng, weights: readonly number[]): number {
   return weights.reduce((last, w, i) => (w > 0 ? i : last), 0);
 }
 
-/** Draws an edition's host and finalists from the countries strongest in the sport. */
-function drawChampionship(
-  context: ReversalContext,
+/**
+ * Draws an edition's host and finalists from the countries strongest in the sport. Rival stars
+ * (rival-stars.ts) draw the editions before reversals begin the same way, on their own stream.
+ */
+export function drawChampionship(
+  context: Pick<ReversalContext, "countries" | "quarter"> & { state: Pick<GameState, "sports"> },
   world: World,
   rng: Rng,
   sportId: string,

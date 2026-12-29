@@ -14,6 +14,7 @@ import { updateLegacy } from "./legacy";
 import { offerProposal, settleProposal } from "./proposals";
 import { stepQuarter } from "./quarter";
 import { offerRelocation, settleRelocation } from "./relocation";
+import { updateRivalStars } from "./rival-stars";
 import { offerOrphanedSeat } from "./seat-cards";
 import { updateStandouts } from "./standouts";
 import { updateLifeStories } from "./story-turns";
@@ -128,6 +129,8 @@ export function endTurn(state: GameState, world: World): GameState {
   next = updateLifeStories(next, world);
   // The regulars read how their markets are doing (GDD v1.49); nothing reads them back.
   next = updateFanVoices(next, world);
+  // Rival sports' stars win honors, age and retire (GDD v1.50); nothing reads them back.
+  next = updateRivalStars(next, world, start.quarter);
   // The birthplace outlived with the seat in it: where the seat goes (GDD v1.40).
   // A failing seat club's owners may ask to move, after the season cards (GDD v1.41).
   return offerRelocation(
