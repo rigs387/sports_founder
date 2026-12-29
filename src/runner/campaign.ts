@@ -33,6 +33,7 @@ import {
   seatedCrowd,
   shrineWeights,
   snapshot,
+  startReversal,
   ticketFactors,
   ticketStance,
   turnLengthQuarters,
@@ -50,6 +51,7 @@ import {
   type TurnRow,
   type WhereAndWhen,
 } from "./report";
+import { type ForcedReversal, newReversalFacts, recordReversal } from "./reversal-facts";
 
 /** Turns at which the runner records the federation fund's balance (GDD v1.44). */
 const FUND_CHECKPOINTS = [20, 50, 100, 200];
@@ -76,6 +78,8 @@ export interface CampaignPlan {
    * founding fans and starting slot (measured 2026-12-06: about 5 billion fans in 85 years).
    */
   noPlayer?: boolean;
+  /** A reversal forced on a turn, or its region watched without one (reversal.ts). */
+  reversal?: ForcedReversal;
 }
 
 export interface PlayedCampaign {
@@ -496,12 +500,20 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
   };
   observe(state, 0);
 
+  const region = plan.reversal ? newReversalFacts(plan.reversal) : null;
+  let regionFrom: number | null = null;
   let firstBackTurn: number | null = null;
   for (
     let t = 0;
     t < plan.turns && state.outcome === null && !(plan.stopAtWin && state.win.won);
     t += 1
   ) {
+    if (region && plan.reversal && state.turn === plan.reversal.turn) {
+      regionFrom = state.quarter;
+      recordReversal(region, state, world, regionFrom);
+      const { causeId, sportId, countryId } = plan.reversal;
+      if (plan.reversal.start) state = startReversal(state, world, { causeId, sportId, countryId });
+    }
     const landmarksBefore = state.landmarks.length;
     const step = runBot(plan.bot, state, world, {
       amend: plan.amend ?? true,
@@ -538,6 +550,7 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
     const tierBefore = step.state.ppTier;
     const before = step.state;
     state = endTurn(step.state, world);
+    if (region && regionFrom !== null) recordReversal(region, state, world, regionFrom);
     // Levels open by investment in the quarters and by fork cards answered (GDD v1.44).
     for (const landmark of state.landmarks.slice(landmarksBefore))
       if (landmark.kind === "levelOpened")
@@ -718,6 +731,7 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
   return {
     result: {
       drift: plan.bot === "none" ? driftFacts(state, world) : null,
+      reversal: region,
       seed: plan.seed,
       anchorCountryId: plan.anchorCountryId,
       genome: plan.genome,

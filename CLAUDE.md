@@ -73,7 +73,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   it also gives the win contest; it judges tier arrival and the win in in-game years
   (`balanceTargets.yearsInTier`, `tierTurnsJudged` on since 2026-12-06) and growth levels open
   at each milestone). Experiments: differentiation, collapse, hard-anchor, pacing, dials, forks,
-  options, rivals, benchmark, drift. `forks` (tech plan 2.34 step 1) forces the builder to each side of
+  options, rivals, benchmark, drift, reversal. `forks` (tech plan 2.34 step 1) forces the builder to each side of
   one track's forks (`--track`, `CampaignPlan.forkSides`) on the 12 typical anchors and the
   same genome, stopping at the win (72 campaigns, about 2 minutes), and flags a side almost
   never the better pick (`balanceTargets.forkSides`). `dials` (GDD v1.44 item 11) has the builder hold each split in
@@ -626,6 +626,17 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   anchor's backlash factor (`rules.ts`) and seat-leaving share (`seatLeaveShare`): there are
   no fixed anchor stand-ins. The anchor starts in a focus slot. `TurnSnapshot.resentment` feeds
   the anchor's country card. Builder and media-rush tend home from 30%; greedy-spread never does.
+- Reversals (GDD v1.49, tech plan 2.40; step 1, the engine, built) are `src/sim/reversals.ts` and
+  `GameState.reversals` (their own random stream, `running`). Config `reversals`: a cause (with a
+  rival or not), a 12-year strength curve, sizes and spread. `stepQuarter` reads
+  `rivalSurge` (into `rivalConversionBoosts`) and `playerHold` (the player's conversion, churn and
+  turnover); where two meet the stronger counts, never the sum. `stepReversals` spreads them to
+  `reversalNeighbors` (land borders, sea links, the same first language: Japan has only sea links)
+  and drops finished ones; it rolls only while one is spreading. Nothing starts one yet:
+  `startReversal` is for tests and the runner (`CampaignPlan.reversal`; `--experiment reversal
+  --anchor nigeria --seed 4 --campaigns 1 --turns 150 --reversal japan:baseball:100`, about 10 s,
+  plays each seed with and without it and prints the region year by year). With none running a
+  campaign must stay identical to one without the system.
 - Retiring and the retrospective (GDD v1.38): the `retire` action is legal once `win.won` is
   set and sets `outcome` to kind `retired` (no landmark, no save format change), so `endTurn`
   and every action refuse as after a collapse. Check `outcome.kind`, not just `outcome`, when
@@ -688,6 +699,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   into a campaign begun with two, so every older save is refused with the usual "no migration"
   message. Format 38 (GDD v1.47, build plan 2.38 step 3) adds `CountryState.contests`; its
   migration from 37 gives every country an empty list. The next bump adds its migration from 38.
+  Reversals joined format 38 without a bump: `deserializeSave` gives an older save none running.
 - The saves folder (GDD v1.35) is `savesFolder` in `src/main/save-files.ts`: Saved Games\Sports
   Founder on Windows. Each session save carries a `header` for the Load screen (the Campaign
   menu's list, `campaign:list` / `campaign:open-named`); an autosave after each turn keeps

@@ -1198,6 +1198,44 @@ export const configFileSchema = z.strictObject({
     backlashFactor: z.strictObject({ min: z.number().min(1), max: z.number().min(1) }),
     seatLeaveShare: z.strictObject({ min: unitInterval, max: unitInterval }),
   }),
+  /** Reversals (GDD v1.49, tech plan 2.40): see content/config.yaml. */
+  reversals: z.strictObject({
+    causes: z
+      .array(z.strictObject({ id, rival: z.boolean() }))
+      .min(1)
+      .refine((causes) => new Set(causes.map((c) => c.id)).size === causes.length, {
+        message: "cause ids must be unique",
+      }),
+    curve: z.strictObject({
+      buildQuarters: z.int().min(1),
+      peakQuarters: z.int().min(0),
+      fadeQuarters: z.int().min(1),
+    }),
+    rival: z.strictObject({
+      casualConversionBoost: z.number().min(0),
+      hardcoreConversionBoost: z.number().min(0),
+    }),
+    player: z.strictObject({
+      casualConversionCut: unitInterval,
+      casualChurnBoost: z.number().min(0),
+      hardcoreConversionCut: unitInterval,
+      turnoverBoost: z.number().min(0),
+    }),
+    spread: z
+      .strictObject({
+        fromQuarter: z.int().min(1),
+        untilQuarter: z.int().min(1),
+        chancePerQuarter: unitInterval,
+        links: z.strictObject({ land: unitInterval, sea: unitInterval, language: unitInterval }),
+        maxNeighbors: z.int().min(0),
+        minRivalShare: unitInterval,
+        /** A neighbor's strength at most, as a share of the starting country's. */
+        strength: unitInterval,
+      })
+      .refine((s) => s.untilQuarter > s.fromQuarter, {
+        message: "untilQuarter must be after fromQuarter",
+      }),
+  }),
   /** The federation fund (GDD v1.44, tech plan 2.35): see content/config.yaml. */
   federation: z.strictObject({
     seedQuarters: z.number().min(0),

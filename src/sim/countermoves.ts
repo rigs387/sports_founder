@@ -56,7 +56,8 @@ function moveSize(
 /**
  * Multipliers on one rival's own conversion rates from its media blitz, youth programs and world
  * championship (GDD v1.47: on the shared fan model the ground they win ages back to rest after
- * they end). The growth tree's factor shrinks countermoves against the player, not championships.
+ * they end). The growth tree's factor shrinks countermoves against the player, not championships
+ * or a reversal's surge (GDD v1.49, src/sim/reversals.ts).
  */
 export function rivalConversionBoosts(
   country: WithCountermoves,
@@ -64,6 +65,7 @@ export function rivalConversionBoosts(
   config: Config,
   effect: number,
   tournament: Tournament | null = null,
+  surge: { casual: number; hardcore: number } = { casual: 1, hardcore: 1 },
 ): { casual: number; hardcore: number } {
   const { mediaBlitz, youthPrograms } = config.rivalAI.countermoves;
   return {
@@ -71,12 +73,14 @@ export function rivalConversionBoosts(
       (1 +
         mediaBlitz.casualConversionBoost *
           moveSize(country, "mediaBlitz", sportId, config, effect)) *
-      (1 + (tournament?.casualConversionBoost ?? 0)),
+      (1 + (tournament?.casualConversionBoost ?? 0)) *
+      surge.casual,
     hardcore:
       (1 +
         youthPrograms.hardcoreConversionBoost *
           moveSize(country, "youthPrograms", sportId, config, effect)) *
-      (1 + (tournament?.hardcoreConversionBoost ?? 0)),
+      (1 + (tournament?.hardcoreConversionBoost ?? 0)) *
+      surge.hardcore,
   };
 }
 

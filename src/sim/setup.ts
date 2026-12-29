@@ -13,6 +13,7 @@ import { defaultIdentitySetup, foundSport, identityProblems } from "./identity";
 import { newLeague } from "./leagues";
 import { newLegacy } from "./legacy";
 import { landmarks } from "./records";
+import { newReversals } from "./reversals";
 import { newFront, newRivalState } from "./rivals";
 import { createRngState, MAX_SEED } from "./rng";
 import { newStandouts } from "./standouts";
@@ -96,6 +97,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     | "directors"
     | "resentment"
     | "federation"
+    | "reversals"
   > = {
     seed: setup.seed,
     rng: createRngState(setup.seed),
@@ -150,6 +152,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
       world,
       world.countries.findIndex((country) => country.id === setup.anchorCountryId),
     ),
+    reversals: newReversals(setup.seed),
   };
 }
 

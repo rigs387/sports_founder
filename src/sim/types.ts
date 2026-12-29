@@ -1156,6 +1156,30 @@ export interface GameState {
   resentment: ResentmentState;
   /** The federation fund (GDD v1.44, tech plan 2.35). */
   federation: FederationState;
+  /** Reversals running now (GDD v1.49, tech plan 2.40). */
+  reversals: ReversalsState;
+}
+
+/** Reversals (GDD v1.49): what takes ground from the player in a region for years. */
+export interface ReversalsState {
+  /** Their own random stream: the world's random sequence never depends on them. */
+  rng: number[];
+  nextId: number;
+  /** Those running now, oldest first; a finished one is dropped. */
+  running: Reversal[];
+}
+
+export interface Reversal {
+  id: number;
+  /** A cause in config `reversals.causes`. */
+  causeId: string;
+  /** The rival it is about; null for a cause without one. */
+  sportId: string | null;
+  /** Where it started. */
+  countryId: string;
+  startQuarter: number;
+  /** The neighbors it has spread to and when, in the order it reached them. */
+  reached: { countryId: string; quarter: number }[];
 }
 
 /**

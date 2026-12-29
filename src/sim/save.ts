@@ -19,6 +19,7 @@ import {
 } from "../content";
 import { eventStateSchema, LEGACY_GOAL_IDS } from "./events-state";
 import { invariantsOf } from "./invariants";
+import { newReversals } from "./reversals";
 import { MAX_SEED } from "./rng";
 import { type GameState, MIN_WAGES, type World } from "./types";
 
@@ -1044,6 +1045,24 @@ const gameStateSchema = z.strictObject({
       }),
     })
     .default({ cash: 0, last: { dues: 0, levy: 0, championship: 0 } }),
+  // Joined format 38 without a bump (GDD v1.49, reversals): older saves have none running, on the
+  // random stream their seed gives a new campaign (deserializeSave).
+  reversals: z
+    .strictObject({
+      rng: z.array(z.number()).min(1),
+      nextId: z.int().min(1),
+      running: z.array(
+        z.strictObject({
+          id: z.int().min(1),
+          causeId: z.string().min(1),
+          sportId: z.string().min(1).nullable(),
+          countryId: z.string().min(1),
+          startQuarter: count,
+          reached: z.array(z.strictObject({ countryId: z.string().min(1), quarter: count })),
+        }),
+      ),
+    })
+    .optional(),
 });
 
 const saveFileSchema = z.strictObject({
@@ -1126,7 +1145,11 @@ export function deserializeSave(text: string, world: World): GameState {
     throw new SaveError(`Save file is invalid:\n  ${details.join("\n  ")}`);
   }
 
-  const state: GameState = result.data.state;
+  const loaded = result.data.state;
+  const state: GameState = {
+    ...loaded,
+    reversals: loaded.reversals ?? newReversals(loaded.seed),
+  };
   const problems = invariantsOf(state, world);
   if (problems.length > 0) {
     throw new SaveError(`Save does not fit the current game content:\n  ${problems.join("\n  ")}`);

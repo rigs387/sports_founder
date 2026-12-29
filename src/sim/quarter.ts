@@ -24,6 +24,7 @@ import { poachableHardcore, poachingRates } from "./poaching";
 import { ppWeights, quarterPpIncome } from "./prices";
 import { landmarks, yearlySnapshot } from "./records";
 import { resentmentDemotionShare, stepResentment } from "./resentment";
+import { playerHold, rivalSurge, stepReversals } from "./reversals";
 import { rivalNewsLandmarks } from "./rival-news";
 import { stepRivals } from "./rivals";
 import { nextFloat, type Rng, restoreRng, saveRng } from "./rng";
@@ -83,6 +84,8 @@ import { youthConversion } from "./youth";
 // held: by up to culture.turnoverCut of generational turnover and culture.poachCut of rival
 // poaching and reclaim, scaled by the country's tradition weight; famous grounds draw pilgrims
 // (casual conversion) into their country.
+// Reversals (GDD v1.49, src/sim/reversals.ts): where one runs, its rival converts faster and the
+// player's hold loosens: casual and hardcore conversion fall, casual churn and turnover rise.
 // Generational turnover (GDD Late-Game Pressure): the player's and every rival's hardcore fans above
 // a floor age out at a small annual rate and demote to casual about the same sport. The "other
 // sports" bucket is exempt. Every sport replaces aging fans only by converting casual fans (rivals'
@@ -160,6 +163,8 @@ export function stepQuarter(
     const cup = championshipFactors(state, country.id);
     // A league director's trait bends the rates where they serve (GDD v1.40).
     const director = directorFactors(state, world, country.id);
+    // A reversal loosens the player's hold and lifts its rival (GDD v1.49).
+    const hold = playerHold(state, world, country.id);
     const rivalry = similarityEffect(
       world,
       state.genome,
@@ -180,6 +185,7 @@ export function stepQuarter(
         eventRates.casual *
         cup.casual *
         director.casualConversion *
+        hold.casualConversion *
         (country.id === backing.countryId ? backing.casualConversion : 1) *
         // Pilgrimage to a famous ground (GDD v1.22).
         (1 + config.culture.pilgrimage * (venues[index] ?? 0)),
@@ -187,7 +193,8 @@ export function stepQuarter(
         (config.dynamics.player.casualChurnRate +
           config.dynamics.player.casualDecayRate *
             (1 - Math.min(1, countryExposure.total / config.exposure.retentionSaturation))) *
-          factors.churn +
+          factors.churn *
+          hold.casualChurn +
         // A Near-Collapse flagship's troubles, heard where its media reaches (GDD v1.23).
         (broadcast.ripple.get(index) ?? 0),
       hardcoreConversion:
@@ -200,6 +207,7 @@ export function stepQuarter(
         eventRates.hardcore *
         cup.hardcore *
         director.hardcoreConversion *
+        hold.hardcoreConversion *
         venueConversion(state, world, index) *
         // A youth program in the country (GDD v1.40).
         youthConversion(state, world, index) *
@@ -219,16 +227,20 @@ export function stepQuarter(
           )
         : null,
     );
+    const surges = state.sports.map((sport) =>
+      sport.kind === "rival" ? rivalSurge(state, world, country.id, sport.id) : undefined,
+    );
+    const shelter = traditionShelter(traditions[index] ?? 0, world, curses[index] ?? 0);
     const moved = stepCountryFans(
       countryState,
       country,
       state.sports,
       playerRates,
-      { rates: sportRates, correction: correction.rivals[index] ?? [] },
+      { rates: sportRates, correction: correction.rivals[index] ?? [], surges },
       correction.otherRecruit[index] ?? 0,
       factors,
       tournaments,
-      traditionShelter(traditions[index] ?? 0, world, curses[index] ?? 0),
+      { ...shelter, turnover: shelter.turnover * hold.turnover },
       config,
       rng,
     );
@@ -294,6 +306,7 @@ export function stepQuarter(
     flagship: flagshipQuarter.flagship,
     resentment: stepResentment(state, world, quarter),
     federation: payFederation(payFederation(state.federation, "dues", dues), "levy", levy),
+    reversals: stepReversals(state, world, countries, quarter),
     landmarks: found.length > 0 ? [...state.landmarks, ...found] : state.landmarks,
     yearly: yearEnded
       ? [...state.yearly, yearlySnapshot({ countries }, yearOfQuarter(quarter - 1, config))]
@@ -326,7 +339,12 @@ function stepCountryFans(
   country: Country,
   sports: readonly SportState[],
   playerRates: PlayerRates,
-  rivals: { rates: readonly (SportRates | null)[]; correction: readonly (Correction | null)[] },
+  rivals: {
+    rates: readonly (SportRates | null)[];
+    correction: readonly (Correction | null)[];
+    /** Each rival's lift from its reversals here (GDD v1.49). */
+    surges: readonly ({ casual: number; hardcore: number } | undefined)[];
+  },
   otherRecruit: number,
   factors: GrowthFactors,
   tournaments: ReadonlyMap<string, Tournament | null>,
@@ -386,6 +404,7 @@ function stepCountryFans(
         config,
         factors.countermoveEffect,
         tournaments.get(sport.id) ?? null,
+        rivals.surges[index],
       );
       const casualGain = drawFlow(
         rng,

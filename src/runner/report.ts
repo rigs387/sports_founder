@@ -15,6 +15,7 @@ import {
 import { type HealthLevel, MIN_WAGES, type MinWage, type SportTotals } from "../sim";
 import type { DriftFacts } from "./drift-facts";
 import type { BotId } from "./policy";
+import type { ReversalFacts } from "./reversal-facts";
 
 /** Turns at which PP banked and spent are sampled for the growth tree report. */
 export const GROWTH_TIMELINE_TURNS = [10, 20, 50, 100, 150, 200];
@@ -70,6 +71,8 @@ export interface RivalCampaignReport {
 export interface CampaignResult {
   /** The world without the player, for the drift check (the `none` bot only; null otherwise). */
   drift: DriftFacts | null;
+  /** The region of a forced reversal (CampaignPlan.reversal only; null otherwise). */
+  reversal: ReversalFacts | null;
   seed: number;
   anchorCountryId: string;
   genome: Genome;

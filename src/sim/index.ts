@@ -38,6 +38,7 @@ export * from "./records";
 export * from "./relocation";
 export * from "./resentment";
 export * from "./retrospective";
+export * from "./reversals";
 export * from "./rival-championship-cards";
 export * from "./rival-news";
 export * from "./rival-news-cards";

@@ -75,6 +75,7 @@ import {
   venuesAggregate,
   youthAggregate,
 } from "./report";
+import { type ReversalReport, reversalPlans, runReversal } from "./reversal";
 
 const EXPERIMENTS = [
   "differentiation",
@@ -87,6 +88,7 @@ const EXPERIMENTS = [
   "rivals",
   "benchmark",
   "drift",
+  "reversal",
 ] as const;
 type ExperimentId = (typeof EXPERIMENTS)[number];
 
@@ -146,6 +148,9 @@ Usage: npm run sim -- [options]
                                         (--campaigns); each sport's world fans against the
                                         projection, leader changes, the ceiling and eliminations
                                         (give it --turns 340 --campaigns 3); gates balance runs
+                       reversal         one forced reversal (--reversal), each seed played with
+                                        and without it: the region year by year (GDD v1.49; give
+                                        it 50 turns after the start)
   --anchors <ids>    anchors for collapse, rivals, pacing and options. Defaults:
                      collapse and rivals, a sample of balanceTargets.experimentAnchors markets
                      spread across the population range; pacing, the same sample drawn from
@@ -154,6 +159,9 @@ Usage: npm run sim -- [options]
   --bots <ids>       bots for collapse (default: anchor-turtle,random, plus the naive bot), and
                      for hard-anchor and rivals (default: ${EXPERIMENT_BOTS.join(",")})
   --hard-anchor <id> anchor for hard-anchor (default: config balanceTargets.hardAnchor)
+  --reversal <spec>  what the reversal experiment forces: country:sport[:turn[:cause]], sport
+                     "none" for a cause without a rival (default turn 100, and the first cause
+                     that fits), e.g. japan:baseball:100
   --track <id>       track for forks: grassroots, media, institutions or culture (default:
                      grassroots); one track's forks fit the time box
   --presets <ids>    presets for differentiation (default: all)
@@ -618,6 +626,56 @@ function printBenchmark(report: BenchmarkReport): void {
   );
 }
 
+/** "country:sport[:turn[:cause]]" (--reversal). */
+function parseReversal(spec: string, world: World) {
+  const [country = "", sport = "", turn = "100", cause] = spec.split(":");
+  checkAnchors(world, [country]);
+  if (sport !== "none" && !world.rivals.some((rival) => rival.id === sport))
+    throw new Error(`--reversal: unknown rival sport "${sport}"`);
+  const { causes } = world.config.reversals;
+  const found = causes.find((c) => (cause ? c.id === cause : c.rival === (sport !== "none")));
+  if (!found) throw new Error(`--reversal: no cause "${cause ?? ""}" fits`);
+  return {
+    countryId: country,
+    sportId: sport === "none" ? null : sport,
+    turn: wholeNumber(turn, "reversal turn", 1, 100_000),
+    causeId: found.id,
+  };
+}
+
+function printReversal(report: ReversalReport): void {
+  const { settings } = report;
+  const m = (value: number) => (value / 1e6).toFixed(2);
+  const change = (value: number) => `${value > 0 ? "+" : ""}${(value * 100).toFixed(1)}%`;
+  console.log(
+    `\nReversal: ${settings.causeId}, ${settings.sportId ?? "no rival"}, from ${settings.countryId} on turn ${settings.turn}; anchor ${settings.anchor}, bot ${settings.bot}. Fans in millions, without → with`,
+  );
+  for (const pair of report.pairs) {
+    console.log(
+      `  Seed ${pair.seed}: reached ${pair.reached.map((r) => `${r.countryId} (year ${r.year})`).join(", ") || "no neighbor"}`,
+    );
+    for (const country of pair.countries) {
+      console.log(`    ${country.countryId}`);
+      country.with.forEach((now, y) => {
+        const was = country.without[y];
+        if (!was) return;
+        const before = was.playerCasual + was.playerHardcore;
+        const after = now.playerCasual + now.playerHardcore;
+        console.log(
+          `      year ${String(now.year).padStart(2)}: mine ${m(before)} → ${m(after)} (${change(before > 0 ? after / before - 1 : 0)}), hardcore ${m(was.playerHardcore)} → ${m(now.playerHardcore)}; rival ${m(was.rivalFans)} → ${m(now.rivalFans)}; league ${was.tier ?? "none"} → ${now.tier ?? "none"}; rank ${was.localRank} → ${now.localRank}`,
+        );
+      });
+    }
+    console.log("    the region");
+    for (const row of pair.region)
+      console.log(
+        `      year ${String(row.year).padStart(2)}: mine ${m(row.without)} → ${m(row.with)} (${change(row.change)}); rival ${m(row.rivalWithout)} → ${m(row.rivalWith)}`,
+      );
+    if (pair.lowest)
+      console.log(`    Lowest: ${change(pair.lowest.change)} in year ${pair.lowest.year}`);
+  }
+}
+
 // ---- Main ----------------------------------------------------------------------------------
 
 async function main(): Promise<number> {
@@ -636,6 +694,7 @@ async function main(): Promise<number> {
       bots: { type: "string" },
       "hard-anchor": { type: "string" },
       track: { type: "string" },
+      reversal: { type: "string" },
       presets: { type: "string" },
       rivals: { type: "string" },
       workers: { type: "string" },
@@ -926,6 +985,27 @@ async function main(): Promise<number> {
             const report = runDrift(world, settings, play, collect(false));
             writeReport("drift", report);
             printDrift(world, report);
+          },
+        });
+        break;
+      }
+      case "reversal": {
+        const settings = {
+          anchor,
+          seeds,
+          turns,
+          bot,
+          ...parseReversal(values.reversal ?? "", world),
+        };
+        if (settings.turn >= turns)
+          throw new Error(`--turns ${turns} ends before the reversal starts (${settings.turn})`);
+        jobs.push({
+          id: experiment,
+          plans: reversalPlans(world, settings),
+          run: (play) => {
+            const report = runReversal(world, settings, play, collect(false));
+            writeReport("reversal", report);
+            printReversal(report);
           },
         });
         break;

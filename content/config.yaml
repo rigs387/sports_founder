@@ -708,6 +708,39 @@ anchorResentment:
   backlashFactor: { min: 1, max: 3 }
   seatLeaveShare: { min: 0.03, max: 0.12 }
 
+# Reversals (GDD v1.49, tech plan 2.40 step 1; src/sim/reversals.ts): what takes ground from the
+# player in a region for years. A cause with rival: true is about one rival sport; the others are
+# the player's own success or the wider world. Nothing starts one yet except tests and the runner.
+# curve: strength (0-1) in the starting country builds, holds and fades, then it is over.
+# At full strength, rival: its conversion × (1 + boost). player: conversion × (1 − cut), casual
+# churn × (1 + casualChurnBoost), hardcore turnover × (1 + turnoverBoost).
+# spread: from fromQuarter until untilQuarter after the start, each neighbor rolls each quarter at
+# chancePerQuarter × its strongest link: a land border, a short sea crossing (island countries have
+# no other neighbor) or the same first language. At most maxNeighbors are reached. A neighbor
+# needs player fans and, where a rival is behind it, that sport followed by minRivalShare of its
+# people. There it reaches at most strength of the starting country's.
+reversals:
+  causes:
+    - { id: generational-star, rival: true }
+    - { id: home-championship, rival: true }
+    - { id: underdog-run, rival: true }
+    - { id: hit-series, rival: true }
+    - { id: street-version, rival: false }
+    - { id: parents-sport, rival: false }
+    - { id: ignored-small-countries, rival: false }
+    - { id: schools-choose-another, rival: true }
+  curve: { buildQuarters: 16, peakQuarters: 16, fadeQuarters: 16 }
+  rival: { casualConversionBoost: 0.3, hardcoreConversionBoost: 0.6 }
+  player: { casualConversionCut: 0.3, casualChurnBoost: 0.5, hardcoreConversionCut: 0.5, turnoverBoost: 1.5 }
+  spread:
+    fromQuarter: 8
+    untilQuarter: 24
+    chancePerQuarter: 0.15
+    links: { land: 1, sea: 1, language: 0.5 }
+    maxNeighbors: 6
+    minRivalShare: 0.05
+    strength: 0.7
+
 # The federation fund (GDD v1.44, tech plan 2.35 step 1): the sport's governing body, paying
 # for the world (focus launches, bailouts, the championship, cards abroad; step 2). Its money is in
 # the sim's cash unit. It starts with seedQuarters of the anchor's Amateur running cost; each

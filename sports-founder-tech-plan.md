@@ -2674,8 +2674,8 @@ Band limits, list lengths and the discovery share are in `content/map.yaml` `len
 ### 2.40 Build Plan: Reversals and Personal Stories (GDD v1.49)
 
 Designed 2026-12-28 in three topics from interactive mockups (GDD "Reversals: when the world pushes
-back", "Personal stories", "Fan stories"). Not built. Sizes below are starting points for tuning;
-every one is config.
+back", "Personal stories", "Fan stories"). Step 1 built 2026-12-28; steps 2–8 not built. Sizes below are
+starting points for tuning; every one is config.
 
 What the code says, and why it matters:
 
@@ -2696,6 +2696,29 @@ Steps:
    `stepQuarter`. Spreads along land borders and shared languages. Proved by forcing one in a test
    campaign and comparing it with the same campaign without it: about a quarter of the region's
    fans lost by year nine or so.
+   **Built 2026-12-28.** Config `reversals`: strength builds 4 years, holds 4, fades 4. At full
+   strength the rival converts faster (casual +30%, hardcore +60%) and the player's hold loosens
+   (casual conversion −30%, casual churn +50%, hardcore conversion −50%, turnover +150%). From
+   year 2 to year 6 each neighbor rolls each quarter (15% × its link), up to 6 are reached, and
+   strength there is at most 70% of the starting country's.
+   - *Neighbors include short sea crossings.* Land borders and shared languages alone would keep
+     a Japanese reversal in Japan: it has no land border and no other country has Japanese as its
+     first language. The spread model's sea links count too (`spread.links.sea`, 0 switches them
+     off). Only first languages count: English is a second language nearly everywhere.
+   - *A neighbor needs player fans*, and for a rival's reversal that sport followed by 5% of its
+     people.
+   - *Measured* (builder, Nigeria, seed 4, preset 0, started on turn 100; the player's fans
+     against the same campaign without it). Baseball from Japan reached Guam, Chinese Taipei and
+     South Korea; China, Russia and North Korea have no baseball fans. The region was 10% down in
+     year 4, 25.6% in year 9, 17% in year 12, 9% in year 15 and 2% in year 25. Japan alone was
+     31% down, its neighbors 16–17%. Soccer from Germany, same sizes: England, Poland, Belgium,
+     Czechia, Denmark and Luxembourg, 26.4% down in year 9 and the same recovery. One seed each.
+   - *Not seen yet:* no league dropped a tier in either region. Poland's missed a promotion it
+     had without the reversal. The player lost a place in Czechia and England, and later briefly in
+     Japan, South Korea and Chinese Taipei.
+   - `--experiment reversal --reversal japan:baseball:100` replays the comparison
+     (`src/runner/reversal.ts`). With none running a campaign is identical to one played before
+     (state hashes at turns 50, 100 and 150).
 2. **When and what.** The chance rises with each quiet year, from 2040; one at a time, up to three
    near #1. Only where it matters (the region holds a real share of the player's fans) and only from
    true facts: a baseball star needs a country with baseball. First causes, eight: generational star,
