@@ -57,6 +57,12 @@ const MID_GAME_TURN = 40;
   if (!chosen || !chosenMid)
     throw new Error("No late-game smoke campaign won with a Builders plaque");
   mkdirSync(outDir, { recursive: true });
+  writeFileSync(
+    join(outDir, "campaign-start.sfsave"),
+    serializeSave(
+      createCampaign(world, { seed: 4, anchorCountryId: LATE_GAME.anchorCountryId, genome }),
+    ),
+  );
   writeFileSync(join(outDir, "mid-game.sfsave"), serializeSave(chosenMid));
   writeFileSync(join(outDir, "late-game.sfsave"), serializeSave(chosen));
   writeFileSync(join(outDir, "spend-drive.sfsave"), serializeSave(stageDrive(chosen, world)));

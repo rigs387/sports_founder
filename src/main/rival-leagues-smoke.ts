@@ -8,7 +8,8 @@ import { COLLECT_NEWS } from "./smoke-news";
  * end (`rival-leagues.sfsave`): three of soccer's biggest Elite leagues in trouble, one of them
  * just collapsed. The Leagues tab's Rivals view lists them first and filters by sport; a row opens
  * the country, whose card gives the league, the reason and what it means; the League health lens
- * shows soccer's leagues; and the collapse is in the journal.
+ * shows soccer's leagues; and the collapse is in the journal. Then the stars and traditions, and the
+ * Almanac's Rival sports wing (build plan 2.41 step 6) late in a campaign and on its first day.
  */
 export async function verifyRivalLeagues(
   win: BrowserWindow,
@@ -37,7 +38,12 @@ export async function verifyRivalLeagues(
       `(() => { const menu = document.querySelector('[data-testid="${testId}"]'); menu.value = "${value}"; menu.dispatchEvent(new Event('change', { bubbles: true })); })()`,
     );
   const checkText = (where: string, value: string) => {
-    if (value.includes("{{") || /\b(rivalLeagues|lens|map|league|events)\.[a-zA-Z]/.test(value))
+    if (
+      value.includes("{{") ||
+      /\b(rivalLeagues|rivalTraditions|almanac|culture|lens|map|league|events)\.[a-zA-Z]/.test(
+        value,
+      )
+    )
       throw new Error(`${where} shows a missing string: ${value.slice(0, 300)}`);
     if (/NaN|Infinity|undefined/.test(value))
       throw new Error(`${where} shows a broken value: ${value.slice(0, 300)}`);
@@ -288,7 +294,91 @@ export async function verifyRivalLeagues(
     await delay();
     await screenshot("97-rival-traditions-card.png");
     await click(".card-close");
+
+    // The Almanac's Rival sports wing: it opens on the strongest rival, every sport has a page, and
+    // the traditions just lost are on it with when and why.
+    const WING = '[data-testid="almanac-rivals"]';
+    const openWing = async () => {
+      await click(".game-nav [data-view=almanac]");
+      await wait(`!!document.querySelector('${WING}')`);
+      await click('[data-testid="almanac-to-rivals"]');
+      await delay();
+      const top = await evaluate<number>(
+        `document.querySelector('${WING}').getBoundingClientRect().top`,
+      );
+      if (top < 0 || top > 700) throw new Error(`The wing is at ${top} after the jump`);
+    };
+    const readWing = async (sport: string) => {
+      await click(`${WING} button[data-sport="${sport}"]`);
+      await wait(`document.querySelector('${WING}').dataset.sport === "${sport}"`);
+      const page = await evaluate<{ text: string; stars: number; mvps: number; lost: number }>(
+        `(() => { const wing = document.querySelector('${WING}'); const count = (id) => wing.querySelectorAll('[data-testid="rival-wing-' + id + '"] > li').length; return { text: wing.innerText, stars: count("stars"), mvps: count("mvps"), lost: count("lost") }; })()`,
+      );
+      checkText(`The ${sport} wing`, page.text);
+      return page;
+    };
+    await click(".game-nav [data-view=almanac]");
+    await delay();
+    await screenshot("98g-almanac-top.png");
+    await openWing();
+    const opened = await evaluate<string>(`document.querySelector('${WING}').dataset.sport`);
+    if (opened !== "soccer") throw new Error(`The Rival sports wing opens on ${opened}`);
+    await noOverflow("The Rival sports wing");
+    await screenshot("98-rival-wing.png");
+    const sports = await evaluate<string[]>(
+      `[...document.querySelectorAll('${WING} button[data-sport]')].map((b) => b.dataset.sport)`,
+    );
+    if (sports.length !== 8) throw new Error(`The wing's picker lists ${sports.length} sports`);
+    let lostListed = 0;
+    for (const sport of sports) {
+      const page = await readWing(sport);
+      lostListed += page.lost;
+      const hasCup = sport !== "american-football" && sport !== "combat-sports";
+      if (page.stars < 1) throw new Error(`The ${sport} wing shows no star`);
+      if (hasCup !== page.mvps > 0)
+        throw new Error(`The ${sport} wing lists ${page.mvps} championship MVPs`);
+      if (!hasCup && !/no world championship/.test(page.text))
+        throw new Error(`The ${sport} wing does not say it has no championship`);
+    }
+    if (lostListed < 2) throw new Error(`The wing lists ${lostListed} lost traditions`);
+    await readWing("baseball");
+    await screenshot("98b-rival-wing-baseball.png");
+    await readWing("american-football");
+    await screenshot("98c-rival-wing-no-championship.png");
+    await readWing("soccer");
+    win.setContentSize(720, 900);
+    await delay(500);
+    await click('[data-testid="almanac-to-rivals"]');
+    await delay();
+    await noOverflow("The Rival sports wing in a narrow window");
+    await screenshot("98d-rival-wing-narrow.png");
+    win.setContentSize(size[0] ?? 1280, size[1] ?? 800);
+    await delay(400);
+    await click(".game-nav [data-view=world]");
+    // The troubled leagues, on the save that has three.
+    await load("rival-leagues.sfsave");
+    await openWing();
+    const listed = await evaluate<string>(
+      `document.querySelector('[data-testid="rival-wing-trouble"]')?.innerText ?? ""`,
+    );
+    if (!/Near-Collapse/i.test(listed) || !/Climbing back to Elite/.test(listed))
+      throw new Error(`The wing's troubled leagues read: ${listed}`);
+    await evaluate(
+      `document.querySelector('[data-testid="rival-wing-leagues"]').scrollIntoView({ block: "center" })`,
+    );
+    await screenshot("98e-rival-wing-trouble.png");
+    await click(".game-nav [data-view=world]");
+    // The first day: no legend, no MVP, nothing lost.
+    await load("campaign-start.sfsave");
+    await openWing();
+    const firstDay = await readWing("soccer");
+    if (!/No legends yet/.test(firstDay.text) || !/named in 2030/.test(firstDay.text))
+      throw new Error(`The first day's wing reads: ${firstDay.text}`);
+    if (firstDay.lost > 0) throw new Error("A tradition is lost on the first day");
+    await screenshot("98f-rival-wing-first-day.png");
+    await click(".game-nav [data-view=world]");
     return {
+      wing: { sports, lostListed, listed },
       traditions: { wentToo, lostOne, keeper },
       stars: { strip, japan, honored, legend, cup },
       summary,

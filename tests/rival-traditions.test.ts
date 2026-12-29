@@ -115,17 +115,17 @@ describe("rival traditions", () => {
     expect(faded.landmarks.at(-1)).toMatchObject({ kind: "rivalTraditionLost", reason: "fans" });
   });
 
-  it("keep four born in play: a fifth pushes out the stalest, never a starting one", () => {
-    const homes = ["germany", "france", "spain", "italy"];
+  it("keep six born in play: a seventh pushes out the stalest, never a starting one", () => {
+    const homes = ["germany", "france", "spain", "italy", "portugal", "netherlands"];
     let state = homes.reduce((s, id, i) => turn(s, 5 + i, [retook(5 + i, id)]), start);
     // Germany's is the oldest, but renewed: France's goes.
-    state = turn(state, 10, [retook(10, "germany")]);
-    state = turn(state, 11, [retook(11, "japan")]);
+    state = turn(state, 12, [retook(12, "germany")]);
+    state = turn(state, 13, [retook(13, "japan")]);
     const living = born(state).filter((t) => t.lost === null);
     expect(living).toHaveLength(settings.perRival);
     expect(born(state).find((t) => t.countryId === "france")?.lost?.reason).toBe("faded");
     expect(state.rivalTraditions.list.filter((t) => t.moment === "start" && t.lost)).toEqual([]);
-    expect(new Set(born(state).map((t) => t.name)).size).toBe(5);
+    expect(new Set(born(state).map((t) => t.name)).size).toBe(7);
     expect(checkInvariants(state, world)).toEqual([]);
   });
 

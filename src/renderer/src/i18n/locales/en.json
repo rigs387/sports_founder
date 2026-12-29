@@ -2121,7 +2121,12 @@
       "retook": "Since {{year}}: the year it took #1 back from you"
     },
     "born": "A tradition is born: {{name}}.",
-    "goneToo": "Gone with it: {{names}}."
+    "goneToo": "Gone with it: {{names}}.",
+    "lost": {
+      "collapse": "lost when its league collapsed",
+      "fans": "lost as its hardcore fans fell away",
+      "faded": "gave way to a newer tradition"
+    }
   },
   "rivalStars": {
     "line": "Star: {{name}}, born {{year}}",
@@ -2815,6 +2820,30 @@
     "changeShort": "Change"
   },
   "almanac": {
+    "rivals": {
+      "heading": "Rival sports",
+      "jump": "Go to rival sports",
+      "sport": "Sport",
+      "stars": "Stars today",
+      "noStars": "No star plays this sport now.",
+      "noHonors": "No honors yet",
+      "legends": "Legends",
+      "noLegends": "No legends yet. A star with a long list of honors becomes one on retiring.",
+      "career": "{{country}} · {{from}} to {{to}}",
+      "careerUntil": "{{country}} · until {{to}}",
+      "traditions": "Traditions",
+      "noTraditions": "No living traditions.",
+      "tradition": "{{type}} · {{country}}",
+      "lostHeading": "Lost traditions",
+      "lost": "{{country}} · {{from}} to {{to}}, {{reason}}",
+      "lostUntil": "{{country}} · until {{to}}, {{reason}}",
+      "mvps": "World championship MVPs",
+      "noMvps": "The first MVP will be named in {{year}}.",
+      "noChampionship": "This sport has no world championship.",
+      "leagues": "Leagues",
+      "leagueCounts": "{{elite, number}} Elite, {{professional, number}} Professional",
+      "noTrouble": "None in trouble or rebuilding."
+    },
     "eyebrow": "The Almanac",
     "title": "What {{sport}} remembers",
     "status_one": "One name in the Hall of Fame · {{seasons}} {{seasonsNoun}} on record",

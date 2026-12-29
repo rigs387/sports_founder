@@ -652,7 +652,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `{{Voice}}`, past tense after the voice. The UI is `src/renderer/src/fans/FanVoice.tsx`: the card's
   section and the bubble, a child of `WorldMap` placed by the scene's `--pin-x`/`--pin-y`
   (`pinned`). Smoke: `src/main/fan-smoke.ts` (`SF_SMOKE_ONLY=fans`).
-- Rival leagues (GDD v1.50, build plan 2.41; steps 1 to 3 built) are
+- Rival leagues (GDD v1.50, build plan 2.41; complete) are
   `src/sim/rival-leagues.ts` and `GameState.rivalLeagues` (one list, countries then sports in
   order; a league is never removed), config `rivalLeagues`. `stepRivalLeagues` runs each quarter
   in `stepQuarter` after the rival AI, with no randomness. Money is at one scale at every tier
@@ -693,6 +693,14 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `rival-tradition-lost`; `yearNews` holds league, legend and tradition news to the year's end.
   `rivalTraditionShelter` (the player's pull on that rival there) is null while
   `shelter.perTradition` is 0. Every run prints a Rival traditions line.
+- The Almanac's Rival sports wing (GDD v1.50 topic 4, build plan 2.41 step 6) is
+  `src/renderer/src/almanac/RivalWing.tsx`, on `rivalWing` (`rival-wing.ts`, pure): one sport at a
+  time, mounted only while the Almanac is open so it opens on the strongest rival
+  (`strongestRival`) each visit. It reads `TurnSnapshot.rivalStars`, `rivalLegends` (`fromYear`
+  null for the campaign's first cast), `rivalTraditions`, `rivalChampionships` (only sports that
+  have one; `nextYear` is the next edition with an MVP) and each country's `rivalLeagues`; no
+  skill and no money. Smoke: the end of `rival-leagues-smoke.ts` (`campaign-start.sfsave` for the
+  empty states).
 - Reversals (GDD v1.49, tech plan 2.40; built) are `src/sim/reversals.ts` and
   `GameState.reversals` (their own random stream, `running`, `quietSince`, `championships`, `marks`). Config `reversals`: a cause (with a
   rival or not), a 12-year strength curve, sizes and spread. `stepQuarter` reads

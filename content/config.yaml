@@ -962,10 +962,10 @@ rivalStars:
 # Rival traditions (GDD v1.50 topic 4): born from moments in countries of minPopulation people, lost
 # with their league or when hardcore fans there fall lostShare below their best since the
 # tradition began; perRival born in play at once. shelter: each living one cuts the player's pull
-# on that rival's hardcore fans there by perTradition, max at most. Zero (off) until measuring asks.
+# on that rival's hardcore fans there by perTradition, max at most. Zero (off): measured 2026-12-29 and not needed.
 rivalTraditions:
   minPopulation: 1000000
-  perRival: 4
+  perRival: 6
   lostShare: 0.4
   shelter: { perTradition: 0, max: 0.2 }
 

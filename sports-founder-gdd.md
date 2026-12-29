@@ -3167,7 +3167,7 @@ snowballing. Works alongside tier-scaled costs, tier-scaled negative events, and
       2. *Losses:* when that sport's league there collapses, or its hardcore fans there fall 40%
          below their best since the tradition began. The starting traditions can be lost this
          way too.
-      3. *Limit:* four born in play per rival; a fifth pushes out the one longest without a new
+      3. *Limit:* six born in play per rival (four until the final pass, 2026-12-29); a seventh pushes out the one longest without a new
          moment. The 27 starting traditions do not count toward it and never fade this way.
       4. *The Almanac's Rival sports wing:* one sport at a time, opening on the strongest: stars
          and their honors, legends, traditions kept and lost, championship MVPs, leagues in
@@ -3180,7 +3180,7 @@ snowballing. Works alongside tier-scaled costs, tier-scaled negative events, and
          with its league in the collapse's news.
       - *Measured beforehand:* 37 births, 4 losses and 10 pushed out in 85 years of one replay.
         Rival news came to 218 items worldwide, with more than two in 33 of the years.
-      - The sheltering effect (v1.46) is built at zero and stays off unless measuring asks for it.
+      - The sheltering effect (v1.46) is built at zero and stays off: measured 2026-12-29, it made no difference beyond noise.
     - *The session closed 2026-12-29:* stage (c) is designed; build plan 2.41.
 - **Rivals hold their ground (decided 2026-09-18).** Each rival's real starting fan shares in a
   country are its home level. Left alone it stays there: it neither spreads to new countries nor

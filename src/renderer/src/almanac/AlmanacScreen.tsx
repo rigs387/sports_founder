@@ -11,6 +11,7 @@ import { useAwardWords } from "../awards/words";
 import { Emblem } from "../identity/Emblem";
 import { useTermVars } from "../identity/terms";
 import { Lives } from "../stories/StorySoFar";
+import { RivalWing } from "./RivalWing";
 import "./almanac.css";
 
 interface Props {
@@ -78,6 +79,15 @@ export function AlmanacScreen({ snapshot, names, active, onCountry }: Props) {
             seasonsNoun: nouns({ seasons: champions.length }).seasonsNoun,
           })}
         </p>
+        {/* A long Hall of Fame pushes the rivals' wing far down the page. */}
+        <button
+          type="button"
+          className="almanac-jump"
+          data-testid="almanac-to-rivals"
+          onClick={() => document.getElementById("almanac-rivals-heading")?.scrollIntoView()}
+        >
+          {t("almanac.rivals.jump")}
+        </button>
       </div>
       <div className="almanac-layout">
         <div className="almanac-main">
@@ -160,6 +170,8 @@ export function AlmanacScreen({ snapshot, names, active, onCountry }: Props) {
               </ol>
             )}
           </section>
+          {/* Only while the Almanac is open, so it opens on the strongest rival each time. */}
+          {active && <RivalWing snapshot={snapshot} names={names} />}
         </div>
         <div className="almanac-side">
           <section className="almanac-card" aria-labelledby="almanac-ballot-heading">

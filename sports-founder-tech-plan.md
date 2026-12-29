@@ -2894,7 +2894,7 @@ answer is chosen almost always; the win and the contest stay in `balanceTargets`
 
 ### 2.41 Build Plan: Rival Leagues, Stars and Culture (GDD v1.50)
 
-Designed 2026-12-29; steps 1 to 5 built 2026-12-29. Six steps; the game stays playable after each. Every number is
+Designed 2026-12-29; all six steps built 2026-12-29. Six steps; the game stays playable after each. Every number is
 config. Each step adds its runner line, tests and dashboard entry; screens get a smoke step.
 
 1. **Rival leagues, no effect yet.** `src/sim/rival-leagues.ts`: a league per country and rival
@@ -2961,10 +2961,31 @@ config. Each step adds its runner line, tests and dashboard entry; screens get a
    rival traditions at all has the same fans (60 turns). Speed is unchanged at 2.4 s per 100 turns.
 6. **The Almanac wing and the final pass.** One sport at a time; the full smoke; a last contest and
    drift run; whether item 5 of 2.37 (the shelter) is needed; documents and dashboard.
+   **Built 2026-12-29.** The wing opens on the strongest rival, with a button to it at the top of the
+   Almanac (a long Hall of Fame pushes it far down). The snapshot gained legends and championship
+   MVPs. The contest, the same 12 anchors and seeds 1 to 3: 4, 9 and 11 won (24 of 36), #1 lost
+   before the win in 18 of 36 (50%), the median win in year 73; the runner's per-country results are
+   identical to step 2's, so steps 3 to 6 moved no fans. Speed 2.4 s per 100 turns on the best of
+   four benchmark runs (4.5, 3.7, 3.4, 2.4 on a busy computer).
+   *Two decisions by the designer (2026-12-29),* measured on the same 36 campaigns:
+   - *The shelter.* At 0.05 a tradition: 26 of 36 won and #1 lost first in 19, against 24 and 18.
+     No difference beyond noise, and the contest is already mid-band. Decided: it stays off.
+   - *The limit of four born in play.* Median pushed out a campaign, and living at the end: 21 and
+     51 at four, 14 and 56 at five, 8 and 60 at six, 2 and 65 at eight. One pushed out has lasted a
+     median of 28 years at four, 41 at six. Decided: six.
 
 Accepted when: the drift check passes; the win and the contest stay in `balanceTargets`' bands;
 no rival is eliminated; collapses follow the player's rise or a recorded event rather than chance;
 stars and traditions change no fan number (a test plays a campaign with and without them).
+
+**Checked 2026-12-29, all met.** Drift passes (5 campaigns, every sport within 4% of its projection).
+The win and the contest are in band over the 36 campaigns; seed 1 alone reaches the win in 4 of 12,
+as it did at step 2. No rival was eliminated in any. Collapses: with no player, 5 Professional and
+Elite ones a campaign over 85 years, the same ones every time; with the player, a median of about 20.
+Of 699 in the 36 campaigns, 544 came where the player's hardcore fans had grown by at least a quarter
+of what the rival lost, 22 in a reversal or a fight between rivals, 121 more with the player
+present or gaining, another sport gaining or the same trend that breaks it with no player, and 12
+fit none of these rules. No randomness is involved. Stars and traditions: both tests pass.
 
 ---
 

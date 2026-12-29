@@ -360,6 +360,16 @@ export interface RivalStarSnapshot {
   awards: number;
 }
 
+const shown = (star: RivalStar): RivalStarSnapshot => ({
+  id: star.id,
+  sportId: star.sportId,
+  countryId: star.countryId,
+  name: star.name,
+  bornYear: star.bornYear,
+  mvpYears: star.mvpYears,
+  awards: star.awardYears.length,
+});
+
 /** The stars playing now, by sport, the most honored first. */
 export function rivalStarsSnapshot(state: GameState, world: World): RivalStarSnapshot[] {
   const order = new Map(state.sports.map((sport, i) => [sport.id, i]));
@@ -370,15 +380,72 @@ export function rivalStarsSnapshot(state: GameState, world: World): RivalStarSna
         honorPoints(b, world) - honorPoints(a, world) ||
         a.id - b.id,
     )
-    .map(({ id, sportId, countryId, name, bornYear, mvpYears, awardYears }) => ({
-      id,
-      sportId,
-      countryId,
-      name,
-      bornYear,
-      mvpYears,
-      awards: awardYears.length,
-    }));
+    .map(shown);
+}
+
+/** A legend in the Almanac's Rival sports wing (GDD v1.50 topic 4). */
+export interface RivalLegendSnapshot extends RivalStarSnapshot {
+  /** Null for a star of the campaign's first cast: they were already playing when it began. */
+  fromYear: number | null;
+  toYear: number;
+}
+
+/** Every legend who has retired, the latest first. */
+export function rivalLegendsSnapshot(state: GameState, world: World): RivalLegendSnapshot[] {
+  const { startYear } = world.config.calendar;
+  return state.rivalStars.past
+    .filter((star) => isLegend(star, world))
+    .map((star) => ({
+      ...shown(star),
+      fromYear: star.sinceYear > startYear ? star.sinceYear : null,
+      toYear: star.leftYear ?? star.sinceYear,
+    }))
+    .reverse();
+}
+
+/** A rival sport's world championship in the Almanac (GDD v1.50 topic 4). */
+export interface RivalChampionshipSnapshot {
+  sportId: string;
+  /** The year of the next edition that will name an MVP. */
+  nextYear: number;
+  /** Every edition on record, the latest first; the MVP plays for the champions. */
+  editions: { year: number; championId: string; mvp: string }[];
+}
+
+/** One for each rival sport that has a world championship, in the sports' order. */
+export function rivalChampionshipsSnapshot(
+  state: GameState,
+  world: World,
+): RivalChampionshipSnapshot[] {
+  const { config } = world;
+  const { active, past, championships } = state.rivalStars;
+  const names = new Map([...active, ...past].map((star) => [star.id, star.name]));
+  return state.sports.flatMap((sport) => {
+    const tournament = config.rivalAI.tournaments.find((t) => t.sportId === sport.id);
+    if (!tournament) return [];
+    const { firstYear, everyYears, startQuarterOfYear } = tournament;
+    let nextYear = firstYear;
+    while (
+      nextYear < config.rivalStars.championshipsFromYear ||
+      (nextYear - config.calendar.startYear) * QUARTERS_PER_YEAR + startQuarterOfYear - 1 <=
+        state.quarter
+    )
+      nextYear += everyYears;
+    return [
+      {
+        sportId: sport.id,
+        nextYear,
+        editions: championships
+          .filter((edition) => edition.sportId === sport.id)
+          .map((edition) => ({
+            year: yearOfQuarter(edition.quarter, config),
+            championId: edition.championId,
+            mvp: names.get(edition.mvpId) ?? "",
+          }))
+          .reverse(),
+      },
+    ];
+  });
 }
 
 /** Every way the rival stars are invalid (invariants.ts). */
