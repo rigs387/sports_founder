@@ -374,6 +374,10 @@ export const namesFileSchema = z.strictObject({
     moves: z.array(z.string().min(1)).min(1),
     /** Matchday food (GDD v1.35), by birthplace: flavor only. */
     foods: z.record(id, z.array(z.string().min(1)).min(1)),
+    /** Rival traditions born in play (GDD v1.50): grounds of home champions, and songs. */
+    rivalGrounds: z.array(z.string().min(1)).min(1),
+    rivalSongs: z.array(z.string().min(1)).min(1),
+    /** The traditions each rival begins with. */
     rivals: z.record(
       id,
       z.array(
@@ -1439,6 +1443,13 @@ export const configFileSchema = z.strictObject({
       award: z.number().min(0),
       points: z.number().positive(),
     }),
+  }),
+  /** Rival traditions (GDD v1.50 topic 4): see content/config.yaml. */
+  rivalTraditions: z.strictObject({
+    minPopulation: z.number().min(0),
+    perRival: z.int().min(1),
+    lostShare: unitInterval,
+    shelter: z.strictObject({ perTradition: unitInterval, max: unitInterval }),
   }),
   /** The federation fund (GDD v1.44, tech plan 2.35): see content/config.yaml. */
   federation: z.strictObject({

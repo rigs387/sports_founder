@@ -427,6 +427,24 @@ cards:
     effects: []
     choices: []
     defaultChoice: null
+  - id: rival-tradition-lost
+    kind: moment
+    weight: minor
+    noSlot: true
+    tone: positive
+    priority: 70
+    trigger: rivalNews
+    minQuarter: 0
+    minFans: 1000
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: country
+    cooldownQuarters: 1
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
   # The flagship season as cards (GDD v1.15). Every season end offers the champion moment (PP by
   # league tier: config flagship.stories.championPP; it never takes a moment slot) and at most one
   # story card, the first that qualifies in the GDD's fixed order: foregone, runaway, dynasty,

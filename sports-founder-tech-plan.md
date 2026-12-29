@@ -2894,7 +2894,7 @@ answer is chosen almost always; the win and the contest stay in `balanceTargets`
 
 ### 2.41 Build Plan: Rival Leagues, Stars and Culture (GDD v1.50)
 
-Designed 2026-12-29; steps 1 to 4 built 2026-12-29. Six steps; the game stays playable after each. Every number is
+Designed 2026-12-29; steps 1 to 5 built 2026-12-29. Six steps; the game stays playable after each. Every number is
 config. Each step adds its runner line, tests and dashboard entry; screens get a smoke step.
 
 1. **Rival leagues, no effect yet.** `src/sim/rival-leagues.ts`: a league per country and rival
@@ -2935,7 +2935,7 @@ config. Each step adds its runner line, tests and dashboard entry; screens get a
    view keeps a league that fell below Professional while it climbs back. In one builder campaign
    (Nigeria, seed 4, 340 turns): 97 rival news items, never more than two a year: 22 collapses, 32
    troubles, 10 returns (told before trouble, decided 2026-12-29), 22 new leaders, 8 passes and 3 break-ins. Its smoke step runs on a staged
-   save (`SF_SMOKE_ONLY=rival-leagues`). Legend news joined the order in step 4; tradition news joins in step 5.
+   save (`SF_SMOKE_ONLY=rival-leagues`). Legend news joined the order in step 4, tradition news in step 5.
 4. **Rival stars.** `src/sim/rival-stars.ts` on its own random stream: places by sport, the
    flagship's career rules, Player of the Year, champions from the 2030 editions and their MVPs
    (editions before 2040 drawn on this stream, so reversals keep their rolls), the
@@ -2951,6 +2951,14 @@ config. Each step adds its runner line, tests and dashboard entry; screens get a
 5. **Rival traditions.** Births, renewals, losses and the limit in play; the 27 starting ones move
    from flavor to state; names and song pools; the shelter effect at zero; toasts told with their
    moments.
+   **Built 2026-12-29.** A moment renews a living tradition of its own kind there, a starting one
+   included (Brazil's next legend renews the Samba Style). Legend, tradition and league news now
+   all wait for the year's end, so the two places a year hold. One pushed out by a newer one is not
+   news. Twelve builder campaigns (340 turns, seed 1), median: 53 born (20 home championships, 30
+   legends, 4 #1s taken back), 6 lost with their fans, 0 with a league, 23 pushed out, 50 living at
+   the end; the trial had 37 born and 10 pushed out. Losses by collapse are rare: most leagues that
+   collapse are not where a sport has traditions. The wins match step 2's, and a campaign with no
+   rival traditions at all has the same fans (60 turns). Speed is unchanged at 2.4 s per 100 turns.
 6. **The Almanac wing and the final pass.** One sport at a time; the full smoke; a last contest and
    drift run; whether item 5 of 2.37 (the shelter) is needed; documents and dashboard.
 

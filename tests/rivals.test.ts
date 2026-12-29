@@ -280,6 +280,7 @@ describe("escalation ladder", () => {
       "rivalLeagueCollapsed",
       "rivalLeagueReturned",
       "rivalLegendRetired",
+      "rivalTraditionLost",
     ];
     expect(
       quiet.landmarks.filter((l) => l.kind.startsWith("rival") && !news.includes(l.kind)),

@@ -6,6 +6,8 @@ import {
   type Landmark,
   type LeagueTierId,
   PLAYER_INDEX,
+  type RivalTradition,
+  type RivalTraditionMoment,
   type World,
 } from "./types";
 
@@ -24,6 +26,7 @@ const TOLD: Record<RivalNewsCard, Landmark["kind"]> = {
   "rival-league-troubled": "rivalLeagueTroubled",
   "rival-league-returned": "rivalLeagueReturned",
   "rival-legend-retired": "rivalLegendRetired",
+  "rival-tradition-lost": "rivalTraditionLost",
   "sport-passed": "sportPassed",
   "rival-new-leader": "rivalLeads",
   "rival-breaks-in": "rivalBreaksIn",
@@ -54,44 +57,96 @@ interface Told {
   otherId: string | null;
   league?: { tier: LeagueTierId; to: LeagueTierId };
   legend?: { name: string; mvps: number; awards: number };
+  born?: TraditionFact;
+  lost?: TraditionFact[];
+  lostTo?: "collapse" | "fans";
 }
 
-type LeagueLandmark = Extract<
+type TraditionFact = Pick<RivalTradition, "moment" | "name">;
+
+type YearLandmark = Extract<
   Landmark,
-  { kind: "rivalLeagueTroubled" | "rivalLeagueCollapsed" | "rivalLeagueReturned" }
+  {
+    kind:
+      | "rivalLeagueTroubled"
+      | "rivalLeagueCollapsed"
+      | "rivalLeagueReturned"
+      | "rivalTraditionLost"
+      | "rivalLegendRetired";
+  }
 >;
-const isLeagueNews = (l: Landmark): l is LeagueLandmark =>
+/** News that can happen in any quarter and waits for the year's end. */
+const waitsForYearEnd = (l: Landmark): l is YearLandmark =>
   l.kind === "rivalLeagueTroubled" ||
   l.kind === "rivalLeagueCollapsed" ||
-  l.kind === "rivalLeagueReturned";
+  l.kind === "rivalLeagueReturned" ||
+  l.kind === "rivalTraditionLost" ||
+  l.kind === "rivalLegendRetired";
 const isBig = (tier: LeagueTierId) => tier === "professional" || tier === "elite";
 
 /**
- * The league news of the year that ends this quarter (GDD v1.50): leagues fail in any quarter, but
+ * The league, tradition and legend news of the year that ends this quarter (GDD v1.50): it happens in any quarter, but
  * share the year's places with the news read from its record. Only what still holds: trouble that
- * ended in a collapse, or has passed, is not told.
+ * ended in a collapse, or has passed, is not told. A tradition lost with a league big enough for
+ * the news is told in that collapse's card.
  */
-export function leagueNews(
+export function yearNews(
   state: Pick<GameState, "quarter" | "landmarks" | "rivalLeagues">,
 ): Landmark[] {
   if (state.quarter === 0 || state.quarter % QUARTERS_PER_YEAR !== 0) return [];
   const from = state.quarter - QUARTERS_PER_YEAR;
   const news = state.landmarks
-    .filter(isLeagueNews)
-    .filter((l) => l.quarter > from && isBig(l.kind === "rivalLeagueCollapsed" ? l.from : l.tier));
+    .filter(waitsForYearEnd)
+    .filter((l) => l.quarter > from)
+    .filter((l) =>
+      l.kind === "rivalLeagueCollapsed" ? isBig(l.from) : "tier" in l ? isBig(l.tier) : true,
+    );
   const key = (l: { countryId: string; sportId: string }) => `${l.countryId}/${l.sportId}`;
   const collapsed = new Set(news.filter((l) => l.kind === "rivalLeagueCollapsed").map(key));
   const troubled = new Set(state.rivalLeagues.filter((l) => l.health !== "healthy").map(key));
-  return news.filter(
-    (l) =>
-      l.kind === "rivalLeagueCollapsed" ||
-      (!collapsed.has(key(l)) && (l.kind === "rivalLeagueReturned" || troubled.has(key(l)))),
-  );
+  return news.filter((l) => {
+    switch (l.kind) {
+      case "rivalLeagueCollapsed":
+      case "rivalLegendRetired":
+        return true;
+      case "rivalTraditionLost":
+        return l.reason === "fans" || !collapsed.has(key(l));
+      case "rivalLeagueReturned":
+        return !collapsed.has(key(l));
+      default:
+        return !collapsed.has(key(l)) && troubled.has(key(l));
+    }
+  });
 }
 
 /** What one landmark would tell, before the cap; null when it is not news to this player. */
 function told(state: GameState, landmark: Landmark, market: string | null): Told | null {
+  const fact = ({ moment, name }: RivalTradition): TraditionFact => ({ moment, name });
+  // Born in this moment, if it was not a renewal (GDD v1.50 topic 4).
+  const bornHere = (l: { sportId: string; countryId: string }, moment: RivalTraditionMoment) => {
+    const born = state.rivalTraditions.list.find(
+      (t) =>
+        t.moment === moment &&
+        t.bornQuarter === landmark.quarter &&
+        t.sportId === l.sportId &&
+        t.countryId === l.countryId,
+    );
+    return born && { born: fact(born) };
+  };
   switch (landmark.kind) {
+    case "rivalTraditionLost": {
+      const lost = state.rivalTraditions.list.find((t) => t.id === landmark.traditionId);
+      if (!lost) return null;
+      return {
+        card: "rival-tradition-lost",
+        landmark,
+        countryId: landmark.countryId,
+        sportId: landmark.sportId,
+        otherId: null,
+        lost: [fact(lost)],
+        lostTo: landmark.reason,
+      };
+    }
     case "rivalLegendRetired": {
       const star = state.rivalStars.past.find((s) => s.id === landmark.starId);
       if (!star) return null;
@@ -102,6 +157,7 @@ function told(state: GameState, landmark: Landmark, market: string | null): Told
         sportId: landmark.sportId,
         otherId: null,
         legend: { name: star.name, mvps: star.mvpYears.length, awards: star.awardYears.length },
+        ...bornHere(landmark, "legend"),
       };
     }
     case "sportPassed":
@@ -121,6 +177,7 @@ function told(state: GameState, landmark: Landmark, market: string | null): Told
         countryId: landmark.countryId,
         sportId: landmark.sportId,
         otherId: landmark.fromId,
+        ...bornHere(landmark, "retook"),
       };
     case "rivalBreaksIn":
       return {
@@ -130,7 +187,14 @@ function told(state: GameState, landmark: Landmark, market: string | null): Told
         sportId: landmark.sportId,
         otherId: null,
       };
-    case "rivalLeagueCollapsed":
+    case "rivalLeagueCollapsed": {
+      const lost = state.rivalTraditions.list.filter(
+        (t) =>
+          t.lost?.reason === "collapse" &&
+          t.lost.quarter === landmark.quarter &&
+          t.sportId === landmark.sportId &&
+          t.countryId === landmark.countryId,
+      );
       return {
         card: "rival-league-collapsed",
         landmark,
@@ -138,7 +202,9 @@ function told(state: GameState, landmark: Landmark, market: string | null): Told
         sportId: landmark.sportId,
         otherId: null,
         league: { tier: landmark.from, to: landmark.to },
+        ...(lost.length > 0 && { lost: lost.map(fact) }),
       };
+    }
     case "rivalLeagueTroubled":
     case "rivalLeagueReturned":
       return {
@@ -173,7 +239,7 @@ export function offerRivalNewsCards(
   const market = biggestMarket(state);
   const order = RIVAL_NEWS_CARDS.map((id) => TOLD[id]);
   const yearOf = (landmark: Landmark) => Math.ceil(landmark.quarter / QUARTERS_PER_YEAR);
-  const candidates = [...recent.filter((l) => !isLeagueNews(l)), ...leagueNews(state)]
+  const candidates = [...recent.filter((l) => !waitsForYearEnd(l)), ...yearNews(state)]
     .flatMap((landmark) => {
       const news = told(state, landmark, market);
       return news ? [news] : [];
@@ -241,6 +307,9 @@ export function offerRivalNewsCards(
           otherId: news.otherId,
           ...(news.league && { league: news.league }),
           ...(news.legend && { legend: news.legend }),
+          ...(news.born && { born: news.born }),
+          ...(news.lost && { lost: news.lost }),
+          ...(news.lostTo && { lostTo: news.lostTo }),
         },
       },
       resolution: null,

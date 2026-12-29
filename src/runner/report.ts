@@ -18,6 +18,7 @@ import type { BotId } from "./policy";
 import type { ReversalFacts, ReversalTally, storyTally } from "./reversal-facts";
 import type { RivalLeagueTally } from "./rival-league-facts";
 import type { RivalStarTally } from "./rival-star-facts";
+import type { RivalTraditionTally } from "./rival-tradition-facts";
 
 /** Turns at which PP banked and spent are sampled for the growth tree report. */
 export const GROWTH_TIMELINE_TURNS = [10, 20, 50, 100, 150, 200];
@@ -83,6 +84,8 @@ export interface CampaignResult {
   rivalLeagues: RivalLeagueTally;
   /** Rival sports' stars and their honors (GDD v1.50 topic 3). */
   rivalStars: RivalStarTally;
+  /** Rival sports' traditions, born and lost (GDD v1.50 topic 4). */
+  rivalTraditions: RivalTraditionTally;
   seed: number;
   anchorCountryId: string;
   genome: Genome;

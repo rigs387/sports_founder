@@ -48,6 +48,7 @@ import { type RetrospectiveSnapshot, retrospectiveSnapshot } from "./retrospecti
 import { type ReversalSnapshot, reversalsSnapshot } from "./reversal-snapshot";
 import { type RivalLeagueSnapshot, rivalLeagueSnapshots } from "./rival-leagues";
 import { type RivalStarSnapshot, rivalStarsSnapshot } from "./rival-stars";
+import { type RivalTraditionSnapshot, rivalTraditionsSnapshot } from "./rival-traditions";
 import { type RulesSnapshot, rulesSnapshot } from "./rules";
 import { shapeFactors } from "./shape";
 import { computeExposure, outboundStrengths } from "./spread";
@@ -337,6 +338,8 @@ export interface TurnSnapshot {
   fanVoices: FanVoiceSnapshot[];
   /** Rival sports' stars playing now (GDD v1.50 topic 3), by sport, the most honored first. */
   rivalStars: RivalStarSnapshot[];
+  /** Rival sports' traditions, living and lost (GDD v1.50 topic 4), oldest first. */
+  rivalTraditions: RivalTraditionSnapshot[];
   landmarkCount: number;
   events: EventSnapshot[];
   eventHistory: EventState["history"];
@@ -726,6 +729,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
     lifeStories: lifeStoriesSnapshot(state, world),
     fanVoices: fanVoicesSnapshot(state, world),
     rivalStars: rivalStarsSnapshot(state, world),
+    rivalTraditions: rivalTraditionsSnapshot(state, world),
     landmarkCount: state.landmarks.length,
     flagship: flagshipSnapshot(state, world),
     identity: identitySnapshot(state, world),

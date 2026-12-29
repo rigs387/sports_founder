@@ -27,6 +27,7 @@ import { newLifeStories } from "./life-stories";
 import { newReversals } from "./reversals";
 import { newRivalLeagues } from "./rival-leagues";
 import { newRivalStars } from "./rival-stars";
+import { newRivalTraditions } from "./rival-traditions";
 import { MAX_SEED } from "./rng";
 import { type GameState, MIN_WAGES, type World } from "./types";
 
@@ -229,6 +230,15 @@ const landmarkSchema = z.discriminatedUnion("kind", [
     sportId: z.string().min(1),
     from: leagueTierSchema,
     to: leagueTierSchema,
+  }),
+  z.strictObject({
+    kind: z.literal("rivalTraditionLost"),
+    turn: z.int().min(1),
+    quarter: count,
+    countryId: z.string().min(1),
+    sportId: z.string().min(1),
+    traditionId: z.int().min(1),
+    reason: z.enum(["collapse", "fans"]),
   }),
   z.strictObject({
     kind: z.literal("rivalLegendRetired"),
@@ -1276,9 +1286,32 @@ const gameStateSchema = z.strictObject({
         z.strictObject({
           sportId: z.string().min(1),
           quarter: count,
+          hostId: z.string().min(1).nullable().default(null),
           championId: z.string().min(1),
           mvpId: z.int().min(1),
           breakthrough: z.boolean(),
+        }),
+      ),
+    })
+    .optional(),
+  // Rival traditions too (GDD v1.50 topic 4): an older save begins with the starting set.
+  rivalTraditions: z
+    .strictObject({
+      nextId: z.int().min(1),
+      list: z.array(
+        z.strictObject({
+          id: z.int().min(1),
+          sportId: z.string().min(1),
+          countryId: z.string().min(1),
+          type: traditionTypeSchema,
+          moment: z.enum(["start", "home", "legend", "retook"]),
+          name: z.string().min(1),
+          bornQuarter: count.nullable(),
+          renewedQuarter: count.nullable(),
+          peakHardcore: count,
+          lost: z
+            .strictObject({ quarter: count, reason: z.enum(["collapse", "fans", "faded"]) })
+            .nullable(),
         }),
       ),
     })
@@ -1377,6 +1410,8 @@ export function deserializeSave(text: string, world: World): GameState {
     rivalStars:
       loaded.rivalStars ??
       newRivalStars(loaded.seed, world, loaded.countries, loaded.sports, loaded.quarter),
+    rivalTraditions:
+      loaded.rivalTraditions ?? newRivalTraditions(world, loaded.countries, loaded.sports),
   };
   const problems = invariantsOf(state, world);
   if (problems.length > 0) {

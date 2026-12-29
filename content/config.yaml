@@ -959,6 +959,16 @@ rivalStars:
   generationMaxAge: 27
   legend: { mvp: 3, award: 1, points: 10 }
 
+# Rival traditions (GDD v1.50 topic 4): born from moments in countries of minPopulation people, lost
+# with their league or when hardcore fans there fall lostShare below their best since the
+# tradition began; perRival born in play at once. shelter: each living one cuts the player's pull
+# on that rival's hardcore fans there by perTradition, max at most. Zero (off) until measuring asks.
+rivalTraditions:
+  minPopulation: 1000000
+  perRival: 4
+  lostShare: 0.4
+  shelter: { perTradition: 0, max: 0.2 }
+
 # The federation fund (GDD v1.44, tech plan 2.35 step 1): the sport's governing body, paying
 # for the world (focus launches, bailouts, the championship, cards abroad; step 2). Its money is in
 # the sim's cash unit. It starts with seedQuarters of the anchor's Amateur running cost; each

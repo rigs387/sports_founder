@@ -143,7 +143,7 @@ describe("the Culture category: reach", () => {
 });
 
 describe("what the player sees", () => {
-  it("snapshots traditions, the trophy's rename cost and rivals' flavor traditions", () => {
+  it("snapshots traditions, the trophy's rename cost and rivals' traditions", () => {
     const state = fresh();
     const [, a = 0, b = 0] = clubIds(state);
     const view = snapshot(updateCulture(withSeason(state, a, b), world), world);
@@ -156,7 +156,7 @@ describe("what the player sees", () => {
     expect(trophy?.rules.map((r) => r.axis)).toEqual(RULE_AXES);
     expect(view.culture.naming).toBe(trophy?.id);
     expect(view.culture.rename).toMatchObject({ trophyId: trophy?.id, blocker: "naming" });
-    expect(view.culture.rivals.length).toBeGreaterThan(0);
+    expect(view.rivalTraditions.length).toBeGreaterThan(0);
     expect(view.flagship.clubs.every((club) => club.ground.length > 0)).toBe(true);
   });
 

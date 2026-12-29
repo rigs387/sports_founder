@@ -668,7 +668,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   best quarter) feeds the country card's rival list, the Leagues tab's Rivals view
   (`src/renderer/src/rival-leagues/`: `useRivalLeagueWords` has every line of reason and meaning)
   and the League health lens's sport menu (`lensView(id, snapshot, sportId)`). Their news is
-  `leagueNews` in `rival-news-cards.ts`: Professional and Elite only, read at the year's end;
+  `yearNews` in `rival-news-cards.ts`: Professional and Elite only, read at the year's end;
   `RIVAL_NEWS_CARDS` is the order a year's rival news is told. Smoke:
   `src/main/rival-leagues-smoke.ts` (`SF_SMOKE_ONLY=rival-leagues`).
 - Rival stars (GDD v1.50 topic 3, build plan 2.41 step 4) are `src/sim/rival-stars.ts` and
@@ -682,6 +682,17 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   rival news. Card facts: `rivalChampion`, `rivalNews.legend`, `reversal.star`. Words:
   `src/renderer/src/rival-stars/words.ts`. Skill stays out of the snapshot. Every run prints a
   Rival stars line; smoke: the second half of `rival-leagues-smoke.ts` (`rival-stars.sfsave`).
+- Rival traditions (GDD v1.50 topic 4, build plan 2.41 step 5) are `src/sim/rival-traditions.ts`
+  and `GameState.rivalTraditions` (one list, living and lost; no randomness), config
+  `rivalTraditions`; the starting set and the name pools are `names.yaml traditions`
+  (`rivals`, `rivalGrounds`, `rivalSongs`). `updateRivalTraditions` runs in `endTurn` after
+  `updateRivalStars`: losses (a league's collapse, fans at a year's end), then births from
+  `momentsSince` (home championship, legend, #1 taken back from the player). A loss is a
+  `rivalTraditionLost` landmark; a birth has none and is found by its `bornQuarter`. Told with
+  their moment (`rivalNews.born`/`.lost`, `rivalChampion.born`), or alone as
+  `rival-tradition-lost`; `yearNews` holds league, legend and tradition news to the year's end.
+  `rivalTraditionShelter` (the player's pull on that rival there) is null while
+  `shelter.perTradition` is 0. Every run prints a Rival traditions line.
 - Reversals (GDD v1.49, tech plan 2.40; built) are `src/sim/reversals.ts` and
   `GameState.reversals` (their own random stream, `running`, `quietSince`, `championships`, `marks`). Config `reversals`: a cause (with a
   rival or not), a 12-year strength curve, sizes and spread. `stepQuarter` reads
@@ -777,9 +788,9 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   into a campaign begun with two, so every older save is refused with the usual "no migration"
   message. Format 38 (GDD v1.47, build plan 2.38 step 3) adds `CountryState.contests`; its
   migration from 37 gives every country an empty list. The next bump adds its migration from 38.
-  Reversals, personal stories, fan stories, rival leagues and rival stars joined format 38 without
-  a bump: `deserializeSave` gives an older save none running, Healthy leagues at the fans it has
-  and a first cast of stars.
+  Reversals, personal stories, fan stories, rival leagues, stars and traditions joined format 38
+  without a bump: `deserializeSave` gives an older save none running, Healthy leagues at the fans
+  it has, a first cast of stars and the starting traditions.
 - The saves folder (GDD v1.35) is `savesFolder` in `src/main/save-files.ts`: Saved Games\Sports
   Founder on Windows. Each session save carries a `header` for the Load screen (the Campaign
   menu's list, `campaign:list` / `campaign:open-named`); an autosave after each turn keeps

@@ -29,6 +29,8 @@ export function poachingRates(
   sports: readonly SportState[],
   population: number,
   config: Config,
+  /** On the player's pull on each sport, from that rival's traditions here (GDD v1.50). */
+  shelter: readonly number[] | null = null,
 ): number[] {
   const { rate, defenseResistance } = config.poaching;
   const strengths = country.fans.map((fans) => pullStrength(fans.hardcore / population, config));
@@ -49,6 +51,7 @@ export function poachingRates(
                 (front) => front.sportId === held.id && front.targetId === puller.id,
               )?.level;
         resistance = defenseResistance[level ?? "none"];
+        if (puller.kind === "player") resistance *= shelter?.[index] ?? 1;
       }
       pull += strength * resistance;
     });

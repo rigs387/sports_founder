@@ -64,6 +64,7 @@ import {
 } from "./reversal-facts";
 import { rivalLeagueTally } from "./rival-league-facts";
 import { rivalStarTally } from "./rival-star-facts";
+import { rivalTraditionTally } from "./rival-tradition-facts";
 
 /** Turns at which the runner records the federation fund's balance (GDD v1.44). */
 const FUND_CHECKPOINTS = [20, 50, 100, 200];
@@ -753,6 +754,7 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
       stories: storyTally(state),
       rivalLeagues: rivalLeagueTally(state, world),
       rivalStars: rivalStarTally(state, world),
+      rivalTraditions: rivalTraditionTally(state),
       seed: plan.seed,
       anchorCountryId: plan.anchorCountryId,
       genome: plan.genome,

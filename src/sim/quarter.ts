@@ -29,6 +29,7 @@ import { startReversals } from "./reversal-starts";
 import { advanceReversals, playerHold, rivalryShelter, rivalSurge } from "./reversals";
 import { stepRivalLeagues } from "./rival-leagues";
 import { rivalNewsLandmarks } from "./rival-news";
+import { rivalTraditionShelter } from "./rival-traditions";
 import { stepRivals } from "./rivals";
 import { nextFloat, type Rng, restoreRng, saveRng } from "./rng";
 import { shapeFactors } from "./shape";
@@ -250,6 +251,7 @@ export function stepQuarter(
         turnover: shelter.turnover * hold.turnover,
         // A rivalry an answered reversal left (GDD v1.49).
         poaching: shelter.poaching * rivalryShelter(state, world, country.id),
+        rivals: rivalTraditionShelter(state, world, country.id),
       },
       config,
       rng,
@@ -371,7 +373,7 @@ function stepCountryFans(
   otherRecruit: number,
   factors: GrowthFactors,
   tournaments: ReadonlyMap<string, Tournament | null>,
-  shelter: { turnover: number; poaching: number },
+  shelter: { turnover: number; poaching: number; rivals: readonly number[] | null },
   config: Config,
   rng: Rng,
 ): CountryState {
@@ -380,7 +382,7 @@ function stepCountryFans(
   const totalHardcore = countryState.fans.reduce((sum, fans) => sum + fans.hardcore, 0);
   const unattached = population - totalHardcore;
   const unattachedShare = unattached / population;
-  const poaching = poachingRates(countryState, sports, population, config);
+  const poaching = poachingRates(countryState, sports, population, config, shelter.rivals);
   const turnoverRate = quarterlyTurnoverRate(config);
   const turnoverFloor = Math.ceil(config.turnover.floorShare * population);
 

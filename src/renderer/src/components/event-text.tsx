@@ -8,6 +8,7 @@ import { Effects } from "../growth/GrowthScreen";
 import { PLAIN_TERMS, useTermVars } from "../identity/terms";
 import { variantOf } from "../press/outlet";
 import { useRivalStarWords } from "../rival-stars/words";
+import { useRivalTraditionWords } from "../rival-traditions/words";
 import { useGameStore } from "../state/game-store";
 import { useStoryWords } from "../stories/words";
 
@@ -226,6 +227,7 @@ export function useEventText() {
   const words = useTraditionWords(snapshot);
   const storyWords = useStoryWords(snapshot);
   const starWords = useRivalStarWords();
+  const rivalTraditionWords = useRivalTraditionWords();
   const awards = useAwardWords(snapshot);
   const dealPartnerName = useDealPartnerName(names, snapshot?.identity.sportName ?? "");
   if (!snapshot) return null;
@@ -518,7 +520,19 @@ export function useEventText() {
       star: news.legend.name,
       honors: starWords.career(news.legend.mvps, news.legend.awards),
     };
-    return { subject: name(news.sportId), other: name(news.otherId), context, ...tiers, ...legend };
+    // A tradition lost on its own (GDD v1.50 topic 4), and why.
+    const lost = news.lostTo && {
+      tradition: news.lost?.map(rivalTraditionWords.name)[0] ?? "",
+      context: news.lostTo,
+    };
+    return {
+      subject: name(news.sportId),
+      other: name(news.otherId),
+      context,
+      ...tiers,
+      ...legend,
+      ...lost,
+    };
   };
   // A rival's world championship has a winner and an MVP from 2030 (GDD v1.50 topic 3).
   const championVars = (event: EventRecord) => {
@@ -676,6 +690,16 @@ export function useEventText() {
         t(told.chapter === "holding" ? "events.reversal.riskHolding" : "events.reversal.risk", {
           low: told.low,
           high: told.high,
+        }),
+      );
+    // A rival tradition is told with the moment that made or ended it (GDD v1.50 topic 4).
+    const born = event.facts.rivalNews?.born ?? event.facts.rivalChampion?.born;
+    if (born) lines.push(t("rivalTraditions.born", { name: rivalTraditionWords.name(born) }));
+    const news = event.facts.rivalNews;
+    if (news?.lost && !news.lostTo)
+      lines.push(
+        t("rivalTraditions.goneToo", {
+          names: new Intl.ListFormat(i18n.language).format(news.lost.map(rivalTraditionWords.name)),
         }),
       );
     // The advisor voice (GDD v1.40): a card in a director's country names them.

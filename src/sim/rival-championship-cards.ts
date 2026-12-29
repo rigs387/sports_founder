@@ -25,12 +25,20 @@ export function championshipMarket(state: GameState, sportId: string): string | 
   return best?.countryId ?? null;
 }
 
-/** The winner and MVP of the edition that started at `quarter`, if on record (GDD v1.50). */
+/** Who won the edition that started at `quarter`, its MVP and the ground it made famous. */
 function championOf(state: GameState, sportId: string, quarter: number) {
   const { championships, active, past } = state.rivalStars;
   const edition = championships.find((e) => e.sportId === sportId && e.quarter === quarter);
   const mvp = edition && [...active, ...past].find((star) => star.id === edition.mvpId);
-  return edition && mvp ? { countryId: edition.championId, mvp: mvp.name } : null;
+  if (!edition || !mvp) return null;
+  const born = state.rivalTraditions.list.find(
+    (t) => t.moment === "home" && t.sportId === sportId && t.bornQuarter === quarter,
+  );
+  return {
+    countryId: edition.championId,
+    mvp: mvp.name,
+    ...(born && { born: { moment: born.moment, name: born.name } }),
+  };
 }
 
 /**

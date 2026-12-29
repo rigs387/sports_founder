@@ -4,7 +4,7 @@ import type { FilePrompts } from "./save-files";
 import { COLLECT_NEWS } from "./smoke-news";
 
 /**
- * Rival leagues and stars on screen (GDD v1.50 topic 2, build plan 2.41 step 3), on a staged late-game year's
+ * Rival leagues, stars and traditions on screen (GDD v1.50 topic 2, build plan 2.41 step 3), on a staged late-game year's
  * end (`rival-leagues.sfsave`): three of soccer's biggest Elite leagues in trouble, one of them
  * just collapsed. The Leagues tab's Rivals view lists them first and filters by sport; a row opens
  * the country, whose card gives the league, the reason and what it means; the League health lens
@@ -245,6 +245,8 @@ export async function verifyRivalLeagues(
     if (!/has retired/.test(legend) || !/Player of the Year|MVP/.test(legend))
       throw new Error(`The legend's news reads: ${legend}`);
     await screenshot("95b-rival-legend.png");
+    if (!/A tradition is born: the .+ Way\./.test(legend))
+      throw new Error(`The legend's news names no tradition: ${legend}`);
     const cups = await evaluate<string | null>(
       `(() => { const t = [...document.querySelectorAll('.event-ticket[data-event-template^="rival-championship"]')][0]; return t?.dataset.eventTemplate ?? null; })()`,
     );
@@ -253,7 +255,41 @@ export async function verifyRivalLeagues(
     if (!/ won the .+ was the MVP/.test(cup)) throw new Error(`The championship reads: ${cup}`);
     await screenshot("95c-rival-championship.png");
     await click('[data-testid="events-close"]');
+
+    // Rival traditions (GDD v1.50 topic 4): one goes with its league, one with its fans, and a
+    // country's card says where a living one comes from.
+    await load("rival-traditions.sfsave");
+    await click('[data-testid="events-open"]');
+    await wait(`document.querySelector('[data-testid="event-board"]').open`);
+    const wentToo = await story("rival-league-collapsed");
+    if (!/Gone with it: /.test(wentToo)) throw new Error(`The collapse reads: ${wentToo}`);
+    await screenshot("96-rival-tradition-collapse.png");
+    const lostOne = await story("rival-tradition-lost");
+    if (!/loses a tradition: /.test(lostOne)) throw new Error(`The loss reads: ${lostOne}`);
+    await screenshot("96b-rival-tradition-lost.png");
+    await click('[data-testid="events-close"]');
+    const keeper = await evaluate<string | null>(`(async () => {
+      const menu = document.querySelector('[data-testid="market-picker"]');
+      for (const option of [...menu.options].filter((o) => o.value)) {
+        menu.value = option.value;
+        menu.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise((done) => setTimeout(done, 40));
+        const here = [...document.querySelectorAll('[data-testid="rival-tradition"]')];
+        if (here.length > 1 && here.some((t) => t.dataset.moment !== "start")) {
+          here[0].scrollIntoView({ block: "center" });
+          return here.map((t) => t.innerText).join(" / ");
+        }
+      }
+      return null;
+    })()`);
+    if (!keeper || !/Since \d{4}: /.test(keeper))
+      throw new Error(`No country card shows a tradition born in play: ${keeper}`);
+    checkText("A country's rival traditions", keeper);
+    await delay();
+    await screenshot("97-rival-traditions-card.png");
+    await click(".card-close");
     return {
+      traditions: { wentToo, lostOne, keeper },
       stars: { strip, japan, honored, legend, cup },
       summary,
       troubled: troubled.map((row) => row.text),

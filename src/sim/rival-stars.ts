@@ -236,6 +236,7 @@ function crown(
     cast.championships.push({
       sportId,
       quarter,
+      hostId: edition.hostId,
       championId: edition.championId,
       mvpId: mvp.id,
       breakthrough: best === undefined,

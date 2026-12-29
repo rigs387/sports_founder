@@ -149,17 +149,13 @@ describe("rival stars", () => {
     const legend = century.rivalStars.past.find((s) => isLegend(s, world)) as RivalStar;
     const known: GameState = {
       ...century,
+      landmarks: [landmarks.rivalLegendRetired(1, century.quarter, legend)],
       countries: century.countries.map((c) => ({
         ...c,
         fans: c.fans.map((f, i) => (i === 0 ? { ...f, casual: 50_000 } : f)),
       })),
     };
-    const news = offerRivalNewsCards(
-      known,
-      quiet,
-      [landmarks.rivalLegendRetired(1, known.quarter, legend)],
-      { ...known.events, pending: [] },
-    ).pending[0];
+    const news = offerRivalNewsCards(known, quiet, [], { ...known.events, pending: [] }).pending[0];
     expect(news?.templateId).toBe("rival-legend-retired");
     expect(news?.facts.rivalNews?.legend).toEqual({
       name: legend.name,

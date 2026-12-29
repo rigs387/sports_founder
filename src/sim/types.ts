@@ -572,6 +572,16 @@ export type Landmark =
       /** The same tier for an Amateur league, which has nowhere lower to go. */
       to: LeagueTierId;
     }
+  /** A rival tradition was lost with its league or its fans (GDD v1.50 topic 4). */
+  | {
+      kind: "rivalTraditionLost";
+      turn: number;
+      quarter: number;
+      countryId: string;
+      sportId: string;
+      traditionId: number;
+      reason: "collapse" | "fans";
+    }
   /** A rival sport's star retired a legend (GDD v1.50 topic 3). */
   | {
       kind: "rivalLegendRetired";
@@ -1245,6 +1255,35 @@ export interface GameState {
   rivalLeagues: RivalLeague[];
   /** Rival sports' named stars and their honors (GDD v1.50 topic 3): no rule reads them. */
   rivalStars: RivalStarsState;
+  /** Rival sports' traditions, living and lost (GDD v1.50 topic 4). */
+  rivalTraditions: RivalTraditionsState;
+}
+
+/** What made a rival tradition; "start" for the ones the campaign began with. */
+export type RivalTraditionMoment = "start" | "home" | "legend" | "retook";
+
+/** One rival tradition (GDD v1.50; src/sim/rival-traditions.ts). */
+export interface RivalTradition {
+  id: number;
+  sportId: string;
+  countryId: string;
+  type: TraditionType;
+  moment: RivalTraditionMoment;
+  /** Its name; for a legend's, the family name it is called after. */
+  name: string;
+  /** Null for a starting one. */
+  bornQuarter: number | null;
+  /** The last time the same moment happened there again. */
+  renewedQuarter: number | null;
+  /** Its sport's most hardcore fans there since it began, read at each year's end. */
+  peakHardcore: number;
+  /** "faded": pushed out by a newer one. */
+  lost: { quarter: number; reason: "collapse" | "fans" | "faded" } | null;
+}
+
+export interface RivalTraditionsState {
+  nextId: number;
+  list: RivalTradition[];
 }
 
 /** A rival sport's star (GDD v1.50; src/sim/rival-stars.ts): an invented person with a record. */
@@ -1280,6 +1319,8 @@ export interface RivalStarsState {
   championships: {
     sportId: string;
     quarter: number;
+    /** Null only in saves from before traditions were born from home wins. */
+    hostId: string | null;
     championId: string;
     mvpId: number;
     /** Nobody knew the MVP before. */

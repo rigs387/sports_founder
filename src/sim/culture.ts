@@ -301,7 +301,7 @@ function poolName(pool: readonly string[] | undefined, key: string): string | nu
  * A name from a pool not used yet (GDD v1.35): from the stable key's place on, the first not in
  * `used`; once the pool runs out, the key's own pick.
  */
-function freshName(
+export function freshName(
   pool: readonly string[] | undefined,
   key: string,
   used: ReadonlySet<string | null>,
@@ -1535,8 +1535,6 @@ export interface CultureSnapshot {
   nameLimits: { min: number; max: number };
   /** The derby rule the cards quote: meetings needed within how many seasons. */
   derby: { meetings: number; seasons: number };
-  /** Rivals' traditions (flavor from content): shown, with no effect. */
-  rivals: { sportId: string; id: string; type: TraditionType; countryId: string; name: string }[];
 }
 
 export function cultureSnapshot(
@@ -1583,8 +1581,5 @@ export function cultureSnapshot(
       : null,
     nameLimits: { min: identity.nameMinLength, max: identity.trophyNameMaxLength },
     derby: { meetings: culture.derby.meetings, seasons: culture.derby.seasons },
-    rivals: Object.entries(world.names.traditions.rivals).flatMap(([sportId, list]) =>
-      list.map((t) => ({ sportId, ...t })),
-    ),
   };
 }

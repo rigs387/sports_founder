@@ -172,6 +172,20 @@ export const landmarks = {
     sportId: string,
     tier: LeagueTierId,
   ): Landmark => ({ kind: "rivalLeagueReturned", turn, quarter, countryId, sportId, tier }),
+  rivalTraditionLost: (
+    turn: number,
+    quarter: number,
+    tradition: { id: number; countryId: string; sportId: string },
+    reason: "collapse" | "fans",
+  ): Landmark => ({
+    kind: "rivalTraditionLost",
+    turn,
+    quarter,
+    countryId: tradition.countryId,
+    sportId: tradition.sportId,
+    traditionId: tradition.id,
+    reason,
+  }),
   rivalLegendRetired: (
     turn: number,
     quarter: number,

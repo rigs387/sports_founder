@@ -118,6 +118,12 @@ export const hallFactsSchema = z.strictObject({
 export const LATE_REWARD_KINDS = ["seatCash", "leagueCash", "tradition"] as const;
 export type LateRewardKind = (typeof LATE_REWARD_KINDS)[number];
 
+/** A rival tradition as a card names it. */
+const rivalTraditionFactSchema = z.strictObject({
+  moment: z.enum(["start", "home", "legend", "retook"]),
+  name: z.string().min(1),
+});
+
 export const eventRecordSchema = z.strictObject({
   id: z.int().positive(),
   templateId: z.string(),
@@ -185,11 +191,21 @@ export const eventRecordSchema = z.strictObject({
             awards: z.int().nonnegative(),
           })
           .optional(),
+        /** The tradition born in this moment, or lost in it (GDD v1.50 topic 4). */
+        born: rivalTraditionFactSchema.optional(),
+        lost: z.array(rivalTraditionFactSchema).min(1).optional(),
+        /** Why a tradition told on its own card was lost. */
+        lostTo: z.enum(["collapse", "fans"]).optional(),
       })
       .optional(),
     /** Who won a rival's world championship and its MVP (GDD v1.50 topic 3); none before 2030. */
     rivalChampion: z
-      .strictObject({ countryId: z.string().min(1), mvp: z.string().min(1) })
+      .strictObject({
+        countryId: z.string().min(1),
+        mvp: z.string().min(1),
+        /** The famous ground a win at home made (GDD v1.50 topic 4). */
+        born: rivalTraditionFactSchema.optional(),
+      })
       .optional(),
     /** A relocation ask (GDD v1.41): the club and its old and new town. */
     relocation: z

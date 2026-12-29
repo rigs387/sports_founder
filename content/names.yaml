@@ -333,7 +333,20 @@ traditions:
   chants: [Down to the Wire, Nobody Gave Us a Chance, Rain on the Bleachers, The Long Walk Back,
     Home Before Midnight, Never Saw It Coming, Lights of the Town, Over the Hill and Home,
     One More Season, Loud When We're Losing, The Night We Won, Last Bus Home]
-  # Rivals' traditions are flavor (GDD v1.22): shown on the map, no effect, never born or lost.
+  # Rival traditions born in play (GDD v1.50): the ground of a champion at home, and the song of a
+  # country won back from the player. Any rival sport, no repeats until a pool runs out.
+  rivalGrounds: [the Golden Night Ground, the House of Lanterns, the Long Summer Ground,
+    the Champions' Hill, the Red Gate, the Thunder Steps, the Silver Roof, the Old Market Ground,
+    the Ground by the Water, the Full House, the Midnight Sun Ground, the Hundred Flags,
+    the Stone Lions, the White Wall, the Victory Steps, the Sleepless Ground, the Ground on the Hill,
+    the Copper Dome, the Rain Night Ground, the Twelve Towers, the Drum House, the Garden Gate,
+    the Bright Mile, the Long Echo]
+  rivalSongs: [Come Back Singing, We Kept Your Seat Warm, Told You We'd Return, Home Is Still Home,
+    The Year You Left, First Again, We Never Went Away, All the Old Verses, Back Where We Belong Tonight,
+    You Were Only Visiting, The Second Verse Is Louder, Our Street Again, Nobody Forgot the Words,
+    Give Us Our Sundays Back, The Lights Stayed On, Sing It Like Before, Thanks for Keeping It Tidy,
+    Three Long Winters, The Guests Went Home, Louder Than Last Time]
+  # The traditions each rival begins with (GDD v1.22, v1.50): lost in play like any other.
   # Generic invented names; a mod can rename them.
   rivals:
     soccer:

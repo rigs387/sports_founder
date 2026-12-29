@@ -502,6 +502,11 @@
         "title": "{{subject}} league climbs back in {{country}}",
         "body": "{{Voice}} celebrated in {{country}}: the league is {{tier}} again, and new broadcast and sponsor deals against you are possible there once more."
       },
+      "rival-tradition-lost": {
+        "title": "{{subject}} loses a tradition: {{tradition}}",
+        "body_collapse": "Its league in {{country}} went under, and {{tradition}} went with it.",
+        "body_fans": "Too many of its hardcore fans in {{country}} have drifted away. Nobody is left to keep {{tradition}} going."
+      },
       "rival-legend-retired": {
         "title": "{{star}} has retired",
         "body": "{{country}} says goodbye to a legend of {{subject}}: {{honors}}."
@@ -2104,6 +2109,19 @@
     "dominantHint": "The rival your sport is measured against here: resembling it wins casual fans more easily and hardcore fans less easily.",
     "moreRivals": "+{{count}} more",
     "fewerRivals": "Show fewer"
+  },
+  "rivalTraditions": {
+    "names": {
+      "legend": "the {{name}} Way",
+      "retook": "“{{name}}”"
+    },
+    "facts": {
+      "home": "Since {{year}}: the world championship won at home",
+      "legend": "Since {{year}}: the year the legend retired",
+      "retook": "Since {{year}}: the year it took #1 back from you"
+    },
+    "born": "A tradition is born: {{name}}.",
+    "goneToo": "Gone with it: {{names}}."
   },
   "rivalStars": {
     "line": "Star: {{name}}, born {{year}}",

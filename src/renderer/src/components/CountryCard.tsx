@@ -13,6 +13,7 @@ import { useTermVars } from "../identity/terms";
 import { geometry } from "../map/model";
 import { useRivalLeagueWords } from "../rival-leagues/words";
 import { useRivalStarWords } from "../rival-stars/words";
+import { useRivalTraditionWords } from "../rival-traditions/words";
 import { SportChip } from "../sports/SportChip";
 import { sportName } from "../standings/StandingsPanel";
 import { useGameStore } from "../state/game-store";
@@ -36,7 +37,7 @@ interface Props {
   reversalLines?: ReactNode;
   /** The market's regular (GDD v1.49), where it has one. */
   fan?: ReactNode;
-  /** Traditions (GDD v1.22): the ones held here, and rivals' flavor traditions here. */
+  /** Traditions (GDD v1.22): the ones held here. */
   culture?: CultureSnapshot;
   /** Hall of Fame players from here (GDD v1.31), by name. */
   inductees?: string[];
@@ -68,6 +69,8 @@ export function CountryCard({
   resentment,
 }: Props) {
   const { t, i18n } = useTranslation();
+  const { snapshot } = useGameStore();
+  const rivalTraditionWords = useRivalTraditionWords();
   const compact = (value: number) => t("format.compact", { value });
   const name = names.countries[country.countryId] ?? country.countryId;
   const continent = geometry.markets[country.countryId]?.continent ?? "";
@@ -83,7 +86,9 @@ export function CountryCard({
   const held = (culture?.traditions ?? []).filter(
     (tradition) => tradition.lost === null && tradition.followers.includes(country.countryId),
   );
-  const rivalHeld = (culture?.rivals ?? []).filter((r) => r.countryId === country.countryId);
+  const rivalHeld = (snapshot?.rivalTraditions ?? []).filter(
+    (r) => r.countryId === country.countryId && r.lost === null,
+  );
   return (
     <aside
       className="country-card"
@@ -258,12 +263,13 @@ export function CountryCard({
                 <small>{t("culture.rivalHeading")}</small>
                 <ul className="culture-note">
                   {rivalHeld.map((rival) => (
-                    <li key={`${rival.sportId}/${rival.id}`}>
+                    <li key={rival.id} data-testid="rival-tradition" data-moment={rival.moment}>
                       {t("culture.rivalLine", {
-                        name: rival.name,
+                        name: rivalTraditionWords.name(rival),
                         type: t(`culture.types.${rival.type}`),
                         sport: names.sports[rival.sportId] ?? rival.sportId,
                       })}
+                      {rival.moment !== "start" && <small>{rivalTraditionWords.fact(rival)}</small>}
                     </li>
                   ))}
                 </ul>

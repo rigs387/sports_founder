@@ -67,6 +67,10 @@ const MID_GAME_TURN = 40;
     serializeSave(stageRivalLeagues(chosen, world)),
   );
   writeFileSync(join(outDir, "rival-stars.sfsave"), serializeSave(stageRivalStars(chosen, world)));
+  writeFileSync(
+    join(outDir, "rival-traditions.sfsave"),
+    serializeSave(stageRivalTraditions(chosen, world)),
+  );
   // A regular in South Korea speaks on the map this turn (GDD v1.49, step 7).
   writeFileSync(
     join(outDir, "fans.sfsave"),
@@ -144,7 +148,10 @@ function stageRivalStars(state: GameState, world: World): GameState {
       );
       const { pending, history } = told.events;
       if (
-        pending.some((e) => e.templateId === "rival-legend-retired") &&
+        // One whose name lives on (GDD v1.50 topic 4), not a renewal.
+        pending.some(
+          (e) => e.templateId === "rival-legend-retired" && e.facts.rivalNews?.born !== undefined,
+        ) &&
         history.some((e) => e.facts.rivalChampion !== undefined)
       )
         return told;
@@ -152,6 +159,52 @@ function stageRivalStars(state: GameState, world: World): GameState {
     staged = endTurn(runBot("builder", staged, world).state, world);
   }
   throw new Error("No legend retired into the news for the rival stars' smoke save");
+}
+
+/**
+ * Rival traditions (GDD v1.50 topic 4): at a year's end one goes down with its Elite league, and
+ * another has lost the fans who kept it.
+ */
+function stageRivalTraditions(state: GameState, world: World): GameState {
+  let staged = state;
+  for (let turn = 0; turn < 40; turn += 1) {
+    if (staged.quarter % 4 === 3) {
+      const living = staged.rivalTraditions.list.filter((t) => t.lost === null);
+      const elite = (t: (typeof living)[number]) =>
+        staged.rivalLeagues.find(
+          (l) => l.countryId === t.countryId && l.sportId === t.sportId && l.tier === "elite",
+        );
+      const doomed = living.find((t) => elite(t));
+      const fading = living.find((t) => t.countryId !== doomed?.countryId && t.moment !== "start");
+      const league = doomed && elite(doomed);
+      if (league && fading) {
+        const told = endTurn(
+          {
+            ...staged,
+            rivalLeagues: staged.rivalLeagues.map((l) =>
+              l === league
+                ? { ...l, health: "near-collapse", cost: l.cost * 1.25, cash: -l.cost }
+                : l,
+            ),
+            rivalTraditions: {
+              ...staged.rivalTraditions,
+              list: staged.rivalTraditions.list.map((t) =>
+                t === fading ? { ...t, peakHardcore: t.peakHardcore * 3 } : t,
+              ),
+            },
+          },
+          world,
+        );
+        const news = told.events.pending.flatMap((e) =>
+          e.facts.rivalNews?.lost ? [e.templateId] : [],
+        );
+        if (news.includes("rival-league-collapsed") && news.includes("rival-tradition-lost"))
+          return told;
+      }
+    }
+    staged = endTurn(runBot("builder", staged, world).state, world);
+  }
+  throw new Error("No tradition's loss made the news for the rival traditions' smoke save");
 }
 
 /**

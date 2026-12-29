@@ -49,6 +49,7 @@ export * from "./rival-leagues";
 export * from "./rival-news";
 export * from "./rival-news-cards";
 export * from "./rival-stars";
+export * from "./rival-traditions";
 export * from "./rivals";
 export { MAX_SEED, SEED_WARM_UP_DRAWS } from "./rng";
 export * from "./rules";

@@ -116,6 +116,7 @@ export const TRADITION_CARD_IDS: readonly (readonly [string, TraditionCard])[] =
 export const RIVAL_NEWS_CARDS = [
   "rival-league-collapsed",
   "sport-passed",
+  "rival-tradition-lost",
   "rival-new-leader",
   "rival-league-returned",
   "rival-league-troubled",
