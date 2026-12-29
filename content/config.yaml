@@ -710,7 +710,19 @@ anchorResentment:
 
 # Reversals (GDD v1.49, tech plan 2.40 step 1; src/sim/reversals.ts): what takes ground from the
 # player in a region for years. A cause with rival: true is about one rival sport; the others are
-# the player's own success or the wider world. Nothing starts one yet except tests and the runner.
+# the player's own success or the wider world.
+# start (step 2, src/sim/reversal-starts.ts): from fromYear, each quarter with a place free rolls at
+# chancePerQuietYear × years since the last start or end ÷ 4. places: how many may run at once, by
+# the player's Fandom Score ÷ the best rival's. What starts is drawn by group weight, then cause
+# weight (championship causes weigh more because their facts are rare), then the player's fans at
+# stake ^ stakePower, among causes true somewhere now (facts). The starting country needs
+# minCountryShare of its people as player fans and minHomeOfRegion of the fans at stake (a story
+# never starts in a tiny neighbor of a giant); its region needs minRegionShare of all player fans
+# (small countries together never hold much: facts.ignoredSmall has its own). A cause or a
+# starting country waits out its cooldown before starting another.
+# championships: each rival edition from fromYear draws a host and two finalists from the field
+# strongest countries (hardcore share × hardcore fans ^ sizePower; the host × hostBoost). A
+# finalist from underdogRank or lower (0 is the favorite) is an underdog.
 # curve: strength (0-1) in the starting country builds, holds and fades, then it is over.
 # At full strength, rival: its conversion × (1 + boost). player: conversion × (1 − cut), casual
 # churn × (1 + casualChurnBoost), hardcore turnover × (1 + turnoverBoost).
@@ -721,14 +733,37 @@ anchorResentment:
 # people. There it reaches at most strength of the starting country's.
 reversals:
   causes:
-    - { id: generational-star, rival: true }
-    - { id: home-championship, rival: true }
-    - { id: underdog-run, rival: true }
-    - { id: hit-series, rival: true }
-    - { id: street-version, rival: false }
-    - { id: parents-sport, rival: false }
-    - { id: ignored-small-countries, rival: false }
-    - { id: schools-choose-another, rival: true }
+    - { id: generational-star, rival: true, group: rivalTriumph, weight: 1 }
+    - { id: home-championship, rival: true, group: rivalTriumph, weight: 4 }
+    - { id: underdog-run, rival: true, group: rivalTriumph, weight: 4 }
+    - { id: hit-series, rival: true, group: rivalTriumph, weight: 1 }
+    - { id: street-version, rival: false, group: ownSuccess, weight: 1 }
+    - { id: parents-sport, rival: false, group: ownSuccess, weight: 1 }
+    - { id: ignored-small-countries, rival: false, group: ownSuccess, weight: 1 }
+    - { id: schools-choose-another, rival: true, group: widerWorld, weight: 1 }
+  start:
+    fromYear: 2040
+    chancePerQuietYear: 0.15
+    places:
+      - { fromRatio: 0, running: 1 }
+      - { fromRatio: 0.6, running: 2 }
+      - { fromRatio: 0.85, running: 3 }
+    groups: { rivalTriumph: 3, ownSuccess: 2, widerWorld: 1 }
+    minCountryShare: 0.1
+    minRegionShare: 0.015
+    minHomeOfRegion: 0.15
+    stakePower: 0.5
+    causeCooldownQuarters: 32
+    countryCooldownQuarters: 80
+  facts:
+    championshipQuarters: 4
+    star: { minRivalShare: 0.2 }
+    hitSeries: { minRivalShare: 0.1, minMediaMarket: 0.5 }
+    streetVersion: { minFanShare: 0.25, maxHardcoreOfFans: 0.15 }
+    parentsSport: { minLeagueQuarters: 80 }
+    ignoredSmall: { maxPopulation: 20000000, minRegionShare: 0.005 }
+    schools: { minRivalShare: 0.2 }
+  championships: { field: 16, sizePower: 0.5, hostBoost: 2, underdogRank: 8 }
   curve: { buildQuarters: 16, peakQuarters: 16, fadeQuarters: 16 }
   rival: { casualConversionBoost: 0.3, hardcoreConversionBoost: 0.6 }
   player: { casualConversionCut: 0.3, casualChurnBoost: 0.5, hardcoreConversionCut: 0.5, turnoverBoost: 1.5 }

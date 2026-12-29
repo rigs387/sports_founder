@@ -2674,7 +2674,7 @@ Band limits, list lengths and the discovery share are in `content/map.yaml` `len
 ### 2.40 Build Plan: Reversals and Personal Stories (GDD v1.49)
 
 Designed 2026-12-28 in three topics from interactive mockups (GDD "Reversals: when the world pushes
-back", "Personal stories", "Fan stories"). Step 1 built 2026-12-28; steps 2–8 not built. Sizes below are
+back", "Personal stories", "Fan stories"). Steps 1–2 built 2026-12-28; steps 3–8 not built. Sizes below are
 starting points for tuning; every one is config.
 
 What the code says, and why it matters:
@@ -2719,11 +2719,37 @@ Steps:
    - `--experiment reversal --reversal japan:baseball:100` replays the comparison
      (`src/runner/reversal.ts`). With none running a campaign is identical to one played before
      (state hashes at turns 50, 100 and 150).
+   - *Decided 2026-12-28:* sea crossings and the cap of six neighbors stay, and an ignored reversal
+     should be able to drop a league a tier. Neither forced region did, so step 5 checks the sizes.
 2. **When and what.** The chance rises with each quiet year, from 2040; one at a time, up to three
    near #1. Only where it matters (the region holds a real share of the player's fans) and only from
    true facts: a baseball star needs a country with baseball. First causes, eight: generational star,
    home championship win, underdog run, hit series; street version, their parents' sport, ignored
    small countries; schools choosing another sport.
+   **Built 2026-12-28** (`src/sim/reversal-starts.ts`, config `reversals.start`, `facts` and
+   `championships`). From 2040 each quarter with a place free rolls at 15% a year for each quiet
+   year since the last start or end. One runs at a time, two from 60% of the best rival's Fandom
+   Score, three from 85%. The group is drawn first (triumph 3, own success 2, wider world 1), then a
+   cause that is true somewhere, then the place by the player's fans at stake.
+   - *Where it matters:* the region holds 1.5% of the player's fans, the starting country 10% of its
+     own people and 15% of the fans at stake (measured first without this: Macau and Bhutan started
+     reversals on their neighbors' fans). Small countries never hold much together, so theirs needs
+     0.5%. The same cause waits 8 years, the same starting country 20.
+   - *Facts:* a star or schools need the sport followed by 20% of the people; a hit series 10% and a
+     big media market; a street version many fans, few of them hardcore; the parents' sport a league
+     20 years old; ignored small countries a league with no focus slot and no seat (20 million people
+     at most); schools a league with no youth program.
+   - *Championships:* from 2040 each rival edition draws a host and two finalists from its 16
+     strongest countries, kept in `GameState.reversals.championships`. Earlier editions are left
+     alone, since real hosts are known.
+   - *Measured* (builder, 12 typical anchors × 3 seeds, 340 turns, nobody answering): median 10
+     reversals a campaign, the first in 2043; 48% rivals' triumphs, 39% own success, 13% wider world;
+     all eight causes; at most three at once. A market of a million fans or more fell 10% in 61% of
+     five-year stretches, against 1% without reversals.
+   - **The win suffers until answers exist:** 11 of 36 campaigns won by turn 340, against 26 with
+     `--no-reversals`; #1 was lost before the win in 27 of the 35 that reached it (77%), against
+     19 of 36 (53%). Step 5 tunes this with answers in; do not tune the contest before.
+   - Until step 3 nothing on screen explains a reversal: the player only sees fans fall.
 3. **Answers and what they leave.** The start and the turning point as decisions, the spread and the
    end as news. A focus answer holds the slot for its term, the flagship answer uses the opening
    month, the money answer is paid by the fund. A rivalry shelters hardcore fans; a scar keeps some

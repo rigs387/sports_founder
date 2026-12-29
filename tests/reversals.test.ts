@@ -161,7 +161,7 @@ describe("saves and bad input", () => {
   it("refuses a cause, sport or country that does not fit", () => {
     const start = (change: Partial<ReversalStart>) => () =>
       startReversal(founded(), world, { ...STAR, ...change });
-    expect(start({ causeId: "scandal" })).toThrow("unknown cause");
+    expect(start({ causeId: "scandal" as ReversalStart["causeId"] })).toThrow("unknown cause");
     expect(start({ sportId: null })).toThrow("needs a rival sport");
     expect(start({ causeId: "street-version" })).toThrow("has no rival");
     expect(start({ sportId: "other" })).toThrow("not a rival sport");

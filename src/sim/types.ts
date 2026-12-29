@@ -559,6 +559,24 @@ export type Landmark =
       passedId: string;
       year: number;
     }
+  /** A reversal began or ended (GDD v1.49); `countryId` is where it started, `sportId` its rival. */
+  | {
+      kind: "reversalStarted" | "reversalEnded";
+      turn: number;
+      quarter: number;
+      reversalId: number;
+      causeId: string;
+      sportId: string | null;
+      countryId: string;
+    }
+  /** It reached a neighbor, `countryId`. */
+  | {
+      kind: "reversalSpread";
+      turn: number;
+      quarter: number;
+      reversalId: number;
+      countryId: string;
+    }
   /** The player amended a rule (GDD v1.20); `demoted` hardcore fans turned casual in protest. */
   | {
       kind: "ruleAmended";
@@ -1165,8 +1183,23 @@ export interface ReversalsState {
   /** Their own random stream: the world's random sequence never depends on them. */
   rng: number[];
   nextId: number;
-  /** Those running now, oldest first; a finished one is dropped. */
+  /** Those running now, oldest first; a finished one is dropped (its landmarks stay). */
   running: Reversal[];
+  /** The quarter the last one started or ended: each quiet year since makes one more likely. */
+  quietSince: number;
+  /** Rivals' championships since reversals began, with who hosted and who won, oldest first. */
+  championships: ReversalChampionship[];
+}
+
+/** One edition of a rival's championship: its host and finalists, drawn when it starts. */
+export interface ReversalChampionship {
+  sportId: string;
+  quarter: number;
+  hostId: string;
+  championId: string;
+  runnerUpId: string;
+  /** The finalist from down the field; null when both were favorites. */
+  underdogId: string | null;
 }
 
 export interface Reversal {

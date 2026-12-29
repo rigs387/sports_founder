@@ -15,7 +15,7 @@ import {
 import { type HealthLevel, MIN_WAGES, type MinWage, type SportTotals } from "../sim";
 import type { DriftFacts } from "./drift-facts";
 import type { BotId } from "./policy";
-import type { ReversalFacts } from "./reversal-facts";
+import type { ReversalFacts, ReversalTally } from "./reversal-facts";
 
 /** Turns at which PP banked and spent are sampled for the growth tree report. */
 export const GROWTH_TIMELINE_TURNS = [10, 20, 50, 100, 150, 200];
@@ -73,6 +73,8 @@ export interface CampaignResult {
   drift: DriftFacts | null;
   /** The region of a forced reversal (CampaignPlan.reversal only; null otherwise). */
   reversal: ReversalFacts | null;
+  /** Every reversal the campaign saw (GDD v1.49). */
+  reversals: ReversalTally;
   seed: number;
   anchorCountryId: string;
   genome: Genome;
@@ -801,6 +803,32 @@ function meanOf(values: number[]): number | null {
 }
 
 /** Club relocation across campaigns (GDD v1.41). */
+/** Reversals across campaigns (GDD v1.49). */
+export function reversalsAggregate(results: CampaignResult[]) {
+  const all = results.flatMap((r) => r.reversals.starts);
+  const tally = (read: (start: ReversalTally["starts"][number]) => string) => {
+    const counts: Record<string, number> = {};
+    for (const start of all) counts[read(start)] = (counts[read(start)] ?? 0) + 1;
+    return Object.fromEntries(Object.entries(counts).sort((a, b) => b[1] - a[1]));
+  };
+  const spans = results.reduce((sum, r) => sum + r.reversals.fiveYears.spans, 0);
+  return {
+    perCampaign: median(results.map((r) => r.reversals.starts.length)),
+    total: all.length,
+    causes: tally((s) => s.causeId),
+    groups: tally((s) => s.group),
+    sports: tally((s) => s.sportId ?? "none"),
+    countries: tally((s) => s.countryId),
+    firstYear: median(results.flatMap((r) => r.reversals.starts[0]?.year ?? [])),
+    reached: median(all.map((s) => s.reached)),
+    atHome: all.filter((s) => s.atAnchor).length,
+    mostAtOnce: Math.max(0, ...results.map((r) => r.reversals.mostAtOnce)),
+    losingShare:
+      results.reduce((sum, r) => sum + r.reversals.fiveYears.losing, 0) / Math.max(1, spans),
+    losingCountries: median(results.map((r) => r.reversals.fiveYears.countries)),
+  };
+}
+
 /** Anchor resentment across campaigns (GDD v1.40). */
 export function resentmentAggregate(results: CampaignResult[]) {
   const total = (f: (r: CampaignResult) => number) => results.reduce((sum, r) => sum + f(r), 0);

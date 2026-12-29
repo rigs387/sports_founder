@@ -1,13 +1,14 @@
 import { performance } from "node:perf_hooks";
 import { parentPort, workerData } from "node:worker_threads";
 import { type CampaignPlan, playCampaign } from "./campaign";
-import { loadWorldFromDisk } from "./content-from-disk";
+import { loadWorldFromDisk, withoutReversals } from "./content-from-disk";
 import { summarize } from "./pool";
 
 // One campaign worker (pool.ts): loads the content once, then plays each plan it is sent.
 
-const settings = workerData as { contentDir: string; rivals?: string[] };
-const world = loadWorldFromDisk(settings.contentDir, settings.rivals);
+const settings = workerData as { contentDir: string; rivals?: string[]; calm?: boolean };
+const loaded = loadWorldFromDisk(settings.contentDir, settings.rivals);
+const world = settings.calm ? withoutReversals(loaded) : loaded;
 
 parentPort?.on("message", ({ index, plan }: { index: number; plan: CampaignPlan }) => {
   try {

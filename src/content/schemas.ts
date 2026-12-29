@@ -646,6 +646,21 @@ export type DealClause = (typeof DEAL_CLAUSES)[number];
 export type DealDemand = z.infer<typeof dealDemandSchema>;
 
 /** What a league director may ask for (GDD v1.41), most pressing last in this list's config. */
+/** What starts a reversal (GDD v1.49), and the group each belongs to. */
+export const REVERSAL_CAUSES = [
+  "generational-star",
+  "home-championship",
+  "underdog-run",
+  "hit-series",
+  "street-version",
+  "parents-sport",
+  "ignored-small-countries",
+  "schools-choose-another",
+] as const;
+export type ReversalCause = (typeof REVERSAL_CAUSES)[number];
+export const REVERSAL_GROUPS = ["rivalTriumph", "ownSuccess", "widerWorld"] as const;
+export type ReversalGroup = (typeof REVERSAL_GROUPS)[number];
+
 export const DIRECTOR_ASKS = [
   "keep-our-star",
   "promotion-push",
@@ -1201,11 +1216,58 @@ export const configFileSchema = z.strictObject({
   /** Reversals (GDD v1.49, tech plan 2.40): see content/config.yaml. */
   reversals: z.strictObject({
     causes: z
-      .array(z.strictObject({ id, rival: z.boolean() }))
+      .array(
+        z.strictObject({
+          id: z.enum(REVERSAL_CAUSES),
+          rival: z.boolean(),
+          group: z.enum(REVERSAL_GROUPS),
+          /** Against the other causes in its group that could start. */
+          weight: z.number().positive(),
+        }),
+      )
       .min(1)
       .refine((causes) => new Set(causes.map((c) => c.id)).size === causes.length, {
         message: "cause ids must be unique",
       }),
+    /** When one starts (src/sim/reversal-starts.ts). */
+    start: z.strictObject({
+      fromYear: z.int(),
+      chancePerQuietYear: unitInterval,
+      places: z
+        .array(z.strictObject({ fromRatio: z.number().min(0), running: z.int().min(0) }))
+        .min(1)
+        .refine(
+          (p) => p.every((step, i) => i === 0 || step.fromRatio > (p[i - 1]?.fromRatio ?? 0)),
+          { message: "fromRatio must rise" },
+        ),
+      groups: z.record(z.enum(REVERSAL_GROUPS), z.number().positive()),
+      minCountryShare: unitInterval,
+      minRegionShare: unitInterval,
+      minHomeOfRegion: unitInterval,
+      stakePower: z.number().min(0),
+      causeCooldownQuarters: z.int().min(0),
+      countryCooldownQuarters: z.int().min(0),
+    }),
+    /** What must be true for each cause. */
+    facts: z.strictObject({
+      championshipQuarters: z.int().min(1),
+      star: z.strictObject({ minRivalShare: unitInterval }),
+      hitSeries: z.strictObject({ minRivalShare: unitInterval, minMediaMarket: unitInterval }),
+      streetVersion: z.strictObject({ minFanShare: unitInterval, maxHardcoreOfFans: unitInterval }),
+      parentsSport: z.strictObject({ minLeagueQuarters: z.int().min(0) }),
+      ignoredSmall: z.strictObject({
+        maxPopulation: z.number().positive(),
+        /** In place of start.minRegionShare. */
+        minRegionShare: unitInterval,
+      }),
+      schools: z.strictObject({ minRivalShare: unitInterval }),
+    }),
+    championships: z.strictObject({
+      field: z.int().min(2),
+      sizePower: z.number().min(0),
+      hostBoost: z.number().positive(),
+      underdogRank: z.int().min(1),
+    }),
     curve: z.strictObject({
       buildQuarters: z.int().min(1),
       peakQuarters: z.int().min(0),

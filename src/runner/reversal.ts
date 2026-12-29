@@ -1,3 +1,4 @@
+import type { ReversalCause } from "../content";
 import { defaultGenome, type World } from "../sim";
 import type { CampaignPlan } from "./campaign";
 import type { BotId } from "./policy";
@@ -14,7 +15,7 @@ export interface ReversalSettings {
   turns: number;
   bot: BotId;
   turn: number;
-  causeId: string;
+  causeId: ReversalCause;
   sportId: string | null;
   countryId: string;
 }

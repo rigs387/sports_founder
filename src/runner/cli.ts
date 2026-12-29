@@ -6,7 +6,7 @@ import { ContentValidationError, type GrowthCategory } from "../content";
 import { anchorGenomeHints, GROWTH_TRACKS, MAX_SEED, type World } from "../sim";
 import { RunBudget } from "./budget";
 import type { CampaignPlan } from "./campaign";
-import { DEFAULT_CONTENT_DIR, loadWorldFromDisk } from "./content-from-disk";
+import { DEFAULT_CONTENT_DIR, loadWorldFromDisk, withoutReversals } from "./content-from-disk";
 import { type DriftReport, driftPlans, runDrift } from "./drift";
 import {
   type DifferentiationReport,
@@ -67,6 +67,7 @@ import {
   relocationAggregate,
   remembersAggregate,
   resentmentAggregate,
+  reversalsAggregate,
   rulesAggregate,
   spendAggregate,
   type TurnRow,
@@ -168,6 +169,7 @@ Usage: npm run sim -- [options]
   --rivals <ids>     play only these rival sports (the sweep, GDD v1.45): a left-out rival's
                      hardcore fans return to "other sports" and its casual fans vanish; content
                      on disk is untouched (default: every rival)
+  --no-reversals     no reversal starts by itself (GDD v1.49), to compare with a run where they do
   --workers <n>      worker threads for campaigns; results are identical at any count, 1 plays
                      in this thread (default: one fewer than the cores, ${defaultWorkers()} here)
   --content <dir>    content directory (default: ./content)
@@ -697,6 +699,7 @@ async function main(): Promise<number> {
       reversal: { type: "string" },
       presets: { type: "string" },
       rivals: { type: "string" },
+      "no-reversals": { type: "boolean", default: false },
       workers: { type: "string" },
       content: { type: "string", default: DEFAULT_CONTENT_DIR },
       out: { type: "string", default: "runs/latest" },
@@ -714,7 +717,9 @@ async function main(): Promise<number> {
   const firstSeed = wholeNumber(values.seed, "seed", 0, MAX_SEED - campaigns + 1);
   const contentDir = resolve(values.content);
   const rivals = listOf(values.rivals);
-  const world = loadWorldFromDisk(contentDir, rivals);
+  const calm = values["no-reversals"];
+  const loaded = loadWorldFromDisk(contentDir, rivals);
+  const world = calm ? withoutReversals(loaded) : loaded;
   const workers =
     values.workers === undefined
       ? defaultWorkers()
@@ -1043,7 +1048,7 @@ async function main(): Promise<number> {
   );
   let campaignMs = 0;
   let campaignTurns = 0;
-  const play = await playAll(world, plans, { contentDir, rivals, workers }, (played, ms) => {
+  const play = await playAll(world, plans, { contentDir, rivals, calm, workers }, (played, ms) => {
     campaignMs += ms;
     campaignTurns += played.result.turnsPlayed;
     budget.campaignPlayed(played, ms);
@@ -1235,6 +1240,18 @@ async function main(): Promise<number> {
     const resent = resentmentAggregate(results);
     console.log(
       `  Anchor resentment: median peak ${pct(resent.peak ?? 0)} (highest ${pct(resent.maxPeak)}), median at the end ${pct(resent.end ?? 0)}; a focus slot home ${pct(resent.focusShare)} of turns; a health drag ${pct(resent.dragShare)} of turns, in ${resent.dragged} of ${resent.campaigns} campaigns; anchor collapses ${resent.collapses}`,
+    );
+    const reversals = reversalsAggregate(results);
+    const listed = (counts: Record<string, number>, most = 99) =>
+      Object.entries(counts)
+        .slice(0, most)
+        .map(([key, n]) => `${key} ${n}`)
+        .join(", ") || "none";
+    console.log(
+      `  Reversals: ${reversals.total} (median ${fmt(reversals.perCampaign)} a campaign), first in year median ${fmt(reversals.firstYear)}; ${listed(reversals.groups)}; causes ${listed(reversals.causes)}; rivals ${listed(reversals.sports)}; most often from ${listed(reversals.countries, 8)}; neighbors reached median ${fmt(reversals.reached)}; ${reversals.atHome} started at the anchor; most at once ${reversals.mostAtOnce}`,
+    );
+    console.log(
+      `  Losing ground: ${pct(reversals.losingShare)} of five-year stretches from ${world.config.reversals.start.fromYear} have a real market 10% down; median ${fmt(reversals.losingCountries)} such markets a stretch`,
     );
     const relocation = relocationAggregate(results);
     console.log(

@@ -22,6 +22,8 @@ export interface PoolSettings {
   contentDir: string;
   /** The --rivals sweep's kept rivals, if any (rival-filter.ts). */
   rivals?: readonly string[];
+  /** No reversal starts by itself (--no-reversals). */
+  calm?: boolean;
   /** Worker threads; 1 plays every campaign in this thread. */
   workers: number;
 }
@@ -102,7 +104,11 @@ export async function playAll(
       };
       for (let i = 0; i < workers; i += 1) {
         const worker = new Worker(new URL("./pool-worker.ts", import.meta.url), {
-          workerData: { contentDir: settings.contentDir, rivals: settings.rivals },
+          workerData: {
+            contentDir: settings.contentDir,
+            rivals: settings.rivals,
+            calm: settings.calm ?? false,
+          },
           // The worker is TypeScript: load it through tsx whether the runner or a test started us.
           execArgv: ["--import", "tsx"],
         });

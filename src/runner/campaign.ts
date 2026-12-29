@@ -40,6 +40,7 @@ import {
   type World,
   youthConversion,
 } from "../sim";
+import { withoutReversals } from "./content-from-disk";
 import { driftFacts } from "./drift-facts";
 import { type BotId, type ForkSide, runBot } from "./policy";
 import {
@@ -51,7 +52,12 @@ import {
   type TurnRow,
   type WhereAndWhen,
 } from "./report";
-import { type ForcedReversal, newReversalFacts, recordReversal } from "./reversal-facts";
+import {
+  type ForcedReversal,
+  newReversalFacts,
+  recordReversal,
+  reversalTally,
+} from "./reversal-facts";
 
 /** Turns at which the runner records the federation fund's balance (GDD v1.44). */
 const FUND_CHECKPOINTS = [20, 50, 100, 200];
@@ -170,7 +176,9 @@ function withoutPlayer(state: GameState): GameState {
   };
 }
 
-function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
+function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
+  // A forced reversal is compared with the same campaign without it: no others in either.
+  const world = plan.reversal ? withoutReversals(loaded) : loaded;
   let state = createCampaign(world, {
     seed: plan.seed,
     anchorCountryId: plan.anchorCountryId,
@@ -732,6 +740,7 @@ function playOneCampaign(world: World, plan: CampaignPlan): PlayedCampaign {
     result: {
       drift: plan.bot === "none" ? driftFacts(state, world) : null,
       reversal: region,
+      reversals: reversalTally(state, world),
       seed: plan.seed,
       anchorCountryId: plan.anchorCountryId,
       genome: plan.genome,

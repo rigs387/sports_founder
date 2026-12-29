@@ -1,10 +1,14 @@
-import { createRngState, nextFloat, restoreRng, saveRng } from "./rng";
+import type { ReversalCause } from "../content";
+import { landmarks } from "./records";
+import { createRngState, nextFloat, type Rng } from "./rng";
 import {
   type Config,
   type CountryState,
   type GameState,
+  type Landmark,
   PLAYER_INDEX,
   type Reversal,
+  type ReversalChampionship,
   type ReversalsState,
   type World,
 } from "./types";
@@ -23,13 +27,19 @@ import {
 //             hold (playerHold): lower conversion, higher casual churn, more hardcore turnover.
 //             Casual fans are not exclusive, so the lift alone would take almost nothing
 // Where two reversals meet, the stronger one counts; they never add up. Rolls come from the
-// reversals' own random stream, drawn only while one is spreading, so the world's random sequence
-// never depends on them. Nothing starts one yet except `startReversal` (tests and the runner).
+// reversals' own random stream, so the world's random sequence never depends on them. When one
+// starts, and which, is src/sim/reversal-starts.ts; `startReversal` forces one (tests, the runner).
 
 const REVERSALS_STREAM = 0x1f83_d9ab;
 
 export function newReversals(seed: number): ReversalsState {
-  return { rng: createRngState((seed ^ REVERSALS_STREAM) >>> 0), nextId: 1, running: [] };
+  return {
+    rng: createRngState((seed ^ REVERSALS_STREAM) >>> 0),
+    nextId: 1,
+    running: [],
+    quietSince: 0,
+    championships: [],
+  };
 }
 
 /** Quarters from a reversal's start to its end. */
@@ -142,22 +152,144 @@ export function reversalNeighbors(world: World, countryId: string): ReversalNeig
   });
 }
 
-/** Whether a country has the rival's following (a real casual share) a reversal of it needs. */
-function followsSport(
-  country: CountryState | undefined,
-  population: number,
-  sportId: string,
-  config: Config,
-): boolean {
-  const fans = country?.fans.find((f) => f.sportId === sportId);
+/** What the causes' facts are read from: the world as a quarter ends. */
+export interface ReversalContext {
+  state: Pick<GameState, "sports" | "focus" | "flagship" | "turn">;
+  countries: readonly CountryState[];
+  championships: readonly ReversalChampionship[];
+  /** Quarters simulated so far. */
+  quarter: number;
+}
+
+/** One sport's fans in a country, casual and hardcore. */
+export function fansOf(country: CountryState | undefined, sportIndex: number): number {
+  const fans = country?.fans[sportIndex];
+  return (fans?.casual ?? 0) + (fans?.hardcore ?? 0);
+}
+
+/** One sport's fans as a share of a country's people. */
+function shareOf(context: ReversalContext, world: World, index: number, sportId: string): number {
+  const s = context.state.sports.findIndex((sport) => sport.id === sportId);
+  return fansOf(context.countries[index], s) / (world.countries[index]?.population ?? 1);
+}
+
+/** A small country with a league that neither a focus slot nor the seat is in. */
+function overlookedSmall(context: ReversalContext, world: World, index: number): boolean {
+  const country = context.countries[index];
   return (
-    !!fans && fans.casual + fans.hardcore >= config.reversals.spread.minRivalShare * population
+    !!country?.league &&
+    (world.countries[index]?.population ?? 0) <=
+      world.config.reversals.facts.ignoredSmall.maxPopulation &&
+    !context.state.focus.includes(country.countryId) &&
+    context.state.flagship.countryId !== country.countryId
   );
+}
+
+/**
+ * Whether a cause's story is true in a country now (GDD v1.49: only true facts). Causes about a
+ * rival ask for one; the starting country must also hold enough player fans (reversal-starts.ts).
+ */
+export function causeHolds(
+  causeId: ReversalCause,
+  context: ReversalContext,
+  world: World,
+  index: number,
+  sportId: string | null,
+): boolean {
+  const { facts } = world.config.reversals;
+  const country = context.countries[index];
+  const mine = country?.fans[PLAYER_INDEX];
+  if (!country || !mine) return false;
+  const rivalShare = sportId === null ? 0 : shareOf(context, world, index, sportId);
+  /** An edition of the rival's championship held lately that fits. */
+  const lately = (fits: (edition: ReversalChampionship) => boolean) =>
+    context.championships.some(
+      (edition) =>
+        edition.sportId === sportId &&
+        context.quarter - edition.quarter < facts.championshipQuarters &&
+        fits(edition),
+    );
+  switch (causeId) {
+    // A baseball star needs a country with baseball.
+    case "generational-star":
+      return rivalShare >= facts.star.minRivalShare;
+    case "home-championship":
+      return lately((e) => e.championId === country.countryId && e.hostId === country.countryId);
+    case "underdog-run":
+      return lately((e) => e.underdogId === country.countryId);
+    // A series about a rival club: the sport is followed and the country makes television.
+    case "hit-series":
+      return (
+        rivalShare >= facts.hitSeries.minRivalShare &&
+        (world.derived[index]?.mediaMarket ?? 0) >= facts.hitSeries.minMediaMarket
+      );
+    // Played by many, followed closely by few.
+    case "street-version": {
+      const { minFanShare, maxHardcoreOfFans } = facts.streetVersion;
+      const fans = mine.casual + mine.hardcore;
+      return (
+        fans >= minFanShare * (world.countries[index]?.population ?? 1) &&
+        mine.hardcore <= maxHardcoreOfFans * fans
+      );
+    }
+    // A generation has grown up with the league.
+    case "parents-sport":
+      return (
+        !!country.league &&
+        context.quarter - country.league.formedQuarter >= facts.parentsSport.minLeagueQuarters
+      );
+    case "ignored-small-countries":
+      return overlookedSmall(context, world, index);
+    // Schools pick a sport that is there to pick, where the player runs no youth program.
+    case "schools-choose-another":
+      return (
+        !!country.league &&
+        country.league.youth.level === 0 &&
+        rivalShare >= facts.schools.minRivalShare
+      );
+  }
+}
+
+/** Whether a reversal can reach a neighbor: player fans to lose, and a story that carries. */
+function canReach(
+  context: ReversalContext,
+  world: World,
+  index: number,
+  causeId: string,
+  sportId: string | null,
+): boolean {
+  if (fansOf(context.countries[index], PLAYER_INDEX) === 0) return false;
+  if (causeId === "ignored-small-countries") return overlookedSmall(context, world, index);
+  return (
+    sportId === null ||
+    shareOf(context, world, index, sportId) >= world.config.reversals.spread.minRivalShare
+  );
+}
+
+/**
+ * The player's fans a reversal starting in a country would put at stake: that country's, and as
+ * many neighbors' as it can reach, taken at their average (which it reaches is up to the rolls).
+ */
+export function reversalRegion(
+  context: ReversalContext,
+  world: World,
+  index: number,
+  causeId: string,
+  sportId: string | null,
+  neighbors: readonly ReversalNeighbor[],
+): number {
+  const reachable = neighbors
+    .filter((n) => canReach(context, world, n.index, causeId, sportId))
+    .map((n) => fansOf(context.countries[n.index], PLAYER_INDEX));
+  const home = fansOf(context.countries[index], PLAYER_INDEX);
+  if (reachable.length === 0) return home;
+  const mean = reachable.reduce((sum, fans) => sum + fans, 0) / reachable.length;
+  return home + mean * Math.min(world.config.reversals.spread.maxNeighbors, reachable.length);
 }
 
 export interface ReversalStart {
   /** A cause in config `reversals.causes`. */
-  causeId: string;
+  causeId: ReversalCause;
   /** The rival it is about; null for a cause without one. */
   sportId: string | null;
   countryId: string;
@@ -182,57 +314,62 @@ export function startReversal(state: GameState, world: World, start: ReversalSta
       ...reversals,
       nextId: reversals.nextId + 1,
       running: [...reversals.running, reversal],
+      quietSince: state.quarter,
     },
+    landmarks: [...state.landmarks, landmarks.reversalStarted(state.turn, state.quarter, reversal)],
   };
 }
 
 /**
- * The reversals after the quarter numbered `quarter`, given the countries it left: they spread to
- * neighbors and end. With none running the state comes back untouched and nothing is rolled.
+ * The running reversals at the end of a quarter: finished ones end, the rest may spread to
+ * neighbors. Rolls only while one is spreading.
  */
-export function stepReversals(
-  state: Pick<GameState, "reversals">,
+export function advanceReversals(
+  context: ReversalContext,
   world: World,
-  countries: readonly CountryState[],
-  quarter: number,
-): ReversalsState {
-  const { reversals } = state;
-  if (reversals.running.length === 0) return reversals;
-  const { config } = world;
-  const { spread } = config.reversals;
-  const rng = restoreRng(reversals.rng);
-  const length = reversalLength(config);
-  const running = reversals.running
-    .filter((reversal) => quarter - reversal.startQuarter < length)
-    .map((reversal): Reversal => {
-      const elapsed = quarter - reversal.startQuarter;
-      if (elapsed < spread.fromQuarter || elapsed >= spread.untilQuarter) return reversal;
-      const room = spread.maxNeighbors - reversal.reached.length;
-      if (room <= 0) return reversal;
-      const hits: { countryId: string; margin: number }[] = [];
-      for (const { index, countryId, link } of reversalNeighbors(world, reversal.countryId)) {
-        if (reversal.reached.some((r) => r.countryId === countryId)) continue;
-        const country = countries[index];
-        const player = country?.fans[PLAYER_INDEX];
-        if (!player || player.casual + player.hardcore === 0) continue;
-        const population = world.countries[index]?.population ?? 1;
-        if (
-          reversal.sportId !== null &&
-          !followsSport(country, population, reversal.sportId, config)
-        )
-          continue;
-        const margin = nextFloat(rng) - spread.chancePerQuarter * link;
-        if (margin < 0) hits.push({ countryId, margin });
-      }
-      if (hits.length === 0) return reversal;
-      // With more neighbors caught than places left, the clearest rolls take them.
-      const caught = hits.sort((a, b) => a.margin - b.margin).slice(0, room);
-      return {
-        ...reversal,
-        reached: [...reversal.reached, ...caught.map(({ countryId }) => ({ countryId, quarter }))],
-      };
-    });
-  return { ...reversals, rng: saveRng(rng), running };
+  reversals: ReversalsState,
+  rng: Rng,
+): { reversals: ReversalsState; landmarks: Landmark[] } {
+  if (reversals.running.length === 0) return { reversals, landmarks: [] };
+  const { quarter } = context;
+  const { turn } = context.state;
+  const { spread } = world.config.reversals;
+  const length = reversalLength(world.config);
+  const found: Landmark[] = [];
+  const running: Reversal[] = [];
+  for (const reversal of reversals.running) {
+    const elapsed = quarter - reversal.startQuarter;
+    if (elapsed >= length) {
+      found.push(landmarks.reversalEnded(turn, quarter, reversal));
+      continue;
+    }
+    const room = spread.maxNeighbors - reversal.reached.length;
+    if (elapsed < spread.fromQuarter || elapsed >= spread.untilQuarter || room <= 0) {
+      running.push(reversal);
+      continue;
+    }
+    const hits: { countryId: string; margin: number }[] = [];
+    for (const { index, countryId, link } of reversalNeighbors(world, reversal.countryId)) {
+      if (reversal.reached.some((r) => r.countryId === countryId)) continue;
+      if (!canReach(context, world, index, reversal.causeId, reversal.sportId)) continue;
+      const margin = nextFloat(rng) - spread.chancePerQuarter * link;
+      if (margin < 0) hits.push({ countryId, margin });
+    }
+    // With more neighbors caught than places left, the clearest rolls take them.
+    const caught = hits.sort((x, y) => x.margin - y.margin).slice(0, room);
+    for (const { countryId } of caught)
+      found.push(landmarks.reversalSpread(turn, quarter, reversal, countryId));
+    const reached = [
+      ...reversal.reached,
+      ...caught.map(({ countryId }) => ({ countryId, quarter })),
+    ];
+    running.push(caught.length === 0 ? reversal : { ...reversal, reached });
+  }
+  const ended = running.length < reversals.running.length;
+  return {
+    reversals: { ...reversals, running, quietSince: ended ? quarter : reversals.quietSince },
+    landmarks: found,
+  };
 }
 
 function reversalProblems(
@@ -267,8 +404,19 @@ function reversalProblems(
 
 /** Every way the reversals state is invalid (invariants.ts). */
 export function reversalsProblems(state: GameState, world: World): string[] {
-  const { running, nextId } = state.reversals;
+  const { running, nextId, quietSince, championships } = state.reversals;
   const problems: string[] = [];
+  if (quietSince > state.quarter)
+    problems.push(`reversals quiet since quarter ${quietSince}, in the future`);
+  for (const edition of championships) {
+    const where = `${edition.sportId} championship at quarter ${edition.quarter}`;
+    if (edition.quarter > state.quarter) problems.push(`${where}: in the future`);
+    if (!state.sports.some((sport) => sport.kind === "rival" && sport.id === edition.sportId))
+      problems.push(`${where}: not a rival sport`);
+    for (const id of [edition.hostId, edition.championId, edition.runnerUpId, edition.underdogId])
+      if (id !== null && !world.countries.some((country) => country.id === id))
+        problems.push(`${where}: unknown country "${id}"`);
+  }
   const ids = new Set<number>();
   for (const reversal of running) {
     const where = `reversal ${reversal.id}`;

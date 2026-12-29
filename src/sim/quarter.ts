@@ -24,7 +24,8 @@ import { poachableHardcore, poachingRates } from "./poaching";
 import { ppWeights, quarterPpIncome } from "./prices";
 import { landmarks, yearlySnapshot } from "./records";
 import { resentmentDemotionShare, stepResentment } from "./resentment";
-import { playerHold, rivalSurge, stepReversals } from "./reversals";
+import { startReversals } from "./reversal-starts";
+import { advanceReversals, playerHold, rivalSurge } from "./reversals";
 import { rivalNewsLandmarks } from "./rival-news";
 import { stepRivals } from "./rivals";
 import { nextFloat, type Rng, restoreRng, saveRng } from "./rng";
@@ -292,6 +293,13 @@ export function stepQuarter(
       ...rivalNewsLandmarks(state, countries, world, quarter, yearOfQuarter(quarter - 1, config)),
     );
 
+  // Reversals (GDD v1.49) end, spread and start on their own random stream.
+  const reversalRng = restoreRng(state.reversals.rng);
+  const context = { state, countries, championships: state.reversals.championships, quarter };
+  const advanced = advanceReversals(context, world, state.reversals, reversalRng);
+  const begun = startReversals(context, world, advanced.reversals, reversalRng, state.landmarks);
+  found.push(...advanced.landmarks, ...begun.landmarks);
+
   // Prestige never banks (GDD v1.44): the quarter's income is invested in the tracks.
   const stepped: GameState = {
     ...state,
@@ -306,7 +314,7 @@ export function stepQuarter(
     flagship: flagshipQuarter.flagship,
     resentment: stepResentment(state, world, quarter),
     federation: payFederation(payFederation(state.federation, "dues", dues), "levy", levy),
-    reversals: stepReversals(state, world, countries, quarter),
+    reversals: { ...begun.reversals, rng: saveRng(reversalRng) },
     landmarks: found.length > 0 ? [...state.landmarks, ...found] : state.landmarks,
     yearly: yearEnded
       ? [...state.yearly, yearlySnapshot({ countries }, yearOfQuarter(quarter - 1, config))]

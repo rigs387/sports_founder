@@ -626,17 +626,21 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   anchor's backlash factor (`rules.ts`) and seat-leaving share (`seatLeaveShare`): there are
   no fixed anchor stand-ins. The anchor starts in a focus slot. `TurnSnapshot.resentment` feeds
   the anchor's country card. Builder and media-rush tend home from 30%; greedy-spread never does.
-- Reversals (GDD v1.49, tech plan 2.40; step 1, the engine, built) are `src/sim/reversals.ts` and
-  `GameState.reversals` (their own random stream, `running`). Config `reversals`: a cause (with a
+- Reversals (GDD v1.49, tech plan 2.40; steps 1–2 built, no cards yet) are `src/sim/reversals.ts` and
+  `GameState.reversals` (their own random stream, `running`, `quietSince`, `championships`). Config `reversals`: a cause (with a
   rival or not), a 12-year strength curve, sizes and spread. `stepQuarter` reads
   `rivalSurge` (into `rivalConversionBoosts`) and `playerHold` (the player's conversion, churn and
-  turnover); where two meet the stronger counts, never the sum. `stepReversals` spreads them to
+  turnover); where two meet the stronger counts, never the sum. `advanceReversals` spreads them to
   `reversalNeighbors` (land borders, sea links, the same first language: Japan has only sea links)
-  and drops finished ones; it rolls only while one is spreading. Nothing starts one yet:
-  `startReversal` is for tests and the runner (`CampaignPlan.reversal`; `--experiment reversal
+  and drops finished ones. `src/sim/reversal-starts.ts` starts them from `start.fromYear` (2040):
+  the chance rises with each quiet year, places grow near #1, and a cause starts only where
+  `causeHolds` (true facts, config `facts`); a new cause goes in `REVERSAL_CAUSES` and there. It
+  also draws each rival championship's host and finalists (`championships`). Landmarks:
+  `reversalStarted`, `reversalSpread`, `reversalEnded`. Every run prints Reversals and Losing
+  ground lines; `--no-reversals` switches them off for a comparison. `startReversal` forces one
+  (tests; the runner's `CampaignPlan.reversal`, with no others: `--experiment reversal
   --anchor nigeria --seed 4 --campaigns 1 --turns 150 --reversal japan:baseball:100`, about 10 s,
-  plays each seed with and without it and prints the region year by year). With none running a
-  campaign must stay identical to one without the system.
+  plays each seed with and without it and prints the region year by year).
 - Retiring and the retrospective (GDD v1.38): the `retire` action is legal once `win.won` is
   set and sets `outcome` to kind `retired` (no landmark, no save format change), so `endTurn`
   and every action refuse as after a collapse. Check `outcome.kind`, not just `outcome`, when

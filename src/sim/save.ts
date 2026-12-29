@@ -184,6 +184,22 @@ const landmarkSchema = z.discriminatedUnion("kind", [
     year: z.int(),
   }),
   z.strictObject({
+    kind: z.enum(["reversalStarted", "reversalEnded"]),
+    turn: z.int().min(1),
+    quarter: count,
+    reversalId: z.int().min(1),
+    causeId: z.string().min(1),
+    sportId: z.string().min(1).nullable(),
+    countryId: z.string().min(1),
+  }),
+  z.strictObject({
+    kind: z.literal("reversalSpread"),
+    turn: z.int().min(1),
+    quarter: count,
+    reversalId: z.int().min(1),
+    countryId: z.string().min(1),
+  }),
+  z.strictObject({
     kind: z.literal("rivalCountermove"),
     turn: z.int().min(1),
     quarter: count,
@@ -1059,6 +1075,17 @@ const gameStateSchema = z.strictObject({
           countryId: z.string().min(1),
           startQuarter: count,
           reached: z.array(z.strictObject({ countryId: z.string().min(1), quarter: count })),
+        }),
+      ),
+      quietSince: count,
+      championships: z.array(
+        z.strictObject({
+          sportId: z.string().min(1),
+          quarter: count,
+          hostId: z.string().min(1),
+          championId: z.string().min(1),
+          runnerUpId: z.string().min(1),
+          underdogId: z.string().min(1).nullable(),
         }),
       ),
     })
