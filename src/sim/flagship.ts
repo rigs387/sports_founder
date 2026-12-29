@@ -9,6 +9,7 @@ import { demoteHardcore, leagueTierIndex, runningCostPerQuarter } from "./league
 import { leadStory, type Outlet, outletOf } from "./press";
 import { landmarks } from "./records";
 import { anchorSeatLeaveShare } from "./resentment";
+import { openingMonthAway, playersAway } from "./reversals";
 import { createRngState, nextFloat, type Rng, restoreRng, saveRng } from "./rng";
 import { seasonStories } from "./season-stories";
 import { NEUTRAL_SHAPE, type ShapeFactors, shapeFactors } from "./shape";
@@ -1520,6 +1521,7 @@ export function stepFlagshipQuarter(
     | "growth"
     | "identity"
     | "agreement"
+    | "reversals"
   >,
   countries: CountryState[],
   world: World,
@@ -1538,11 +1540,17 @@ export function stepFlagshipQuarter(
   const league = () => nextCountries[indexOf(world, flagship.countryId)]?.league ?? null;
 
   const clubs = new Map(activeClubs(flagship).map((club) => [club.id, club]));
+  // Stars sent abroad to answer a reversal (GDD v1.49): their clubs play the season without them.
+  const away = new Set(playersAway(state, world, flagship.season));
+  const isAway = (clubId: number) => away.has(leadingPlayer(flagship, clubId)?.id ?? 0);
   // Matches see each club's rating plus its star's strength; the stored rating never changes.
   const playingAs = new Map(
     [...clubs.values()].map((club) => [
       club.id,
-      { ...club, rating: club.rating + starStrength(flagship, club.id, world) },
+      {
+        ...club,
+        rating: club.rating + (isAway(club.id) ? 0 : starStrength(flagship, club.id, world)),
+      },
     ]),
   );
   const ids = flagship.table.map((row) => row.clubId);
@@ -1553,7 +1561,7 @@ export function stepFlagshipQuarter(
   const credit = new Map<number, number>();
   for (const club of clubs.values()) {
     const player = leadingPlayer(flagship, club.id);
-    if (!player) continue;
+    if (!player || away.has(player.id)) continue;
     const mentored = flagship.players.some((p) => playing(p) && p.backing?.mentee === player.id);
     const lift = mentored ? world.config.flagship.stars.mentorCreditLift : 0;
     credit.set(club.id, Math.min(1, creditChance(player.skill, world) + lift));
@@ -1973,6 +1981,20 @@ export function closeOffseason(state: GameState, world: World): GameState {
     }
     found.push(
       landmarks.seasonLost(state.turn, state.quarter, flagship.countryId, flagship.season),
+    );
+  }
+  // The season opens abroad to answer a reversal (GDD v1.49): some of the seat's purists drift.
+  if (openingMonthAway(state, world, flagship.season)) {
+    const share = world.config.reversals.answers.openingMonth.hardcoreLoss;
+    countries = countries.map((country) =>
+      country.countryId === flagship.countryId
+        ? {
+            ...country,
+            fans: country.fans.map((fans, sport) =>
+              sport === PLAYER_INDEX ? demoteHardcore(fans, share) : fans,
+            ),
+          }
+        : country,
     );
   }
   // Venue levels due by the new season open (GDD v1.30); next season's ticket prices take

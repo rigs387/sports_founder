@@ -32,6 +32,7 @@ import {
   runningCostPerQuarter,
 } from "./leagues";
 import { landmarks } from "./records";
+import { focusHeld } from "./reversals";
 import { amendBlocker, amendRule } from "./rules";
 import { puristBacklash } from "./shape";
 import { computeExposure } from "./spread";
@@ -186,6 +187,12 @@ export function checkAction(state: GameState, world: World, action: Action): str
     if (!Number.isInteger(action.slot) || action.slot < 0 || action.slot >= state.focus.length) {
       return `slot ${action.slot} does not exist`;
     }
+    // A reversal's answer holds its slot (GDD v1.49) while another can go.
+    if (
+      focusHeld(state, world, state.focus[action.slot] ?? null) &&
+      state.focus.some((id) => !focusHeld(state, world, id))
+    )
+      return `slot ${action.slot} is held by an answer to a reversal`;
     return null;
   }
 
@@ -199,6 +206,8 @@ export function checkAction(state: GameState, world: World, action: Action): str
     if (state.focus.includes(action.countryId)) {
       return `"${action.countryId}" already has a focus slot`;
     }
+    if (focusHeld(state, world, state.focus[action.slot] ?? null))
+      return `slot ${action.slot} is held by an answer to a reversal`;
     const cost = focusCost(state, world, action.countryId);
     if (purseCash(state, "fund") < cost)
       return `the federation fund is short: costs ${money(cost)}, it has ${money(purseCash(state, "fund"))}`;

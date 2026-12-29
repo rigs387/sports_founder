@@ -775,6 +775,43 @@ reversals:
     maxNeighbors: 6
     minRivalShare: 0.05
     strength: 0.7
+  # Answers (tech plan 2.40 step 3, src/sim/reversal-answers.ts). saves and lateSaves are the share
+  # taken off the reversal's strength from the answer on, given at its start or at its turning point
+  # (when it stops building). lateCost multiplies every price: focus years, opening months, rule
+  # years, stars, money. openingMonth is the flagship's season start played abroad: off that
+  # season's gate, and the seat's hardcore fans who turn casual as it starts. The money answer's
+  # price is its quarters in events.yaml × the federation fund's income. rules: each cause's wants
+  # in order, the first that can still move; the last ones are there for a sport already at the end
+  # of the others (the default sport is).
+  answers:
+    saves: { attention: 0.75, money: 0.5 }
+    lateSaves: { attention: 0.55, money: 0.3 }
+    lateCost: 2
+    focusQuarters: 16
+    openingMonth: { gateCut: 0.08, hardcoreLoss: 0.02 }
+    rules:
+      street-version:
+        - { axis: teamSize, toward: first }
+        - { axis: complexity, toward: first }
+        - { axis: contact, toward: last }
+        - { axis: complexity, toward: last }
+      parents-sport:
+        - { axis: matchLength, toward: first }
+        - { axis: scoring, toward: last }
+        - { axis: contact, toward: last }
+        - { axis: complexity, toward: last }
+      schools-choose-another:
+        - { axis: teamSize, toward: first }
+        - { axis: contact, toward: first }
+        - { axis: teamSize, toward: last }
+  # The range of fans at risk a card gives: shares of the player's fans in the region, wider at the
+  # start than at the turning point.
+  risk:
+    start: { low: 0.13, high: 0.27 }
+    turning: { low: 0.15, high: 0.25 }
+  # What it leaves where it started: a rivalry (answered at the start) shelters the player's hardcore
+  # fans from other sports' pull; a scar (let run) keeps this strength there for good.
+  marks: { rivalryShelter: 0.25, scarStrength: 0.1 }
 
 # The federation fund (GDD v1.44, tech plan 2.35 step 1): the sport's governing body, paying
 # for the world (focus launches, bailouts, the championship, cards abroad; step 2). Its money is in

@@ -25,7 +25,7 @@ import { ppWeights, quarterPpIncome } from "./prices";
 import { landmarks, yearlySnapshot } from "./records";
 import { resentmentDemotionShare, stepResentment } from "./resentment";
 import { startReversals } from "./reversal-starts";
-import { advanceReversals, playerHold, rivalSurge } from "./reversals";
+import { advanceReversals, playerHold, rivalryShelter, rivalSurge } from "./reversals";
 import { rivalNewsLandmarks } from "./rival-news";
 import { stepRivals } from "./rivals";
 import { nextFloat, type Rng, restoreRng, saveRng } from "./rng";
@@ -241,7 +241,11 @@ export function stepQuarter(
       correction.otherRecruit[index] ?? 0,
       factors,
       tournaments,
-      { ...shelter, turnover: shelter.turnover * hold.turnover },
+      {
+        turnover: shelter.turnover * hold.turnover,
+        // A rivalry an answered reversal left (GDD v1.49).
+        poaching: shelter.poaching * rivalryShelter(state, world, country.id),
+      },
       config,
       rng,
     );

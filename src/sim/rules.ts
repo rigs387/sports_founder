@@ -6,6 +6,7 @@ import { optionNetDelta } from "./hints";
 import { demoteHardcore } from "./leagues";
 import { landmarks } from "./records";
 import { amendedResentment, anchorBacklashFactor } from "./resentment";
+import { ruleYearHeld } from "./reversals";
 import {
   type Amendment,
   type AxisId,
@@ -71,10 +72,17 @@ export function foundingRule(state: Pick<GameState, "rules" | "genome">, axis: A
   );
 }
 
-/** Whether this in-game year's amendment has been made. */
-export function amendedThisYear(state: Pick<GameState, "rules" | "quarter">, world: World) {
+/** Whether this in-game year's amendment has been made or is spoken for. */
+export function amendedThisYear(
+  state: Pick<GameState, "rules" | "quarter" | "reversals">,
+  world: World,
+) {
   const year = yearOfQuarter(state.quarter, world.config);
-  return state.rules.amendments.some((amendment) => amendment.year === year);
+  return (
+    state.rules.amendments.some((amendment) => amendment.year === year) ||
+    // A late rule answer to a reversal uses up the next year's too (GDD v1.49).
+    ruleYearHeld(state, world)
+  );
 }
 
 export function amendBlocker(

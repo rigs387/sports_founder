@@ -89,7 +89,7 @@ export function EventLayer({
     <>
       {collector}
       <section
-        className={`event-popup ${dock} family-${current.family}${current.tone === "pressure" ? " is-pressure" : ""}`}
+        className={`event-popup ${dock} family-${current.family}${current.tone === "pressure" ? " is-pressure" : ""}${current.facts.reversal ? " is-reversal" : ""}`}
         role="dialog"
         aria-labelledby="event-popup-title"
         data-testid="event-popup"
@@ -142,7 +142,14 @@ export function EventLayer({
                 candidate: text.player(current.facts.star?.candidateId),
                 cash: option.leagueCash,
                 fork: current.facts.growth?.forkId,
+                reversal: { countryId: current.countryId, terms: current.reversalTerms },
               };
+              const blocked =
+                option.blocker &&
+                t(`events.blockers.${option.blocker}`, {
+                  count: current.reversalTerms?.openings,
+                  payer: t(`events.payers.${current.payer}`),
+                });
               return (
                 <div className="event-popup-choice" key={option.id}>
                   <button
@@ -157,13 +164,17 @@ export function EventLayer({
                   >
                     <span className="choice-name">{choiceName(option.id)}</span>
                     <b>
-                      {t(option.cost ? "events.cost" : "events.free", {
-                        amount: option.cost,
-                        payer: t(`events.payers.${current.payer}`),
-                      })}
+                      {text.answerPrice(current, option.id) ??
+                        t(option.cost ? "events.cost" : "events.free", {
+                          amount: option.cost,
+                          payer: t(`events.payers.${current.payer}`),
+                        })}
                     </b>
+                    {/* Why it cannot be picked, in place of what it does (GDD v1.49). */}
                     <ul className="choice-line">
-                      {first ? (
+                      {option.blocker ? (
+                        <li className="event-tradeoff">{blocked}</li>
+                      ) : first ? (
                         <Effect effect={first} star={star} />
                       ) : (
                         <li>{text?.noChange(current) ?? t("events.noChange")}</li>
@@ -189,13 +200,7 @@ export function EventLayer({
                         <li>{text?.noChange(current) ?? t("events.noChange")}</li>
                       )}
                     </ul>
-                    {option.blocker && (
-                      <p className="event-tradeoff">
-                        {t(`events.blockers.${option.blocker}`, {
-                          payer: t(`events.payers.${current.payer}`),
-                        })}
-                      </p>
-                    )}
+                    {option.blocker && <p className="event-tradeoff">{blocked}</p>}
                   </div>
                 </div>
               );

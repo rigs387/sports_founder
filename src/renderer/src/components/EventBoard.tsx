@@ -270,10 +270,11 @@ export function EventBoard() {
                             <header>
                               <h4>{text.choiceName(current, option.id)}</h4>
                               <b>
-                                {t(option.cost ? "events.cost" : "events.free", {
-                                  amount: option.cost,
-                                  payer: t(`events.payers.${current.payer}`),
-                                })}
+                                {text.answerPrice(current, option.id) ??
+                                  t(option.cost ? "events.cost" : "events.free", {
+                                    amount: option.cost,
+                                    payer: t(`events.payers.${current.payer}`),
+                                  })}
                               </b>
                             </header>
                             <ul>
@@ -286,6 +287,10 @@ export function EventBoard() {
                                       candidate: player(current.facts.star?.candidateId),
                                       cash: option.leagueCash,
                                       fork: current.facts.growth?.forkId,
+                                      reversal: {
+                                        countryId: current.countryId,
+                                        terms: current.reversalTerms,
+                                      },
                                     }}
                                   />
                                 ))
@@ -296,6 +301,7 @@ export function EventBoard() {
                             {option.blocker && (
                               <p className="event-tradeoff">
                                 {t(`events.blockers.${option.blocker}`, {
+                                  count: current.reversalTerms?.openings,
                                   payer: t(`events.payers.${current.payer}`),
                                 })}
                               </p>

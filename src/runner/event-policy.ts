@@ -1,15 +1,19 @@
-import type { EventEffect } from "../content";
+import type { EventEffect, ReversalAnswerKind } from "../content";
 import {
   type Action,
   type AxisId,
   activeClubs,
+  answerPrice,
+  answerShare,
   applyAction,
   backlashTotal,
   checkAction,
+  type EventRecord,
   eventBlocker,
   eventChoiceCost,
   eventChoicePayer,
   fandomScore,
+  fansOf,
   type GameState,
   keepCost,
   optionNetDelta,
@@ -17,6 +21,7 @@ import {
   PLAYER_INDEX,
   priceIncome,
   purseCash,
+  reversalTerms,
   spendEffects,
   spendLevel,
   type World,
@@ -143,6 +148,70 @@ export function amendmentValue(
   return gain / total - backlashTotal(state, world, axis, option) / hardcore;
 }
 
+/** What a slot's focus is worth, as a share of the fans where it stands, over an answer's term. */
+const FOCUS_WORTH = 0.1;
+/** What emptying the whole fund is worth, as a share of the player's fans. */
+const FUND_WORTH = 0.03;
+/** What a fully influential star's season away costs, as a share of the seat's fans. */
+const STAR_WORTH = 0.05;
+
+/**
+ * An answer to a reversal (GDD v1.49): the fans it should save, less what it costs, both as shares
+ * of the player's fans in the world. The card's own range is all a bot knows of what is at risk.
+ */
+function reversalValue(
+  state: GameState,
+  world: World,
+  event: Pick<EventRecord, "facts" | "countryId">,
+  answer: ReversalAnswerKind,
+  weights: EventWeights,
+): number {
+  const told = event.facts.reversal;
+  const terms = reversalTerms(state, world, event);
+  if (!told || !terms) return Number.NEGATIVE_INFINITY;
+  const fansAt = (id: string | null) =>
+    fansOf(
+      state.countries.find((c) => c.countryId === id),
+      PLAYER_INDEX,
+    );
+  const all = Math.max(
+    1,
+    state.countries.reduce((sum, c) => sum + fansOf(c, PLAYER_INDEX), 0),
+  );
+  const saved = ((told.low + told.high) / 2) * answerShare(world, answer, terms.late);
+  const cost = () => {
+    switch (answer) {
+      case "focus":
+        // The slot earns where it goes and no longer where it was.
+        return (
+          fansAt(terms.focusLeaves) * FOCUS_WORTH * (terms.focusYears / 4) -
+          (state.focus.includes(event.countryId) ? 0 : fansAt(event.countryId) * FOCUS_WORTH)
+        );
+      case "flagship": {
+        const seat = state.countries.find((c) => c.countryId === state.flagship.countryId);
+        const hardcore = seat?.fans[PLAYER_INDEX]?.hardcore ?? 0;
+        return hardcore * terms.hardcoreLoss * terms.openings * weights.hardcore;
+      }
+      case "rule":
+        return (terms.rule?.demoted ?? 0) * weights.hardcore;
+      case "players":
+        return terms.starIds.reduce((sum, id) => {
+          const star = state.flagship.players.find((p) => p.id === id);
+          return (
+            sum + (star?.backing?.influence ?? 0) * STAR_WORTH * fansAt(state.flagship.countryId)
+          );
+        }, 0);
+      case "money": {
+        const card = world.events.cards.find((c) => c.reversal === told.causeId);
+        const quarters = card?.choices.find((c) => c.id === "money")?.quarters ?? 0;
+        const price = answerPrice(state, world, quarters, terms.late);
+        return (price / Math.max(1, purseCash(state, "fund"))) * FUND_WORTH * all;
+      }
+    }
+  };
+  return (saved * weights.casual - cost()) / all;
+}
+
 function effectValue(
   state: GameState,
   world: World,
@@ -153,6 +222,7 @@ function effectValue(
   effect: EventEffect,
   weights: EventWeights,
   proposal: { axis: string; to: string } | null = null,
+  event: Pick<EventRecord, "facts" | "countryId"> | null = null,
 ): number {
   const index = world.countries.findIndex((country) => country.id === countryId);
   const country = state.countries[index];
@@ -160,6 +230,11 @@ function effectValue(
   const population = world.countries[index]?.population ?? 0;
   if (!country || !fans) return 0;
   switch (effect.type) {
+    case "reversalAnswer":
+      return event ? reversalValue(state, world, event, effect.answer, weights) : 0;
+    // Pulling out gives up what the answer still saves; bots stay the course.
+    case "reversalPullOut":
+      return Number.NEGATIVE_INFINITY;
     case "conversion":
     case "spread":
       return (effect.factor - 1) * (effect.quarters / 4) * weights[effect.target];
@@ -298,9 +373,12 @@ export function choiceValue(
         effect,
         weights,
         event.facts.proposal ?? null,
+        event,
       ),
     0,
   );
+  // A reversal's money answer is weighed against the fund it leaves (reversalValue).
+  if (event.facts.reversal) return gains;
   // Valued as before money prices (GDD v1.44): the choice's quarters at the lowest PP income, so
   // bots weigh a choice the same whatever pays.
   const quarters = choice.effects.some((effect) => effect.type === "starBack")
@@ -341,7 +419,15 @@ export function chooseEvents(
     let best: { choiceId: string; value: number } | null = null;
     for (const choice of card.choices) {
       if (eventBlocker(current, world, event.id, choice.id) !== null) continue;
-      if (!amend && choice.effects.some((effect) => effect.type === "ruleProposal")) continue;
+      if (
+        !amend &&
+        choice.effects.some(
+          (effect) =>
+            effect.type === "ruleProposal" ||
+            (effect.type === "reversalAnswer" && effect.answer === "rule"),
+        )
+      )
+        continue;
       const cost = eventChoiceCost(current, world, card, event, choice.id);
       const payer = eventChoicePayer(event);
       if (cost > 0 && purseCash(current, payer) - cost < reserves[payer]) continue;

@@ -68,6 +68,7 @@ export function endTurn(state: GameState, world: World): GameState {
               pullTalent(
                 applyDefaultSlotDrops(
                   settleRelocation(settleOrphanedSeat(settleEvents(state, world), world), world),
+                  world,
                 ),
                 world,
               ),

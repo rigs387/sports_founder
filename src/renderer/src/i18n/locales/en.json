@@ -126,7 +126,9 @@
       "derbyStoke": "Counts as one more meeting toward a derby between these two clubs.",
       "leagueCash": "{{cash, money}} into the flagship league's reserve. It stays there: only profit above the reserve is paid out to the clubs.",
       "leagueCashAt": "{{cash, money}} into the reserve of the league in {{country}}. It stays there: only profit above the reserve is paid out to the clubs.",
-      "traditionWeight": "{{tradition}} grows {{value, number(style: percent; maximumFractionDigits: 1)}} stronger here: its fans hold on longer."
+      "traditionWeight": "{{tradition}} grows {{value, number(style: percent; maximumFractionDigits: 1)}} stronger here: its fans hold on longer.",
+      "reversalAnswer": "You stepped in, and the losses are smaller for it.",
+      "reversalPullOut": "You get back whatever is still committed. The losses resume."
     },
     "blockers": {
       "missing": "This story has already been resolved.",
@@ -137,7 +139,15 @@
       "ended": "This campaign has ended.",
       "flagship": "The champions no longer play in your flagship league.",
       "star": "That star's situation has changed: this choice is no longer possible.",
-      "slots": "Every backing slot is taken. Drop a star on the offseason screen to make room."
+      "slots": "Every backing slot is taken. Drop a star on the offseason screen to make room.",
+      "reversalOver": "This is no longer yours to answer.",
+      "focusHeld": "Every focus slot is already committed to another answer.",
+      "flagshipHome": "The flagship already plays here.",
+      "flagshipAway": "The flagship's opening month is already promised elsewhere.",
+      "noStar_one": "You have no star free to send.",
+      "noStar_other": "You need {{count}} stars free to send.",
+      "ruleUsed": "You already changed a rule this year.",
+      "noRule": "Your rules already go as far this way as they can."
     },
     "cards": {
       "open-doors": {
@@ -608,13 +618,155 @@
         "body_broken": "{{name}} did not survive the change to the rules. Its fans in {{country}} no longer keep it.",
         "body_renamed": "{{name}} is history: the trophy has a new name.",
         "body_lifted": "{{name}} is lifted: {{club}} are champions again."
+      },
+      "reversal-generational-star": {
+        "title": "{{country}} has a once-in-a-generation star",
+        "body": "The best player in {{rival}} comes from {{country}}, and children there want to be the next one. {{Voice}} will build a decade on it.",
+        "choices": {
+          "players": "Send your own star",
+          "focus": "Make {{country}} a priority",
+          "money": "Pay for free clinics",
+          "let-run": "Let it run"
+        }
+      },
+      "reversal-home-championship": {
+        "title": "{{country}} won it all at home",
+        "body": "{{country}} hosted {{tournament}} and won it. The parade has ended, but the sign-ups have not.",
+        "choices": {
+          "flagship": "Open the season in {{country}}",
+          "focus": "Make {{country}} a priority",
+          "money": "Buy the airtime",
+          "let-run": "Let it run"
+        }
+      },
+      "reversal-underdog-run": {
+        "title": "Nobody expected {{country}}",
+        "body": "{{country}} went all the way to the final of {{tournament}} against far bigger countries. The whole country watched, and it will not forget it.",
+        "choices": {
+          "players": "Send a star with a story",
+          "flagship": "Open the season in {{country}}",
+          "money": "Fund local teams",
+          "let-run": "Let it run"
+        }
+      },
+      "reversal-hit-series": {
+        "title": "Everyone in {{country}} is watching the {{rival}} show",
+        "body": "A drama about a struggling {{rival}} club is the most watched series in the country. Its fans now want to see the real thing.",
+        "choices": {
+          "players": "Let the cameras in",
+          "flagship": "Open the season in {{country}}",
+          "money": "Make your own series",
+          "let-run": "Let it run"
+        }
+      },
+      "reversal-street-version": {
+        "title": "{{country}} is playing its own {{sport}}",
+        "body": "A street version with its own rules has taken over the parks. It is your game, but its players do not watch your league.",
+        "choices": {
+          "rule": "Adopt one of their rules",
+          "focus": "Make {{country}} a priority",
+          "money": "Sponsor the street league",
+          "let-run": "Let it run"
+        }
+      },
+      "reversal-parents-sport": {
+        "title": "In {{country}}, {{sport}} is what your parents watch",
+        "body": "The league is old enough to have grandparents in the stands. Young people want something that is theirs.",
+        "choices": {
+          "rule": "Change a rule for the young",
+          "players": "Hand it to a new face",
+          "money": "Let the young in free",
+          "let-run": "Let it run"
+        }
+      },
+      "reversal-ignored-small-countries": {
+        "title": "{{country}} says you have forgotten the small countries",
+        "body": "{{country}} built a league and has never had a focus slot or the flagship. Its neighbors are saying the same.",
+        "choices": {
+          "flagship": "Open the season in {{country}}",
+          "focus": "Make {{country}} a priority",
+          "money": "Share the money",
+          "let-run": "Let it run"
+        }
+      },
+      "reversal-schools-choose-another": {
+        "title": "Schools in {{country}} have picked {{rival}}",
+        "body": "The new school program has one sport in it, and it is not yours. There is no youth program there to answer with.",
+        "choices": {
+          "rule": "Make the game fit a schoolyard",
+          "focus": "Make {{country}} a priority",
+          "money": "Give schools the gear",
+          "let-run": "Let it run"
+        }
+      },
+      "reversal-holding": {
+        "title": "{{country}}: your answer is holding",
+        "body": "“{{story}}”. You chose “{{answer}}”. It has spread to {{places}}, but it is weaker there.",
+        "body_alone": "“{{story}}”. You chose “{{answer}}”, and it has not crossed a border.",
+        "choices": {
+          "keep": "Keep going",
+          "pull-out": "Pull out"
+        }
+      },
+      "reversal-spread": {
+        "title": "It is spreading from {{country}}",
+        "body": "“{{story}}”. It has now reached {{places}}."
+      },
+      "reversal-ended": {
+        "title": "It is over in {{country}}",
+        "title_rivalry": "{{country}} chose you, loudly",
+        "title_scar": "{{country}} did not come all the way back",
+        "body": "“{{story}}”. That story has run its course. You stepped in late, and it leaves nothing behind either way.",
+        "body_rivalry": "“{{story}}”. You answered it early, and those who stayed did so on purpose. Hardcore fans in {{country}} are harder to win away from now on.",
+        "body_scar": "“{{story}}”. Nobody stood in its way. Some of the fans you lost in {{country}} are gone for good."
       }
     },
     "arrived": "Already landed, whatever you choose:",
     "seasonLeader": "{{player}} led {{champion}}.",
     "advisor": "League director: {{director}} ({{trait}}).",
     "seasonScorer_one": "{{player}} won {{crown}}: the {{seasonNoun}}'s top scorer, with {{count, number}} {{scoreNoun}}.",
-    "seasonScorer_other": "{{player}} won {{crown}}: the {{seasonNoun}}'s top scorer, with {{count, number}} {{scoreNoun}}."
+    "seasonScorer_other": "{{player}} won {{crown}}: the {{seasonNoun}}'s top scorer, with {{count, number}} {{scoreNoun}}.",
+    "reversal": {
+      "risk": "Could cost {{low, number(notation: compact; maximumSignificantDigits: 2)}} to {{high, number(notation: compact; maximumSignificantDigits: 2)}} fans in the region if you let it run.",
+      "riskHolding": "Could still cost {{low, number(notation: compact; maximumSignificantDigits: 2)}} to {{high, number(notation: compact; maximumSignificantDigits: 2)}} fans in the region.",
+      "lateTitle": "{{country}}: it is still growing",
+      "lateBody": "“{{story}}”. You let it run, and it has spread to {{places}}.",
+      "lateBodyAlone": "“{{story}}”. You let it run. It has not crossed a border yet.",
+      "letRun": "It grows for {{years}} years, then you can step in late, at {{cost}} times the price.",
+      "letRunLate_one": "It will fade by itself within a year. Some fans will not come back.",
+      "letRunLate_other": "It will fade by itself in about {{count}} years. Some fans will not come back.",
+      "keep": "Stay with it to the end. Afterwards, hardcore fans in {{country}} are harder to win away.",
+      "defaultRun": "If left unresolved, Next Turn chooses “{{choice}}”: nobody steps in.",
+      "defaultKeep": "If left unresolved, Next Turn chooses “{{choice}}”.",
+      "focusKept": "Your focus slot in {{country}} is committed for {{years}} years.",
+      "focusEmpty": "Your empty focus slot goes to {{country}} for {{years}} years.",
+      "focusMoved": "The focus slot in {{from}} moves to {{country}} for {{years}} years. {{from}} loses its focus boost.",
+      "flagship_one": "The flagship opens its next season in {{country}}.",
+      "flagship_other": "The flagship opens its next {{count}} seasons in {{country}}.",
+      "flagshipCatch_one": "It costs {{gate, number(style: percent)}} of that season's gate, and {{hardcore, number(style: percent)}} of the hardcore fans in {{seat}} turn casual.",
+      "flagshipCatch_other": "Each costs {{gate, number(style: percent)}} of that season's gate, and {{hardcore, number(style: percent)}} of the hardcore fans in {{seat}} turn casual.",
+      "rule": "{{rule}} changes from “{{from}}” to “{{to}}”.",
+      "ruleCatch": "Purists push back everywhere: about {{demoted, number(notation: compact; maximumSignificantDigits: 2)}} hardcore fans turn casual.",
+      "players_one": "{{players}} spends the next season in {{country}}.",
+      "players_other": "{{players}} spend the next season in {{country}}.",
+      "playersCatch_one": "Their club plays the season without them.",
+      "playersCatch_other": "Their clubs play the season without them.",
+      "price": {
+        "focus": "A focus slot for {{years}} years",
+        "flagship_one": "The flagship's opening month",
+        "flagship_other": "The flagship's opening month, {{count}} seasons running",
+        "rule": "This year's rule change",
+        "ruleLate": "This year's and next year's rule change",
+        "players_one": "One of your stars for a season",
+        "players_other": "{{count}} of your stars for a season"
+      },
+      "saves": {
+        "attention": "Keeps most of the fans at risk.",
+        "money": "Keeps about half of the fans at risk.",
+        "attentionLate": "Wins back about half.",
+        "moneyLate": "Wins back a little."
+      }
+    }
   },
   "saves": {
     "menu": "Campaign",

@@ -822,6 +822,9 @@ export function reversalsAggregate(results: CampaignResult[]) {
     firstYear: median(results.flatMap((r) => r.reversals.starts[0]?.year ?? [])),
     reached: median(all.map((s) => s.reached)),
     atHome: all.filter((s) => s.atAnchor).length,
+    answers: tally((s) => (s.answer ? `${s.answer}${s.late ? " late" : ""}` : "let run")),
+    pulledOut: all.filter((s) => s.pulledOut).length,
+    outcomes: tally((s) => s.outcome ?? "still running"),
     mostAtOnce: Math.max(0, ...results.map((r) => r.reversals.mostAtOnce)),
     losingShare:
       results.reduce((sum, r) => sum + r.reversals.fiveYears.losing, 0) / Math.max(1, spans),

@@ -894,7 +894,8 @@ the game does not stop that, it makes them play differently.
 - **Negative events** (scandals, star injuries, rival coups) occur throughout and grow more
   frequent at higher PP tiers, reinforcing growing pains and feeding late-game pressure.
 - **Reversals: when the world pushes back** (topic 1 decided 2026-12-28 from an interactive mockup,
-  tech plan 2.37 item 3; not built). The designer's playtest: the game feels thin where victory feels
+  tech plan 2.40; they start, run and can be answered, and the map marks are next). The designer's
+  playtest: the game feels thin where victory feels
   inevitable. Measured on three builder campaigns: from turn 40 to turn 100 no country of the 213
   lost ground over any five years, and almost none did until about turn 180. Reversals fill that
   stretch, and they are mostly other sports doing well, never clichéd scandals.
@@ -922,6 +923,25 @@ the game does not stop that, it makes them play differently.
     (about half is won back); a player who answered may pull out, and the losses resume.
   - *What the player is told:* a range of fans at risk ("Could cost 16M to 33M fans"), narrowing as
     it unfolds, never the exact number.
+  - *The answers, cause by cause* (decided 2026-12-28 from an interactive mockup, tech plan 2.40
+    step 3). Money in brackets:
+    - a once-in-a-generation star: send your own star, or a focus slot (free clinics);
+    - a home championship win: the flagship opens its season there, or a focus slot (the airtime);
+    - an underdog's run: a star, or the flagship (fund local teams);
+    - a hit series: a star, or the flagship (make your own series);
+    - a street version: a rule change, or a focus slot (sponsor the street league);
+    - their parents' sport: a rule change, or a star (let the young in free);
+    - ignored small countries: the flagship, or a focus slot (share the money);
+    - schools choosing another sport: a rule change, or a focus slot (give schools the gear).
+  - *What each takes:* a focus slot held there for 4 years; the flagship's opening month, with some
+    gate and some hardcore fans lost at the seat; the year's rule change, with the usual purist
+    backlash; the biggest star away for a season, their club playing without them.
+  - *Money saves less than attention* (decided 2026-12-28): attention keeps most of the fans at risk
+    (about three quarters), money about half. It costs a year of the federation fund's income.
+  - *Stepping in late* (decided 2026-12-28): the same answers at double the cost. Attention wins back
+    about half, money a little.
+  - *An answer that cannot be given* is shown greyed out with the reason, never swapped for another
+    (decided 2026-12-28): the player feels what they spent earlier.
   - *Where it is followed:* a strip at the top of the map, one line per reversal, up to three, on
     every map view; a click goes there. **Provisional:** the designer is unsure, and the later UI
     pass decides.

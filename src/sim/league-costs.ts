@@ -48,7 +48,14 @@ const NO_COSTS: LeagueCosts = {
 
 type CostState = Pick<
   GameState,
-  "countries" | "flagship" | "growthNodes" | "growth" | "ppTier" | "agreement" | "directors"
+  | "countries"
+  | "flagship"
+  | "growthNodes"
+  | "growth"
+  | "ppTier"
+  | "agreement"
+  | "directors"
+  | "reversals"
 >;
 
 /** The flagship's agreement in force (GDD v1.39), or the default before the first. */

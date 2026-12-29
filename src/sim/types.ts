@@ -9,6 +9,7 @@ import type {
   GrowthCategory,
   HealthLevel,
   LeagueTierId,
+  ReversalAnswerKind,
   TicketStance,
   TimedCountermoveKind,
   TraditionType,
@@ -561,12 +562,33 @@ export type Landmark =
     }
   /** A reversal began or ended (GDD v1.49); `countryId` is where it started, `sportId` its rival. */
   | {
-      kind: "reversalStarted" | "reversalEnded";
+      kind: "reversalStarted";
       turn: number;
       quarter: number;
       reversalId: number;
       causeId: string;
       sportId: string | null;
+      countryId: string;
+      /** The player's fans in the region it could reach. */
+      atStake: number;
+    }
+  | {
+      kind: "reversalEnded";
+      turn: number;
+      quarter: number;
+      reversalId: number;
+      causeId: string;
+      sportId: string | null;
+      countryId: string;
+      /** The mark it left (tech plan 2.40 step 3); null for none. */
+      outcome: ReversalMark["kind"] | null;
+    }
+  /** It stopped building: the turning point, where the player may step in late or pull out. */
+  | {
+      kind: "reversalTurned";
+      turn: number;
+      quarter: number;
+      reversalId: number;
       countryId: string;
     }
   /** It reached a neighbor, `countryId`. */
@@ -1189,6 +1211,30 @@ export interface ReversalsState {
   quietSince: number;
   /** Rivals' championships since reversals began, with who hosted and who won, oldest first. */
   championships: ReversalChampionship[];
+  /** What finished ones left where they started: the latest a country. */
+  marks: ReversalMark[];
+}
+
+/** A rivalry (answered at the start) or a scar (let run), for good. */
+export interface ReversalMark {
+  countryId: string;
+  kind: "rivalry" | "scar";
+  sportId: string | null;
+  quarter: number;
+}
+
+/** The player's answer to a reversal (src/sim/reversal-answers.ts). */
+export interface ReversalAnswer {
+  kind: ReversalAnswerKind;
+  quarter: number;
+  /** Given at the turning point. */
+  late: boolean;
+  /** The first flagship season a flagship or players answer takes; null for the others. */
+  season: number | null;
+  /** The stars a players answer sent. */
+  playerIds: number[];
+  /** The quarter the player pulled out, or null. */
+  pulledOut: number | null;
 }
 
 /** One edition of a rival's championship: its host and finalists, drawn when it starts. */
@@ -1213,6 +1259,8 @@ export interface Reversal {
   startQuarter: number;
   /** The neighbors it has spread to and when, in the order it reached them. */
   reached: { countryId: string; quarter: number }[];
+  /** The player's answer, or null while it runs unanswered. */
+  answer: ReversalAnswer | null;
 }
 
 /**

@@ -660,6 +660,9 @@ export const REVERSAL_CAUSES = [
 export type ReversalCause = (typeof REVERSAL_CAUSES)[number];
 export const REVERSAL_GROUPS = ["rivalTriumph", "ownSuccess", "widerWorld"] as const;
 export type ReversalGroup = (typeof REVERSAL_GROUPS)[number];
+/** What a player can answer a reversal with (GDD v1.49): four that cost attention, and money. */
+export const REVERSAL_ANSWERS = ["focus", "flagship", "rule", "players", "money"] as const;
+export type ReversalAnswerKind = (typeof REVERSAL_ANSWERS)[number];
 
 export const DIRECTOR_ASKS = [
   "keep-our-star",
@@ -675,6 +678,9 @@ const proposalWant = z.strictObject({
   axis: z.enum(["contact", "teamSize", "matchLength", "scoring", "complexity"]),
   toward: z.enum(["first", "last"]),
 });
+const riskRange = z
+  .strictObject({ low: z.number().min(0).max(1), high: z.number().min(0).max(1) })
+  .refine((range) => range.high > range.low, { message: "high must be above low" });
 const byLeagueTier = <T extends z.ZodType>(value: T) =>
   z.strictObject({ amateur: value, "semi-pro": value, professional: value, elite: value });
 /** A rule a partner wants: one step of `axis` toward `toward`. Checked against the genome at load. */
@@ -1297,6 +1303,27 @@ export const configFileSchema = z.strictObject({
       .refine((s) => s.untilQuarter > s.fromQuarter, {
         message: "untilQuarter must be after fromQuarter",
       }),
+    /** What answering costs and does (src/sim/reversal-answers.ts). */
+    answers: z.strictObject({
+      /** The share taken off a reversal's strength, given at the start or at the turning point. */
+      saves: z.strictObject({ attention: unitInterval, money: unitInterval }),
+      lateSaves: z.strictObject({ attention: unitInterval, money: unitInterval }),
+      /** What stepping in late costs against the start: whole stars and seasons. */
+      lateCost: z.int().min(1),
+      focusQuarters: z.int().min(1),
+      openingMonth: z.strictObject({ gateCut: unitInterval, hardcoreLoss: unitInterval }),
+      /** Each cause's rule answer, in order: a trait one step toward its first or last option. */
+      rules: z.partialRecord(z.enum(REVERSAL_CAUSES), z.array(proposalWant).min(1)),
+    }),
+    /** The range of fans at risk a card gives, as shares of the player's fans in the region. */
+    risk: z.strictObject({ start: riskRange, turning: riskRange }),
+    /** What a reversal leaves where it started. */
+    marks: z.strictObject({
+      /** Off rivals' pull on the player's hardcore fans there: answered at the start. */
+      rivalryShelter: unitInterval,
+      /** The strength that never fades: let run. */
+      scarStrength: unitInterval,
+    }),
   }),
   /** The federation fund (GDD v1.44, tech plan 2.35): see content/config.yaml. */
   federation: z.strictObject({

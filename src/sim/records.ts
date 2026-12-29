@@ -11,6 +11,7 @@ import type {
   LeagueTierId,
   LegacyGoalId,
   Reversal,
+  ReversalMark,
   TimedCountermoveKind,
   TraditionLossReason,
   TraditionType,
@@ -155,7 +156,12 @@ export const landmarks = {
     passedId: string,
     year: number,
   ): Landmark => ({ kind: "sportPassed", turn, quarter, sportId, passedId, year }),
-  reversalStarted: (turn: number, quarter: number, reversal: Reversal): Landmark => ({
+  reversalStarted: (
+    turn: number,
+    quarter: number,
+    reversal: Reversal,
+    atStake: number,
+  ): Landmark => ({
     kind: "reversalStarted",
     turn,
     quarter,
@@ -163,6 +169,7 @@ export const landmarks = {
     causeId: reversal.causeId,
     sportId: reversal.sportId,
     countryId: reversal.countryId,
+    atStake: Math.round(atStake),
   }),
   reversalSpread: (
     turn: number,
@@ -170,7 +177,19 @@ export const landmarks = {
     reversal: Reversal,
     countryId: string,
   ): Landmark => ({ kind: "reversalSpread", turn, quarter, reversalId: reversal.id, countryId }),
-  reversalEnded: (turn: number, quarter: number, reversal: Reversal): Landmark => ({
+  reversalTurned: (turn: number, quarter: number, reversal: Reversal): Landmark => ({
+    kind: "reversalTurned",
+    turn,
+    quarter,
+    reversalId: reversal.id,
+    countryId: reversal.countryId,
+  }),
+  reversalEnded: (
+    turn: number,
+    quarter: number,
+    reversal: Reversal,
+    outcome: ReversalMark["kind"] | null,
+  ): Landmark => ({
     kind: "reversalEnded",
     turn,
     quarter,
@@ -178,6 +197,7 @@ export const landmarks = {
     causeId: reversal.causeId,
     sportId: reversal.sportId,
     countryId: reversal.countryId,
+    outcome,
   }),
   rivalCountermove: (
     turn: number,

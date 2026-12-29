@@ -210,6 +210,8 @@ export function takesNoSlot(card: EventTemplate | undefined): boolean {
     card?.trigger === "stoppage" ||
     // A growth fork (GDD v1.44) holds its track until answered: it never waits for a slot.
     card?.trigger === "growthFork" ||
+    // A reversal's chapters come once (GDD v1.49).
+    card?.trigger === "reversal" ||
     card?.trigger === "growthLevel"
   );
 }

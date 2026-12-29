@@ -17,6 +17,16 @@ import { offerLegacyCards } from "./legacy";
 import { outletOf, wireOutlet } from "./press";
 import { acceptProposal, proposalBlocker, proposalFacts } from "./proposals";
 import { moveClub, relocationBlocker } from "./relocation";
+import {
+  answerBlocker,
+  answerPrice,
+  answerReversal,
+  pullOut,
+  type ReversalAnswerBlocker,
+  reversalTerms,
+  toldReversal,
+} from "./reversal-answers";
+import { offerReversalCards } from "./reversal-cards";
 import { offerRivalChampionshipCards } from "./rival-championship-cards";
 import { offerRivalNewsCards } from "./rival-news-cards";
 import { seasonFacts, seasonStories } from "./season-stories";
@@ -369,7 +379,13 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
     caps.moment - used("moment", dealEvents.pending),
   );
   // Rival news (GDD v1.47 topic 5): minor toasts, no slot, capped a year.
-  const newsEvents = offerRivalNewsCards(state, world, recent, tournamentEvents);
+  // A reversal's chapters (GDD v1.49) take no slot either.
+  const newsEvents = offerReversalCards(
+    state,
+    world,
+    recent,
+    offerRivalNewsCards(state, world, recent, tournamentEvents),
+  );
   const pending = [...newsEvents.pending];
   const offered = { ...newsEvents.offered };
   let nextId = newsEvents.nextId;
@@ -391,7 +407,8 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
       card.trigger === "growthFork" ||
       card.trigger === "growthLevel" ||
       card.trigger === "rivalTournament" ||
-      card.trigger === "rivalNews"
+      card.trigger === "rivalNews" ||
+      card.trigger === "reversal"
     )
       continue;
     if (state.quarter < card.minQuarter || state.ppTier < card.minTier) continue;
@@ -631,6 +648,9 @@ export function eventChoiceCost(
   if (choice.effects.some((effect) => effect.type === "starBack"))
     return backingPrice(state, world) * scale;
   if (choice.quarters <= 0) return 0;
+  // A reversal's money answer (GDD v1.49) is priced by the fund's income, more at the turning point.
+  const reversal = event.facts.reversal;
+  if (reversal) return answerPrice(state, world, choice.quarters, reversal.chapter === "late");
   if (eventChoicePayer(event) === "seat") return seatPrice(state, world, choice.quarters * scale);
   const index = world.countries.findIndex((country) => country.id === event.countryId);
   return marketPrice(world, index, choice.quarters * scale);
@@ -649,7 +669,9 @@ export type EventBlocker =
   /** A director's ask whose director is gone or whose facts no longer hold (GDD v1.41). */
   | "director"
   /** A partner's proposal when the year's amendment is made or the rule moved (GDD v1.41). */
-  | "rules";
+  | "rules"
+  /** Why a reversal cannot be answered this way now (GDD v1.49). */
+  | ReversalAnswerBlocker;
 export function eventBlocker(
   state: GameState,
   world: World,
@@ -687,6 +709,12 @@ export function eventBlocker(
     if (effect.type === "directorAsk" && askBlocker(state, world, event) !== null)
       return "director";
     if (effect.type === "clubMove" && relocationBlocker(state, event) !== null) return "flagship";
+    if (effect.type === "reversalAnswer") {
+      const late = event.facts.reversal?.chapter === "late";
+      const why = answerBlocker(state, world, toldReversal(state, event), effect.answer, late);
+      if (why !== null) return why;
+    }
+    if (effect.type === "reversalPullOut" && !toldReversal(state, event)) return "reversalOver";
   }
   return null;
 }
@@ -733,6 +761,15 @@ function applyEffects(
     }
     if (effect.type === "clubMove") {
       next = moveClub(next, world, event);
+      continue;
+    }
+    if (effect.type === "reversalAnswer" || effect.type === "reversalPullOut") {
+      const told = event.facts.reversal;
+      if (!told) throw new Error("Reversal answer without a reversal");
+      next =
+        effect.type === "reversalPullOut"
+          ? pullOut(next, told.reversalId)
+          : answerReversal(next, world, told.reversalId, effect.answer, told.chapter === "late");
       continue;
     }
     if (effect.type === "leagueCash") {
@@ -963,6 +1000,8 @@ export function eventSnapshots(state: GameState, world: World) {
       effects: eventEffects(state, world, card, event, null),
       arrivalEffects: card.arrivalEffects,
       defaultChoice: card.defaultChoice,
+      /** What each answer to a reversal would commit now (GDD v1.49). */
+      reversalTerms: reversalTerms(state, world, event),
       choices: card.choices
         .map((choice, rank) => ({
           ...choice,

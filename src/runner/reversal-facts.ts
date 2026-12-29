@@ -1,9 +1,13 @@
+import type { ReversalAnswerKind } from "../content";
 import {
+  applyAction,
+  checkAction,
   type GameState,
   type LeagueTierId,
   localRank,
   PLAYER_INDEX,
   QUARTERS_PER_YEAR,
+  type ReversalAnswer,
   type ReversalStart,
   reversalNeighbors,
   type World,
@@ -19,6 +23,8 @@ export interface ForcedReversal extends ReversalStart {
   turn: number;
   /** False records the same countries without starting it: the comparison campaign. */
   start: boolean;
+  /** An answer to give at its start or its turning point (tech plan 2.40 step 3). */
+  answer?: { kind: ReversalAnswerKind; late: boolean };
 }
 
 export interface RegionYear {
@@ -36,12 +42,14 @@ export interface RegionYear {
 export interface ReversalFacts {
   forced: ForcedReversal;
   years: RegionYear[];
+  /** What the forced answer cost the fund, or null if it was refused. */
+  paid: number | null;
   /** Neighbors it reached, and how many years in. */
   reached: { countryId: string; year: number }[];
 }
 
 export function newReversalFacts(forced: ForcedReversal): ReversalFacts {
-  return { forced, years: [], reached: [] };
+  return { forced, years: [], paid: null, reached: [] };
 }
 
 /** Records the region if `state` stands a whole number of years after the reversal's turn. */
@@ -78,6 +86,20 @@ export function recordReversal(
   });
 }
 
+/** Gives the forced answer on the turn its card is up (tech plan 2.40 step 3). */
+export function forceAnswer(facts: ReversalFacts, state: GameState, world: World): GameState {
+  const { answer } = facts.forced;
+  const event = state.events.pending.find(
+    (e) => e.facts.reversal?.chapter === (answer?.late ? "late" : "start"),
+  );
+  if (!answer || !event) return state;
+  const action = { type: "chooseEvent", eventId: event.id, choiceId: answer.kind } as const;
+  if (checkAction(state, world, action) !== null) return state;
+  const answered = applyAction(state, world, action);
+  facts.paid = answered.events.history.find((e) => e.id === event.id)?.resolution?.cost ?? 0;
+  return answered;
+}
+
 /** The reversals one campaign saw, read from its landmarks and yearly records. */
 export interface ReversalTally {
   starts: {
@@ -88,6 +110,11 @@ export interface ReversalTally {
     year: number;
     reached: number;
     atAnchor: boolean;
+    /** How the player answered it, and what it left once over (tech plan 2.40 step 3). */
+    answer: string | null;
+    late: boolean;
+    pulledOut: boolean;
+    outcome: "rivalry" | "scar" | "none" | null;
   }[];
   mostAtOnce: number;
   /**
@@ -101,7 +128,18 @@ const REAL_MARKET_FANS = 1_000_000;
 const LOST_SHARE = 0.1;
 const SPAN_YEARS = 5;
 
-export function reversalTally(state: GameState, world: World): ReversalTally {
+/** Every reversal's latest answer, by its id; gathered turn by turn, since ended ones are dropped. */
+export type AnswersGiven = Map<number, ReversalAnswer>;
+
+export function gatherAnswers(answers: AnswersGiven, state: GameState): void {
+  for (const { id, answer } of state.reversals.running) if (answer) answers.set(id, answer);
+}
+
+export function reversalTally(
+  state: GameState,
+  world: World,
+  answers: AnswersGiven,
+): ReversalTally {
   const { causes, start } = world.config.reversals;
   const { startYear } = world.config.calendar;
   const starts: ReversalTally["starts"] = [];
@@ -118,6 +156,10 @@ export function reversalTally(state: GameState, world: World): ReversalTally {
         year: startYear + Math.floor(landmark.quarter / QUARTERS_PER_YEAR),
         reached: 0,
         atAnchor: landmark.countryId === state.anchorCountryId,
+        answer: null,
+        late: false,
+        pulledOut: false,
+        outcome: null,
       };
       starts.push(entry);
       byId.set(landmark.reversalId, entry);
@@ -126,7 +168,18 @@ export function reversalTally(state: GameState, world: World): ReversalTally {
     } else if (landmark.kind === "reversalSpread") {
       const entry = byId.get(landmark.reversalId);
       if (entry) entry.reached += 1;
-    } else if (landmark.kind === "reversalEnded") running -= 1;
+    } else if (landmark.kind === "reversalEnded") {
+      running -= 1;
+      const entry = byId.get(landmark.reversalId);
+      if (entry) entry.outcome = landmark.outcome ?? "none";
+    }
+  }
+  for (const [id, answer] of answers) {
+    const entry = byId.get(id);
+    if (!entry) continue;
+    entry.answer = answer.kind;
+    entry.late = answer.late;
+    entry.pulledOut = answer.pulledOut !== null;
   }
 
   const stride = state.sports.length * 2;

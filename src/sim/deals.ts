@@ -5,6 +5,7 @@ import { directorFactors } from "./directors";
 import { growthFactorsAt } from "./growth";
 import { revenuePerQuarter, runningCostPerQuarter } from "./leagues";
 import { landmarks } from "./records";
+import { openingMonthAway } from "./reversals";
 import { createRngState, nextFloat, type Rng, restoreRng, saveRng } from "./rng";
 import { shapeFactors } from "./shape";
 import { ticketFactors } from "./tickets";
@@ -473,7 +474,14 @@ export function exclusiveTv(flagship: FlagshipState): boolean {
 export function leagueIncomePerQuarter(
   state: Pick<
     GameState,
-    "countries" | "flagship" | "ppTier" | "growthNodes" | "growth" | "agreement" | "directors"
+    | "countries"
+    | "flagship"
+    | "ppTier"
+    | "growthNodes"
+    | "growth"
+    | "agreement"
+    | "directors"
+    | "reversals"
   >,
   world: World,
   index: number,
@@ -505,7 +513,12 @@ export function leagueIncomePerQuarter(
       .reduce((sum, deal) => sum + deal.annualValue / 4, 0);
   return (
     // Ticket prices (GDD v1.40) bend gate per seated fan.
-    revenue.gate * ticketFactors(state, world, state.flagship.countryId).gate +
+    revenue.gate *
+      ticketFactors(state, world, state.flagship.countryId).gate *
+      // A season opened abroad to answer a reversal (GDD v1.49).
+      (openingMonthAway(state, world, state.flagship.season)
+        ? 1 - world.config.reversals.answers.openingMonth.gateCut
+        : 1) +
     revenue.media * flagshipMediaShare(state.flagship, world) +
     dealIncomePerQuarter(state.flagship)
   );

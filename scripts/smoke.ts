@@ -12,6 +12,7 @@ import {
   type GameState,
   PLAYER_INDEX,
   serializeSave,
+  startReversal,
   type World,
 } from "../src/sim";
 
@@ -56,6 +57,33 @@ const MID_GAME_TURN = 40;
   writeFileSync(join(outDir, "mid-game.sfsave"), serializeSave(chosenMid));
   writeFileSync(join(outDir, "late-game.sfsave"), serializeSave(chosen));
   writeFileSync(join(outDir, "spend-drive.sfsave"), serializeSave(stageDrive(chosen, world)));
+  writeFileSync(join(outDir, "reversal.sfsave"), serializeSave(stageReversals(chosen, world)));
+}
+
+/**
+ * Reversals (GDD v1.49): the late-game campaign with only two running, one that has just started
+ * and one that reaches its turning point this turn, both unanswered.
+ */
+function stageReversals(state: GameState, world: World): GameState {
+  let staged: GameState = { ...state, reversals: { ...state.reversals, running: [] } };
+  staged = startReversal(staged, world, {
+    causeId: "parents-sport",
+    sportId: null,
+    countryId: "india",
+  });
+  const { buildQuarters } = world.config.reversals.curve;
+  const running = staged.reversals.running.map((reversal) => ({
+    ...reversal,
+    startQuarter: state.quarter - buildQuarters + 1,
+    reached: ["pakistan", "nepal"].map((countryId) => ({ countryId, quarter: state.quarter - 4 })),
+  }));
+  staged = { ...staged, reversals: { ...staged.reversals, running } };
+  staged = startReversal(staged, world, {
+    causeId: "generational-star",
+    sportId: "basketball",
+    countryId: "spain",
+  });
+  return endTurn(staged, world);
 }
 
 /**

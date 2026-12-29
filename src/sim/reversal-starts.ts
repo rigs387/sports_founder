@@ -240,6 +240,7 @@ export function startReversals(
     countryId: chosen.countryId,
     startQuarter: quarter,
     reached: [],
+    answer: null,
   };
   return {
     reversals: {
@@ -249,6 +250,6 @@ export function startReversals(
       quietSince: quarter,
       championships,
     },
-    landmarks: [landmarks.reversalStarted(state.turn, quarter, reversal)],
+    landmarks: [landmarks.reversalStarted(state.turn, quarter, reversal, chosen.atStake)],
   };
 }

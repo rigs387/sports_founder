@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { DIRECTOR_ASKS, healthLevelSchema, leagueTierSchema } from "./schemas";
+import {
+  DIRECTOR_ASKS,
+  healthLevelSchema,
+  leagueTierSchema,
+  REVERSAL_ANSWERS,
+  REVERSAL_CAUSES,
+} from "./schemas";
 
 export const timedEventEffectSchema = z.discriminatedUnion("type", [
   z.strictObject({
@@ -57,6 +63,9 @@ export const eventEffectSchema = z.union([
   z.strictObject({ type: z.literal("growthSide"), side: z.union([z.literal(0), z.literal(1)]) }),
   /** Moves the failing seat club the card names to its bigger town (GDD v1.41). */
   z.strictObject({ type: z.literal("clubMove") }),
+  /** Answers the reversal the card tells (GDD v1.49), or pulls out of the answer given. */
+  z.strictObject({ type: z.literal("reversalAnswer"), answer: z.enum(REVERSAL_ANSWERS) }),
+  z.strictObject({ type: z.literal("reversalPullOut") }),
   // The repeat-final card only (GDD v1.22): one extra meeting toward a derby between the two clubs.
   z.strictObject({ type: z.literal("derbyStoke") }),
   // Late rewards by kind (GDD v1.39): from settings.lateRewards.fromTier a card's PP becomes one of
@@ -102,6 +111,13 @@ export const TRADITION_CARD_IDS: readonly (readonly [string, TraditionCard])[] =
  */
 export const RIVAL_NEWS_CARDS = ["sport-passed", "rival-new-leader", "rival-breaks-in"] as const;
 export type RivalNewsCard = (typeof RIVAL_NEWS_CARDS)[number];
+/**
+ * A reversal's cards (GDD v1.49), picked by `reversal`: each cause's own (its start, and its
+ * turning point if let run), the turning point of an answered one, its spread and its end.
+ */
+export const REVERSAL_CARDS = [...REVERSAL_CAUSES, "holding", "spread", "ended"] as const;
+/** The answers that cost attention: a cause offers two. */
+const ATTENTION = REVERSAL_ANSWERS.filter((answer) => answer !== "money") as readonly string[];
 /** A World Championship's stories (GDD v1.37): the champion, the seat's run, an underdog's. */
 export const CHAMPIONSHIP_CARDS = ["champion", "seatRun", "underdog"] as const;
 export type ChampionshipCard = (typeof CHAMPIONSHIP_CARDS)[number];
@@ -218,7 +234,11 @@ const template = z
       "growthLevel",
       /** Rival news (GDD v1.47 topic 5): minor toasts told from the year's rival facts. */
       "rivalNews",
+      /** A reversal's start, turning point, spread or end (GDD v1.49), told from the landmark. */
+      "reversal",
     ]),
+    /** reversal cards only: the cause, or the chapter, the card tells. */
+    reversal: z.enum(REVERSAL_CARDS).nullable().default(null),
     /** directorAsk cards only: the ask the card tells. */
     ask: z.enum(DIRECTOR_ASKS).nullable().default(null),
     /** seasonEnd cards only: the season fact the card tells. */
@@ -295,6 +315,7 @@ const template = z
       if (card.anchorOnly || card.health.length || card.effects.length)
         issue("Rival news cards have no anchor or health filter and no effects");
     }
+    reversalIssues(card).forEach(issue);
     const deal = card.trigger === "deal";
     if (deal !== (card.deal !== null)) issue("Deal cards need the deal trigger");
     if (deal) {
@@ -505,6 +526,70 @@ const template = z
         issue(`${effect.type} belongs to the ${STAR_EFFECT_CARD[effect.type]} star card only`);
     }
   });
+/** A reversal's card (GDD v1.49), checked at load. */
+function reversalIssues(card: {
+  trigger: string;
+  reversal: string | null;
+  kind: string;
+  scope: string;
+  anchorOnly: boolean;
+  health: readonly string[];
+  cooldownQuarters: number | null;
+  effects: readonly unknown[];
+  defaultChoice: string | null;
+  choices: readonly z.infer<typeof choice>[];
+}): string[] {
+  const issues: string[] = [];
+  const told = card.reversal;
+  const answers = card.choices.some((c) =>
+    c.effects.some((e) => e.type === "reversalAnswer" || e.type === "reversalPullOut"),
+  );
+  if ((card.trigger === "reversal") !== (told !== null) || (answers && told === null))
+    issues.push("Reversal cards, and only they, name what they tell and answer it");
+  if (told === null) return issues;
+  if (
+    card.scope !== "campaign" ||
+    card.anchorOnly ||
+    card.health.length ||
+    card.cooldownQuarters !== null ||
+    card.effects.length
+  )
+    issues.push("A reversal's card follows its own fact: campaign scope, no filters or cooldown");
+  if (told === "spread" || told === "ended") {
+    if (card.kind !== "moment") issues.push("A reversal's spread and end are moments");
+    return issues;
+  }
+  const ids = card.choices.map((c) => c.id);
+  if (told === "holding") {
+    const out = card.choices.find((c) => c.id === "pull-out")?.effects;
+    if (ids.join() !== "keep,pull-out" || card.defaultChoice !== "keep")
+      issues.push("An answered reversal's turning point is keep or pull-out, keep by default");
+    if (out?.length !== 1 || out[0]?.type !== "reversalPullOut")
+      issues.push("Pulling out has the reversalPullOut effect");
+    return issues;
+  }
+  const [first = "", second = "", money, run] = ids;
+  if (
+    ids.length !== 4 ||
+    !ATTENTION.includes(first) ||
+    !ATTENTION.includes(second) ||
+    first === second ||
+    money !== "money" ||
+    run !== "let-run" ||
+    card.defaultChoice !== "let-run"
+  )
+    issues.push(
+      "A reversal's start offers two attention answers, money and let-run, let-run by default",
+    );
+  for (const c of card.choices.filter((entry) => entry.id !== "let-run")) {
+    const [effect] = c.effects;
+    if (c.effects.length !== 1 || effect?.type !== "reversalAnswer" || effect.answer !== c.id)
+      issues.push(`The ${c.id} choice gives its own answer and nothing else`);
+    if (c.quarters > 0 !== (c.id === "money"))
+      issues.push("Only a reversal's money answer has a price");
+  }
+  return issues;
+}
 /** A "How much?" card's spend choices (GDD v1.44), checked at load. */
 function spendIssues(choices: readonly z.infer<typeof choice>[]): string[] {
   const issues: string[] = [];

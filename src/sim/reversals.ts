@@ -1,4 +1,5 @@
 import type { ReversalCause } from "../content";
+import { yearOfQuarter } from "./calendar";
 import { landmarks } from "./records";
 import { createRngState, nextFloat, type Rng } from "./rng";
 import {
@@ -8,7 +9,9 @@ import {
   type Landmark,
   PLAYER_INDEX,
   type Reversal,
+  type ReversalAnswer,
   type ReversalChampionship,
+  type ReversalMark,
   type ReversalsState,
   type World,
 } from "./types";
@@ -39,6 +42,7 @@ export function newReversals(seed: number): ReversalsState {
     running: [],
     quietSince: 0,
     championships: [],
+    marks: [],
   };
 }
 
@@ -64,12 +68,17 @@ export function reversalStrength(
   quarter: number,
   config: Config,
 ): number {
-  const whole = reversalCurve(quarter - reversal.startQuarter, config);
+  const whole =
+    reversalCurve(quarter - reversal.startQuarter, config) *
+    (1 - answerSaves(reversal.answer, config));
   if (countryId === reversal.countryId) return whole;
   const reached = reversal.reached.find((r) => r.countryId === countryId);
   if (!reached || quarter < reached.quarter) return 0;
   const arrived = (quarter - reached.quarter + 1) / config.reversals.curve.buildQuarters;
-  return config.reversals.spread.strength * Math.min(whole, arrived);
+  return (
+    config.reversals.spread.strength *
+    Math.min(whole, arrived * (1 - answerSaves(reversal.answer, config)))
+  );
 }
 
 type Reversing = Pick<GameState, "reversals" | "quarter">;
@@ -79,13 +88,110 @@ function strongest(
   state: Reversing,
   world: World,
   countryId: string,
-  matches: (reversal: Reversal) => boolean,
+  matches: (from: { sportId: string | null }) => boolean,
 ): number {
   let best = 0;
   for (const reversal of state.reversals.running)
     if (matches(reversal))
       best = Math.max(best, reversalStrength(reversal, countryId, state.quarter, world.config));
+  // A scar's strength never fades (tech plan 2.40 step 3).
+  for (const mark of state.reversals.marks)
+    if (mark.countryId === countryId && mark.kind === "scar" && matches(mark))
+      best = Math.max(best, world.config.reversals.marks.scarStrength);
   return best;
+}
+
+/** The share an answer takes off a reversal's strength; nothing once the player pulled out. */
+export function answerSaves(answer: ReversalAnswer | null, config: Config): number {
+  if (!inForce(answer)) return 0;
+  const { saves, lateSaves } = config.reversals.answers;
+  return (answer.late ? lateSaves : saves)[answer.kind === "money" ? "money" : "attention"];
+}
+
+function inForce(answer: ReversalAnswer | null): answer is ReversalAnswer {
+  return answer !== null && answer.pulledOut === null;
+}
+
+/** Whether a running answer holds the focus slot in a country (it cannot be moved or dropped). */
+export function focusHeld(
+  state: Pick<GameState, "reversals" | "quarter">,
+  world: World,
+  countryId: string | null,
+): boolean {
+  const { focusQuarters, lateCost } = world.config.reversals.answers;
+  return state.reversals.running.some(
+    ({ answer, countryId: home }) =>
+      inForce(answer) &&
+      answer.kind === "focus" &&
+      home === countryId &&
+      state.quarter < answer.quarter + focusQuarters * (answer.late ? lateCost : 1),
+  );
+}
+
+/**
+ * The flagship seasons a flagship answer opens abroad, or its stars spend away: one, or for a late
+ * flagship answer lateCost of them (a late players answer sends more stars instead).
+ */
+function answerSeasons(answer: ReversalAnswer, world: World): number[] {
+  const first = answer.season;
+  if (first === null) return [];
+  const { lateCost } = world.config.reversals.answers;
+  const seasons = answer.kind === "flagship" && answer.late ? lateCost : 1;
+  return Array.from({ length: seasons }, (_, i) => first + i);
+}
+
+/** Whether the flagship opens a season abroad for a reversal's answer. */
+export function openingMonthAway(
+  state: Pick<GameState, "reversals">,
+  world: World,
+  season: number,
+): boolean {
+  return state.reversals.running.some(
+    ({ answer }) =>
+      inForce(answer) &&
+      answer.kind === "flagship" &&
+      answerSeasons(answer, world).includes(season),
+  );
+}
+
+/** The stars away from their clubs for a flagship season. */
+export function playersAway(
+  state: Pick<GameState, "reversals">,
+  world: World,
+  season: number,
+): number[] {
+  return state.reversals.running.flatMap(({ answer }) =>
+    inForce(answer) && answerSeasons(answer, world).includes(season) ? answer.playerIds : [],
+  );
+}
+
+/** The years whose rule change a rule answer uses up: its own, and the next if given late. */
+export function heldRuleYears(answer: ReversalAnswer, world: World): number[] {
+  const year = yearOfQuarter(answer.quarter, world.config);
+  const years = answer.late ? world.config.reversals.answers.lateCost : 1;
+  return Array.from({ length: years }, (_, i) => year + i);
+}
+
+/** Whether a rule answer uses up this year's rule change. */
+export function ruleYearHeld(
+  state: Pick<GameState, "reversals" | "quarter">,
+  world: World,
+): boolean {
+  const year = yearOfQuarter(state.quarter, world.config);
+  return state.reversals.running.some(
+    ({ answer }) =>
+      inForce(answer) && answer.kind === "rule" && heldRuleYears(answer, world).includes(year),
+  );
+}
+
+/** On rivals' pull on the player's hardcore fans in a country: less where a rivalry was left. */
+export function rivalryShelter(
+  state: Pick<GameState, "reversals">,
+  world: World,
+  countryId: string,
+): number {
+  const held = state.reversals.marks.some((m) => m.countryId === countryId && m.kind === "rivalry");
+  return held ? 1 - world.config.reversals.marks.rivalryShelter : 1;
 }
 
 /** Multipliers on a rival's conversion in a country from its own reversals there. */
@@ -295,6 +401,20 @@ export interface ReversalStart {
   countryId: string;
 }
 
+/** The player's fans a reversal puts at stake now. */
+function stakeNow(state: GameState, world: World, reversal: Reversal): number {
+  const { countryId, causeId, sportId } = reversal;
+  const context = {
+    state,
+    countries: state.countries,
+    championships: state.reversals.championships,
+    quarter: state.quarter,
+  };
+  const index = world.countries.findIndex((country) => country.id === countryId);
+  const neighbors = reversalNeighbors(world, countryId);
+  return reversalRegion(context, world, index, causeId, sportId, neighbors);
+}
+
 /** Starts a reversal now, whatever the world looks like: tests and the runner force one here. */
 export function startReversal(state: GameState, world: World, start: ReversalStart): GameState {
   const { reversals } = state;
@@ -305,6 +425,7 @@ export function startReversal(state: GameState, world: World, start: ReversalSta
     countryId: start.countryId,
     startQuarter: state.quarter,
     reached: [],
+    answer: null,
   };
   const problems = reversalProblems(reversal, state, world);
   if (problems.length > 0) throw new Error(`Cannot start a reversal: ${problems.join("; ")}`);
@@ -316,7 +437,15 @@ export function startReversal(state: GameState, world: World, start: ReversalSta
       running: [...reversals.running, reversal],
       quietSince: state.quarter,
     },
-    landmarks: [...state.landmarks, landmarks.reversalStarted(state.turn, state.quarter, reversal)],
+    landmarks: [
+      ...state.landmarks,
+      landmarks.reversalStarted(
+        state.turn,
+        state.quarter,
+        reversal,
+        stakeNow(state, world, reversal),
+      ),
+    ],
   };
 }
 
@@ -337,12 +466,22 @@ export function advanceReversals(
   const length = reversalLength(world.config);
   const found: Landmark[] = [];
   const running: Reversal[] = [];
+  let marks = reversals.marks;
   for (const reversal of reversals.running) {
     const elapsed = quarter - reversal.startQuarter;
     if (elapsed >= length) {
-      found.push(landmarks.reversalEnded(turn, quarter, reversal));
+      const kind = markLeft(reversal);
+      const { countryId, sportId } = reversal;
+      if (kind)
+        marks = [
+          ...marks.filter((mark) => mark.countryId !== countryId),
+          { countryId, kind, sportId, quarter },
+        ];
+      found.push(landmarks.reversalEnded(turn, quarter, reversal, kind));
       continue;
     }
+    if (elapsed === world.config.reversals.curve.buildQuarters)
+      found.push(landmarks.reversalTurned(turn, quarter, reversal));
     const room = spread.maxNeighbors - reversal.reached.length;
     if (elapsed < spread.fromQuarter || elapsed >= spread.untilQuarter || room <= 0) {
       running.push(reversal);
@@ -367,9 +506,20 @@ export function advanceReversals(
   }
   const ended = running.length < reversals.running.length;
   return {
-    reversals: { ...reversals, running, quietSince: ended ? quarter : reversals.quietSince },
+    reversals: {
+      ...reversals,
+      running,
+      quietSince: ended ? quarter : reversals.quietSince,
+      marks,
+    },
     landmarks: found,
   };
+}
+
+/** What a finished reversal leaves: a rivalry, a scar, or nothing if the player stepped in late. */
+function markLeft({ answer }: Reversal): ReversalMark["kind"] | null {
+  if (!inForce(answer)) return "scar";
+  return answer.late ? null : "rivalry";
 }
 
 function reversalProblems(
@@ -404,8 +554,13 @@ function reversalProblems(
 
 /** Every way the reversals state is invalid (invariants.ts). */
 export function reversalsProblems(state: GameState, world: World): string[] {
-  const { running, nextId, quietSince, championships } = state.reversals;
+  const { running, nextId, quietSince, championships, marks } = state.reversals;
   const problems: string[] = [];
+  if (new Set(marks.map((mark) => mark.countryId)).size !== marks.length)
+    problems.push("reversals left two marks on one country");
+  for (const mark of marks)
+    if (!world.countries.some((country) => country.id === mark.countryId))
+      problems.push(`a reversal's mark is on unknown country "${mark.countryId}"`);
   if (quietSince > state.quarter)
     problems.push(`reversals quiet since quarter ${quietSince}, in the future`);
   for (const edition of championships) {

@@ -13,6 +13,7 @@ import {
   growthCategorySchema,
   healthLevelSchema,
   leagueTierSchema,
+  REVERSAL_ANSWERS,
   ticketStanceSchema,
   timedCountermoveSchema,
   traditionTypeSchema,
@@ -184,12 +185,30 @@ const landmarkSchema = z.discriminatedUnion("kind", [
     year: z.int(),
   }),
   z.strictObject({
-    kind: z.enum(["reversalStarted", "reversalEnded"]),
+    kind: z.literal("reversalStarted"),
     turn: z.int().min(1),
     quarter: count,
     reversalId: z.int().min(1),
     causeId: z.string().min(1),
     sportId: z.string().min(1).nullable(),
+    countryId: z.string().min(1),
+    atStake: count.default(0),
+  }),
+  z.strictObject({
+    kind: z.literal("reversalEnded"),
+    turn: z.int().min(1),
+    quarter: count,
+    reversalId: z.int().min(1),
+    causeId: z.string().min(1),
+    sportId: z.string().min(1).nullable(),
+    countryId: z.string().min(1),
+    outcome: z.enum(["rivalry", "scar"]).nullable().default(null),
+  }),
+  z.strictObject({
+    kind: z.literal("reversalTurned"),
+    turn: z.int().min(1),
+    quarter: count,
+    reversalId: z.int().min(1),
     countryId: z.string().min(1),
   }),
   z.strictObject({
@@ -1075,6 +1094,17 @@ const gameStateSchema = z.strictObject({
           countryId: z.string().min(1),
           startQuarter: count,
           reached: z.array(z.strictObject({ countryId: z.string().min(1), quarter: count })),
+          answer: z
+            .strictObject({
+              kind: z.enum(REVERSAL_ANSWERS),
+              quarter: count,
+              late: z.boolean(),
+              season: z.int().min(1).nullable(),
+              playerIds: z.array(z.int().min(1)),
+              pulledOut: count.nullable(),
+            })
+            .nullable()
+            .default(null),
         }),
       ),
       quietSince: count,
@@ -1088,6 +1118,16 @@ const gameStateSchema = z.strictObject({
           underdogId: z.string().min(1).nullable(),
         }),
       ),
+      marks: z
+        .array(
+          z.strictObject({
+            countryId: z.string().min(1),
+            kind: z.enum(["rivalry", "scar"]),
+            sportId: z.string().min(1).nullable(),
+            quarter: count,
+          }),
+        )
+        .default([]),
     })
     .optional(),
 });

@@ -2754,6 +2754,29 @@ Steps:
    end as news. A focus answer holds the slot for its term, the flagship answer uses the opening
    month, the money answer is paid by the fund. A rivalry shelters hardcore fans; a scar keeps some
    with the rival. Bots answer by weights, so campaigns show whether any answer is always best.
+   **Built 2026-12-29** (`src/sim/reversal-answers.ts`, `src/sim/reversal-cards.ts`, config
+   `reversals.answers`, `risk` and `marks`; cards in `events.yaml`). The designer picked the pairing
+   for each cause, money saving less, the same answers late at double the cost, and greyed-out
+   answers with the reason (GDD v1.49).
+   - *How it works:* an answer takes a share off the reversal's strength everywhere it runs:
+     attention 75% early and 55% late, money 50% and 30%. Answered early it leaves a rivalry (rivals
+     pull 25% fewer of the player's hardcore fans there); let run, or pulled out of, a scar (a tenth
+     of its strength for good); late, nothing.
+   - *Changed while building:* the money answer costs 4 quarters of the fund's income, not of the
+     league's running cost: running costs level off while the fund's income grows, so it cost 0.6% of
+     the fund. Rule answers have fallback rules, because the default sport already sits at the end
+     of every rule first asked for.
+   - *Measured, one reversal at a time* (builder, Nigeria, seed 4, turn 100), the share of the loss
+     left in the worst year: attention early 20–32%, late 26–57%; money early 51%, late 73%.
+   - *Measured* (builder, 12 typical anchors × 3 seeds, 340 turns): 25 of 36 campaigns won by turn
+     340 (11 with nobody answering, 26 without reversals); #1 lost before the win in 18 of 36 (50%).
+   - **For step 5:** the builder answered all 333 reversals at once, so a real market fell 10% in
+     only 4% of five-year stretches (61% with nobody answering). Answering is too cheap to refuse.
+     It picked focus 212 times (almost always where offered), the flagship 60, a star 59, money 2 and
+     a rule never: late in a campaign a focus slot does little, and a rule's backlash can cost more
+     fans than the reversal (in the smoke's save, 160M against 160M–260M at risk).
+   - Pulling out at the turning point is nearly never worth it: the terms last 4 years at most, so by
+     then little is left to give back. Open question for the designer.
 4. **On screen.** The cards, the range of fans at risk, the countries marked on the map, and the
    strip above it (provisional until the UI pass). A smoke step and screenshots.
 5. **Tuning, first pass.** Builder campaigns: how many countries lose ground in each five years, how

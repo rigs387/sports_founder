@@ -53,7 +53,10 @@ import {
   type WhereAndWhen,
 } from "./report";
 import {
+  type AnswersGiven,
   type ForcedReversal,
+  forceAnswer,
+  gatherAnswers,
   newReversalFacts,
   recordReversal,
   reversalTally,
@@ -509,6 +512,7 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
   observe(state, 0);
 
   const region = plan.reversal ? newReversalFacts(plan.reversal) : null;
+  const answersGiven: AnswersGiven = new Map();
   let regionFrom: number | null = null;
   let firstBackTurn: number | null = null;
   for (
@@ -522,6 +526,7 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
       const { causeId, sportId, countryId } = plan.reversal;
       if (plan.reversal.start) state = startReversal(state, world, { causeId, sportId, countryId });
     }
+    if (region?.forced.answer) state = forceAnswer(region, state, world);
     const landmarksBefore = state.landmarks.length;
     const step = runBot(plan.bot, state, world, {
       amend: plan.amend ?? true,
@@ -555,6 +560,7 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
       if (card?.kind === "decision") tally(`${card.id}/${card.defaultChoice}`);
     }
     tallyRewards(step.state, lateTier(step.state));
+    gatherAnswers(answersGiven, step.state);
     const tierBefore = step.state.ppTier;
     const before = step.state;
     state = endTurn(step.state, world);
@@ -740,7 +746,7 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
     result: {
       drift: plan.bot === "none" ? driftFacts(state, world) : null,
       reversal: region,
-      reversals: reversalTally(state, world),
+      reversals: reversalTally(state, world, answersGiven),
       seed: plan.seed,
       anchorCountryId: plan.anchorCountryId,
       genome: plan.genome,

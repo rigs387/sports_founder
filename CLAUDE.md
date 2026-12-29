@@ -626,8 +626,8 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   anchor's backlash factor (`rules.ts`) and seat-leaving share (`seatLeaveShare`): there are
   no fixed anchor stand-ins. The anchor starts in a focus slot. `TurnSnapshot.resentment` feeds
   the anchor's country card. Builder and media-rush tend home from 30%; greedy-spread never does.
-- Reversals (GDD v1.49, tech plan 2.40; steps 1–2 built, no cards yet) are `src/sim/reversals.ts` and
-  `GameState.reversals` (their own random stream, `running`, `quietSince`, `championships`). Config `reversals`: a cause (with a
+- Reversals (GDD v1.49, tech plan 2.40; steps 1–3 built) are `src/sim/reversals.ts` and
+  `GameState.reversals` (their own random stream, `running`, `quietSince`, `championships`, `marks`). Config `reversals`: a cause (with a
   rival or not), a 12-year strength curve, sizes and spread. `stepQuarter` reads
   `rivalSurge` (into `rivalConversionBoosts`) and `playerHold` (the player's conversion, churn and
   turnover); where two meet the stronger counts, never the sum. `advanceReversals` spreads them to
@@ -641,6 +641,16 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   (tests; the runner's `CampaignPlan.reversal`, with no others: `--experiment reversal
   --anchor nigeria --seed 4 --campaigns 1 --turns 150 --reversal japan:baseball:100`, about 10 s,
   plays each seed with and without it and prints the region year by year).
+  Answers (step 3) are `src/sim/reversal-answers.ts` and `Reversal.answer`; numbers in config
+  `reversals.answers`. Each cause's card (`events.yaml`, trigger `reversal`, field `reversal`)
+  offers two attention answers, `money` (quarters of the fund's income) and `let-run`, at the start
+  and again at `reversalTurned` for `lateCost` times as much; an answered one gets
+  `reversal-holding` (keep or pull out). An answer scales `reversalStrength` (`answerSaves`).
+  Commitments are read where they bite, never copied: `focusHeld` (assign, drop), `openingMonthAway`
+  (gate, `closeOffseason`), `playersAway` (matches), `ruleYearHeld` (`amendedThisYear`). It ends as
+  a mark: `rivalry` (early), `scar` (let run or pulled out) or none (late). Cards are offered by
+  `src/sim/reversal-cards.ts` (no slot); `EventSnapshot.reversalTerms` says what each answer would
+  commit now. Its smoke step is `src/main/reversal-smoke.ts` (`SF_SMOKE_ONLY=reversals`).
 - Retiring and the retrospective (GDD v1.38): the `retire` action is legal once `win.won` is
   set and sets `outcome` to kind `retired` (no landmark, no save format change), so `endTurn`
   and every action refuse as after a collapse. Check `outcome.kind`, not just `outcome`, when

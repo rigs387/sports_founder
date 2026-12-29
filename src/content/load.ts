@@ -8,7 +8,7 @@ import {
   startingSportCulture,
   type World,
 } from "./derive";
-import { eventsFileSchema } from "./events";
+import { eventsFileSchema, REVERSAL_CARDS } from "./events";
 import { optionNetDeltaAt } from "./genome";
 import { AXIS_IDS, type AxisId, GENOME_AXES, RULE_AXES } from "./genome-axes";
 import {
@@ -728,6 +728,15 @@ function checkCrossReferences(world: World, sources: ContentSources, issues: Con
     if (!world.config.ppTiers.some((tier) => tier.tier === card.minTier))
       issue(sources.events, `cards[${index}].minTier`, "unknown PP tier");
   });
+  // Every reversal has its cards (GDD v1.49), and a rule answer a rule to change.
+  const rules: Record<string, unknown> = world.config.reversals.answers.rules;
+  for (const told of REVERSAL_CARDS) {
+    const cards = world.events.cards.filter((card) => card.reversal === told);
+    if (cards.length !== 1)
+      issue(sources.events, "cards", `needs exactly one card for the reversal "${told}"`);
+    if (cards[0]?.choices.some((choice) => choice.id === "rule") && !rules[told])
+      issue(sources.config, "reversals.answers.rules", `"${told}" offers a rule but names none`);
+  }
   const late = world.events.settings.lateRewards.fromTier;
   if (!world.config.ppTiers.some((tier) => tier.tier === late))
     issue(sources.events, "settings.lateRewards.fromTier", "unknown PP tier");

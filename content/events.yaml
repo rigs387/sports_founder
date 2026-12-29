@@ -1461,3 +1461,232 @@ cards:
     effects: []
     choices: []
     defaultChoice: null
+  # Reversals (GDD v1.49, tech plan 2.40 step 3, src/sim/reversal-cards.ts): one card a cause, told
+  # when it starts and, if it was let run, again at its turning point at late prices. Each offers two
+  # answers that cost attention, one the federation fund pays (quarters of the fund's
+  # own income) and letting it run, the default. What they do: config reversals.answers.
+  - id: reversal-generational-star
+    kind: decision
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: generational-star
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-run
+    choices:
+      - { id: players, quarters: 0, effects: [{ type: reversalAnswer, answer: players }] }
+      - { id: focus, quarters: 0, effects: [{ type: reversalAnswer, answer: focus }] }
+      - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
+      - { id: let-run, quarters: 0, effects: [] }
+  - id: reversal-home-championship
+    kind: decision
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: home-championship
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-run
+    choices:
+      - { id: flagship, quarters: 0, effects: [{ type: reversalAnswer, answer: flagship }] }
+      - { id: focus, quarters: 0, effects: [{ type: reversalAnswer, answer: focus }] }
+      - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
+      - { id: let-run, quarters: 0, effects: [] }
+  - id: reversal-underdog-run
+    kind: decision
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: underdog-run
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-run
+    choices:
+      - { id: players, quarters: 0, effects: [{ type: reversalAnswer, answer: players }] }
+      - { id: flagship, quarters: 0, effects: [{ type: reversalAnswer, answer: flagship }] }
+      - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
+      - { id: let-run, quarters: 0, effects: [] }
+  - id: reversal-hit-series
+    kind: decision
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: hit-series
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-run
+    choices:
+      - { id: players, quarters: 0, effects: [{ type: reversalAnswer, answer: players }] }
+      - { id: flagship, quarters: 0, effects: [{ type: reversalAnswer, answer: flagship }] }
+      - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
+      - { id: let-run, quarters: 0, effects: [] }
+  - id: reversal-street-version
+    kind: decision
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: street-version
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-run
+    choices:
+      - { id: rule, quarters: 0, effects: [{ type: reversalAnswer, answer: rule }] }
+      - { id: focus, quarters: 0, effects: [{ type: reversalAnswer, answer: focus }] }
+      - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
+      - { id: let-run, quarters: 0, effects: [] }
+  - id: reversal-parents-sport
+    kind: decision
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: parents-sport
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-run
+    choices:
+      - { id: rule, quarters: 0, effects: [{ type: reversalAnswer, answer: rule }] }
+      - { id: players, quarters: 0, effects: [{ type: reversalAnswer, answer: players }] }
+      - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
+      - { id: let-run, quarters: 0, effects: [] }
+  - id: reversal-ignored-small-countries
+    kind: decision
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: ignored-small-countries
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-run
+    choices:
+      - { id: flagship, quarters: 0, effects: [{ type: reversalAnswer, answer: flagship }] }
+      - { id: focus, quarters: 0, effects: [{ type: reversalAnswer, answer: focus }] }
+      - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
+      - { id: let-run, quarters: 0, effects: [] }
+  - id: reversal-schools-choose-another
+    kind: decision
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: schools-choose-another
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-run
+    choices:
+      - { id: rule, quarters: 0, effects: [{ type: reversalAnswer, answer: rule }] }
+      - { id: focus, quarters: 0, effects: [{ type: reversalAnswer, answer: focus }] }
+      - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
+      - { id: let-run, quarters: 0, effects: [] }
+  # The turning point of an answered reversal; then its news: each spread a toast, its end a story.
+  - id: reversal-holding
+    kind: decision
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: holding
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: keep
+    choices:
+      - { id: keep, quarters: 0, effects: [] }
+      - { id: pull-out, quarters: 0, effects: [{ type: reversalPullOut }] }
+  - id: reversal-spread
+    kind: moment
+    weight: minor
+    noSlot: true
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: spread
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  - id: reversal-ended
+    kind: moment
+    weight: big
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: ended
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null

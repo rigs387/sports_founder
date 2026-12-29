@@ -73,6 +73,16 @@
 .event-popup-choice {
   position: relative;
 }
+/* A reversal's card (GDD v1.49) says everything on its answers, so it needs no hover detail; it is
+   tall, so it starts higher, scrolls if it must, and letting it run is a row of its own. */
+.event-popup.is-reversal {
+  top: 20px;
+  max-height: calc(100% - 40px);
+  overflow-y: auto;
+}
+.event-popup.is-reversal .event-popup-choice:has([data-choice="let-run"]) {
+  grid-column: 1 / -1;
+}
 .event-popup-choice > button {
   display: flex;
   flex-direction: column;
@@ -134,6 +144,9 @@
 .event-popup-choice:hover .event-popup-detail,
 .event-popup-choice:focus-within .event-popup-detail {
   display: block;
+}
+.event-popup.is-reversal .event-popup-detail {
+  display: none;
 }
 .event-popup-detail p {
   margin: 6px 0 0;

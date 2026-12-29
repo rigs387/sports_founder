@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import type { EventEffect } from "../../../content";
-import type { EventRecord } from "../../../sim";
+import type { EventEffect, ReversalAnswerKind } from "../../../content";
+import type { EventRecord, EventSnapshot, ReversalTerms } from "../../../sim";
 import { useAwardWords } from "../awards/words";
 import { cursedSeasons, useTraditionWords } from "../culture/traditions";
 import { useDealPartnerName } from "../deals/partners";
@@ -18,6 +18,78 @@ interface StarValues {
   cash?: number;
   /** The fork a growth-fork card offers (GDD v1.44). */
   fork?: string | null;
+  /** The reversal's country and what each answer would commit now (GDD v1.49). */
+  reversal?: { countryId: string; terms: ReversalTerms | null };
+}
+
+/** What an answer to a reversal commits, what it costs, and what it saves (GDD v1.49). */
+function AnswerLines({
+  kind,
+  countryId,
+  terms,
+}: {
+  kind: ReversalAnswerKind;
+  countryId: string;
+  terms: ReversalTerms;
+}) {
+  const { t, i18n } = useTranslation();
+  const { snapshot, names } = useGameStore();
+  if (!snapshot) return null;
+  const place = (id: string) => names?.countries[id] ?? id;
+  const country = place(countryId);
+  const { rule } = terms;
+  const lines: string[] = [];
+  const catches: string[] = [];
+  if (kind === "focus") {
+    const key = terms.focusLeaves
+      ? "focusMoved"
+      : snapshot.focus.includes(countryId)
+        ? "focusKept"
+        : "focusEmpty";
+    const from = place(terms.focusLeaves ?? "");
+    lines.push(t(`events.reversal.${key}`, { country, from, years: terms.focusYears }));
+  } else if (kind === "flagship") {
+    const count = terms.openings;
+    lines.push(t("events.reversal.flagship", { count, country }));
+    catches.push(
+      t("events.reversal.flagshipCatch", {
+        count,
+        gate: terms.gateCut,
+        hardcore: terms.hardcoreLoss,
+        seat: place(snapshot.flagship.countryId),
+      }),
+    );
+  } else if (kind === "players" && terms.starIds.length > 0) {
+    const count = terms.starIds.length;
+    const players = new Intl.ListFormat(i18n.language).format(
+      terms.starIds.map((id) => snapshot.flagship.players.find((p) => p.id === id)?.name ?? ""),
+    );
+    lines.push(t("events.reversal.players", { count, players, country }));
+    catches.push(t("events.reversal.playersCatch", { count }));
+  } else if (kind === "rule" && rule) {
+    lines.push(
+      t("events.reversal.rule", {
+        rule: t(`genome.axes.${rule.axis}`),
+        from: t(`genome.options.${rule.axis}.${rule.from}`),
+        to: t(`genome.options.${rule.axis}.${rule.to}`),
+      }),
+    );
+    catches.push(t("events.reversal.ruleCatch", { demoted: rule.demoted }));
+  }
+  const saves = kind === "money" ? "money" : "attention";
+  lines.push(t(`events.reversal.saves.${saves}${terms.late ? "Late" : ""}`));
+  return (
+    <>
+      {lines.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+      {catches.map((line) => (
+        <li key={line} className="event-tradeoff">
+          {line}
+        </li>
+      ))}
+    </>
+  );
 }
 
 export function Effect({ effect, star = {} }: { effect: EventEffect; star?: StarValues }) {
@@ -91,6 +163,18 @@ export function Effect({ effect, star = {} }: { effect: EventEffect; star?: Star
   if (effect.type === "directorAsk") return <li>{t("events.effects.directorAsk")}</li>;
   if (effect.type === "ruleProposal") return <li>{t("events.effects.ruleProposal")}</li>;
   if (effect.type === "clubMove") return <li>{t("events.effects.clubMove")}</li>;
+  if (effect.type === "reversalAnswer")
+    return star.reversal?.terms ? (
+      <AnswerLines
+        kind={effect.answer}
+        countryId={star.reversal.countryId}
+        terms={star.reversal.terms}
+      />
+    ) : (
+      <li>{t("events.effects.reversalAnswer")}</li>
+    );
+  if (effect.type === "reversalPullOut")
+    return <li className="event-tradeoff">{t("events.effects.reversalPullOut")}</li>;
   // A fork side (GDD v1.44): the level it opens for good, and what that level does.
   if (effect.type === "growthSide") {
     const side = snapshot?.growthNodes.filter((node) => node.forkId === star.fork)[effect.side];
@@ -400,6 +484,27 @@ export function useEventText() {
             : undefined;
     return { subject: name(news.sportId), other: name(news.otherId), context };
   };
+  // A reversal's cards (GDD v1.49) recall the story that began it, the answer given and the
+  // countries it reached.
+  const storyVars = (event: EventRecord) => ({
+    sport: snapshot.identity.sportName,
+    country: country(event.countryId),
+    rival: names?.sports[event.facts.rivalId ?? ""] ?? "",
+    tournament: names?.tournaments[event.facts.rivalId ?? ""] ?? "",
+  });
+  const reversalVars = (event: EventRecord) => {
+    const told = event.facts.reversal;
+    if (!told) return {};
+    const cause = `events.cards.reversal-${told.causeId}`;
+    const alone = told.chapter === "holding" && told.reached.length === 0;
+    return {
+      ...storyVars(event),
+      story: t(`${cause}.title`, storyVars(event)),
+      answer: told.answer ? t(`${cause}.choices.${told.answer}`, storyVars(event)) : "",
+      places: new Intl.ListFormat(i18n.language).format(told.reached.map(country)),
+      context: alone ? "alone" : (told.outcome ?? undefined),
+    };
+  };
   // Headline variety (GDD v1.33): a card may carry title_v1, title_v2…; a stable hash of the event
   // picks one, so a card never changes on reload. A title for the card's context wins.
   const title = (event: EventRecord) => {
@@ -409,7 +514,9 @@ export function useEventText() {
       ...voiceVars(event),
       ...textVars(event),
       ...newsVars(event),
+      ...reversalVars(event),
     };
+    if (event.facts.reversal?.chapter === "late") return t("events.reversal.lateTitle", vars);
     const base = `events.cards.${event.templateId}`;
     const context = (vars as { context?: string }).context;
     if (context && i18n.exists(`${base}.title_${context}`)) return t(`${base}.title`, vars);
@@ -418,8 +525,13 @@ export function useEventText() {
     const pick = variantOf(event.id, variants);
     return t(pick === 0 ? `${base}.title` : `${base}.title_v${pick}`, vars);
   };
+  const bodyKey = (event: EventRecord) => {
+    const told = event.facts.reversal;
+    if (told?.chapter !== "late") return `events.cards.${event.templateId}.body`;
+    return told.reached.length > 0 ? "events.reversal.lateBody" : "events.reversal.lateBodyAlone";
+  };
   const body = (event: EventRecord) =>
-    t(`events.cards.${event.templateId}.body`, {
+    t(bodyKey(event), {
       country: country(event.countryId),
       fans: event.facts.casual + event.facts.hardcore,
       hardcore: event.facts.hardcore,
@@ -434,6 +546,7 @@ export function useEventText() {
       player: player(event.facts.director?.standoutId),
       ...textVars(event),
       ...newsVars(event),
+      ...reversalVars(event),
     });
   /** A Hall of Fame class's inductees, one line each, from the facts recorded at induction. */
   const hallLines = (event: EventRecord) => {
@@ -502,6 +615,14 @@ export function useEventText() {
   const factLines = (event: EventRecord) => {
     const season = event.facts.season;
     const lines: string[] = hallLines(event);
+    const told = event.facts.reversal;
+    if (told && told.high > 0)
+      lines.push(
+        t(told.chapter === "holding" ? "events.reversal.riskHolding" : "events.reversal.risk", {
+          low: told.low,
+          high: told.high,
+        }),
+      );
     // The advisor voice (GDD v1.40): a card in a director's country names them.
     const director = snapshot.directors.serving.find((d) => d.countryId === event.countryId);
     if (director)
@@ -567,24 +688,60 @@ export function useEventText() {
     const director = snapshot.directors.serving.find((d) => d.id === told.directorId);
     return t("events.askDecline", { director: told.name, count: director?.patience ?? 1 });
   };
+  /** What letting a reversal run, or staying with an answer, means (GDD v1.49). */
+  const reversalNote = (event: EventRecord): string | null => {
+    const told = event.facts.reversal;
+    if (!told) return null;
+    if (told.chapter === "holding")
+      return t("events.reversal.keep", { country: country(event.countryId) });
+    const terms = (event as Partial<EventSnapshot>).reversalTerms;
+    if (!terms) return null;
+    return terms.late
+      ? t("events.reversal.letRunLate", { count: Math.round(terms.yearsToEnd) })
+      : t("events.reversal.letRun", {
+          years: Math.round(terms.yearsToTurn),
+          cost: terms.lateCost,
+        });
+  };
+  /** What an answer to a reversal takes when it is not money (GDD v1.49); null for other choices. */
+  const answerPrice = (event: EventSnapshot, choiceId: string): string | null => {
+    const terms = event.reversalTerms;
+    if (!terms) return null;
+    const late = terms.late ? "Late" : "";
+    if (choiceId === "focus") return t("events.reversal.price.focus", { years: terms.focusYears });
+    if (choiceId === "flagship")
+      return t("events.reversal.price.flagship", { count: terms.openings });
+    if (choiceId === "rule") return t(`events.reversal.price.rule${late}`);
+    // A late players answer sends as many stars as a late flagship one opens seasons.
+    if (choiceId === "players")
+      return t("events.reversal.price.players", { count: terms.openings });
+    return null;
+  };
   const noChange = (event: EventRecord) =>
-    askNote(event) ?? t(event.facts.seat ? "events.seatMove" : "events.noChange");
+    reversalNote(event) ??
+    askNote(event) ??
+    t(event.facts.seat ? "events.seatMove" : "events.noChange");
   /** A choice's name; an orphaned seat's choices name their league (GDD v1.40). */
   const choiceName = (event: EventRecord, choiceId: string) => {
     const rank = ["first", "second", "third"].indexOf(choiceId);
     const league = event.facts.seat?.candidates[rank];
     const side = forkSides(event)[rank];
     return t(`events.cards.${event.templateId}.choices.${choiceId}`, {
+      ...storyVars(event),
       choice: league ? country(league) : side ? t(`growth.nodes.${side.nodeId}`) : "",
     });
   };
   const defaultNote = (event: EventRecord, choice: string) =>
     t(
-      event.facts.proposal
-        ? "events.defaultProposal"
-        : askNote(event)
-          ? "events.defaultAsk"
-          : "events.default",
+      event.facts.reversal
+        ? event.facts.reversal.chapter === "holding"
+          ? "events.reversal.defaultKeep"
+          : "events.reversal.defaultRun"
+        : event.facts.proposal
+          ? "events.defaultProposal"
+          : askNote(event)
+            ? "events.defaultAsk"
+            : "events.default",
       { choice },
     );
   return {
@@ -597,6 +754,7 @@ export function useEventText() {
     dateOf,
     termVars,
     noChange,
+    answerPrice,
     defaultNote,
     choiceName,
   };

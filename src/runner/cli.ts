@@ -1251,6 +1251,9 @@ async function main(): Promise<number> {
       `  Reversals: ${reversals.total} (median ${fmt(reversals.perCampaign)} a campaign), first in year median ${fmt(reversals.firstYear)}; ${listed(reversals.groups)}; causes ${listed(reversals.causes)}; rivals ${listed(reversals.sports)}; most often from ${listed(reversals.countries, 8)}; neighbors reached median ${fmt(reversals.reached)}; ${reversals.atHome} started at the anchor; most at once ${reversals.mostAtOnce}`,
     );
     console.log(
+      `  Reversal answers: ${listed(reversals.answers)}; pulled out ${reversals.pulledOut}; left ${listed(reversals.outcomes)}`,
+    );
+    console.log(
       `  Losing ground: ${pct(reversals.losingShare)} of five-year stretches from ${world.config.reversals.start.fromYear} have a real market 10% down; median ${fmt(reversals.losingCountries)} such markets a stretch`,
     );
     const relocation = relocationAggregate(results);

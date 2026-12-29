@@ -5,6 +5,7 @@ import {
   dealSlotSchema,
   healthLevelSchema,
   leagueTierSchema,
+  REVERSAL_ANSWERS,
   timedEventEffectSchema,
   traditionTypeSchema,
 } from "../content";
@@ -207,6 +208,21 @@ export const eventRecordSchema = z.strictObject({
         /** The ask an ask card tells (GDD v1.41), and the standout keep-our-star names. */
         ask: z.enum(DIRECTOR_ASKS).optional(),
         standoutId: z.int().positive().optional(),
+      })
+      .optional(),
+    /** The reversal a card tells (GDD v1.49), at its start, turning point, spread or end. */
+    reversal: z
+      .strictObject({
+        reversalId: z.int().positive(),
+        causeId: z.string().min(1),
+        /** The neighbors reached: all so far at the turning point, the new ones on a spread. */
+        reached: z.array(z.string().min(1)),
+        outcome: z.enum(["rivalry", "scar", "none"]).nullable(),
+        chapter: z.enum(["start", "late", "holding", "spread", "ended"]),
+        /** The player's fans at risk, as a range. */
+        low: z.int().nonnegative(),
+        high: z.int().nonnegative(),
+        answer: z.enum(REVERSAL_ANSWERS).nullable(),
       })
       .optional(),
   }),

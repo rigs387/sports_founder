@@ -2,6 +2,7 @@ import { tierEntry, turnsFor } from "./calendar";
 import { playerFandomScore } from "./fandom";
 import { leagueTierIndex } from "./leagues";
 import { landmarks } from "./records";
+import { focusHeld } from "./reversals";
 import {
   type BreadthCondition,
   type GameState,
@@ -170,13 +171,23 @@ export function updateTierTrack(state: GameState, world: World): GameState {
   };
 }
 
-/** Applies the default slot drop the player did not choose: the highest-numbered slots go. */
-export function applyDefaultSlotDrops(state: GameState): GameState {
+/**
+ * Applies the default slot drop the player did not choose: the highest-numbered slots go, those a
+ * reversal's answer holds (GDD v1.49) last.
+ */
+export function applyDefaultSlotDrops(state: GameState, world: World): GameState {
   const owed = state.tierTrack.slotsToDrop;
   if (owed <= 0) return state;
+  const dropped = new Set(
+    state.focus
+      .map((id, slot) => ({ slot, held: focusHeld(state, world, id) }))
+      .sort((a, b) => Number(a.held) - Number(b.held) || b.slot - a.slot)
+      .slice(0, owed)
+      .map(({ slot }) => slot),
+  );
   return {
     ...state,
-    focus: state.focus.slice(0, state.focus.length - owed),
+    focus: state.focus.filter((_, slot) => !dropped.has(slot)),
     tierTrack: { ...state.tierTrack, slotsToDrop: 0 },
   };
 }

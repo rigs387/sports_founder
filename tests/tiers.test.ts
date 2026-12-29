@@ -194,7 +194,7 @@ describe("demotion", () => {
     expect(chosen.tierTrack.slotsToDrop).toBe(0);
     expect(checkAction(chosen, world, { type: "dropFocusSlot", slot: 0 })).toMatch(/no focus slot/);
 
-    const defaulted = applyDefaultSlotDrops(state);
+    const defaulted = applyDefaultSlotDrops(state, world);
     expect(defaulted.focus).toEqual(state.focus.slice(0, -1));
     expect(checkInvariants(defaulted, world)).toEqual([]);
   });

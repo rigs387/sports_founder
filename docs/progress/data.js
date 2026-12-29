@@ -1,7 +1,7 @@
 // The maintained progress snapshot. Edit this file when a feature lands; see README.md.
 // Counts describe the checklist below, not effort, time remaining, or release readiness.
 window.SF_PROGRESS = {
-  updated: "2026-12-28",
+  updated: "2026-12-29",
   design: "GDD v1.49",
   stage: "Phase 1 · make it matter",
   markets: 213,
@@ -12,15 +12,15 @@ window.SF_PROGRESS = {
   milestoneDescription:
     "Recognizable teams, an emerging star, a consequential choice, and a recorded achievement that helps the sport spread.",
   verification: {
-    date: "2026-12-28",
-    tests: 792,
-    files: 99,
-    note: "Type checks, Biome (apart from the untracked docs/game-review.html, which stops npm run check at its lint step), purity and 792 tests in 99 files passed after reversals start by themselves (build plan 2.40 step 2), on 8 test workers: at full parallelism one or two of the longest tests timed out, and they pass in about 7 s alone. No smoke run: nothing on screen changed.",
-    smokeDate: "2026-12-28",
+    date: "2026-12-29",
+    tests: 802,
+    files: 100,
+    note: "Type checks, Biome (apart from the untracked docs/game-review.html, which stops npm run check at its lint step), purity and 802 tests in 100 files passed after reversals can be answered (build plan 2.40 step 3), on 8 test workers. The full UI smoke passed too, with a new step that answers one reversal at its start and one at its turning point.",
+    smokeDate: "2026-12-29",
     smoke:
       "UI smoke passed: it shows each map lens at turn 40 and late in a campaign (GDD v1.48), its key, hover, country card, bar and routes; after a star card it opens the flagship's Stars panel in both layouts (no overflow, every table row naming its leading player), plays to the offseason, backs a star through the review step, sees the influence bar, and finds the backed star named in Brazil's map tooltip; it founds the sport on the new second setup page (name, club in a real town, terms, emblem), opens the Rulebook in both layouts, sees star cards in the sport's terms, opens the soccer world championship card, and amends a rule through the review step late in the campaign; it then finds traditions in the Rulebook, the trophy card and tradition tags on the flagship screen, and the seat country's traditions with map pennants, in both layouts with no overflow; save/resume continued identically. On the world map a decision pops up with its country outlined and the selection untouched; hover shows the full effects, a paid choice asks first, a free one answers at once, Decide later answers nothing and a moment toast collects; the next offseason opens its own screen on the season in review, with no overflow in either layout. The flagship screen shows its Broadcast card, and the United States tooltip names the broadcast from Brazil's seat. On the offseason screen it signs a deal through the review (a demand states what a breach costs), sees it in its slot in both layouts with no overflow, and finds the Flagship tab's Deals card read-only. It then reviews and builds the next venue level on the offseason screen (the review states the price and when it opens), checks the narrow layout, and finds the Flagship tab's venue card read-only. Last, it plays on until a Hall of Fame class is inducted, shoots the class card, opens the Almanac (plaques, the Moments wing, the Waiting list, records) in both layouts with no overflow, and follows a plaque to its country, whose card names its Hall of Fame players. The pop-up step also sees a minor story collected automatically (Auto-collect on by default) and, with it off, a toast collected by click. On the late-game save's offseason it opens the director's ask on the board (declining states the patience it costs), finds five league directors, reviews a candidate (the review states the severance), appoints them, and checks the narrow layout. On the late-game save the Almanac shows a Builders plaque (one builder inducted). On the offseason screen it reviews a ticket price raise (the review states the hardcore fans it costs) and asks for cheap prices, then puts them back. The founding page names the founder and family (side by side, the launch control still fits), the season in review is signed by the head of the family, and the late-game Almanac shows the Family wing (two heads handed over). On the late-game offseason the Youth programs card lists the seat and focus leagues (Amateur ones say they need a promotion, programs kept after focus left are read-only), reviews and funds a level (the review states the price, when it opens and that only later players benefit), checks the narrow layout and the Flagship tab's read-only card, and the seat's country card shows its youth level.. The flagship step first puts a focus slot back on the anchor (resentment, GDD v1.40) and plays on until the broadcast reaches the United States, and the late-game anchor's country card shows its resentment and why. The backable star's card shows three spend levels in dollars on the board, and on a staged late-game save a community drive pops up with its three levels side by side, cheap naming its catch and lavish greyed out naming the federation fund; the cheap drive is funded through the confirmation. The standings list all nine sports with their glyphs, color the player and the top three rivals with no end labels overlapping, hide and show a sport from the legend, and fit a narrow window; the #1 sport view (home view) keys only the sports leading somewhere, most countries first, draws glyphs and, with patterns on, hatches every sport; hovering the United States names American football; the United States card lists its eight rivals, three then +5 more, American football labeled dominant, in both layouts; the retrospective's chart is the same. The rival news step (late-game save) shows every sport's five-year change and 19 pass marks on the standings, Belarus contesting soccer, and a wire toast in the rival's voice.",
   },
-  eventDeck: { current: 66, target: "40–60" },
+  eventDeck: { current: 77, target: "40–60" },
   phases: [
     {
       name: "Phase 0",
@@ -51,7 +51,7 @@ window.SF_PROGRESS = {
     {
       system: "rivals",
       title: "The remaining build order",
-      text: "Tech plan 2.37, decided 2026-12-06: (1) the rivals compete — rival-to-rival competition and one fan model (GDD v1.46 stages a and b, design session first); (2) map lenses for league health, finances, spread channels and affinity (built 2026-12-28, tech plan 2.39); (3) broader negative events and personal stories (designed 2026-12-28, build plan 2.40; reversals run and start by themselves, steps 1–2 built); (4) rival leagues, stars and culture (v1.46 stage c); (5) the sheltering effect, only if measured as needed; (6) the animated turn recap and story pickups; (7) deeper player tiers, transfers and contracts, with awards' pull; (8) the Almanac's leaderboards, timelapse and charts; (9) a content depth pass; (10) the final tuning from playthrough data; (11) country difficulty, recommended starts and presets; (12) a UI pass, last. Phase 2 and player readiness are outside this order.",
+      text: "Tech plan 2.37, decided 2026-12-06: (1) the rivals compete — rival-to-rival competition and one fan model (GDD v1.46 stages a and b, design session first); (2) map lenses for league health, finances, spread channels and affinity (built 2026-12-28, tech plan 2.39); (3) broader negative events and personal stories (designed 2026-12-28, build plan 2.40; reversals run, start by themselves and can be answered, steps 1–3 built); (4) rival leagues, stars and culture (v1.46 stage c); (5) the sheltering effect, only if measured as needed; (6) the animated turn recap and story pickups; (7) deeper player tiers, transfers and contracts, with awards' pull; (8) the Almanac's leaderboards, timelapse and charts; (9) a content depth pass; (10) the final tuning from playthrough data; (11) country difficulty, recommended starts and presets; (12) a UI pass, last. Phase 2 and player readiness are outside this order.",
       tag: "Next build",
     },
     {
@@ -142,6 +142,13 @@ window.SF_PROGRESS = {
     },
   ],
   history: [
+    {
+      date: "2026-12-29",
+      type: "Built",
+      title: "Reversals can be answered (GDD v1.49, build plan 2.40 step 3)",
+      text: "Each of the eight causes has its card: two answers that cost attention, one the federation fund pays, and letting it run. The same answers come back at the turning point for double. Answered early a reversal leaves a rivalry, let run a scar. In 36 builder campaigns 25 won by turn 340 (11 with nobody answering, 26 without reversals) and #1 was lost before the win in 50%. Tuning is needed: the bots answered every one at once, mostly with a focus slot and never with a rule, so markets fell 10% in only 4% of five-year stretches.",
+      system: "events",
+    },
     {
       date: "2026-12-28",
       type: "Built",
@@ -1293,7 +1300,7 @@ window.SF_PROGRESS = {
       gdd: "GDD system 5",
       icon: "06",
       summary: "Real campaign facts produce playable moments and decisions.",
-      next: "Give reversals their decisions, answers and lasting marks (build plan 2.40 step 3), then the cards and map, personal stories and fan stories (GDD v1.49).",
+      next: "Mark reversals on the map and in the strip above it (build plan 2.40 step 4), then tune them, personal stories and fan stories (GDD v1.49).",
       depends: ["foundation"],
       sources: [
         ["Event board and initial deck", "../events/README.md"],
@@ -1313,7 +1320,7 @@ window.SF_PROGRESS = {
         ["built", "Event library: 48 cards in content/events.yaml (planned 40–60)"],
         [
           "partial",
-          "Reversals: rivals' triumphs and other setbacks that build for years (GDD v1.49). They run and start by themselves from true facts (build plan 2.40 steps 1–2); answers, cards, the map and tuning remain",
+          "Reversals: rivals' triumphs and other setbacks that build for years (GDD v1.49). They run and start by themselves from true facts, and can be answered on their cards (build plan 2.40 steps 1–3); the map and tuning remain",
         ],
         ["planned", "Personal stories that return years after one choice (GDD v1.49)"],
         ["planned", "Fan stories that show how a market is doing (GDD v1.49)"],
