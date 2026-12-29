@@ -4,6 +4,7 @@ import { sportTotals } from "./fandom";
 import { landmarks } from "./records";
 import {
   causeHolds,
+  drawnReversal,
   fansOf,
   type ReversalContext,
   reversalNeighbors,
@@ -222,8 +223,9 @@ export function startReversals(
   const quietYears = (quarter - Math.max(from, reversals.quietSince)) / QUARTERS_PER_YEAR;
   const chance = Math.min(1, start.chancePerQuietYear * quietYears) / QUARTERS_PER_YEAR;
   if (chance <= 0) return quiet;
-  if (reversals.running.length >= reversalPlaces({ sports: state.sports, countries }, world))
-    return quiet;
+  // One a personal story started takes no place from the draw.
+  const drawnNow = reversals.running.filter((r) => drawnReversal(r, world)).length;
+  if (drawnNow >= reversalPlaces({ sports: state.sports, countries }, world)) return quiet;
   if (nextFloat(rng) >= chance) return quiet;
   const candidates = reversalCandidates(
     { ...context, championships },

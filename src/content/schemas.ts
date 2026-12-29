@@ -656,7 +656,11 @@ export const REVERSAL_CAUSES = [
   "parents-sport",
   "ignored-small-countries",
   "schools-choose-another",
+  "one-of-yours",
 ] as const;
+/** Whose personal story it is (GDD v1.49, src/sim/story-turns.ts). */
+export const LIFE_STORY_KINDS = ["director", "late-bloomer", "heir"] as const;
+export type LifeStoryKind = (typeof LIFE_STORY_KINDS)[number];
 export type ReversalCause = (typeof REVERSAL_CAUSES)[number];
 export const REVERSAL_GROUPS = ["rivalTriumph", "ownSuccess", "widerWorld"] as const;
 export type ReversalGroup = (typeof REVERSAL_GROUPS)[number];
@@ -678,6 +682,9 @@ const proposalWant = z.strictObject({
   axis: z.enum(["contact", "teamSize", "matchLength", "scoring", "complexity"]),
   toward: z.enum(["first", "last"]),
 });
+const quarterRange = z
+  .strictObject({ min: z.int().min(1), max: z.int().min(1) })
+  .refine((range) => range.max >= range.min, { message: "max must not be below min" });
 const riskRange = z
   .strictObject({ low: z.number().min(0).max(1), high: z.number().min(0).max(1) })
   .refine((range) => range.high > range.low, { message: "high must be above low" });
@@ -1227,8 +1234,8 @@ export const configFileSchema = z.strictObject({
           id: z.enum(REVERSAL_CAUSES),
           rival: z.boolean(),
           group: z.enum(REVERSAL_GROUPS),
-          /** Against the other causes in its group that could start. */
-          weight: z.number().positive(),
+          /** Against the other causes in its group that could start; 0: never drawn. */
+          weight: z.number().min(0),
         }),
       )
       .min(1)
@@ -1325,6 +1332,44 @@ export const configFileSchema = z.strictObject({
       rivalryShelter: unitInterval,
       /** The strength that never fades: let run. */
       scarStrength: unitInterval,
+    }),
+  }),
+  /** Personal stories (GDD v1.49, src/sim/story-turns.ts): see content/config.yaml. */
+  lifeStories: z.strictObject({
+    fromYear: z.int(),
+    /** How many may run at once. */
+    running: z.int().min(0),
+    gapQuarters: z.int().min(0),
+    returnQuarters: quarterRange,
+    endQuarters: quarterRange,
+    minRivalShare: unitInterval,
+    /** On a surge already running that someone who left joins. */
+    worsen: z.number().min(1),
+    /** How long a softening or strengthening lasts. */
+    pushQuarters: z.int().min(1),
+    director: z.strictObject({
+      minQuarters: z.int().min(0),
+      freshQuarters: z.int().min(1),
+      /** The player's hardcore fans in the country they leave, at least. */
+      minHardcore: z.int().min(0),
+      /** Of a serving director's salary. */
+      keptSalary: z.number().min(0),
+      soften: unitInterval,
+    }),
+    lateBloomer: z.strictObject({
+      minSeasons: z.int().min(1),
+      maxAge: z.int().min(1),
+      strengthen: z.number().min(1),
+      fieldLevels: z.number().min(0),
+      fieldQuarters: z.int().min(1),
+    }),
+    heir: z.strictObject({
+      childAfterQuarters: z.int().min(0),
+      windowQuarters: z.int().min(1),
+      childAge: z.int().min(1),
+      openingDayGate: unitInterval,
+      casualConversion: z.number().min(1),
+      quarters: z.int().min(1),
     }),
   }),
   /** The federation fund (GDD v1.44, tech plan 2.35): see content/config.yaml. */

@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   DIRECTOR_ASKS,
   healthLevelSchema,
+  LIFE_STORY_KINDS,
   leagueTierSchema,
   REVERSAL_ANSWERS,
   REVERSAL_CAUSES,
@@ -66,6 +67,8 @@ export const eventEffectSchema = z.union([
   /** Answers the reversal the card tells (GDD v1.49), or pays the answer given once more. */
   z.strictObject({ type: z.literal("reversalAnswer"), answer: z.enum(REVERSAL_ANSWERS) }),
   z.strictObject({ type: z.literal("reversalRenew") }),
+  /** Keeps the person of a story close (GDD v1.49). */
+  z.strictObject({ type: z.literal("keepClose") }),
   // The repeat-final card only (GDD v1.22): one extra meeting toward a derby between the two clubs.
   z.strictObject({ type: z.literal("derbyStoke") }),
   // Late rewards by kind (GDD v1.39): from settings.lateRewards.fromTier a card's PP becomes one of
@@ -116,6 +119,8 @@ export type RivalNewsCard = (typeof RIVAL_NEWS_CARDS)[number];
  * turning point if let run), the turning point of an answered one, its spread and its end.
  */
 export const REVERSAL_CARDS = [...REVERSAL_CAUSES, "holding", "spread", "ended"] as const;
+/** A personal story's cards (GDD v1.49): each kind's choice, the return and the end. */
+export const LIFE_STORY_CARDS = [...LIFE_STORY_KINDS, "return", "end"] as const;
 /** The answers that cost attention: a cause offers two. */
 const ATTENTION = REVERSAL_ANSWERS.filter((answer) => answer !== "money") as readonly string[];
 /** A World Championship's stories (GDD v1.37): the champion, the seat's run, an underdog's. */
@@ -236,9 +241,13 @@ const template = z
       "rivalNews",
       /** A reversal's start, turning point, spread or end (GDD v1.49), told from the landmark. */
       "reversal",
+      /** A personal story's choice, return or end (GDD v1.49), told from the landmark. */
+      "lifeStory",
     ]),
     /** reversal cards only: the cause, or the chapter, the card tells. */
     reversal: z.enum(REVERSAL_CARDS).nullable().default(null),
+    /** lifeStory cards only: whose choice, or the chapter, the card tells. */
+    lifeStory: z.enum(LIFE_STORY_CARDS).nullable().default(null),
     /** directorAsk cards only: the ask the card tells. */
     ask: z.enum(DIRECTOR_ASKS).nullable().default(null),
     /** seasonEnd cards only: the season fact the card tells. */
@@ -316,6 +325,7 @@ const template = z
         issue("Rival news cards have no anchor or health filter and no effects");
     }
     reversalIssues(card).forEach(issue);
+    lifeStoryIssues(card).forEach(issue);
     const deal = card.trigger === "deal";
     if (deal !== (card.deal !== null)) issue("Deal cards need the deal trigger");
     if (deal) {
@@ -588,6 +598,44 @@ function reversalIssues(card: {
     if (c.quarters > 0 !== (c.id === "money"))
       issues.push("Only a reversal's money answer has a price");
   }
+  return issues;
+}
+/** A personal story's card (GDD v1.49), checked at load. */
+function lifeStoryIssues(card: {
+  trigger: string;
+  lifeStory: string | null;
+  kind: string;
+  scope: string;
+  anchorOnly: boolean;
+  health: readonly string[];
+  cooldownQuarters: number | null;
+  effects: readonly unknown[];
+  defaultChoice: string | null;
+  choices: readonly z.infer<typeof choice>[];
+}): string[] {
+  const issues: string[] = [];
+  const told = card.lifeStory;
+  const keeps = card.choices.some((c) => c.effects.some((e) => e.type === "keepClose"));
+  if ((card.trigger === "lifeStory") !== (told !== null) || (keeps && told === null))
+    issues.push("A personal story's cards, and only they, name what they tell and keep someone");
+  if (told === null) return issues;
+  if (
+    card.scope !== "campaign" ||
+    card.anchorOnly ||
+    card.health.length ||
+    card.cooldownQuarters !== null ||
+    card.effects.length
+  )
+    issues.push("A story's card follows its own fact: campaign scope, no filters or cooldown");
+  if (told === "return" || told === "end") {
+    if (card.kind !== "moment") issues.push("A story's return and end are moments");
+    return issues;
+  }
+  const [keep] = card.choices;
+  if (card.choices.map((c) => c.id).join() !== "keep,let-go" || card.defaultChoice !== "let-go")
+    issues.push("A story asks keep or let-go, let-go by default");
+  if (keep?.quarters !== 0 || keep.effects.map((e) => e.type).join() !== "keepClose")
+    issues.push("Keeping someone has the keepClose effect and no price of its own");
   return issues;
 }
 /** A "How much?" card's spend choices (GDD v1.44), checked at load. */

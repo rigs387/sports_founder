@@ -1,5 +1,6 @@
 import type { ReversalAnswerKind } from "../content";
 import { QUARTERS_PER_YEAR } from "./calendar";
+import { rivalPush } from "./life-stories";
 import { answerSaves, fansOf, reversalLength } from "./reversals";
 import { type GameState, PLAYER_INDEX, type Reversal, type World } from "./types";
 
@@ -47,11 +48,15 @@ export function reversalRisk(
   const region =
     grown < 1 && started?.kind === "reversalStarted" && started.atStake > 0 ? started.atStake : now;
   const left = 1 - answerSaves(reversal.answer, world.config);
+  // Someone's story moves what is at stake where it began (GDD v1.49, step 6).
+  const home = state.countries.find((country) => country.countryId === reversal.countryId);
+  const push = rivalPush(state, reversal.countryId, reversal.sportId);
+  const pushed = Math.max(0, region - (1 - push) * fansOf(home, PLAYER_INDEX));
   const share = (end: "low" | "high") =>
     risk.start[end] + (risk.turning[end] - risk.start[end]) * grown;
   return {
-    low: Math.round(region * share("low") * left),
-    high: Math.round(region * share("high") * left),
+    low: Math.round(pushed * share("low") * left),
+    high: Math.round(pushed * share("high") * left),
   };
 }
 

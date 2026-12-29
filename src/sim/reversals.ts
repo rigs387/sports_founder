@@ -1,5 +1,6 @@
 import type { ReversalCause } from "../content";
 import { yearOfQuarter } from "./calendar";
+import { rivalPush } from "./life-stories";
 import { landmarks } from "./records";
 import { createRngState, nextFloat, type Rng } from "./rng";
 import {
@@ -81,7 +82,7 @@ export function reversalStrength(
   );
 }
 
-type Reversing = Pick<GameState, "reversals" | "quarter">;
+type Reversing = Pick<GameState, "reversals" | "quarter" | "lifeStories">;
 
 /** The strongest reversal in a country, among those `matches` accepts. */
 function strongest(
@@ -93,7 +94,12 @@ function strongest(
   let best = 0;
   for (const reversal of state.reversals.running)
     if (matches(reversal))
-      best = Math.max(best, reversalStrength(reversal, countryId, state.quarter, world.config));
+      best = Math.max(
+        best,
+        // Someone's story softens or strengthens it (GDD v1.49, step 6).
+        rivalPush(state, countryId, reversal.sportId) *
+          reversalStrength(reversal, countryId, state.quarter, world.config),
+      );
   // A scar's strength never fades (tech plan 2.40 step 3).
   for (const mark of state.reversals.marks)
     if (mark.countryId === countryId && mark.kind === "scar" && matches(mark))
@@ -346,6 +352,9 @@ export function causeHolds(
       );
     case "ignored-small-countries":
       return overlookedSmall(context, world, index);
+    // Started only by someone's story (story-turns.ts), never drawn.
+    case "one-of-yours":
+      return false;
     // Schools pick a sport that is there to pick, where the player runs no youth program.
     case "schools-choose-another":
       return (
@@ -415,6 +424,11 @@ function stakeNow(state: GameState, world: World, reversal: Reversal): number {
   return reversalRegion(context, world, index, causeId, sportId, neighbors);
 }
 
+/** Whether a reversal came by the draw; one a personal story started leaves the draw as it was. */
+export function drawnReversal(reversal: Reversal, world: World): boolean {
+  return world.config.reversals.causes.some((c) => c.id === reversal.causeId && c.weight > 0);
+}
+
 /** Starts a reversal now, whatever the world looks like: tests and the runner force one here. */
 export function startReversal(state: GameState, world: World, start: ReversalStart): GameState {
   const { reversals } = state;
@@ -435,7 +449,7 @@ export function startReversal(state: GameState, world: World, start: ReversalSta
       ...reversals,
       nextId: reversals.nextId + 1,
       running: [...reversals.running, reversal],
-      quietSince: state.quarter,
+      quietSince: drawnReversal(reversal, world) ? state.quarter : reversals.quietSince,
     },
     landmarks: [
       ...state.landmarks,
@@ -504,7 +518,9 @@ export function advanceReversals(
     ];
     running.push(caught.length === 0 ? reversal : { ...reversal, reached });
   }
-  const ended = running.length < reversals.running.length;
+  const ended = reversals.running.some(
+    (r) => drawnReversal(r, world) && !running.some((left) => left.id === r.id),
+  );
   return {
     reversals: {
       ...reversals,

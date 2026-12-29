@@ -957,13 +957,16 @@ the game does not stop that, it makes them play differently.
     fans in that country harder to win away; let run, the rival keeps some of the fans it took for
     good; stepped in late, nothing lasting.
 - **Personal stories: the people you run into twice** (topic 3 decided 2026-12-28 from an
-  interactive mockup, tech plan 2.40; not built).
+  interactive mockup, tech plan 2.40; built 2026-12-29 with three kinds: a director let go when the
+  focus moves, a player who became a star late, the child of the family's current head).
   - *Who:* people already in the game: players, league directors and the founder's family, followed
     wherever they go, including to a rival sport. Early chapters are recorded facts.
   - *Deciding:* one choice a story, and it comes back years later. What the person does then depends
     on it.
   - *Effect:* help or hurt, in one country. Someone treated badly can start or worsen a reversal
-    there; someone kept close can soften one.
+    there; someone kept close can soften one. *As built:* a person's return makes that rival's
+    campaigns and surges against the player in that country stronger or weaker for ten years, not
+    only its next one: measured, the next one there almost never came.
   - *How many:* up to two at once, about a card every two or three years.
   - *Remembering:* each card carries "The story so far", with the player's choice. Finished lives are
     kept in the Almanac.
@@ -3157,9 +3160,10 @@ scale rival aggression and economy values via config.
 **Saves:** Normal saving and loading with multiple save slots. No ironman mode.
 
 **The founder across 120 years:** The player is the founding family. Leadership passes through
-the family across generations as flavor only — no succession mechanics.
-- **Parked items, topic 6: the founding family (decided 2026-11-01, v1.40).** Flavor only: no
-  effect on any number. Every number is config (`family`).
+the family across generations. No succession mechanics; since v1.49 one personal story follows the
+head's child, and that choice has an effect.
+- **Parked items, topic 6: the founding family (decided 2026-11-01, v1.40).** Flavor only (until the
+  heir's story, v1.49): no effect on any number. Every number is config (`family`).
   - *Names:* the founder is named on the founding setup page, defaulting to a draw from the
     birthplace's name pool on the seed (identity's own stream), editable. Heirs get drawn given
     names and keep the family name.

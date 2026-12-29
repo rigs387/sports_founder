@@ -30,6 +30,7 @@ import { verifyStandings } from "./standings-smoke";
 import { verifyStarCards } from "./star-smoke";
 import { verifyStarsPanel } from "./stars-smoke";
 import { verifyStoppage } from "./stoppage-smoke";
+import { verifyStories } from "./story-smoke";
 import { verifyVenue } from "./venue-smoke";
 import { verifyYouth } from "./youth-smoke";
 
@@ -136,6 +137,12 @@ async function run(
     if (errors.length) throw new Error(JSON.stringify(errors));
     return;
   }
+  if (process.env.SF_SMOKE_ONLY === "stories") {
+    const only = await verifyStories(win, outDir, filePrompts, screenshot);
+    console.log(`[smoke] ${JSON.stringify(only)}`);
+    if (errors.length) throw new Error(JSON.stringify(errors));
+    return;
+  }
   // `SF_SMOKE_ONLY=lenses` checks one step quickly while working on it; `npm run smoke` runs all.
   if (process.env.SF_SMOKE_ONLY === "lenses") {
     const only = await verifyLenses(win, outDir, filePrompts, screenshot);
@@ -205,6 +212,8 @@ async function run(
   const spendLevels = await verifySpendLevels(win, outDir, filePrompts, screenshot);
   // Reversal cards (GDD v1.49) on a staged late-game save.
   const reversals = await verifyReversals(win, outDir, filePrompts, screenshot);
+  // Personal stories (GDD v1.49) on a staged late-game save.
+  const stories = await verifyStories(win, outDir, filePrompts, screenshot);
   // Rival news, direction and fights between rivals (GDD v1.47 topic 5) on the late-game save.
   const rivalNews = await verifyRivalNews(win, outDir, filePrompts, screenshot);
   // The map lenses (GDD v1.48), at turn 40 and late in the same campaign.
@@ -213,6 +222,7 @@ async function run(
     throw new Error(JSON.stringify({ errors, remoteRequests }));
   const report = {
     passed,
+    stories,
     autoCollectAtStart,
     turnsPlayed: TURNS_TO_PLAY,
     before,

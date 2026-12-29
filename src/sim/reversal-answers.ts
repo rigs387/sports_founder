@@ -44,7 +44,7 @@ export type ReversalAnswerBlocker =
   | "noRule";
 
 /** The season the flagship plays next: this offseason's, or the one after the season running. */
-function nextSeason(state: Pick<GameState, "flagship">): number {
+export function nextSeason(state: Pick<GameState, "flagship">): number {
   return state.flagship.season + (state.flagship.offseason ? 0 : 1);
 }
 

@@ -4,6 +4,7 @@ import { hasCountermove, mediaRevenueFactor } from "./countermoves";
 import { directorFactors } from "./directors";
 import { growthFactorsAt } from "./growth";
 import { revenuePerQuarter, runningCostPerQuarter } from "./leagues";
+import { openingDayGate } from "./life-stories";
 import { landmarks } from "./records";
 import { openingMonthAway } from "./reversals";
 import { createRngState, nextFloat, type Rng, restoreRng, saveRng } from "./rng";
@@ -482,6 +483,7 @@ export function leagueIncomePerQuarter(
     | "agreement"
     | "directors"
     | "reversals"
+    | "lifeStories"
   >,
   world: World,
   index: number,
@@ -518,7 +520,9 @@ export function leagueIncomePerQuarter(
       // A season opened abroad to answer a reversal (GDD v1.49).
       (openingMonthAway(state, world, state.flagship.season)
         ? 1 - world.config.reversals.answers.openingMonth.gateCut
-        : 1) +
+        : 1) *
+      // An opening day run by the family's next generation (GDD v1.49).
+      openingDayGate(state, world, state.flagship.season) +
     revenue.media * flagshipMediaShare(state.flagship, world) +
     dealIncomePerQuarter(state.flagship)
   );

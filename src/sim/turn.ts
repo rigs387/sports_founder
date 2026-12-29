@@ -15,6 +15,7 @@ import { stepQuarter } from "./quarter";
 import { offerRelocation, settleRelocation } from "./relocation";
 import { offerOrphanedSeat } from "./seat-cards";
 import { updateStandouts } from "./standouts";
+import { updateLifeStories } from "./story-turns";
 import { pullTalent } from "./talent";
 import { applyDefaultSlotDrops, updateTierTrack } from "./tiers";
 import type { GameState, World } from "./types";
@@ -122,6 +123,8 @@ export function endTurn(state: GameState, world: World): GameState {
   next = updateLegacy(next, world);
   // The founding family's torch passes once a generation, in the offseason (GDD v1.40).
   next = updateFamily(next, world);
+  // Personal stories come back, end and start from the turn's facts (GDD v1.49).
+  next = updateLifeStories(next, world);
   // The birthplace outlived with the seat in it: where the seat goes (GDD v1.40).
   // A failing seat club's owners may ask to move, after the season cards (GDD v1.41).
   return offerRelocation(

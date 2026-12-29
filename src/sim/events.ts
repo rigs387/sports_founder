@@ -39,6 +39,7 @@ import {
   starEffectBlocker,
   takesNoSlot,
 } from "./star-cards";
+import { keepBlocker, keepClose, keepPrice, offerStoryCards } from "./story-turns";
 import { investCardPP } from "./tracks";
 import { birthPP, offerTraditionCards } from "./tradition-cards";
 import { type GameState, HEALTH_LEVELS, type Landmark, PLAYER_INDEX, type World } from "./types";
@@ -381,11 +382,17 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
   );
   // Rival news (GDD v1.47 topic 5): minor toasts, no slot, capped a year.
   // A reversal's chapters (GDD v1.49) take no slot either.
+  // Nor does a personal story's, told before the reversal it may start.
   const newsEvents = offerReversalCards(
     state,
     world,
     recent,
-    offerRivalNewsCards(state, world, recent, tournamentEvents),
+    offerStoryCards(
+      state,
+      world,
+      recent,
+      offerRivalNewsCards(state, world, recent, tournamentEvents),
+    ),
   );
   const pending = [...newsEvents.pending];
   const offered = { ...newsEvents.offered };
@@ -409,7 +416,8 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
       card.trigger === "growthLevel" ||
       card.trigger === "rivalTournament" ||
       card.trigger === "rivalNews" ||
-      card.trigger === "reversal"
+      card.trigger === "reversal" ||
+      card.trigger === "lifeStory"
     )
       continue;
     if (state.quarter < card.minQuarter || state.ppTier < card.minTier) continue;
@@ -601,9 +609,10 @@ function ppEffects(
   event: Pick<EventRecord, "facts" | "countryId">,
   choiceId: string | null,
 ): EventEffect[] {
-  // A backable breakout (GDD v1.35) pays the breakout's PP whatever the answer.
+  // A backable breakout (GDD v1.35) pays the breakout's PP whatever the answer, as does a late
+  // bloomer's story, which asks in its place (GDD v1.49).
   const chosen = card.choices.find((choice) => choice.id === choiceId);
-  if (card.star === "backable")
+  if (card.star === "backable" || card.lifeStory === "late-bloomer")
     return [
       { type: "pp", amount: breakoutPP(world, event) },
       ...(chosen ? choiceEffects(state, world, event, chosen) : card.effects),
@@ -648,6 +657,9 @@ export function eventChoiceCost(
   // Backing from a breakout card costs what backing costs anywhere (GDD v1.35).
   if (choice.effects.some((effect) => effect.type === "starBack"))
     return backingPrice(state, world) * scale;
+  // Someone's story (GDD v1.49): a late bloomer's posters are a backing.
+  if (choice.effects.some((effect) => effect.type === "keepClose"))
+    return keepPrice(state, world, event);
   // Keeping a money answer going (GDD v1.49) costs its first price again.
   if (choice.effects.some((effect) => effect.type === "reversalRenew"))
     return event.facts.reversal?.answer === "money"
@@ -720,6 +732,10 @@ export function eventBlocker(
       const why = answerBlocker(state, world, toldReversal(state, event), effect.answer, late);
       if (why !== null) return why;
     }
+    if (effect.type === "keepClose") {
+      const why = keepBlocker(state, world, event);
+      if (why !== null) return why;
+    }
     if (effect.type === "reversalRenew") {
       const kind = event.facts.reversal?.answer ?? "money";
       const why = answerBlocker(state, world, toldReversal(state, event), kind, false, true);
@@ -771,6 +787,10 @@ function applyEffects(
     }
     if (effect.type === "clubMove") {
       next = moveClub(next, world, event);
+      continue;
+    }
+    if (effect.type === "keepClose") {
+      next = keepClose(next, event);
       continue;
     }
     if (effect.type === "reversalAnswer" || effect.type === "reversalRenew") {

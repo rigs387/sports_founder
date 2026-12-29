@@ -1,6 +1,7 @@
 import { offseasonOpen } from "./calendar";
 import type { Holdings } from "./growth";
 import { runningCostPerQuarter } from "./leagues";
+import { fieldLevels } from "./life-stories";
 import { landmarks } from "./records";
 import { shapeFactors } from "./shape";
 import type { CountryState, GameState, Landmark, LeagueTierId, World, YouthState } from "./types";
@@ -64,11 +65,18 @@ export function youthConversion(state: Pick<GameState, "countries">, world: Worl
 /** No youth programs: what a skill draw reads where none applies. */
 export const NO_YOUTH: ReadonlyMap<string, number> = new Map();
 
-/** Each country's open youth level (step 2), for the skill draws; countries without are absent. */
-export function youthLevels(countries: readonly CountryState[]): ReadonlyMap<string, number> {
+/**
+ * Each country's open youth level (step 2), for the skill draws; countries without are absent. A
+ * retired star's field counts as levels of its own (GDD v1.49), with or without a program.
+ */
+export function youthLevels(
+  countries: readonly CountryState[],
+  state: Pick<GameState, "lifeStories" | "quarter">,
+  world: World,
+): ReadonlyMap<string, number> {
   const levels = new Map<string, number>();
   for (const country of countries) {
-    const level = country.league?.youth.level ?? 0;
+    const level = (country.league?.youth.level ?? 0) + fieldLevels(state, world, country.countryId);
     if (level > 0) levels.set(country.countryId, level);
   }
   return levels;

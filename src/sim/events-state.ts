@@ -4,6 +4,7 @@ import {
   dealDemandSchema,
   dealSlotSchema,
   healthLevelSchema,
+  LIFE_STORY_KINDS,
   leagueTierSchema,
   REVERSAL_ANSWERS,
   timedEventEffectSchema,
@@ -223,6 +224,15 @@ export const eventRecordSchema = z.strictObject({
         low: z.int().nonnegative(),
         high: z.int().nonnegative(),
         answer: z.enum(REVERSAL_ANSWERS).nullable(),
+      })
+      .optional(),
+    /** The personal story a card tells (GDD v1.49, step 6), and the choice by then. */
+    story: z
+      .strictObject({
+        storyId: z.int().positive(),
+        kind: z.enum(LIFE_STORY_KINDS),
+        chapter: z.enum(["decision", "return", "end"]),
+        choice: z.enum(["kept", "passed"]).nullable(),
       })
       .optional(),
   }),

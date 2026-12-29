@@ -8,7 +8,7 @@ import {
   startingSportCulture,
   type World,
 } from "./derive";
-import { eventsFileSchema, REVERSAL_CARDS } from "./events";
+import { eventsFileSchema, LIFE_STORY_CARDS, REVERSAL_CARDS } from "./events";
 import { optionNetDeltaAt } from "./genome";
 import { AXIS_IDS, type AxisId, GENOME_AXES, RULE_AXES } from "./genome-axes";
 import {
@@ -737,6 +737,9 @@ function checkCrossReferences(world: World, sources: ContentSources, issues: Con
     if (cards[0]?.choices.some((choice) => choice.id === "rule") && !rules[told])
       issue(sources.config, "reversals.answers.rules", `"${told}" offers a rule but names none`);
   }
+  for (const told of LIFE_STORY_CARDS)
+    if (world.events.cards.filter((card) => card.lifeStory === told).length !== 1)
+      issue(sources.events, "cards", `needs exactly one card for the life story "${told}"`);
   const late = world.events.settings.lateRewards.fromTier;
   if (!world.config.ppTiers.some((tier) => tier.tier === late))
     issue(sources.events, "settings.lateRewards.fromTier", "unknown PP tier");

@@ -185,6 +185,8 @@ rivals defend hardest when you near #1.
 
 **Reversals (v1.49):** From 2040 another sport's triumph or the player's own success turns a region away for about 12 years. Eight causes, each with two answers that cost attention (focus slot, flagship's opening month, a rule, a star), one paid by the fund (a year of its income) and letting it run. Attention keeps about three quarters of the fans at risk, money half; at the turning point the same answers cost double and save less, and keeping an early answer going costs the same again. Attention can answer only one reversal at a time. Answered early it leaves a rivalry, let run a scar.
 
+**Personal stories (v1.49):** From 2036, up to two at once: a director let go when the focus moves, a star made late, the head of the family's child. One choice: pay to keep them close, or let them go. They come back 4–7 years later, for you or for a rival, in one country. Cards tell the story so far; finished lives are in the Almanac.
+
 **Leagues:** One top league per country, forming at a hardcore threshold and rising through
 Amateur → Semi-Pro → Professional → Elite (player-chosen promotion). One player-assigned flagship
 league worldwide, and the player is its commissioner: it starts at the anchor and is the only league
@@ -376,7 +378,7 @@ stores each season's Player of the Season (no retroactive awards); the top score
 classes at 17–20 players a campaign once awards counted.
 
 **Legacy & Flavor:** Hall of Fame (auto classes from records; inductees add hardcore stickiness at
-home; v1.40 adds a Builders wing for league directors, from their recorded terms, and a Family wing: each founding-family head inducted at hand-over, flavor only; v1.31 lightweight build: Players and Moments wings, players on points from star seasons,
+home; v1.40 adds a Builders wing for league directors, from their recorded terms, and a Family wing: each founding-family head inducted at hand-over; v1.31 lightweight build: Players and Moments wings, players on points from star seasons,
 titles, top-scorer seasons, awards and the scoring record (bar 24), eligible 2 seasons after retiring, at most 2 a
 class; Moments are a list of firsts, one a class; each player inductee adds permanent shrine weight
 at home inside the tradition weight cap; a class each offseason; lives on a new Almanac tab with

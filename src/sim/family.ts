@@ -1,11 +1,12 @@
 import { offseasonOpen, QUARTERS_PER_YEAR, yearOfQuarter } from "./calendar";
 import { namePool } from "./flagship";
 import { landmarks } from "./records";
-import { createRngState, nextFloat, restoreRng } from "./rng";
+import { createRngState, nextFloat, type Rng, restoreRng } from "./rng";
 import type { FamilyHead, FoundingFamily, GameState, Landmark, World } from "./types";
 
-// The founding family (GDD v1.40, tech plan 2.30): flavor only, no number reads it. The founder
-// is named at setup; every `family.generationYears` years, in the offseason, the torch passes to
+// The founding family (GDD v1.40, tech plan 2.30). No number reads it, but a head's child can have
+// a personal story (GDD v1.49, story-turns.ts): one brought into the sport is its next head, one who
+// left never is. The founder is named at setup; every `family.generationYears` years, in the offseason, the torch passes to
 // an heir drawn from the anchor's name pool (daughters and sons alike) on the family's own random
 // stream, with a `familyHandoff` landmark and a minor card. Each head who hands over (retiring is
 // the last head stepping down) enters the Hall of Fame's Family wing, outside the ballot, on a
@@ -46,11 +47,25 @@ export function headName(
 ): string {
   const head = family.heads[index];
   if (!head) return "";
-  const surname =
-    index > 0 && head.daughter ? feminineName(world, anchorCountryId, family.name) : family.name;
+  if (index > 0) return familyMemberName(world, anchorCountryId, family, head);
+  return fullName(world, anchorCountryId, head.given, family.name);
+}
+
+/** The full name of anyone born into the family. */
+export function familyMemberName(
+  world: World,
+  anchorCountryId: string,
+  family: FoundingFamily,
+  member: Pick<FamilyHead, "given" | "daughter">,
+): string {
+  const surname = member.daughter ? feminineName(world, anchorCountryId, family.name) : family.name;
+  return fullName(world, anchorCountryId, member.given, surname);
+}
+
+function fullName(world: World, anchorCountryId: string, given: string, surname: string): string {
   return namePool(world, anchorCountryId)?.order === "familyFirst"
-    ? `${surname} ${head.given}`
-    : `${head.given} ${surname}`;
+    ? `${surname} ${given}`
+    : `${given} ${surname}`;
 }
 
 /** The founder's default from the seed: a daughter or a son of the anchor's pool. */
@@ -77,12 +92,24 @@ function drawHeir(
   anchorCountryId: string,
   family: FoundingFamily,
   generation: number,
+  left: readonly string[],
 ): Pick<FamilyHead, "given" | "daughter"> {
   const rng = restoreRng(
     createRngState((seed ^ FAMILY_STREAM ^ Math.imul(generation, 0x9e37_79b9)) >>> 0),
   );
+  return drawChild(world, anchorCountryId, family, rng, left);
+}
+
+/** A child of the family: a given name none of its heads has had, nor anyone in `left`. */
+export function drawChild(
+  world: World,
+  anchorCountryId: string,
+  family: FoundingFamily,
+  rng: Rng,
+  left: readonly string[] = [],
+): Pick<FamilyHead, "given" | "daughter"> {
   const { women, men } = givenNames(world, anchorCountryId);
-  const used = new Set(family.heads.map((h) => h.given));
+  const used = new Set([...family.heads.map((h) => h.given), ...left]);
   const open = [
     ...women.map((given) => ({ given, daughter: true })),
     ...men.map((given) => ({ given, daughter: false })),
@@ -102,7 +129,14 @@ export function updateFamily(state: GameState, world: World): GameState {
   const years = world.config.family.generationYears;
   if (state.quarter - head.tookOver < years * QUARTERS_PER_YEAR) return state;
   const generation = family.heads.length;
-  const heir = drawHeir(world, state.seed, state.anchorCountryId, family, generation);
+  // The child whose story the player was told (GDD v1.49): the next head if brought in.
+  const told = [...state.lifeStories.finished, ...state.lifeStories.running].filter(
+    (story) => story.kind === "heir" && story.subjectId === generation - 1,
+  );
+  const raised = told.find((story) => story.choice === "kept")?.facts.child;
+  const left = told.flatMap((story) => story.facts.child?.given ?? []);
+  const heir =
+    raised ?? drawHeir(world, state.seed, state.anchorCountryId, family, generation, left);
   const heads = [
     ...family.heads.slice(0, -1),
     { ...head, handedOver: state.quarter },

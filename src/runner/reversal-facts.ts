@@ -1,5 +1,6 @@
 import type { ReversalAnswerKind } from "../content";
 import {
+  allStories,
   applyAction,
   checkAction,
   type GameState,
@@ -133,6 +134,29 @@ export type AnswersGiven = Map<number, ReversalAnswer>;
 
 export function gatherAnswers(answers: AnswersGiven, state: GameState): void {
   for (const { id, answer } of state.reversals.running) if (answer) answers.set(id, answer);
+}
+
+/** The personal stories one campaign told (GDD v1.49, step 6), finished and running. */
+export interface StoryTally {
+  kind: string;
+  choice: string;
+  effect: string;
+  /** Cards shown so far, and the years since the first story in the campaign. */
+  cards: number;
+}
+
+export function storyTally(state: GameState): { stories: StoryTally[]; years: number } {
+  const all = allStories(state);
+  const first = Math.min(...all.map((story) => story.decidedQuarter));
+  return {
+    stories: all.map((story) => ({
+      kind: story.kind,
+      choice: story.choice ?? "waiting",
+      effect: story.effect ?? "not back yet",
+      cards: 1 + (story.returnedQuarter === null ? 0 : 1) + (story.endedQuarter === null ? 0 : 1),
+    })),
+    years: all.length === 0 ? 0 : (state.quarter - first) / QUARTERS_PER_YEAR,
+  };
 }
 
 export function reversalTally(

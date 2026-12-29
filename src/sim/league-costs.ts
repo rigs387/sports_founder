@@ -3,6 +3,7 @@ import { leagueIncomePerQuarter } from "./deals";
 import { directorFactors, directorSalary } from "./directors";
 import { capInForce, seatStars, starWage } from "./flagship";
 import { leagueTierIndex, nextVenuePrice, runningCostPerQuarter, venueUpkeep } from "./leagues";
+import { keptOnSalary } from "./life-stories";
 import { shapeFactors } from "./shape";
 import type { AgreementTerms, CountryState, GameState, LeagueTierId, World } from "./types";
 import { youthUpkeep } from "./youth";
@@ -56,6 +57,7 @@ type CostState = Pick<
   | "agreement"
   | "directors"
   | "reversals"
+  | "lifeStories"
 >;
 
 /** The flagship's agreement in force (GDD v1.39), or the default before the first. */
@@ -105,7 +107,9 @@ export function leagueCosts(
   const upkeep = venueUpkeep(world, index, tier, league.venue.level, state.growthNodes);
   const youth = youthUpkeep(world, index, tier, league.youth.level, state);
   const atSeat = countryId === state.flagship.countryId;
-  const director = directorSalary(state, world, index, tier);
+  // A director kept on without the title (GDD v1.49) is paid too.
+  const director =
+    directorSalary(state, world, index, tier) + keptOnSalary(state, world, index, tier);
   const share = playersShare(state, world, index, tier);
   const income = leagueIncomePerQuarter(state, world, index, country, tier);
   const dues = world.config.federation.duesShare * income;

@@ -1522,6 +1522,8 @@ export function stepFlagshipQuarter(
     | "identity"
     | "agreement"
     | "reversals"
+    | "lifeStories"
+    | "quarter"
   >,
   countries: CountryState[],
   world: World,
@@ -1713,7 +1715,7 @@ export function stepFlagshipQuarter(
     // now, so every club has its leading player through the offseason; the season's tallies are
     // closed into careers.
     flagship = {
-      ...staffClubs(flagship, world, rng, youthLevels(nextCountries)),
+      ...staffClubs(flagship, world, rng, youthLevels(nextCountries, state, world)),
       offseason: true,
       tallies: [],
     };
@@ -1748,7 +1750,7 @@ export function returnSeatIfFolded(state: GameState, world: World): GameState {
       rng,
       anchorLeague.tier,
       shapeFactors(world, state),
-      youthLevels(state.countries),
+      youthLevels(state.countries, state, world),
     );
   // In the offseason the season starts when it closes.
   next = next.offseason
@@ -1849,7 +1851,7 @@ export function settleOrphanedSeat(state: GameState, world: World): GameState {
     rng,
     league.tier,
     shapeFactors(world, state),
-    youthLevels(state.countries),
+    youthLevels(state.countries, state, world),
   );
   next = next.offseason
     ? { ...next, rng: saveRng(rng) }
@@ -1961,7 +1963,7 @@ export function closeOffseason(state: GameState, world: World): GameState {
       rng,
       seatLeague.tier,
       shapeFactors(world, state),
-      youthLevels(countries),
+      youthLevels(countries, state, world),
     );
   // Unsigned deal offers lapse (GDD v1.28).
   flagship = lapseOffers(startSeason(flagship, world, state.quarter, state.genome.scoring, true));
@@ -2032,7 +2034,7 @@ function dormantClubs(state: GameState, world: World): GameState {
     rng,
     seatLeague.tier,
     shapeFactors(world, state),
-    youthLevels(state.countries),
+    youthLevels(state.countries, state, world),
   );
   return {
     ...state,

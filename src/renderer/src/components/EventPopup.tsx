@@ -5,6 +5,7 @@ import { Emblem } from "../identity/Emblem";
 import { geometry } from "../map/model";
 import { useOutletName } from "../press/outlet";
 import { useGameStore } from "../state/game-store";
+import { StorySoFar } from "../stories/StorySoFar";
 import { Effect, useEventText } from "./event-text";
 import { SpendLevels } from "./SpendLevels";
 import "./event-popup.css";
@@ -89,7 +90,7 @@ export function EventLayer({
     <>
       {collector}
       <section
-        className={`event-popup ${dock} family-${current.family}${current.tone === "pressure" ? " is-pressure" : ""}${current.facts.reversal ? " is-reversal" : ""}`}
+        className={`event-popup ${dock} family-${current.family}${current.tone === "pressure" ? " is-pressure" : ""}${current.facts.reversal || current.facts.story ? " is-reversal" : ""}`}
         role="dialog"
         aria-labelledby="event-popup-title"
         data-testid="event-popup"
@@ -116,6 +117,7 @@ export function EventLayer({
         {text.factLines(current).map((line) => (
           <p key={line}>{line}</p>
         ))}
+        <StorySoFar event={current} />
         {current.arrivalEffects.length > 0 && (
           <div className="event-popup-arrived">
             <strong>{t("events.arrived")}</strong>
@@ -142,6 +144,7 @@ export function EventLayer({
                 candidate: text.player(current.facts.star?.candidateId),
                 cash: option.leagueCash,
                 fork: current.facts.growth?.forkId,
+                storyId: current.facts.story?.storyId,
                 reversal: {
                   countryId: current.countryId,
                   terms: current.reversalTerms,
@@ -446,6 +449,7 @@ function MomentWindow({
       {text.factLines(event).map((line) => (
         <p key={line}>{line}</p>
       ))}
+      <StorySoFar event={event} />
       <footer>
         <ul className="moment-reward">
           {event.effects.map((effect) => (

@@ -10,6 +10,7 @@ import {
   endTurn,
   eventChoiceCost,
   type GameState,
+  type LifeStory,
   PLAYER_INDEX,
   type ReversalAnswer,
   serializeSave,
@@ -59,6 +60,7 @@ const MID_GAME_TURN = 40;
   writeFileSync(join(outDir, "late-game.sfsave"), serializeSave(chosen));
   writeFileSync(join(outDir, "spend-drive.sfsave"), serializeSave(stageDrive(chosen, world)));
   writeFileSync(join(outDir, "reversal.sfsave"), serializeSave(stageReversals(chosen, world)));
+  writeFileSync(join(outDir, "stories.sfsave"), serializeSave(stageStories(chosen, world)));
 }
 
 /**
@@ -103,6 +105,100 @@ function stageReversals(state: GameState, world: World): GameState {
     countryId: "spain",
   });
   return endTurn(staged, world);
+}
+
+/**
+ * Personal stories (GDD v1.49): the late-game campaign with no reversal running, a star passed over
+ * who comes back this turn, a director let go this turn, and the heir's child's life finished.
+ */
+function stageStories(state: GameState, world: World): GameState {
+  const now = state.quarter;
+  const anchor = state.anchorCountryId;
+  const { heads } = state.identity.family;
+  const base: LifeStory = {
+    id: 1,
+    kind: "heir",
+    name: "Ama Adebayo",
+    countryId: anchor,
+    sportId: "soccer",
+    subjectId: heads.length - 1,
+    beganQuarter: now - 100,
+    decidedQuarter: now - 70,
+    choice: "passed",
+    returnDue: now - 50,
+    returnedQuarter: now - 50,
+    endDue: now - 24,
+    endedQuarter: now - 24,
+    effect: "starts",
+    effectUntil: null,
+    push: null,
+    openingSeason: null,
+    facts: {
+      hardcoreFrom: null,
+      hardcoreTo: null,
+      age: 14,
+      seasons: null,
+      scores: null,
+      parent: "Daniel Adebayo",
+      place: null,
+      child: { given: "Ama", daughter: true },
+    },
+  };
+  const star = state.flagship.players.find((p) => p.retiredSeason !== null && p.career.length > 9);
+  const director = [...state.directors.serving, ...state.directors.past].find(
+    (d) => d.countryId !== anchor && d.countryId !== state.flagship.countryId,
+  );
+  if (!star || !director) throw new Error("No star or director to stage a story");
+  const { countryId } = director;
+  const fans = state.countries.find((c) => c.countryId === countryId)?.fans[PLAYER_INDEX];
+  const hardcore = Math.max(world.config.lifeStories.director.minHardcore, fans?.hardcore ?? 0);
+  const bloomer: LifeStory = {
+    ...base,
+    id: 2,
+    kind: "late-bloomer",
+    name: star.name,
+    subjectId: star.id,
+    decidedQuarter: now - 30,
+    returnDue: now,
+    returnedQuarter: null,
+    endDue: null,
+    endedQuarter: null,
+    effect: null,
+    facts: { ...base.facts, age: 29, parent: null, place: star.birthplace, child: null },
+  };
+  return endTurn(
+    {
+      ...state,
+      focus: state.focus.map((id) => (id === countryId ? null : id)),
+      reversals: { ...state.reversals, running: [] },
+      lifeStories: { ...state.lifeStories, nextId: 3, running: [bloomer], finished: [base] },
+      directors: {
+        ...state.directors,
+        nextId: state.directors.nextId + 1,
+        serving: state.directors.serving.filter((d) => d.countryId !== countryId),
+        past: [
+          ...state.directors.past,
+          {
+            id: state.directors.nextId,
+            name: director.name,
+            countryId,
+            trait: director.trait,
+            fromQuarter: now - 20,
+            tierOnArrival: "amateur",
+            declines: 0,
+            hardcoreOnArrival: Math.round(hardcore / 2),
+            toQuarter: now,
+            tierOnLeaving: "amateur",
+            promotions: 0,
+            reason: "focus",
+            hardcoreOnLeaving: hardcore,
+            healthOnLeaving: "healthy",
+          },
+        ],
+      },
+    },
+    world,
+  );
 }
 
 /**

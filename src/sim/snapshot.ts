@@ -39,6 +39,7 @@ import {
   type SpreadSnapshot,
   spreadSnapshots,
 } from "./lens-facts";
+import { type LifeStorySnapshot, lifeStoriesSnapshot } from "./life-stories";
 import { type NationalTeamSnapshot, nationalTeamSnapshots } from "./national-teams";
 import { ppWeights, priceIncome, quarterPpIncome } from "./prices";
 import { type ResentmentSnapshot, resentmentSnapshot } from "./resentment";
@@ -325,6 +326,8 @@ export interface TurnSnapshot {
   /** The reversals running, and what finished ones left (GDD v1.49). */
   reversals: ReversalSnapshot[];
   reversalMarks: ReversalMark[];
+  /** Personal stories, finished then running (GDD v1.49, step 6). */
+  lifeStories: LifeStorySnapshot[];
   landmarkCount: number;
   events: EventSnapshot[];
   eventHistory: EventState["history"];
@@ -709,6 +712,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
     standings: standingsSnapshot(state, world),
     reversals: reversalsSnapshot(state, world),
     reversalMarks: state.reversals.marks.map((mark) => ({ ...mark })),
+    lifeStories: lifeStoriesSnapshot(state, world),
     landmarkCount: state.landmarks.length,
     flagship: flagshipSnapshot(state, world),
     identity: identitySnapshot(state, world),

@@ -16,6 +16,7 @@ import {
   fansOf,
   type GameState,
   keepCost,
+  keepingCost,
   moneyQuarters,
   optionNetDelta,
   ownersLoss,
@@ -281,6 +282,24 @@ function effectValue(
         (casualConversion * weights.casual + mediaReach * weights.media)
       );
     }
+    // Someone's story (GDD v1.49): a late bloomer is a star to back; the others are weighed as the
+    // surge they could bring there against what keeping them takes from a league.
+    case "keepClose": {
+      const kind = event?.facts.story?.kind;
+      const { returnQuarters, endQuarters, heir } = world.config.lifeStories;
+      if (kind === "late-bloomer") {
+        const { casualConversion, mediaReach, influenceSeasons } = world.config.flagship.backing;
+        return influenceSeasons * (casualConversion * weights.casual + mediaReach * weights.media);
+      }
+      const { low, high } = world.config.reversals.risk.start;
+      const surge = ((low + high) / 2) * weights.casual;
+      if (kind === "heir") return surge - heir.openingDayGate * weights.league;
+      const years = (returnQuarters.min + endQuarters.min) / 4;
+      const { league } = country;
+      if (!league) return 0;
+      const paid = 4 * years * keepingCost(state, world, index, league.tier);
+      return surge - (paid / Math.max(1, league.cash)) * weights.league;
+    }
     case "starBack": {
       // Backing from a breakout card (GDD v1.35): a star at full influence, held for the
       // seasons influence takes to grow.
@@ -385,9 +404,12 @@ export function choiceValue(
   if (event.facts.reversal) return gains;
   // Valued as before money prices (GDD v1.44): the choice's quarters at the lowest PP income, so
   // bots weigh a choice the same whatever pays.
-  const quarters = choice.effects.some((effect) => effect.type === "starBack")
-    ? world.config.flagship.backing.priceQuarters
-    : choice.quarters;
+  const backs = choice.effects.some(
+    (effect) =>
+      effect.type === "starBack" ||
+      (effect.type === "keepClose" && event.facts.story?.kind === "late-bloomer"),
+  );
+  const quarters = backs ? world.config.flagship.backing.priceQuarters : choice.quarters;
   const price =
     quarters *
     spendLevel(world, choice).cost *

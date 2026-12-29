@@ -20,6 +20,7 @@ import { type GrowthFactors, growthFactors } from "./growth";
 import { lateIncomeFactor } from "./late-rewards";
 import { leagueCosts, leagueReserve } from "./league-costs";
 import { demoteHardcore, stepLeagueQuarter } from "./leagues";
+import { rivalPush, storyCasual } from "./life-stories";
 import { poachableHardcore, poachingRates } from "./poaching";
 import { ppWeights, quarterPpIncome } from "./prices";
 import { landmarks, yearlySnapshot } from "./records";
@@ -187,6 +188,8 @@ export function stepQuarter(
         cup.casual *
         director.casualConversion *
         hold.casualConversion *
+        // The family's next generation, grown up in the job (GDD v1.49).
+        storyCasual(state, world, country.id) *
         (country.id === backing.countryId ? backing.casualConversion : 1) *
         // Pilgrimage to a famous ground (GDD v1.22).
         (1 + config.culture.pilgrimage * (venues[index] ?? 0)),
@@ -231,13 +234,14 @@ export function stepQuarter(
     const surges = state.sports.map((sport) =>
       sport.kind === "rival" ? rivalSurge(state, world, country.id, sport.id) : undefined,
     );
+    const pushes = state.sports.map((sport) => rivalPush(state, country.id, sport.id));
     const shelter = traditionShelter(traditions[index] ?? 0, world, curses[index] ?? 0);
     const moved = stepCountryFans(
       countryState,
       country,
       state.sports,
       playerRates,
-      { rates: sportRates, correction: correction.rivals[index] ?? [], surges },
+      { rates: sportRates, correction: correction.rivals[index] ?? [], surges, pushes },
       correction.otherRecruit[index] ?? 0,
       factors,
       tournaments,
@@ -356,6 +360,8 @@ function stepCountryFans(
     correction: readonly (Correction | null)[];
     /** Each rival's lift from its reversals here (GDD v1.49). */
     surges: readonly ({ casual: number; hardcore: number } | undefined)[];
+    /** On each rival's countermoves against the player here, from someone's story. */
+    pushes: readonly number[];
   },
   otherRecruit: number,
   factors: GrowthFactors,
@@ -414,7 +420,7 @@ function stepCountryFans(
         countryState,
         sport.id,
         config,
-        factors.countermoveEffect,
+        factors.countermoveEffect * (rivals.pushes[index] ?? 1),
         tournaments.get(sport.id) ?? null,
         rivals.surges[index],
       );
@@ -475,7 +481,9 @@ function stepCountryFans(
     const winner = indexOf.get(reclaim.sportId);
     const target = reclaim.targetId === null ? PLAYER_INDEX : indexOf.get(reclaim.targetId);
     if (winner === undefined || target === undefined || winner === target) continue;
-    const share = reclaim.share * (target === PLAYER_INDEX ? shelter.poaching : 1);
+    const share =
+      reclaim.share *
+      (target === PLAYER_INDEX ? shelter.poaching * (rivals.pushes[winner] ?? 1) : 1);
     // Never more people than are not already the winner's hardcore fans.
     const room = population - (moved[winner]?.hardcore ?? 0) - Math.max(0, change[winner] ?? 0);
     const won = Math.max(

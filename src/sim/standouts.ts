@@ -8,7 +8,7 @@ import type {
   StandoutsState,
   World,
 } from "./types";
-import { youthSkillLift } from "./youth";
+import { youthLevels, youthSkillLift } from "./youth";
 
 // Standouts (GDD v1.37): the named players of Professional and Elite leagues other than the
 // flagship. They are people with a career curve and nothing else: no club, no matches, no scores
@@ -142,6 +142,7 @@ export function updateStandouts(state: GameState, world: World): GameState {
 
   const rng = restoreRng(before.rng);
   const rules = world.config.flagship.players;
+  const youth = youthLevels(state.countries, state, world);
   const retired = new Map<string, number>();
   let players = before.players;
   let playersOfYear = before.playersOfYear;
@@ -193,7 +194,7 @@ export function updateStandouts(state: GameState, world: World): GameState {
         season,
         taken,
         young > 0,
-        youthSkillLift(world, country.league?.youth.level ?? 0),
+        youthSkillLift(world, youth.get(country.countryId) ?? 0),
       );
       young -= 1;
       nextPlayerId += 1;
@@ -241,7 +242,7 @@ export function departStandout(state: GameState, world: World, standoutId: numbe
     state.flagship.season,
     taken,
     true,
-    youthSkillLift(world, state.countries[index]?.league?.youth.level ?? 0),
+    youthSkillLift(world, youthLevels(state.countries, state, world).get(leaving.countryId) ?? 0),
   );
   return {
     ...state,

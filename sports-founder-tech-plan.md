@@ -2674,7 +2674,7 @@ Band limits, list lengths and the discovery share are in `content/map.yaml` `len
 ### 2.40 Build Plan: Reversals and Personal Stories (GDD v1.49)
 
 Designed 2026-12-28 in three topics from interactive mockups (GDD "Reversals: when the world pushes
-back", "Personal stories", "Fan stories"). Steps 1–2 built 2026-12-28, steps 3–5 built 2026-12-29; steps 6–8 not built. Sizes below are
+back", "Personal stories", "Fan stories"). Steps 1–2 built 2026-12-28, steps 3–6 built 2026-12-29; steps 7–8 not built. Sizes below are
 starting points for tuning; every one is config.
 
 What the code says, and why it matters:
@@ -2815,6 +2815,30 @@ Steps:
    First three kinds: a director let go when the focus moves, a player who became a star late, the
    founder's heir. The return can start, worsen or soften a reversal. "The story so far" and the
    Almanac's Lives page. The heir's story ends the family being flavor only (GDD v1.40).
+   **Built 2026-12-29.** `life-stories.ts` (state and readers) and `story-turns.ts` (starts, returns,
+   ends, cards); numbers in config `lifeStories`. From 2036, at most two at once. What each choice does:
+
+   | | keep them close | let them go (free, the default) |
+   |---|---|---|
+   | a director let go | a salary from their old league until the story ends; that rival's campaigns and surges there at half strength for ten years | starts a surge there with its own card, or strengthens one already running |
+   | a star made late | the backing price and a backing slot; better young players from there for ten years | that rival's campaigns and surges there half as strong again for ten years |
+   | the head's child | 5% of a season's gate; more casual fans at home for ten years, and they lead the family next | starts or strengthens a surge at home, and they never lead it |
+
+   - *Changed while building:* the design said a return changes the rival's *next* push there. In the
+     trial campaigns that next push almost never came in that exact country, so it is every campaign
+     and surge there for ten years (`rivalPush`).
+   - *Stories stay out of the reversals' draw:* one they start (cause `one-of-yours`) takes no place
+     and does not restart the quiet years.
+   - *Measured* (builder, 12 typical anchors × 3 seeds, 340 turns each):
+
+     | | won by 340 | win, in-game year | #1 lost before the win | stretches with a market 10% down |
+     |---|---|---|---|---|
+     | step 5 | 23 | 72.5 | 58% | 24% |
+     | step 6 | 22 | 71.9 | 50% | 26% |
+
+     239 stories, a median of 7 a campaign, a card about every 3 years.
+   - *Open for step 8:* the builder kept the person close in 219 of 239, so keeping may be too cheap;
+     the harmful returns are seldom seen (7 surges started, 11 strengthened).
 7. **Fan stories.** A mockup first. Then invented fans whose words are chosen by their market's state,
    read-only: no rule reads them.
 8. **More causes and the final pass.** The remaining eight causes, a second tuning run with stories

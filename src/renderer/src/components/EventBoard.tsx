@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { EventRecord } from "../../../sim";
 import { useGameStore } from "../state/game-store";
+import { StorySoFar } from "../stories/StorySoFar";
 import { ActionFeedback } from "./ActionFeedback";
 import { Effect, useEventText } from "./event-text";
 import { SpendLevels } from "./SpendLevels";
@@ -183,6 +184,7 @@ export function EventBoard() {
                   {text.factLines(selected).map((line) => (
                     <p key={line}>{line}</p>
                   ))}
+                  <StorySoFar event={selected} />
                   <div className="event-facts">
                     <span>
                       {t("events.fans", { count: selected.facts.casual + selected.facts.hardcore })}
@@ -287,6 +289,7 @@ export function EventBoard() {
                                       candidate: player(current.facts.star?.candidateId),
                                       cash: option.leagueCash,
                                       fork: current.facts.growth?.forkId,
+                                      storyId: current.facts.story?.storyId,
                                       reversal: {
                                         countryId: current.countryId,
                                         terms: current.reversalTerms,

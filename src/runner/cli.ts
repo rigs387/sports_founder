@@ -70,6 +70,7 @@ import {
   reversalsAggregate,
   rulesAggregate,
   spendAggregate,
+  storiesAggregate,
   type TurnRow,
   ticketsAggregate,
   turnsCsv,
@@ -1255,6 +1256,10 @@ async function main(): Promise<number> {
     );
     console.log(
       `  Losing ground: ${pct(reversals.losingShare)} of five-year stretches from ${world.config.reversals.start.fromYear} have a real market 10% down; median ${fmt(reversals.losingCountries)} such markets a stretch`,
+    );
+    const stories = storiesAggregate(results);
+    console.log(
+      `  Personal stories: ${stories.total} (median ${fmt(stories.perCampaign)} a campaign), a card every ${fmt(stories.yearsPerCard)} years; ${listed(stories.choices)}; came back as ${listed(stories.effects)}`,
     );
     const relocation = relocationAggregate(results);
     console.log(

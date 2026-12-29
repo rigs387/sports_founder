@@ -266,7 +266,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   replacements born there (`newPlayer` via `staffClubs`/`fitClubs`, given `youthLevels`);
   players already playing never change. The runner prints a Homegrown line.
 - The founding family (GDD v1.40, tech plan 2.30) is `src/sim/family.ts` and
-  `SportIdentity.family`: flavor only, no number reads it. The founder and family name come
+  `SportIdentity.family`: flavor only, except the heir's personal story (GDD v1.49). The founder and family name come
   from setup (`founderName`, `familyName`); `updateFamily` (End Turn's end, in the offseason,
   every `family.generationYears`) draws an heir on the family's own stream, a daughter or a son
   (name pools' `women` and `feminine` rules, `headName`), with a `familyHandoff` landmark and
@@ -626,6 +626,22 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   anchor's backlash factor (`rules.ts`) and seat-leaving share (`seatLeaveShare`): there are
   no fixed anchor stand-ins. The anchor starts in a focus slot. `TurnSnapshot.resentment` feeds
   the anchor's country card. Builder and media-rush tend home from 30%; greedy-spread never does.
+- Personal stories (GDD v1.49, tech plan 2.40 step 6) are `src/sim/life-stories.ts` (state readers
+  and effects) and `src/sim/story-turns.ts` (`updateLifeStories` in `endTurn` after
+  `updateFamily`; `offerStoryCards`), state `GameState.lifeStories` (own random stream,
+  `running`, `finished`), config `lifeStories`. Kinds: `director` (a `directors.past` term that
+  ended for `focus`), `late-bloomer` (replaces that star's `star-backable` card), `heir`. The
+  choice is the `keepClose` effect; unanswered or free is `passed`, set at the next End Turn.
+  Effects are read where they bite: `rivalPush` (a rival's countermoves against the player and its
+  surges in one country, for `pushQuarters`), `fieldLevels` (youth levels for draws),
+  `storyCasual`, `keptOnSalary` (the league's `director` line), `openingDayGate`; a kept child
+  is the family's next head (`updateFamily`). A passed one may start a reversal of cause
+  `one-of-yours`, which is never drawn and takes no place (`drawnReversal`). Cards:
+  `story-<kind>`, `story-return`, `story-end` (trigger `lifeStory`, no slot); their words are
+  `stories.*` in the locale file through `useStoryWords` (`src/renderer/src/stories/`), which
+  also has "The story so far" and the Almanac's Lives. Every run prints a Personal stories line;
+  `--no-reversals` switches stories off too. Smoke: `src/main/story-smoke.ts`
+  (`SF_SMOKE_ONLY=stories`).
 - Reversals (GDD v1.49, tech plan 2.40; steps 1–5 built) are `src/sim/reversals.ts` and
   `GameState.reversals` (their own random stream, `running`, `quietSince`, `championships`, `marks`). Config `reversals`: a cause (with a
   rival or not), a 12-year strength curve, sizes and spread. `stepQuarter` reads
@@ -719,7 +735,8 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   into a campaign begun with two, so every older save is refused with the usual "no migration"
   message. Format 38 (GDD v1.47, build plan 2.38 step 3) adds `CountryState.contests`; its
   migration from 37 gives every country an empty list. The next bump adds its migration from 38.
-  Reversals joined format 38 without a bump: `deserializeSave` gives an older save none running.
+  Reversals and personal stories joined format 38 without a bump: `deserializeSave` gives an older
+  save none running.
 - The saves folder (GDD v1.35) is `savesFolder` in `src/main/save-files.ts`: Saved Games\Sports
   Founder on Windows. Each session save carries a `header` for the Load screen (the Campaign
   menu's list, `campaign:list` / `campaign:open-named`); an autosave after each turn keeps

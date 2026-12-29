@@ -10,6 +10,7 @@ import type {
   Landmark,
   LeagueTierId,
   LegacyGoalId,
+  LifeStory,
   Reversal,
   ReversalMark,
   TimedCountermoveKind,
@@ -156,6 +157,19 @@ export const landmarks = {
     passedId: string,
     year: number,
   ): Landmark => ({ kind: "sportPassed", turn, quarter, sportId, passedId, year }),
+  lifeStory: (
+    turn: number,
+    quarter: number,
+    story: LifeStory,
+    chapter: "decision" | "return" | "end",
+  ): Landmark => ({
+    kind: "lifeStory",
+    turn,
+    quarter,
+    countryId: story.countryId,
+    storyId: story.id,
+    chapter,
+  }),
   reversalStarted: (
     turn: number,
     quarter: number,

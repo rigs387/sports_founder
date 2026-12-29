@@ -427,6 +427,7 @@ export function App() {
         )}
         {overview === null && (
           <EventLayer
+            key={campaignRevision}
             autoCollect={autoCollect}
             onHighlight={setHighlighted}
             onBurst={(id) => navigate("burst", id)}

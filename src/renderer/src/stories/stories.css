@@ -1,0 +1,60 @@
+/* Personal stories (GDD v1.49, tech plan 2.40 step 6). */
+.story-so-far {
+  margin: 4px 0 12px;
+  padding: 10px 14px;
+  background: #f6f2fc;
+  border-left: 4px solid var(--story);
+  border-radius: 6px;
+  text-align: left;
+}
+.moment-window .story-so-far {
+  margin: 4px 20px 12px;
+}
+.story-so-far h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--story);
+}
+.story-so-far .story-effect {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.story-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.story-lines li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.lives {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+.lives > li {
+  padding: 12px 14px;
+  background: #f6f2fc;
+  border-left: 4px solid var(--story);
+  border-radius: 6px;
+}
+.almanac-card .lives h3 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--ink);
+}
+.almanac-card .lives small {
+  font-size: 12px;
+  display: block;
+  margin: 2px 0 8px;
+  color: var(--muted);
+}

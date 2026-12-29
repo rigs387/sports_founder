@@ -21,7 +21,7 @@ export function eventFamily(event: Pick<EventRecord, "facts">): EventFamily {
   if (event.facts.hall) return "hall";
   if (event.facts.deal || event.facts.venue) return "business";
   if (event.facts.season) return "season";
-  if (event.facts.star) return "star";
+  if (event.facts.star || event.facts.story?.kind === "late-bloomer") return "star";
   if (event.facts.tradition) return "tradition";
   if (event.facts.rivalId) return "rival";
   return "sport";

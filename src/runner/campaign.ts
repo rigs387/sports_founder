@@ -60,6 +60,7 @@ import {
   newReversalFacts,
   recordReversal,
   reversalTally,
+  storyTally,
 } from "./reversal-facts";
 
 /** Turns at which the runner records the federation fund's balance (GDD v1.44). */
@@ -747,6 +748,7 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
       drift: plan.bot === "none" ? driftFacts(state, world) : null,
       reversal: region,
       reversals: reversalTally(state, world, answersGiven),
+      stories: storyTally(state),
       seed: plan.seed,
       anchorCountryId: plan.anchorCountryId,
       genome: plan.genome,

@@ -12,6 +12,7 @@ import { newHallOfFame } from "./hall-of-fame";
 import { defaultIdentitySetup, foundSport, identityProblems } from "./identity";
 import { newLeague } from "./leagues";
 import { newLegacy } from "./legacy";
+import { newLifeStories } from "./life-stories";
 import { landmarks } from "./records";
 import { newReversals } from "./reversals";
 import { newFront, newRivalState } from "./rivals";
@@ -98,6 +99,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     | "resentment"
     | "federation"
     | "reversals"
+    | "lifeStories"
   > = {
     seed: setup.seed,
     rng: createRngState(setup.seed),
@@ -153,6 +155,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
       world.countries.findIndex((country) => country.id === setup.anchorCountryId),
     ),
     reversals: newReversals(setup.seed),
+    lifeStories: newLifeStories(setup.seed),
   };
 }
 

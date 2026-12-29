@@ -9,6 +9,7 @@ import type {
   GrowthCategory,
   HealthLevel,
   LeagueTierId,
+  LifeStoryKind,
   ReversalAnswerKind,
   TicketStance,
   TimedCountermoveKind,
@@ -591,6 +592,15 @@ export type Landmark =
       reversalId: number;
       countryId: string;
     }
+  /** A personal story's chapter (GDD v1.49): the choice, the return or the end. */
+  | {
+      kind: "lifeStory";
+      turn: number;
+      quarter: number;
+      countryId: string;
+      storyId: number;
+      chapter: "decision" | "return" | "end";
+    }
   /** It reached a neighbor, `countryId`. */
   | {
       kind: "reversalSpread";
@@ -1017,7 +1027,7 @@ export interface IdentitySetup {
   emblem: Emblem;
 }
 
-/** One head of the founding family (GDD v1.40): flavor only. */
+/** One head of the founding family (GDD v1.40). */
 export interface FamilyHead {
   given: string;
   /** Daughters take the feminine family name where the language has one. */
@@ -1198,6 +1208,73 @@ export interface GameState {
   federation: FederationState;
   /** Reversals running now (GDD v1.49, tech plan 2.40). */
   reversals: ReversalsState;
+  /** Personal stories, running and finished (GDD v1.49, tech plan 2.40 step 6). */
+  lifeStories: LifeStoriesState;
+}
+
+/** Personal stories (GDD v1.49; src/sim/life-stories.ts, story-turns.ts). */
+export interface LifeStoriesState {
+  /** Their own random stream: the world's random sequence never depends on them. */
+  rng: number[];
+  nextId: number;
+  /** Oldest first. */
+  running: LifeStory[];
+  /** Finished lives, for the Almanac, in the order they ended. */
+  finished: LifeStory[];
+}
+
+/**
+ * What a story does once the person comes back: a rival's countermoves and surges in the country
+ * are softer or stronger for years, a surge starts, better young players come from there, or
+ * the flagship wins more casual fans there.
+ */
+export type LifeStoryEffect = "softens" | "strengthens" | "starts" | "youth" | "fans";
+
+/** The recorded facts a story is told with; null where they do not apply. */
+export interface LifeStoryFacts {
+  /** The player's hardcore fans when a director arrived and left. */
+  hardcoreFrom: number | null;
+  hardcoreTo: number | null;
+  /** The person's age at the choice. */
+  age: number | null;
+  /** A player's career when last told. */
+  seasons: number | null;
+  scores: number | null;
+  /** The head of the family whose child it is. */
+  parent: string | null;
+  /** A player's birthplace. */
+  place: string | null;
+  /** A child of the family, who may be its next head. */
+  child: { given: string; daughter: boolean } | null;
+}
+
+export interface LifeStory {
+  id: number;
+  kind: LifeStoryKind;
+  name: string;
+  /** Where it happens and where its effect falls. */
+  countryId: string;
+  /** The rival sport in it: the biggest there when it started. */
+  sportId: string;
+  /** The director's id, the player's, or the parent's place among the family's heads. */
+  subjectId: number;
+  beganQuarter: number;
+  decidedQuarter: number;
+  /** Null while the card waits. */
+  choice: "kept" | "passed" | null;
+  /** The quarter it comes back at the earliest (a player comes back once retired). */
+  returnDue: number;
+  returnedQuarter: number | null;
+  endDue: number | null;
+  endedQuarter: number | null;
+  effect: LifeStoryEffect | null;
+  /** When the effect stops; null for a surge started, which runs its own course. */
+  effectUntil: number | null;
+  /** On the rival's countermoves and surges in the country until then, softened or strengthened. */
+  push: number | null;
+  /** The flagship season whose opening day the child runs. */
+  openingSeason: number | null;
+  facts: LifeStoryFacts;
 }
 
 /** Reversals (GDD v1.49): what takes ground from the player in a region for years. */

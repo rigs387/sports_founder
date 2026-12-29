@@ -12,6 +12,7 @@ import {
   genomeSchema,
   growthCategorySchema,
   healthLevelSchema,
+  LIFE_STORY_KINDS,
   leagueTierSchema,
   REVERSAL_ANSWERS,
   ticketStanceSchema,
@@ -20,6 +21,7 @@ import {
 } from "../content";
 import { eventStateSchema, LEGACY_GOAL_IDS } from "./events-state";
 import { invariantsOf } from "./invariants";
+import { newLifeStories } from "./life-stories";
 import { newReversals } from "./reversals";
 import { MAX_SEED } from "./rng";
 import { type GameState, MIN_WAGES, type World } from "./types";
@@ -32,6 +34,35 @@ export class SaveError extends Error {
 }
 
 const count = z.int().min(0);
+const lifeStorySchema = z.strictObject({
+  id: z.int().min(1),
+  kind: z.enum(LIFE_STORY_KINDS),
+  name: z.string().min(1),
+  countryId: z.string().min(1),
+  sportId: z.string().min(1),
+  subjectId: count,
+  beganQuarter: count,
+  decidedQuarter: count,
+  choice: z.enum(["kept", "passed"]).nullable(),
+  returnDue: count,
+  returnedQuarter: count.nullable(),
+  endDue: count.nullable(),
+  endedQuarter: count.nullable(),
+  effect: z.enum(["softens", "strengthens", "starts", "youth", "fans"]).nullable(),
+  effectUntil: count.nullable(),
+  push: z.number().min(0).nullable(),
+  openingSeason: z.int().min(1).nullable(),
+  facts: z.strictObject({
+    hardcoreFrom: count.nullable(),
+    hardcoreTo: count.nullable(),
+    age: count.nullable(),
+    seasons: count.nullable(),
+    scores: count.nullable(),
+    parent: z.string().nullable(),
+    place: z.string().nullable(),
+    child: z.strictObject({ given: z.string().min(1), daughter: z.boolean() }).nullable(),
+  }),
+});
 const directorSchema = z.strictObject({
   id: z.int().min(1),
   name: z.string().min(1),
@@ -183,6 +214,14 @@ const landmarkSchema = z.discriminatedUnion("kind", [
     sportId: z.string().min(1),
     passedId: z.string().min(1),
     year: z.int(),
+  }),
+  z.strictObject({
+    kind: z.literal("lifeStory"),
+    turn: z.int().min(1),
+    quarter: count,
+    countryId: z.string().min(1),
+    storyId: z.int().min(1),
+    chapter: z.enum(["decision", "return", "end"]),
   }),
   z.strictObject({
     kind: z.literal("reversalStarted"),
@@ -1130,6 +1169,15 @@ const gameStateSchema = z.strictObject({
         .default([]),
     })
     .optional(),
+  // Personal stories joined format 38 the same way (GDD v1.49, step 6).
+  lifeStories: z
+    .strictObject({
+      rng: z.array(z.number()).min(1),
+      nextId: z.int().min(1),
+      running: z.array(lifeStorySchema),
+      finished: z.array(lifeStorySchema),
+    })
+    .optional(),
 });
 
 const saveFileSchema = z.strictObject({
@@ -1216,6 +1264,7 @@ export function deserializeSave(text: string, world: World): GameState {
   const state: GameState = {
     ...loaded,
     reversals: loaded.reversals ?? newReversals(loaded.seed),
+    lifeStories: loaded.lifeStories ?? newLifeStories(loaded.seed),
   };
   const problems = invariantsOf(state, world);
   if (problems.length > 0) {

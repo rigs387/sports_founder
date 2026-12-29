@@ -9,6 +9,7 @@ import { forkOf } from "./growth";
 import { hallProblems } from "./hall-of-fame";
 import { identityStateProblems } from "./identity";
 import { legacyProblems } from "./legacy";
+import { lifeStoryProblems } from "./life-stories";
 import { answerProblems } from "./reversal-answers";
 import { reversalsProblems } from "./reversals";
 import { driftSteps, rulesProblems } from "./rules";
@@ -44,6 +45,7 @@ export function invariantsOf(state: GameState, world: World): string[] {
     ...agreementProblems(state, world),
     ...reversalsProblems(state, world),
     ...answerProblems(state, world),
+    ...lifeStoryProblems(state, world),
   ];
 
   if (!Number.isInteger(state.turn) || state.turn < 1)

@@ -741,6 +741,8 @@ reversals:
     - { id: parents-sport, rival: false, group: ownSuccess, weight: 1 }
     - { id: ignored-small-countries, rival: false, group: ownSuccess, weight: 1 }
     - { id: schools-choose-another, rival: true, group: widerWorld, weight: 1 }
+    # Weight 0: never drawn, started only by a personal story (lifeStories).
+    - { id: one-of-yours, rival: true, group: widerWorld, weight: 0 }
   start:
     fromYear: 2040
     chancePerQuietYear: 0.15
@@ -815,6 +817,39 @@ reversals:
   # What it leaves where it started: a rivalry (answered at the start) shelters the player's hardcore
   # fans from other sports' pull; a scar (let run) keeps this strength there for good.
   marks: { rivalryShelter: 0.25, scarStrength: 0.1 }
+
+# Personal stories (GDD v1.49, tech plan 2.40 step 6, src/sim/story-turns.ts): people already in the
+# game, followed for years. From fromYear, at most `running` at once, a new one gapQuarters or more
+# after the last. The choice comes back after returnQuarters and the story ends endQuarters later. The
+# rival in it is the biggest in the country, with minRivalShare of its people as fans.
+# director: let go when the focus moved, within freshQuarters, after minQuarters in the job, leaving
+# more hardcore fans than they found and at least minHardcore. Kept on
+# without the title, they cost keptSalary of a serving director's salary until the story ends, and the
+# rival's pushes there (its countermoves against the player and its surges) have soften of their force
+# for pushQuarters; let go, a surge starts, or with one running the pushes are multiplied by worsen. lateBloomer: a new star after minSeasons in the flagship, at most maxAge. Backed, their field
+# counts as fieldLevels youth levels for young players from there for fieldQuarters; passed over, the
+# rival's pushes there are multiplied by strengthen for pushQuarters. heir: a child aged childAge of the family's
+# head, childAfterQuarters after the handoff (windowQuarters to find a place). Brought in, they cost
+# openingDayGate of a season's gate, then multiply casual conversion in the anchor for `quarters`, and
+# are the family's next head; left alone, they do as a director let go does.
+lifeStories:
+  fromYear: 2036
+  running: 2
+  gapQuarters: 10
+  returnQuarters: { min: 16, max: 28 }
+  endQuarters: { min: 20, max: 32 }
+  minRivalShare: 0.02
+  worsen: 1.5
+  pushQuarters: 40
+  director: { minQuarters: 12, freshQuarters: 4, minHardcore: 5000, keptSalary: 1, soften: 0.5 }
+  lateBloomer: { minSeasons: 8, maxAge: 32, strengthen: 1.5, fieldLevels: 3, fieldQuarters: 40 }
+  heir:
+    childAfterQuarters: 28
+    windowQuarters: 40
+    childAge: 14
+    openingDayGate: 0.05
+    casualConversion: 1.15
+    quarters: 40
 
 # The federation fund (GDD v1.44, tech plan 2.35 step 1): the sport's governing body, paying
 # for the world (focus launches, bailouts, the championship, cards abroad; step 2). Its money is in

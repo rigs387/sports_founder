@@ -13,7 +13,7 @@ import {
 } from "../src/sim";
 import { setupFor, world } from "./helpers";
 
-// The founding family (GDD v1.40, tech plan 2.30): flavor only. One anchor, direct calls.
+// The founding family (GDD v1.40, tech plan 2.30). One anchor, direct calls.
 
 const years = world.config.family.generationYears;
 

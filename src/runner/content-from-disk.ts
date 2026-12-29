@@ -12,11 +12,21 @@ import {
 } from "../content";
 import { restrictRivals } from "./rival-filter";
 
-/** The world with no reversal ever starting by itself (GDD v1.49): the --no-reversals switch. */
+/**
+ * The world with no reversal ever starting by itself, nor from a personal story (GDD v1.49): the
+ * --no-reversals switch.
+ */
 export function withoutReversals(world: World): World {
-  const { reversals } = world.config;
+  const { reversals, lifeStories } = world.config;
   const start = { ...reversals.start, chancePerQuietYear: 0 };
-  return { ...world, config: { ...world.config, reversals: { ...reversals, start } } };
+  return {
+    ...world,
+    config: {
+      ...world.config,
+      reversals: { ...reversals, start },
+      lifeStories: { ...lifeStories, running: 0 },
+    },
+  };
 }
 
 export const DEFAULT_CONTENT_DIR = fileURLToPath(new URL("../../content", import.meta.url));

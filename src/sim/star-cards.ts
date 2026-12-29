@@ -2,6 +2,7 @@ import type { EventEffect, EventTemplate, StarCard } from "../content";
 import type { EventRecord, EventState, StarFacts } from "./events-state";
 import { backStarBlocker, clubSeasonScores } from "./flagship";
 import { runningCostPerQuarter } from "./leagues";
+import { storyTellsStar } from "./story-turns";
 import { canJoin, joinFlagship, signingOffer } from "./talent";
 import { type GameState, type Landmark, PLAYER_INDEX, type Player, type World } from "./types";
 
@@ -212,6 +213,7 @@ export function takesNoSlot(card: EventTemplate | undefined): boolean {
     card?.trigger === "growthFork" ||
     // A reversal's chapters come once (GDD v1.49).
     card?.trigger === "reversal" ||
+    card?.trigger === "lifeStory" ||
     card?.trigger === "growthLevel"
   );
 }
@@ -236,6 +238,8 @@ export function offerStarCards(
     for (const fact of starFacts(state, world, landmark)) {
       const card = world.events.cards.find((c) => c.star === fact.card);
       if (!card || state.ppTier < card.minTier) continue;
+      // A late bloomer's story asks in place of the backing card (GDD v1.49).
+      if (fact.card === "backable" && storyTellsStar(state, fact.facts.playerId)) continue;
       if (fact.card === "signing") {
         // Offered at most once in cardEverySeasons (GDD v1.37).
         const last = seasonOffered[card.id];

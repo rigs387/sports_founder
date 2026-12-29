@@ -10,6 +10,7 @@ import type {
 import { useAwardWords } from "../awards/words";
 import { Emblem } from "../identity/Emblem";
 import { useTermVars } from "../identity/terms";
+import { Lives } from "../stories/StorySoFar";
 import "./almanac.css";
 
 interface Props {
@@ -134,6 +135,7 @@ export function AlmanacScreen({ snapshot, names, active, onCountry }: Props) {
               </ul>
             )}
           </section>
+          <Lives snapshot={snapshot} />
           <section className="almanac-card" aria-labelledby="almanac-history-heading">
             <h2 id="almanac-history-heading">
               {t("almanac.history.heading", { sport: snapshot.identity.sportName })}

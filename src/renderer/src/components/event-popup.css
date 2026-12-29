@@ -145,6 +145,9 @@
 .event-popup-choice:focus-within .event-popup-detail {
   display: block;
 }
+.event-popup .story-so-far + .event-popup-choices {
+  margin-top: 10px;
+}
 .event-popup.is-reversal .event-popup-detail {
   display: none;
 }

@@ -1633,6 +1633,28 @@ cards:
       - { id: focus, quarters: 0, effects: [{ type: reversalAnswer, answer: focus }] }
       - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
       - { id: let-run, quarters: 0, effects: [] }
+  # Started only by a personal story: someone the player let go is helping the rival.
+  - id: reversal-one-of-yours
+    kind: decision
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: one-of-yours
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-run
+    choices:
+      - { id: players, quarters: 0, effects: [{ type: reversalAnswer, answer: players }] }
+      - { id: focus, quarters: 0, effects: [{ type: reversalAnswer, answer: focus }] }
+      - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
+      - { id: let-run, quarters: 0, effects: [] }
   # The turning point of an answered reversal: the same answer once more at its first price, or let it
   # go (pullOut, src/sim/reversal-answers.ts); then its news: each spread a toast, its end a story.
   - id: reversal-holding
@@ -1680,6 +1702,102 @@ cards:
     priority: 86
     trigger: reversal
     reversal: ended
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  # Personal stories (GDD v1.49, src/sim/story-turns.ts): one choice a story, letting go the free
+  # default, then its return and its end as news. A late bloomer's keep costs what backing a star
+  # costs; the others are paid as they go (config lifeStories).
+  - id: story-director
+    kind: decision
+    tone: positive
+    priority: 87
+    trigger: lifeStory
+    lifeStory: director
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-go
+    choices:
+      - { id: keep, quarters: 0, effects: [{ type: keepClose }] }
+      - { id: let-go, quarters: 0, effects: [] }
+  - id: story-late-bloomer
+    kind: decision
+    tone: positive
+    priority: 87
+    trigger: lifeStory
+    lifeStory: late-bloomer
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-go
+    choices:
+      - { id: keep, quarters: 0, effects: [{ type: keepClose }] }
+      - { id: let-go, quarters: 0, effects: [] }
+  - id: story-heir
+    kind: decision
+    tone: positive
+    priority: 87
+    trigger: lifeStory
+    lifeStory: heir
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-go
+    choices:
+      - { id: keep, quarters: 0, effects: [{ type: keepClose }] }
+      - { id: let-go, quarters: 0, effects: [] }
+  - id: story-return
+    kind: moment
+    weight: big
+    tone: positive
+    priority: 87
+    trigger: lifeStory
+    lifeStory: return
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  - id: story-end
+    kind: moment
+    weight: big
+    tone: positive
+    priority: 87
+    trigger: lifeStory
+    lifeStory: end
     minQuarter: 0
     minFans: 0
     minHardcore: 0

@@ -8,6 +8,7 @@ import { Effects } from "../growth/GrowthScreen";
 import { PLAIN_TERMS, useTermVars } from "../identity/terms";
 import { variantOf } from "../press/outlet";
 import { useGameStore } from "../state/game-store";
+import { useStoryWords } from "../stories/words";
 
 // The words of event cards, shared by the board (the journal) and the pop-up event window
 // (GDD v1.25): titles, bodies and effect lines, all built from the facts recorded on the card.
@@ -18,6 +19,8 @@ interface StarValues {
   cash?: number;
   /** The fork a growth-fork card offers (GDD v1.44). */
   fork?: string | null;
+  /** The personal story a card asks about (GDD v1.49). */
+  storyId?: number;
   /** The reversal's country and what each answer would commit now (GDD v1.49). */
   reversal?: {
     countryId: string;
@@ -102,6 +105,7 @@ export function Effect({ effect, star = {} }: { effect: EventEffect; star?: Star
   const { snapshot, names } = useGameStore();
   const termVars = useTermVars(snapshot?.identity.terms ?? PLAIN_TERMS);
   const traditionWords = useTraditionWords(snapshot);
+  const storyWords = useStoryWords(snapshot);
   if (effect.type === "starHonors" || effect.type === "starMentor" || effect.type === "starKeep") {
     const stars = snapshot?.flagship.starRules;
     return (
@@ -178,6 +182,11 @@ export function Effect({ effect, star = {} }: { effect: EventEffect; star?: Star
     ) : (
       <li>{t("events.effects.reversalAnswer")}</li>
     );
+  // Someone kept close (GDD v1.49).
+  if (effect.type === "keepClose") {
+    const story = snapshot?.lifeStories.find((s) => s.id === star.storyId);
+    return <li>{story ? storyWords.keep(story) : t("events.effects.keepClose")}</li>;
+  }
   // The answer given, once more (GDD v1.49).
   if (effect.type === "reversalRenew")
     return star.reversal?.terms && star.reversal.answer ? (
@@ -214,6 +223,7 @@ export function useEventText() {
   const { snapshot, names } = useGameStore();
   const termVars = useTermVars(snapshot?.identity.terms ?? PLAIN_TERMS);
   const words = useTraditionWords(snapshot);
+  const storyWords = useStoryWords(snapshot);
   const awards = useAwardWords(snapshot);
   const dealPartnerName = useDealPartnerName(names, snapshot?.identity.sportName ?? "");
   if (!snapshot) return null;
@@ -519,9 +529,14 @@ export function useEventText() {
       context: alone ? "alone" : (told.outcome ?? undefined),
     };
   };
+  /** The personal story a card tells (GDD v1.49), with its words. */
+  const lifeStory = (event: EventRecord) =>
+    snapshot.lifeStories.find((story) => story.id === event.facts.story?.storyId);
   // Headline variety (GDD v1.33): a card may carry title_v1, title_v2…; a stable hash of the event
   // picks one, so a card never changes on reload. A title for the card's context wins.
   const title = (event: EventRecord) => {
+    const told = lifeStory(event);
+    if (told && event.facts.story) return storyWords.title(told, event.facts.story.chapter);
     const vars = {
       country: country(event.countryId),
       rival: names?.sports[event.facts.rivalId ?? ""] ?? "",
@@ -544,8 +559,10 @@ export function useEventText() {
     if (told?.chapter !== "late") return `events.cards.${event.templateId}.body`;
     return told.reached.length > 0 ? "events.reversal.lateBody" : "events.reversal.lateBodyAlone";
   };
-  const body = (event: EventRecord) =>
-    t(bodyKey(event), {
+  const body = (event: EventRecord) => {
+    const told = lifeStory(event);
+    if (told && event.facts.story) return storyWords.body(told, event.facts.story.chapter);
+    return t(bodyKey(event), {
       country: country(event.countryId),
       fans: event.facts.casual + event.facts.hardcore,
       hardcore: event.facts.hardcore,
@@ -562,6 +579,7 @@ export function useEventText() {
       ...newsVars(event),
       ...reversalVars(event),
     });
+  };
   /** A Hall of Fame class's inductees, one line each, from the facts recorded at induction. */
   const hallLines = (event: EventRecord) => {
     const hall = event.facts.hall;
@@ -719,6 +737,9 @@ export function useEventText() {
   };
   /** What an answer to a reversal takes when it is not money (GDD v1.49); null for other choices. */
   const answerPrice = (event: EventSnapshot, choiceId: string): string | null => {
+    // A late bloomer's posters have a price; the others are paid as they go (GDD v1.49).
+    const told = lifeStory(event);
+    if (told && choiceId === "keep" && told.kind !== "late-bloomer") return storyWords.price(told);
     const terms = event.reversalTerms;
     if (!terms) return null;
     const late = terms.late ? "Late" : "";
@@ -730,7 +751,12 @@ export function useEventText() {
     if (kind === "players") return t("events.reversal.price.players", { count: terms.openings });
     return null;
   };
+  const letGoNote = (event: EventRecord): string | null => {
+    const told = lifeStory(event);
+    return told ? storyWords.letGo(told) : null;
+  };
   const noChange = (event: EventRecord) =>
+    letGoNote(event) ??
     reversalNote(event) ??
     askNote(event) ??
     t(event.facts.seat ? "events.seatMove" : "events.noChange");
@@ -746,15 +772,17 @@ export function useEventText() {
   };
   const defaultNote = (event: EventRecord, choice: string) =>
     t(
-      event.facts.reversal
-        ? event.facts.reversal.chapter === "holding"
-          ? "events.reversal.defaultLetGo"
-          : "events.reversal.defaultRun"
-        : event.facts.proposal
-          ? "events.defaultProposal"
-          : askNote(event)
-            ? "events.defaultAsk"
-            : "events.default",
+      event.facts.story
+        ? "stories.default"
+        : event.facts.reversal
+          ? event.facts.reversal.chapter === "holding"
+            ? "events.reversal.defaultLetGo"
+            : "events.reversal.defaultRun"
+          : event.facts.proposal
+            ? "events.defaultProposal"
+            : askNote(event)
+              ? "events.defaultAsk"
+              : "events.default",
       { choice },
     );
   return {

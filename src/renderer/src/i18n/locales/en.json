@@ -128,7 +128,8 @@
       "leagueCashAt": "{{cash, money}} into the reserve of the league in {{country}}. It stays there: only profit above the reserve is paid out to the clubs.",
       "traditionWeight": "{{tradition}} grows {{value, number(style: percent; maximumFractionDigits: 1)}} stronger here: its fans hold on longer.",
       "reversalAnswer": "You stepped in, and the losses are smaller for it.",
-      "reversalRenew": "You kept your answer going, and the losses stay smaller for it."
+      "reversalRenew": "You kept your answer going, and the losses stay smaller for it.",
+      "keepClose": "They stay close to the sport."
     },
     "blockers": {
       "missing": "This story has already been resolved.",
@@ -720,6 +721,48 @@
         "body": "“{{story}}”. That story has run its course. You stepped in late, and it leaves nothing behind either way.",
         "body_rivalry": "“{{story}}”. You answered it early, and those who stayed did so on purpose. Hardcore fans in {{country}} are harder to win away from now on.",
         "body_scar": "“{{story}}”. Nobody stood in its way. Some of the fans you lost in {{country}} are gone for good."
+      },
+      "reversal-one-of-yours": {
+        "title": "{{rival}} has one of yours in {{country}}",
+        "body": "{{Voice}} won over someone who used to be close to you, and that person knows which doors to knock on. The first ones have already opened.",
+        "choices": {
+          "players": "Send your own star",
+          "focus": "Make {{country}} a priority",
+          "money": "Pay for open days",
+          "let-run": "Let it run"
+        }
+      },
+      "story-director": {
+        "title": "A director moves on",
+        "body": "Your focus has moved, and the league director's job goes with it.",
+        "choices": {
+          "keep": "Keep them on without the title",
+          "let-go": "Shake hands"
+        }
+      },
+      "story-late-bloomer": {
+        "title": "A star, late",
+        "body": "It took years, but the league has a new star.",
+        "choices": {
+          "keep": "Put them on the posters",
+          "let-go": "Wait and see"
+        }
+      },
+      "story-heir": {
+        "title": "The next generation",
+        "body": "The family's next generation has other plans.",
+        "choices": {
+          "keep": "Offer a summer job",
+          "let-go": "Leave it alone"
+        }
+      },
+      "story-return": {
+        "title": "Somebody you knew",
+        "body": "Someone from your past is back in the news."
+      },
+      "story-end": {
+        "title": "How it ended",
+        "body": "A story you were part of is over."
       }
     },
     "arrived": "Already landed, whatever you choose:",
@@ -3009,7 +3052,8 @@
       "street-version": "{{country}} plays its own version",
       "parents-sport": "Too old for the young in {{country}}",
       "ignored-small-countries": "{{country}} feels forgotten",
-      "schools-choose-another": "{{country}}'s schools chose {{sport}}"
+      "schools-choose-another": "{{country}}'s schools chose {{sport}}",
+      "one-of-yours": "{{country}}: {{sport}} has one of yours"
     },
     "growing_zero": "Growing, not yet across a border",
     "growing_one": "Growing, has reached {{count}} neighbor",
@@ -3038,5 +3082,132 @@
     "unansweredCount_zero": "All answered",
     "unansweredCount_one": "{{count}} unanswered",
     "unansweredCount_other": "{{count}} unanswered"
+  },
+  "stories": {
+    "soFar": "The story so far",
+    "lives": {
+      "heading": "Lives",
+      "empty": "No story has finished yet. People you have worked with, passed over or raised come back years later, and their stories are kept here once they end."
+    },
+    "effects": {
+      "softens": "Until {{until}}, every {{rival}} campaign and surge against you in {{country}} is {{share, number(style: percent)}} weaker.",
+      "strengthens": "Until {{until}}, every {{rival}} campaign and surge against you in {{country}} is {{share, number(style: percent)}} stronger.",
+      "starts": "A {{rival}} surge starts in {{country}}.",
+      "youth": "Better young players come from {{country}} until {{until}}.",
+      "fans": "You win new casual fans in {{country}} faster until {{until}}."
+    },
+    "director": {
+      "role": "Ran the {{country}} league",
+      "began": "Took over the {{country}} league. {{Voice}} had offered a job first; {{name}} said yours was the one nobody had ruined yet. {{from, number(notation: compact; maximumSignificantDigits: 3)}} hardcore fans, and a desk with three legs.",
+      "decision": {
+        "title": "You're moving on. {{name}} isn't sure they are",
+        "body": "{{name}} leaves the {{country}} league with {{to, number(notation: compact; maximumSignificantDigits: 3)}} hardcore fans, up from {{from, number(notation: compact; maximumSignificantDigits: 3)}}. Your attention is needed elsewhere, and the job goes with it. {{name}} has asked, politely, what happens now."
+      },
+      "keep": "{{name}} stays as an adviser, paid by the {{country}} league until the story ends.",
+      "price": "{{cost, money}} a year from the {{country}} league",
+      "letGo": "Costs nothing. {{name}} knows everyone in {{country}}, and will need a job.",
+      "decided": "Your focus moved, and the job went with it.",
+      "choice_kept": "You kept {{name}} on.",
+      "choice_passed": "You shook hands.",
+      "return_kept": {
+        "title": "{{Rival}} called {{name}}. {{name}} called you",
+        "body": "{{Voice}} offered to double the salary. {{name}} turned it down, then rang to tell you exactly what they are planning in {{country}}, and in what order."
+      },
+      "return_passed": {
+        "title": "{{Rival}} has a new face in {{country}}, and it knows your phone number",
+        "body": "{{name}} now works for {{voice}}. Every school, every sponsor and every mayor you met in {{country}} was a meeting {{name}} arranged. There is a list."
+      },
+      "returned_kept": "Turned down {{rival}} at double the money, and told you their plans.",
+      "returned_passed": "Went to work for {{rival}}, and brought the list.",
+      "end_kept": {
+        "title": "{{country}} names a stand after an administrator",
+        "body": "It is a small stand, and it is the one with shade. {{name}} says the honor belongs to everybody, and has already asked who is paying for the sign."
+      },
+      "end_passed": {
+        "title": "“The best thing that ever happened to {{rival}} in {{country}} was you”",
+        "body": "{{name}} retires from {{rival}} with a speech. You are thanked in it, by name, for a handshake. It gets the biggest laugh of the evening."
+      },
+      "ended_kept": "Retired. {{country}} named a stand after an administrator: the one with shade.",
+      "ended_passed": "Retired from {{rival}}, and thanked you for the handshake."
+    },
+    "late-bloomer": {
+      "role": "Player, from {{country}}",
+      "began": "First season in the league. Nobody asked for an autograph. {{name}} had practiced one anyway.",
+      "decision": {
+        "title": "It took {{name}} {{seasons, number}} seasons to become a star",
+        "body": "{{name}} is {{age}} and, after {{seasons, number}} seasons, the talk of the league. Suddenly everyone has always believed. The family in {{place}} has kept a list of who didn't."
+      },
+      "keep": "Backs {{name}} as a star now: their influence grows each season they play here.",
+      "price": "",
+      "letGo": "Costs nothing. {{name}} has waited {{seasons, number}} seasons, and is used to it.",
+      "decided": "Became a star after everyone had stopped looking.",
+      "choice_kept": "You backed {{name}}.",
+      "choice_passed": "You waited to see.",
+      "return_kept": {
+        "title": "{{name}} doesn't want a farewell tour",
+        "body": "{{name}} is done after {{seasons, number}} seasons, and turned down the tour, the statue and the documentary. The request is a field in {{place}} instead, with lights, so it can be used after work."
+      },
+      "return_passed": {
+        "title": "{{scores, number}} {{scoresNoun}}, and nobody rang",
+        "body": "{{name}} retired after {{seasons, number}} seasons and waited for the league to call. {{Voice}} called instead, with a television chair in {{country}} and a very good suit."
+      },
+      "returned_kept": "Retired after {{seasons, number}} seasons, and asked for a field in {{place}} instead of a tour.",
+      "returned_passed": "Retired after {{seasons, number}} seasons. {{Rival}} called with a television chair.",
+      "end_kept": {
+        "title": "The class of {{name}}",
+        "body": "The first children who learned the game on the field in {{place}} are playing for real clubs now. They all have the same strange way of standing. {{name}} denies teaching it."
+      },
+      "end_passed": {
+        "title": "Saturday nights belong to {{name}}",
+        "body": "The {{rival}} show {{name}} hosts is the one families in {{country}} plan dinner around. Your sport comes up now and then, usually as the start of a joke."
+      },
+      "ended_kept": "The first children from the field in {{place}} joined real clubs, all standing the same strange way.",
+      "ended_passed": "Hosted the {{rival}} show that {{country}} plans dinner around."
+    },
+    "heir": {
+      "role": "Born into the founding family, {{country}}",
+      "began": "{{parent}} took over from the last generation, along with the paperwork and an opinion about each page.",
+      "decision": {
+        "title": "The founder's family has a {{rival}} fan",
+        "body": "{{name}} is {{age}}, a child of {{parent}}, and would rather watch {{rival}}. {{parent}} says it is a phase, in the voice of someone who has looked into it."
+      },
+      "keep": "{{name}} runs the flagship's next opening day. Some of that season's gate goes missing, along with one set of keys.",
+      "price": "The flagship's next opening day",
+      "letGo": "Costs nothing. It may be a phase.",
+      "decided": "{{name}}, {{age}}, preferred {{rival}}.",
+      "choice_kept": "You offered a summer job.",
+      "choice_passed": "You left it alone.",
+      "return_kept": {
+        "title": "The kid who ran opening day wants to run it again",
+        "body": "{{name}} is back with a plan, a budget and no nostalgia at all. Most of it is about people in {{country}} who have never been to a game, which nobody in the family had thought to ask about."
+      },
+      "return_passed": {
+        "title": "One of the founder's own turns professional in {{rival}}",
+        "body": "{{name}} did not grow out of it. {{Voice}} could not have written it better, and in {{country}} they have not had to: the surname does the work."
+      },
+      "returned_kept": "Came back with a plan for opening day, and for everyone who had never been to one.",
+      "returned_passed": "Turned professional in {{rival}}, under the family name.",
+      "end_kept": {
+        "title": "The next head of the family is ready",
+        "body": "When {{parent}} hands over, it will be to {{name}}, who still watches {{rival}} on Thursdays. The family has agreed not to discuss Thursdays."
+      },
+      "end_passed": {
+        "title": "{{name}} wins it at the last second",
+        "body": "The whole of {{country}} watched {{name}} win a {{rival}} final. {{parent}} was seen in the crowd, on their feet, in what the family is calling a private capacity."
+      },
+      "ended_kept": "Ready to be the next head of the family, except on Thursdays.",
+      "ended_passed": "Won a {{rival}} final at the last second. {{parent}} was in the crowd."
+    },
+    "sports": {
+      "soccer": "soccer",
+      "cricket": "cricket",
+      "basketball": "basketball",
+      "american-football": "American football",
+      "baseball": "baseball",
+      "ice-hockey": "ice hockey",
+      "rugby": "rugby",
+      "combat-sports": "combat sports"
+    },
+    "default": "If left unresolved, Next Turn chooses “{{choice}}”."
   }
 }
