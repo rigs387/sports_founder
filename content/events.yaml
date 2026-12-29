@@ -1633,6 +1633,174 @@ cards:
       - { id: focus, quarters: 0, effects: [{ type: reversalAnswer, answer: focus }] }
       - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
       - { id: let-run, quarters: 0, effects: [] }
+  - id: reversal-host-country
+    kind: decision
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: host-country
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-run
+    choices:
+      - { id: flagship, quarters: 0, effects: [{ type: reversalAnswer, answer: flagship }] }
+      - { id: focus, quarters: 0, effects: [{ type: reversalAnswer, answer: focus }] }
+      - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
+      - { id: let-run, quarters: 0, effects: [] }
+  - id: reversal-short-format
+    kind: decision
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: short-format
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-run
+    choices:
+      - { id: rule, quarters: 0, effects: [{ type: reversalAnswer, answer: rule }] }
+      - { id: flagship, quarters: 0, effects: [{ type: reversalAnswer, answer: flagship }] }
+      - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
+      - { id: let-run, quarters: 0, effects: [] }
+  - id: reversal-shared-season
+    kind: decision
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: shared-season
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-run
+    choices:
+      - { id: players, quarters: 0, effects: [{ type: reversalAnswer, answer: players }] }
+      - { id: focus, quarters: 0, effects: [{ type: reversalAnswer, answer: focus }] }
+      - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
+      - { id: let-run, quarters: 0, effects: [] }
+  - id: reversal-one-winner
+    kind: decision
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: one-winner
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-run
+    choices:
+      - { id: rule, quarters: 0, effects: [{ type: reversalAnswer, answer: rule }] }
+      - { id: flagship, quarters: 0, effects: [{ type: reversalAnswer, answer: flagship }] }
+      - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
+      - { id: let-run, quarters: 0, effects: [] }
+  - id: reversal-too-many-matches
+    kind: decision
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: too-many-matches
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-run
+    choices:
+      - { id: rule, quarters: 0, effects: [{ type: reversalAnswer, answer: rule }] }
+      - { id: focus, quarters: 0, effects: [{ type: reversalAnswer, answer: focus }] }
+      - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
+      - { id: let-run, quarters: 0, effects: [] }
+  - id: reversal-hot-summers
+    kind: decision
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: hot-summers
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-run
+    choices:
+      - { id: rule, quarters: 0, effects: [{ type: reversalAnswer, answer: rule }] }
+      - { id: focus, quarters: 0, effects: [{ type: reversalAnswer, answer: focus }] }
+      - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
+      - { id: let-run, quarters: 0, effects: [] }
+  - id: reversal-no-space
+    kind: decision
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: no-space
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-run
+    choices:
+      - { id: rule, quarters: 0, effects: [{ type: reversalAnswer, answer: rule }] }
+      - { id: focus, quarters: 0, effects: [{ type: reversalAnswer, answer: focus }] }
+      - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
+      - { id: let-run, quarters: 0, effects: [] }
+  - id: reversal-folk-game
+    kind: decision
+    tone: pressure
+    priority: 86
+    trigger: reversal
+    reversal: folk-game
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-run
+    choices:
+      - { id: players, quarters: 0, effects: [{ type: reversalAnswer, answer: players }] }
+      - { id: flagship, quarters: 0, effects: [{ type: reversalAnswer, answer: flagship }] }
+      - { id: money, quarters: 4, effects: [{ type: reversalAnswer, answer: money }] }
+      - { id: let-run, quarters: 0, effects: [] }
   # Started only by a personal story: someone the player let go is helping the rival.
   - id: reversal-one-of-yours
     kind: decision

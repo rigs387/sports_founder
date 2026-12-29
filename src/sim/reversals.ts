@@ -1,4 +1,4 @@
-import type { ReversalCause } from "../content";
+import { LEAGUE_TIERS, OTHER_SPORT_ID, type ReversalCause } from "../content";
 import { yearOfQuarter } from "./calendar";
 import { rivalPush } from "./life-stories";
 import { landmarks } from "./records";
@@ -266,7 +266,7 @@ export function reversalNeighbors(world: World, countryId: string): ReversalNeig
 
 /** What the causes' facts are read from: the world as a quarter ends. */
 export interface ReversalContext {
-  state: Pick<GameState, "sports" | "focus" | "flagship" | "turn">;
+  state: Pick<GameState, "sports" | "focus" | "flagship" | "turn" | "genome" | "rivals">;
   countries: readonly CountryState[];
   championships: readonly ReversalChampionship[];
   /** Quarters simulated so far. */
@@ -355,6 +355,67 @@ export function causeHolds(
     // Started only by someone's story (story-turns.ts), never drawn.
     case "one-of-yours":
       return false;
+    // Hosted lately; a host who won has a better story.
+    case "host-country":
+      return lately((e) => e.hostId === country.countryId && e.championId !== country.countryId);
+    // A game long enough to be cut short.
+    case "short-format":
+      return (
+        rivalShare >= facts.shortFormat.minRivalShare &&
+        context.state.rivals.some((r) => r.sportId === sportId && r.genome.matchLength !== "short")
+      );
+    // Two big rivals at peace there: told about the bigger.
+    case "shared-season":
+      return (
+        rivalShare >= facts.sharedSeason.minRivalShare &&
+        context.state.sports.some((other) => {
+          if (other.kind !== "rival" || other.id === sportId) return false;
+          const share = shareOf(context, world, index, other.id);
+          const fighting = country.contests.some(
+            (front) =>
+              front.level !== "none" &&
+              [front.sportId, front.targetId].every((id) => id === sportId || id === other.id),
+          );
+          return !fighting && share >= facts.sharedSeason.minRivalShare && share <= rivalShare;
+        })
+      );
+    // One club keeps winning the flagship, seen from abroad.
+    case "one-winner": {
+      const { titles, seasons } = facts.oneWinner;
+      const lastSeasons = context.state.flagship.seasons.slice(-seasons);
+      const champion = lastSeasons.at(-1)?.championId;
+      return (
+        !!country.league &&
+        context.state.flagship.countryId !== country.countryId &&
+        lastSeasons.filter((s) => s.championId === champion).length >= titles
+      );
+    }
+    // A long flagship season on top of a full league of its own.
+    case "too-many-matches": {
+      const { minMatches, minTier } = facts.manyMatches;
+      const played = context.state.flagship.seasons.at(-1)?.standings[0]?.played ?? 0;
+      return (
+        !!country.league &&
+        LEAGUE_TIERS.indexOf(country.league.tier) >= LEAGUE_TIERS.indexOf(minTier) &&
+        played >= minMatches
+      );
+    }
+    // An outdoor game in a hot country.
+    case "hot-summers":
+      return (
+        ["grass", "street"].includes(context.state.genome.surface) &&
+        facts.hotSummers.climates.some((climate) => climate === world.countries[index]?.climate)
+      );
+    // A game that needs room in a country of cities.
+    case "no-space":
+      return (
+        context.state.genome.footprint !== "small" &&
+        context.state.genome.surface !== "street" &&
+        (world.countries[index]?.urbanShare ?? 0) >= facts.noSpace.minUrbanShare
+      );
+    // There is something old to revive.
+    case "folk-game":
+      return shareOf(context, world, index, OTHER_SPORT_ID) >= facts.folkGame.minOtherShare;
     // Schools pick a sport that is there to pick, where the player runs no youth program.
     case "schools-choose-another":
       return (
@@ -375,6 +436,9 @@ function canReach(
 ): boolean {
   if (fansOf(context.countries[index], PLAYER_INDEX) === 0) return false;
   if (causeId === "ignored-small-countries") return overlookedSmall(context, world, index);
+  // Heat and crowded cities stop where they are not true.
+  if (causeId === "hot-summers" || causeId === "no-space")
+    return causeHolds(causeId, context, world, index, null);
   return (
     sportId === null ||
     shareOf(context, world, index, sportId) >= world.config.reversals.spread.minRivalShare

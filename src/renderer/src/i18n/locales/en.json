@@ -763,6 +763,86 @@
       "story-end": {
         "title": "How it ended",
         "body": "A story you were part of is over."
+      },
+      "reversal-host-country": {
+        "title": "{{country}} has the world over to stay",
+        "body": "{{country}} is hosting {{tournament}}. The stadiums are new, the trains are on time, and nobody is talking about anything else.",
+        "choices": {
+          "flagship": "Open the season in {{country}}",
+          "focus": "Make {{country}} a priority",
+          "money": "Rent the new stadiums",
+          "let-run": "Let it run"
+        }
+      },
+      "reversal-short-format": {
+        "title": "{{rival}} now fits before dinner in {{country}}",
+        "body": "The new version takes an hour. People in {{country}} who never had the time have discovered that they had an hour.",
+        "choices": {
+          "rule": "Tighten up your own game",
+          "flagship": "Open the season in {{country}}",
+          "money": "Buy the evening slot",
+          "let-run": "Let it run"
+        }
+      },
+      "reversal-shared-season": {
+        "title": "There is no month left for you in {{country}}",
+        "body": "The two biggest rivals in {{country}} used to fight over the same months. Now they have split the year between them. {{rival}} got the better half.",
+        "choices": {
+          "players": "Send your biggest star",
+          "focus": "Make {{country}} a priority",
+          "money": "Buy back a month",
+          "let-run": "Let it run"
+        }
+      },
+      "reversal-one-winner": {
+        "title": "{{country}} has stopped watching the end",
+        "body": "The same club keeps winning your flagship league. In {{country}} they now say who won before the season starts, and they are usually right.",
+        "choices": {
+          "rule": "Change a rule to even things out",
+          "flagship": "Open the season in {{country}}",
+          "money": "Pay for a better show",
+          "let-run": "Let it run"
+        }
+      },
+      "reversal-too-many-matches": {
+        "title": "{{country}} would like an evening off",
+        "body": "There is a match on every night in {{country}}, and people have begun to treat them like buses. If they miss one, there will be another.",
+        "choices": {
+          "rule": "Make matches easier to follow",
+          "focus": "Make {{country}} a priority",
+          "money": "Give away the quiet nights",
+          "let-run": "Let it run"
+        }
+      },
+      "reversal-hot-summers": {
+        "title": "It is too hot to play in {{country}}",
+        "body": "The summers have grown longer and the parks are empty by nine in the morning. People in {{country}} have found things to do indoors.",
+        "choices": {
+          "rule": "Make the game easier in the heat",
+          "focus": "Make {{country}} a priority",
+          "money": "Pay for shade and lights",
+          "let-run": "Let it run"
+        }
+      },
+      "reversal-no-space": {
+        "title": "{{country}} has run out of places to play",
+        "body": "The last open lots in {{country}}'s cities have become apartments. The apartments have a gym, and the gym has no room for your game.",
+        "choices": {
+          "rule": "Make the game fit a smaller space",
+          "focus": "Make {{country}} a priority",
+          "money": "Rent the rooftops",
+          "let-run": "Let it run"
+        }
+      },
+      "reversal-folk-game": {
+        "title": "{{country}} has remembered an old game of its own",
+        "body": "Grandparents in {{country}} are teaching a game nobody had played in fifty years. It has no league, no sponsors and a waiting list.",
+        "choices": {
+          "players": "Send your star to learn it",
+          "flagship": "Share your opening day with it",
+          "money": "Sponsor the revival",
+          "let-run": "Let it run"
+        }
       }
     },
     "arrived": "Already landed, whatever you choose:",
@@ -3053,7 +3133,15 @@
       "parents-sport": "Too old for the young in {{country}}",
       "ignored-small-countries": "{{country}} feels forgotten",
       "schools-choose-another": "{{country}}'s schools chose {{sport}}",
-      "one-of-yours": "{{country}}: {{sport}} has one of yours"
+      "one-of-yours": "{{country}}: {{sport}} has one of yours",
+      "host-country": "{{country}} is hosting: {{sport}}",
+      "short-format": "{{country}} loves short {{sport}}",
+      "shared-season": "{{country}}'s calendar is full: {{sport}}",
+      "one-winner": "{{country}} knows who will win",
+      "too-many-matches": "{{country}} has seen enough matches",
+      "hot-summers": "Too hot to play in {{country}}",
+      "no-space": "No room to play in {{country}}",
+      "folk-game": "{{country}} has revived an old game"
     },
     "growing_zero": "Growing, not yet across a border",
     "growing_one": "Growing, has reached {{count}} neighbor",

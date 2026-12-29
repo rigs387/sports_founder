@@ -656,6 +656,14 @@ export const REVERSAL_CAUSES = [
   "parents-sport",
   "ignored-small-countries",
   "schools-choose-another",
+  "host-country",
+  "short-format",
+  "shared-season",
+  "one-winner",
+  "too-many-matches",
+  "hot-summers",
+  "no-space",
+  "folk-game",
   "one-of-yours",
 ] as const;
 /** Whose personal story it is (GDD v1.49, src/sim/story-turns.ts). */
@@ -1284,6 +1292,15 @@ export const configFileSchema = z.strictObject({
         minRegionShare: unitInterval,
       }),
       schools: z.strictObject({ minRivalShare: unitInterval }),
+      shortFormat: z.strictObject({ minRivalShare: unitInterval }),
+      sharedSeason: z.strictObject({ minRivalShare: unitInterval }),
+      oneWinner: z
+        .strictObject({ titles: z.int().min(2), seasons: z.int().min(2) })
+        .refine((r) => r.seasons >= r.titles, { message: "seasons must not be below titles" }),
+      manyMatches: z.strictObject({ minMatches: z.int().min(1), minTier: leagueTierSchema }),
+      hotSummers: z.strictObject({ climates: z.array(climateSchema).min(1) }),
+      noSpace: z.strictObject({ minUrbanShare: unitInterval }),
+      folkGame: z.strictObject({ minOtherShare: unitInterval }),
     }),
     championships: z.strictObject({
       field: z.int().min(2),

@@ -75,7 +75,7 @@ export async function verifyReversals(
     await click(".save-dialog header button");
     await click(".game-nav [data-view=world]");
 
-    const ids = ["reversal-generational-star", "reversal-parents-sport", "reversal-holding"];
+    const ids = ["reversal-shared-season", "reversal-parents-sport", "reversal-holding"];
     const seen: Record<string, { text: string; choices: string[] }> = {};
     for (const id of ids) {
       seen[id] = await reach(id);

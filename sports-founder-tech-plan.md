@@ -2446,7 +2446,7 @@ controller, Steam, localization, sound) are outside this order.
    readable and gives item 1 a place to show. May be built while item 1 is being designed.
 3. **Broader negative events and personal stories,** tier-weighted. Mid-game tension is thin;
    rivals fighting each other (item 1) give the cards new facts to tell. Designed
-   2026-12-28 (GDD v1.49), build plan 2.40; not built.
+   2026-12-28 (GDD v1.49), build plan 2.40; built 2026-12-29.
 4. **Rival leagues, rival stars and culture** (GDD v1.46 stage c). Leagues on the simple league
    model on top of item 1's fan model; invented stars on the standouts model with an MVP at each
    rival championship, traditions born from rival facts, an Almanac Rival sports wing, the
@@ -2674,7 +2674,7 @@ Band limits, list lengths and the discovery share are in `content/map.yaml` `len
 ### 2.40 Build Plan: Reversals and Personal Stories (GDD v1.49)
 
 Designed 2026-12-28 in three topics from interactive mockups (GDD "Reversals: when the world pushes
-back", "Personal stories", "Fan stories"). Steps 1–2 built 2026-12-28, steps 3–7 built 2026-12-29; step 8 not built. Sizes below are
+back", "Personal stories", "Fan stories"). Steps 1–2 built 2026-12-28, steps 3–8 built 2026-12-29. Sizes below are
 starting points for tuning; every one is config.
 
 What the code says, and why it matters:
@@ -2848,6 +2848,38 @@ Steps:
    challenged. A test plays the same campaign with and without them and gets the same state.
 8. **More causes and the final pass.** The remaining eight causes, a second tuning run with stories
    on, documents and dashboard.
+   **Built 2026-12-29.** Eight causes, each with its card, its fact (config `reversals.facts`,
+   `causeHolds`) and, where it offers one, its rule wants:
+   - rivals' triumphs: hosting (without winning; a host who won has its own card), a short new format
+     (the rival's game is not short already), two rivals sharing one season (both followed by 20%,
+     not fighting each other there; told about the bigger);
+   - own success: one club always winning (3 of the flagship's last 5 titles; told abroad), too many
+     matches (34 a club, in countries with an Elite league);
+   - the wider world: hot summers (a sport played on grass or in the street, tropical or arid
+     countries), no space to play (not a small or street game, 80% urban), a revived folk game
+     ("other sports" followed by 5%). Heat and lack of space spread only where they are true.
+   - *Tuning* (builder, 12 typical anchors × 3 seeds, 340 turns, one run each):
+
+     | | Won | Win year | #1 lost before the win | Stretches with a big market 10% down | Reversals | Directors kept / let go |
+     |---|---|---|---|---|---|---|
+     | step 7 | 22 of 36 | 71.9 | 50% | 26% | 353 | 144 / 7 |
+     | eight new causes, keeping someone costs 3× | 23 | 73 | 56% | 25% | 349 | 138 / 10 |
+     | final settings | 23 | 73 | 58% | 36% | 463 | 93 / 52 |
+     | even more reversals (not kept) | 21 | 72 | 58% | 36% | 510 | 102 / 42 |
+
+     Final settings: 30% a year for each quiet year (was 15%), two at once from 40% of the best
+     rival's Fandom Score (was 60%), three from 70% (was 85%); a director kept on costs five
+     salaries (was one), the heir's opening day 15% of a season's gate (was 5%).
+   - *Acceptance:* the win and the contest stay in their bands; no answer is almost always chosen
+     (money 34%, let run 27%, focus 24%, flagship 10%, a star 5%). **Not met:** 36% of five-year
+     stretches lose ground, not most; with nobody answering it was 61% (step 2), and starting more
+     reversals does not raise it. The size of an unanswered one was not measured again: its numbers
+     have not changed since step 1.
+   - **The rule answer stays as it is** (decided 2026-12-29: with the rules as they are now, changing
+     one is not meant to be a better answer). It is chosen once in 463. Its usual purist backlash falls on every
+     country while the reversal is one region: late in a campaign the card offers to win back about
+     half of 140–230 million fans for about 150 million hardcore fans turned casual. A backlash of a
+     fifth was tried and still lost to a focus slot. The bot does not count the new rule's own fit.
 
 Old saves: reversals and stories start empty, so a format 38 save still loads.
 

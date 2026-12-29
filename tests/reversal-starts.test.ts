@@ -140,6 +140,113 @@ describe("what may start", () => {
     expect(holds(withLeague({}, ["chile"]), "ignored-small-countries", "chile")).toBe(false);
   });
 
+  it("a rival's hosting, a shorter game and a shared calendar each need their facts", () => {
+    const edition = {
+      sportId: "baseball",
+      quarter: FROM,
+      hostId: "japan",
+      championId: "south-korea",
+      runnerUpId: "japan",
+      underdogId: null,
+    };
+    const hosted = (championId: string): GameState => ({
+      ...state,
+      reversals: { ...state.reversals, championships: [{ ...edition, championId }] },
+    });
+    expect(holds(hosted("south-korea"), "host-country", "japan", "baseball")).toBe(true);
+    // A host who won has the better story, and it is told once.
+    expect(holds(hosted("japan"), "host-country", "japan", "baseball")).toBe(false);
+    const withLength = (matchLength: "short" | "long"): GameState => ({
+      ...state,
+      rivals: state.rivals.map((r) => ({ ...r, genome: { ...r.genome, matchLength } })),
+    });
+    expect(holds(withLength("long"), "short-format", "india", "cricket")).toBe(true);
+    expect(holds(withLength("short"), "short-format", "india", "cricket")).toBe(false);
+    // Told about the bigger of two big rivals, never the smaller.
+    const big = ["soccer", "basketball"].map((id) => state.sports.findIndex((s) => s.id === id));
+    const people = world.countries[countryIndex(world, "spain")]?.population ?? 0;
+    const shares = (other: number): GameState => ({
+      ...state,
+      countries: state.countries.map((c) =>
+        c.countryId === "spain"
+          ? {
+              ...c,
+              fans: c.fans.map((f, s) => ({
+                ...f,
+                casual: s === big[0] ? people * 0.4 : s === big[1] ? people * other : 0,
+                hardcore: 0,
+              })),
+            }
+          : c,
+      ),
+    });
+    expect(holds(shares(0.3), "shared-season", "spain", "soccer")).toBe(true);
+    expect(holds(shares(0.3), "shared-season", "spain", "basketball")).toBe(false);
+    expect(holds(shares(0.05), "shared-season", "spain", "soccer")).toBe(false);
+  });
+
+  it("one winner and too many matches are read from the flagship's recorded seasons", () => {
+    const league = state.countries[countryIndex(world, "brazil")]?.league;
+    if (!league) throw new Error("the anchor has a league");
+    const row = { clubId: 1, played: 0, won: 0, drawn: 0, lost: 0 };
+    const seasons = (champions: number[], played: number): GameState => ({
+      ...state,
+      countries: state.countries.map((c) =>
+        c.countryId === "chile" ? { ...c, league: { ...league, tier: "elite" } } : c,
+      ),
+      flagship: {
+        ...state.flagship,
+        seasons: champions.map((championId) => ({
+          championId,
+          standings: [{ ...row, played }],
+        })) as unknown as GameState["flagship"]["seasons"],
+      },
+    });
+    const { titles, seasons: window } = facts.oneWinner;
+    const others = Array.from({ length: window - titles }, (_, i) => i + 10);
+    const dynasty = [...others, ...Array<number>(titles).fill(1)];
+    const { minMatches } = facts.manyMatches;
+    expect(holds(seasons(dynasty, 10), "one-winner", "chile")).toBe(true);
+    expect(holds(seasons([20, ...others, 1, 1], 10), "one-winner", "chile")).toBe(false);
+    // Never at the seat: there they are proud of it.
+    expect(holds(seasons(dynasty, 10), "one-winner", "brazil")).toBe(false);
+    expect(holds(seasons([1], minMatches), "too-many-matches", "chile")).toBe(true);
+    expect(holds(seasons([1], minMatches - 1), "too-many-matches", "chile")).toBe(false);
+    expect(holds(state, "too-many-matches", "chile")).toBe(false);
+  });
+
+  it("heat, crowded cities and an old game follow the sport's own rules and the country", () => {
+    const played = (change: Partial<GameState["genome"]>): GameState => ({
+      ...state,
+      genome: { ...state.genome, ...change },
+    });
+    expect(holds(played({ surface: "grass" }), "hot-summers", "india")).toBe(true);
+    expect(holds(played({ surface: "grass" }), "hot-summers", "norway")).toBe(false);
+    expect(holds(played({ surface: "indoor" }), "hot-summers", "india")).toBe(false);
+    const field = { surface: "grass", footprint: "large" } as const;
+    expect(holds(played(field), "no-space", "japan")).toBe(true);
+    expect(holds(played(field), "no-space", "india")).toBe(false);
+    expect(holds(played({ ...field, footprint: "small" }), "no-space", "japan")).toBe(false);
+    const other = state.sports.findIndex((s) => s.kind === "other");
+    const revived = (share: number): GameState => ({
+      ...state,
+      countries: state.countries.map((c, i) => ({
+        ...c,
+        fans: c.fans.map((f, s) =>
+          s === other
+            ? {
+                ...f,
+                casual: 0,
+                hardcore: Math.ceil((world.countries[i]?.population ?? 0) * share),
+              }
+            : f,
+        ),
+      })),
+    });
+    expect(holds(revived(facts.folkGame.minOtherShare), "folk-game", "chile")).toBe(true);
+    expect(holds(revived(0.01), "folk-game", "chile")).toBe(false);
+  });
+
   it("a home win and an underdog's run need a recorded championship, and a recent one", () => {
     const edition = {
       sportId: "baseball",

@@ -111,8 +111,8 @@ function stageReversals(state: GameState, world: World): GameState {
   });
   staged = { ...staged, reversals: { ...staged.reversals, running } };
   staged = startReversal(staged, world, {
-    causeId: "generational-star",
-    sportId: "basketball",
+    causeId: "shared-season",
+    sportId: "soccer",
     countryId: "spain",
   });
   return endTurn(staged, world);

@@ -894,7 +894,7 @@ the game does not stop that, it makes them play differently.
 - **Negative events** (scandals, star injuries, rival coups) occur throughout and grow more
   frequent at higher PP tiers, reinforcing growing pains and feeding late-game pressure.
 - **Reversals: when the world pushes back** (topic 1 decided 2026-12-28 from an interactive mockup,
-  tech plan 2.40; they start, run and can be answered, and the map marks are next). The designer's
+  tech plan 2.40; built 2026-12-29). The designer's
   playtest: the game feels thin where victory feels
   inevitable. Measured on three builder campaigns: from turn 40 to turn 100 no country of the 213
   lost ground over any five years, and almost none did until about turn 180. Reversals fill that
@@ -936,6 +936,18 @@ the game does not stop that, it makes them play differently.
     - their parents' sport: a rule change, or a star (let the young in free);
     - ignored small countries: the flagship, or a focus slot (share the money);
     - schools choosing another sport: a rule change, or a focus slot (give schools the gear).
+  - *The other eight causes* (built 2026-12-29, tech plan 2.40 step 8; the pairings follow the first
+    eight and have not been reviewed by the designer):
+    - hosting: the flagship, or a focus slot (rent the new stadiums);
+    - a short new format: a rule change, or the flagship (buy the evening slot);
+    - two rivals sharing one season: a star, or a focus slot (buy back a month);
+    - one club always winning: a rule change, or the flagship (pay for a better show);
+    - too many matches: a rule change, or a focus slot (give away the quiet nights);
+    - hot summers: a rule change, or a focus slot (pay for shade and lights);
+    - no space to play: a rule change, or a focus slot (rent the rooftops);
+    - a revived folk game: a star, or the flagship (sponsor the revival).
+  - *A rule change stays a costly answer* (decided 2026-12-29): the usual backlash in every country,
+    paid again at the turning point, though bots almost never find it worth it.
   - *What each takes:* a focus slot held there for 4 years; the flagship's opening month, with some
     gate and some hardcore fans lost at the seat; the year's rule change, with the usual purist
     backlash; the biggest star away for a season, their club playing without them.

@@ -652,7 +652,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `{{Voice}}`, past tense after the voice. The UI is `src/renderer/src/fans/FanVoice.tsx`: the card's
   section and the bubble, a child of `WorldMap` placed by the scene's `--pin-x`/`--pin-y`
   (`pinned`). Smoke: `src/main/fan-smoke.ts` (`SF_SMOKE_ONLY=fans`).
-- Reversals (GDD v1.49, tech plan 2.40; steps 1–5 built) are `src/sim/reversals.ts` and
+- Reversals (GDD v1.49, tech plan 2.40; built) are `src/sim/reversals.ts` and
   `GameState.reversals` (their own random stream, `running`, `quietSince`, `championships`, `marks`). Config `reversals`: a cause (with a
   rival or not), a 12-year strength curve, sizes and spread. `stepQuarter` reads
   `rivalSurge` (into `rivalConversionBoosts`) and `playerHold` (the player's conversion, churn and
@@ -660,7 +660,9 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `reversalNeighbors` (land borders, sea links, the same first language: Japan has only sea links)
   and drops finished ones. `src/sim/reversal-starts.ts` starts them from `start.fromYear` (2040):
   the chance rises with each quiet year, places grow near #1, and a cause starts only where
-  `causeHolds` (true facts, config `facts`); a new cause goes in `REVERSAL_CAUSES` and there. It
+  `causeHolds` (true facts, config `facts`); sixteen causes can be drawn. A new one goes in `REVERSAL_CAUSES`,
+  config `causes` (and `answers.rules` if it offers a rule), `causeHolds`, a `reversal-<cause>` card
+  and its words, and `reversals.causes` in the locale file. It
   also draws each rival championship's host and finalists (`championships`). Landmarks:
   `reversalStarted`, `reversalSpread`, `reversalEnded`. Every run prints Reversals and Losing
   ground lines; `--no-reversals` switches them off for a comparison. `startReversal` forces one

@@ -741,15 +741,23 @@ reversals:
     - { id: parents-sport, rival: false, group: ownSuccess, weight: 1 }
     - { id: ignored-small-countries, rival: false, group: ownSuccess, weight: 1 }
     - { id: schools-choose-another, rival: true, group: widerWorld, weight: 1 }
+    - { id: host-country, rival: true, group: rivalTriumph, weight: 3 }
+    - { id: short-format, rival: true, group: rivalTriumph, weight: 1 }
+    - { id: shared-season, rival: true, group: rivalTriumph, weight: 1 }
+    - { id: one-winner, rival: false, group: ownSuccess, weight: 2 }
+    - { id: too-many-matches, rival: false, group: ownSuccess, weight: 1 }
+    - { id: hot-summers, rival: false, group: widerWorld, weight: 1 }
+    - { id: no-space, rival: false, group: widerWorld, weight: 1 }
+    - { id: folk-game, rival: false, group: widerWorld, weight: 1 }
     # Weight 0: never drawn, started only by a personal story (lifeStories).
     - { id: one-of-yours, rival: true, group: widerWorld, weight: 0 }
   start:
     fromYear: 2040
-    chancePerQuietYear: 0.15
+    chancePerQuietYear: 0.3
     places:
       - { fromRatio: 0, running: 1 }
-      - { fromRatio: 0.6, running: 2 }
-      - { fromRatio: 0.85, running: 3 }
+      - { fromRatio: 0.4, running: 2 }
+      - { fromRatio: 0.7, running: 3 }
     groups: { rivalTriumph: 3, ownSuccess: 2, widerWorld: 1 }
     minCountryShare: 0.1
     minRegionShare: 0.015
@@ -765,6 +773,19 @@ reversals:
     parentsSport: { minLeagueQuarters: 80 }
     ignoredSmall: { maxPopulation: 20000000, minRegionShare: 0.005 }
     schools: { minRivalShare: 0.2 }
+    # The later eight (tech plan 2.40 step 8). shortFormat: a rival whose game is not short already.
+    # sharedSeason: two rivals this big, not fighting each other there. oneWinner: a club with
+    # `titles` of the flagship's last `seasons`, told where the seat is not. manyMatches: the
+    # flagship's last season had minMatches a club, told where the league is at minTier or above.
+    # hotSummers: played outdoors on grass or in the street, in these climates. noSpace: a game that
+    # needs more than a small space, not a street game. folkGame: the "other sports" bucket's fans.
+    shortFormat: { minRivalShare: 0.2 }
+    sharedSeason: { minRivalShare: 0.2 }
+    oneWinner: { titles: 3, seasons: 5 }
+    manyMatches: { minMatches: 34, minTier: elite }
+    hotSummers: { climates: [tropical, arid] }
+    noSpace: { minUrbanShare: 0.8 }
+    folkGame: { minOtherShare: 0.05 }
   championships: { field: 16, sizePower: 0.5, hostBoost: 2, underdogRank: 8 }
   curve: { buildQuarters: 16, peakQuarters: 16, fadeQuarters: 16 }
   rival: { casualConversionBoost: 0.3, hardcoreConversionBoost: 0.6 }
@@ -795,6 +816,30 @@ reversals:
     focusQuarters: 16
     openingMonth: { gateCut: 0.08, hardcoreLoss: 0.02 }
     rules:
+      short-format:
+        - { axis: matchLength, toward: first }
+        - { axis: complexity, toward: first }
+        - { axis: scoring, toward: last }
+        - { axis: contact, toward: last }
+      one-winner:
+        - { axis: scoring, toward: first }
+        - { axis: complexity, toward: last }
+        - { axis: complexity, toward: first }
+      too-many-matches:
+        - { axis: matchLength, toward: first }
+        - { axis: complexity, toward: first }
+        - { axis: teamSize, toward: last }
+        - { axis: teamSize, toward: first }
+      hot-summers:
+        - { axis: matchLength, toward: first }
+        - { axis: contact, toward: first }
+        - { axis: teamSize, toward: last }
+        - { axis: teamSize, toward: first }
+      no-space:
+        - { axis: teamSize, toward: first }
+        - { axis: contact, toward: first }
+        - { axis: matchLength, toward: first }
+        - { axis: contact, toward: last }
       street-version:
         - { axis: teamSize, toward: first }
         - { axis: complexity, toward: first }
@@ -841,13 +886,13 @@ lifeStories:
   minRivalShare: 0.02
   worsen: 1.5
   pushQuarters: 40
-  director: { minQuarters: 12, freshQuarters: 4, minHardcore: 5000, keptSalary: 1, soften: 0.5 }
+  director: { minQuarters: 12, freshQuarters: 4, minHardcore: 5000, keptSalary: 5, soften: 0.5 }
   lateBloomer: { minSeasons: 8, maxAge: 32, strengthen: 1.5, fieldLevels: 3, fieldQuarters: 40 }
   heir:
     childAfterQuarters: 28
     windowQuarters: 40
     childAge: 14
-    openingDayGate: 0.05
+    openingDayGate: 0.15
     casualConversion: 1.15
     quarters: 40
 

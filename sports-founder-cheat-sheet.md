@@ -183,7 +183,7 @@ age out (yours and rivals', demoting to casual; rivals recruit replacements, you
 is exempt); pro leagues cost more and fall faster, with a minimum cost even in tiny countries;
 rivals defend hardest when you near #1.
 
-**Reversals (v1.49):** From 2040 another sport's triumph or the player's own success turns a region away for about 12 years. Eight causes, each with two answers that cost attention (focus slot, flagship's opening month, a rule, a star), one paid by the fund (a year of its income) and letting it run. Attention keeps about three quarters of the fans at risk, money half; at the turning point the same answers cost double and save less, and keeping an early answer going costs the same again. Attention can answer only one reversal at a time. Answered early it leaves a rivalry, let run a scar.
+**Reversals (v1.49):** From 2040 another sport's triumph or the player's own success turns a region away for about 12 years. Sixteen causes, each true where it starts, with two answers that cost attention (focus slot, flagship's opening month, a rule, a star), one paid by the fund (a year of its income) and letting it run. Attention keeps about three quarters of the fans at risk, money half; at the turning point the same answers cost double and save less, and keeping an early answer going costs the same again. Attention can answer only one reversal at a time. Answered early it leaves a rivalry, let run a scar.
 
 **Personal stories (v1.49):** From 2036, up to two at once: a director let go when the focus moves, a star made late, the head of the family's child. One choice: pay to keep them close, or let them go. They come back 4–7 years later, for you or for a rival, in one country. Cards tell the story so far; finished lives are in the Almanac.
 
