@@ -851,6 +851,25 @@ lifeStories:
     casualConversion: 1.15
     quarters: 40
 
+# Fan stories (GDD v1.49, tech plan 2.40 step 7): one invented regular speaks for a market, and
+# their words follow how the sport is doing there; no rule reads them. A market has one if it has a
+# league and minPopulation people (50 real markets), or is the birthplace, the seat or a focus
+# country, so small countries never repeat the same lines. They are met at an age in `age` and make
+# way for someone new at leaveAge. A market is growing or slipping when its Fandom Score moved by
+# changeShare over standings.directionYears, and neglected after neglectQuarters with no focus, seat,
+# promotion or youth build. When a mood changes the regular may speak on the map: one bubble every
+# bubble.gapQuarters, and a country once in countryGapQuarters. Each job has linesPerMood lines a
+# mood in the locale file (stands.lines).
+fanVoices:
+  minPopulation: 30000000
+  age: { min: 24, max: 48 }
+  leaveAge: 75
+  changeShare: 0.05
+  neglectQuarters: 20
+  bubble: { gapQuarters: 4, countryGapQuarters: 20 }
+  linesPerMood: 2
+  jobs: [cafe, taxi, teacher, barber, nurse, baker, bus, tailor, shop, post, mechanic, librarian]
+
 # The federation fund (GDD v1.44, tech plan 2.35 step 1): the sport's governing body, paying
 # for the world (focus launches, bailouts, the championship, cards abroad; step 2). Its money is in
 # the sim's cash unit. It starts with seedQuarters of the anchor's Amateur running cost; each

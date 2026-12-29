@@ -8,6 +8,7 @@ import { type DirectorsSnapshot, directorsSnapshot } from "./directors";
 import { type EventSnapshot, eventSnapshots } from "./events";
 import type { EventState } from "./events-state";
 import { type FamilyHeadSnapshot, familySnapshot } from "./family";
+import { type FanVoiceSnapshot, fanVoicesSnapshot } from "./fan-voices";
 import { fandomScore, localRank, type SportTotals, sportTotals } from "./fandom";
 import { activeClubs, broadcastEffects, type FlagshipSnapshot, flagshipSnapshot } from "./flagship";
 import { dominantRival, leverMultipliers, similarityEffect } from "./genome";
@@ -328,6 +329,8 @@ export interface TurnSnapshot {
   reversalMarks: ReversalMark[];
   /** Personal stories, finished then running (GDD v1.49, step 6). */
   lifeStories: LifeStorySnapshot[];
+  /** The regulars who speak for their markets now (GDD v1.49, step 7). */
+  fanVoices: FanVoiceSnapshot[];
   landmarkCount: number;
   events: EventSnapshot[];
   eventHistory: EventState["history"];
@@ -713,6 +716,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
     reversals: reversalsSnapshot(state, world),
     reversalMarks: state.reversals.marks.map((mark) => ({ ...mark })),
     lifeStories: lifeStoriesSnapshot(state, world),
+    fanVoices: fanVoicesSnapshot(state, world),
     landmarkCount: state.landmarks.length,
     flagship: flagshipSnapshot(state, world),
     identity: identitySnapshot(state, world),

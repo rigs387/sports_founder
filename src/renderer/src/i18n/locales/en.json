@@ -3209,5 +3209,352 @@
       "combat-sports": "combat sports"
     },
     "default": "If left unresolved, Next Turn chooses “{{choice}}”."
+  },
+  "stands": {
+    "heading": "From the stands",
+    "quote": "“{{line}}”",
+    "who": "{{name}}, {{age}}, {{job}}, {{place}}",
+    "open": "Open {{country}}",
+    "close": "Close",
+    "jobs": {
+      "cafe": "cafe owner",
+      "taxi": "taxi driver",
+      "teacher": "school teacher",
+      "barber": "barber",
+      "nurse": "nurse",
+      "baker": "baker",
+      "bus": "bus driver",
+      "tailor": "tailor",
+      "shop": "shopkeeper",
+      "post": "mail carrier",
+      "mechanic": "mechanic",
+      "librarian": "librarian"
+    },
+    "facts": {
+      "growing": "Growing: up {{change, number(style: percent)}} in five years",
+      "top": "#1: ahead of {{rival}}",
+      "top_alone": "#1 here",
+      "challenged": "Challenged: {{rival}} campaign under way",
+      "challenged_surge": "Challenged: {{rival}} surge under way",
+      "slipping": "Slipping: down {{change, number(style: percent)}} in five years",
+      "neglected_one": "Neglected: no attention for {{count}} year",
+      "neglected_other": "Neglected: no attention for {{count}} years",
+      "steady": "Steady: little change in five years",
+      "steady_new": "New here: too early to tell"
+    },
+    "lines": {
+      "cafe": {
+        "growing": [
+          "I open at four in the morning for the games. There were three of us. Now I need a second kettle.",
+          "Someone asked if the big table was free on game day. It hasn't been free since spring."
+        ],
+        "top": [
+          "A customer asked me to change the channel. The whole room turned around. They're a regular now.",
+          "I named a sandwich after the captain. It's my worst sandwich and it sells out."
+        ],
+        "challenged": [
+          "{{Voice}} sent me a free television. It only seemed to know one channel.",
+          "{{Voice}} paid for my new awning. I'm told it won't come down again."
+        ],
+        "slipping": [
+          "I took one scarf off the wall to clean it. Nobody asked where it went.",
+          "The big table is free on game day. I put flowers on it so it looks deliberate."
+        ],
+        "neglected": [
+          "I still open at four. Mostly I do the accounts.",
+          "The schedule on my wall is from another year. Nobody has noticed, including me."
+        ],
+        "steady": [
+          "Same faces, same table, same argument. I could pour it all with my eyes shut.",
+          "Two of them still owe me from the final. I bring it up at the final."
+        ]
+      },
+      "taxi": {
+        "growing": [
+          "Last year I explained the rules to every passenger. This year they correct me.",
+          "I used to turn the game down when someone got in. Now they ask me to turn it up."
+        ],
+        "top": [
+          "I had the game on and missed the airport exit. The passenger thanked me.",
+          "A driver cut me off, saw my pennant and waved me through."
+        ],
+        "challenged": [
+          "{{Voice}} offered to pay for a sign on my roof. I said the roof was taken. It isn't, but it will be.",
+          "Three fares this week got in talking about {{rival}}. I took the long way and changed the subject."
+        ],
+        "slipping": [
+          "Three passengers today asked for music instead. One of them was my own child.",
+          "I still have the game on. I just don't announce the score anymore."
+        ],
+        "neglected": [
+          "I have an old pennant on the mirror. People ask if it's an air freshener.",
+          "A passenger asked if they still play. I said yes. Then I checked."
+        ],
+        "steady": [
+          "Half my passengers want the score and half want quiet. I do the first half louder.",
+          "I know who won by how they shut the door."
+        ]
+      },
+      "teacher": {
+        "growing": [
+          "We had one ball between forty children. Now we have six balls and a waiting list.",
+          "The children picked teams at lunch. It took all of lunch."
+        ],
+        "top": [
+          "I asked the class to draw a hero. I got thirty-one captains and one dentist.",
+          "I gave homework on the night of the final. I won't be doing that again."
+        ],
+        "challenged": [
+          "{{Voice}} gave the school new equipment. It's very good equipment. That's the trouble.",
+          "A visitor came to talk to the children about {{rival}}. They brought stickers. I had chalk."
+        ],
+        "slipping": [
+          "Two of my best have changed sports. They told me gently, as if someone had died.",
+          "We have enough balls for everyone now. I'd rather we didn't."
+        ],
+        "neglected": [
+          "The balls are flat and the pump is on order. It has been on order since the last principal.",
+          "The children found our old trophy and asked what it was for."
+        ],
+        "steady": [
+          "Eleven of them play, as usual. The twelfth keeps score and is feared.",
+          "I still confiscate one ball a week. I have a system."
+        ]
+      },
+      "barber": {
+        "growing": [
+          "Everyone wants the captain's haircut. I tell them it's the captain's hair that does it.",
+          "I used to talk about the weather. I haven't checked the weather in months."
+        ],
+        "top": [
+          "I cut two hundred heads the day before the final. All the same way.",
+          "A man fell asleep in the chair and mumbled the score. He was right."
+        ],
+        "challenged": [
+          "{{Voice}} left a stack of magazines by my mirror. They're very glossy. I can't find mine.",
+          "A regular asked for a {{rival}} haircut. I didn't know there was one. I gave him the usual."
+        ],
+        "slipping": [
+          "People talk about their holidays again. I'd forgotten how long holidays are.",
+          "I took down one poster because of the damp. There isn't any damp."
+        ],
+        "neglected": [
+          "The poster by my mirror has faded so evenly that people think it's modern art.",
+          "The captain on my wall has retired twice since anyone looked up."
+        ],
+        "steady": [
+          "I hear the same four opinions every week. I could cut to them.",
+          "One chair loves the coach and one can't stand him. I keep them on different days."
+        ]
+      },
+      "nurse": {
+        "growing": [
+          "Somebody brought a radio onto the ward. Nobody has asked for the bell since.",
+          "We've started seeing sprained thumbs from it. I'm told that's a good sign."
+        ],
+        "top": [
+          "It was the quietest night of the year until the winning score. Then we had eleven sore throats.",
+          "A patient refused to be discharged until the end of the game. I said I'd get the forms at the end of the game."
+        ],
+        "challenged": [
+          "{{Voice}} donated a television to the waiting room. It came with its own remote and no batteries.",
+          "The new doctor follows {{rival}}. We're being very kind about it."
+        ],
+        "slipping": [
+          "The radio's still on the ward. Someone has turned it to a cooking show.",
+          "I used to swap shifts to see the games. Lately people don't ask why I'm free."
+        ],
+        "neglected": [
+          "I found our old supporters' banner in the linen room. It's very absorbent.",
+          "A patient asked when the next game was. The whole ward went quiet and then somebody guessed."
+        ],
+        "steady": [
+          "Half the night shift supports one club and half the other. The bandages are excellent.",
+          "We have it on low. It's good for everyone's blood pressure except mine."
+        ]
+      },
+      "baker": {
+        "growing": [
+          "I made one cake in the team's colors as a joke. I've made ninety since.",
+          "My aunt bought a shirt. She hates shirts."
+        ],
+        "top": [
+          "On finals day I sell out by seven. I've started having finals days whenever I like.",
+          "A child asked for a birthday cake shaped like the trophy. So did her grandfather."
+        ],
+        "challenged": [
+          "{{Voice}} ordered four hundred buns with their logo on. I've never seen a bun look so pleased with itself.",
+          "Somebody wanted a {{rival}} cake. I did it, but I didn't enjoy the icing."
+        ],
+        "slipping": [
+          "I made the usual twelve cakes for the opener. We've been eating cake all week.",
+          "The team colors aren't moving, so I've told people they're for a wedding."
+        ],
+        "neglected": [
+          "I still have the trophy cake tin. It turns out you can do a lasagna in it.",
+          "My blue icing expired. I didn't know it could."
+        ],
+        "steady": [
+          "Six cakes for a home game, three for an away game. It has never once been seven.",
+          "The same man buys the same roll before every game. I daren't change the recipe."
+        ]
+      },
+      "bus": {
+        "growing": [
+          "They've asked me to put on a second bus for home games. I've asked who's driving it.",
+          "People got on singing. By my stop I knew the words."
+        ],
+        "top": [
+          "I ran late on the night we won. Not one complaint. One proposal.",
+          "The whole top deck was in shirts. The bottom deck was saving for shirts."
+        ],
+        "challenged": [
+          "{{Voice}} bought the side of my bus. I drive on the other side of it, so I try not to look.",
+          "A group got on talking about {{rival}}. They had matching bags. That takes money."
+        ],
+        "slipping": [
+          "The game-day bus was half full. I drove slowly in case the other half was coming.",
+          "They've taken the second bus off. They told me by not telling me."
+        ],
+        "neglected": [
+          "I still announce the stadium stop. Someone asked me which stadium.",
+          "The game-day timetable is still up. It has a bird's nest behind it."
+        ],
+        "steady": [
+          "Full on the way there, quiet on the way back, or the other way around. It's never boring.",
+          "Same crowd, same seats. If one of them is ill, I hear about it for miles."
+        ]
+      },
+      "tailor": {
+        "growing": [
+          "A year ago I'd never sewn a number on a shirt. I've now run out of nines.",
+          "A bride asked if the lining could be in team colors. The groom asked if the outside could."
+        ],
+        "top": [
+          "I'm making a suit for a man who wants it to match his scarf. The scarf is winning.",
+          "Someone asked me to take in their lucky shirt without washing it. I charged extra."
+        ],
+        "challenged": [
+          "{{Voice}} wanted three hundred jackets by Friday. They paid on Monday. I'm only telling you the facts.",
+          "A customer brought a {{rival}} badge to sew on. I used a weak thread."
+        ],
+        "slipping": [
+          "I'm unpicking more badges than I'm sewing on. It's quicker work, and I don't like it.",
+          "I have a box of nines again."
+        ],
+        "neglected": [
+          "Someone left a team shirt for repair years ago. I repaired it. I've started to wear it.",
+          "The moths have found the scarves. At least somebody has."
+        ],
+        "steady": [
+          "The same knees, the same elbows, every season. Loyal people wear through at the same places.",
+          "One new shirt a month and one large argument about whether it needed pockets."
+        ]
+      },
+      "shop": {
+        "growing": [
+          "I ordered ten stickers and sold them before I'd found the tape. I've ordered a hundred.",
+          "Children come in to ask if the new cards are here. I've started saying good morning first."
+        ],
+        "top": [
+          "The team calendar outsold the ordinary calendar. The ordinary one had the right number of days.",
+          "I put up a sign saying we're closed for the final. A customer had already put one up."
+        ],
+        "challenged": [
+          "{{Voice}} gave me a display stand. It's twice the size of mine and it lights up.",
+          "{{Voice}} offered me a better price to move your cards off the counter. I'm still thinking. So are the cards."
+        ],
+        "slipping": [
+          "I've still got stickers from last season. I've still got people from last season, but fewer.",
+          "I moved the scarves to the back. Just for the space. There's a lot of space."
+        ],
+        "neglected": [
+          "The team mugs are three for one. Somebody bought one and asked to leave the other two.",
+          "A child asked what the logo was. I told a story. It ran a bit long."
+        ],
+        "steady": [
+          "I sell eleven scarves a winter. I order eleven scarves a winter. That's called business.",
+          "Cards on Tuesday, complaints about the cards on Wednesday."
+        ]
+      },
+      "post": {
+        "growing": [
+          "Every third parcel is a shirt. You can tell by how they answer the door.",
+          "A dog on my route has a team scarf. We get on much better now."
+        ],
+        "top": [
+          "I delivered on the morning after the final. Nobody signed their name properly.",
+          "There's a street on my route where every door is the same color. Two years ago it was three doors."
+        ],
+        "challenged": [
+          "I delivered nine hundred leaflets about {{rival}}. It's my job. I didn't fold them nicely.",
+          "{{Voice}} sent a gift box to every house on my route. They're heavy boxes. I noticed that."
+        ],
+        "slipping": [
+          "Fewer shirts in the parcels this year. More air fryers.",
+          "Somebody returned a season ticket. The envelope was very polite."
+        ],
+        "neglected": [
+          "I still carry a letter addressed to the supporters' club. The door is a nail salon.",
+          "The league's last letter here was a calendar. It was for the year before."
+        ],
+        "steady": [
+          "I know who follows which club by their mailbox. I say nothing. I say it with my eyebrows.",
+          "Season tickets come in March. I'm popular for one day, and it's plenty."
+        ]
+      },
+      "mechanic": {
+        "growing": [
+          "Nobody minds waiting anymore. They come early to watch it on my little screen.",
+          "A customer asked if I could fix it by game time. Now everyone asks that."
+        ],
+        "top": [
+          "I've repainted four cars in team colors this month. One was a hearse.",
+          "I had to push a car out of the garage so more people could stand in it."
+        ],
+        "challenged": [
+          "{{Voice}} offered me free oil for a year if I put up their sign. It's good oil. I walked around it twice.",
+          "A car came in full of {{rival}} equipment. I fixed the car. I did find the squeak, and I left it."
+        ],
+        "slipping": [
+          "I got a full day's work done during the game. I wasn't happy about it.",
+          "Someone asked me to take the team sticker off. It took the paint with it."
+        ],
+        "neglected": [
+          "The little screen has gone to my cousin's. He uses it for the goats.",
+          "There's an old flag under the bench. It's a very good flag for oil."
+        ],
+        "steady": [
+          "The brakes come first, then the season, then the bill. People like an order.",
+          "One customer only comes in after we lose. There's never anything wrong with the car."
+        ]
+      },
+      "librarian": {
+        "growing": [
+          "Somebody borrowed the rule book. There's a queue for the rule book.",
+          "We held a talk on the history of the sport. We'd put out nine chairs. People brought chairs."
+        ],
+        "top": [
+          "I shushed someone during the final. They showed me the score. I made a noise myself.",
+          "The captain's autobiography has been borrowed two hundred times. It's forty pages, and nine are photographs."
+        ],
+        "challenged": [
+          "{{Voice}} donated a shelf of books about {{rival}}. They donated the shelf as well. It's a nicer shelf than ours.",
+          "We've been offered a reading room named after {{rival}}. I said we'd look into it, slowly."
+        ],
+        "slipping": [
+          "The captain's book is back on the shelf. I keep putting it at eye level.",
+          "Four people came to the talk this year. One was looking for the toilets."
+        ],
+        "neglected": [
+          "The rule book hasn't been out in years. I read it at lunch. It's quite moving.",
+          "Someone asked for a book on the sport and I sent them to history. I didn't mean anything by it."
+        ],
+        "steady": [
+          "The rule book goes out twice a month and comes back with notes. The notes are getting better.",
+          "Two readers have been arguing in the margins of the yearbook since spring. I supply the pencil."
+        ]
+      }
+    }
   }
 }

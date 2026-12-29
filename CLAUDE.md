@@ -642,6 +642,16 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   also has "The story so far" and the Almanac's Lives. Every run prints a Personal stories line;
   `--no-reversals` switches stories off too. Smoke: `src/main/story-smoke.ts`
   (`SF_SMOKE_ONLY=stories`).
+- Fan stories (GDD v1.49, tech plan 2.40 step 7) are `src/sim/fan-voices.ts` and
+  `GameState.fanVoices` (own random stream, `regulars`, the last `bubble`), config `fanVoices`.
+  Presentation only: no rule may read them (a test plays a campaign with and without). `hasVoice`:
+  a league, and `minPopulation` people or the birthplace, seat or a focus slot. `readMarket` gives
+  the mood live, in order: slipping, challenged, top, growing, neglected, steady.
+  `updateFanVoices` runs in `endTurn` after `updateLifeStories`. Words are `stands.lines.<job>.<mood>`
+  in the locale file (`linesPerMood` each, checked by a test); a line uses only `{{rival}}` and
+  `{{Voice}}`, past tense after the voice. The UI is `src/renderer/src/fans/FanVoice.tsx`: the card's
+  section and the bubble, a child of `WorldMap` placed by the scene's `--pin-x`/`--pin-y`
+  (`pinned`). Smoke: `src/main/fan-smoke.ts` (`SF_SMOKE_ONLY=fans`).
 - Reversals (GDD v1.49, tech plan 2.40; steps 1–5 built) are `src/sim/reversals.ts` and
   `GameState.reversals` (their own random stream, `running`, `quietSince`, `championships`, `marks`). Config `reversals`: a cause (with a
   rival or not), a 12-year strength curve, sizes and spread. `stepQuarter` reads
@@ -735,7 +745,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   into a campaign begun with two, so every older save is refused with the usual "no migration"
   message. Format 38 (GDD v1.47, build plan 2.38 step 3) adds `CountryState.contests`; its
   migration from 37 gives every country an empty list. The next bump adds its migration from 38.
-  Reversals and personal stories joined format 38 without a bump: `deserializeSave` gives an older
+  Reversals, personal stories and fan stories joined format 38 without a bump: `deserializeSave` gives an older
   save none running.
 - The saves folder (GDD v1.35) is `savesFolder` in `src/main/save-files.ts`: Saved Games\Sports
   Founder on Windows. Each session save carries a `header` for the Load screen (the Campaign

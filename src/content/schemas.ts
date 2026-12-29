@@ -661,6 +661,16 @@ export const REVERSAL_CAUSES = [
 /** Whose personal story it is (GDD v1.49, src/sim/story-turns.ts). */
 export const LIFE_STORY_KINDS = ["director", "late-bloomer", "heir"] as const;
 export type LifeStoryKind = (typeof LIFE_STORY_KINDS)[number];
+/** How the sport is doing where a regular speaks (GDD v1.49, src/sim/fan-voices.ts). */
+export const FAN_MOODS = [
+  "growing",
+  "top",
+  "challenged",
+  "slipping",
+  "neglected",
+  "steady",
+] as const;
+export type FanMood = (typeof FAN_MOODS)[number];
 export type ReversalCause = (typeof REVERSAL_CAUSES)[number];
 export const REVERSAL_GROUPS = ["rivalTriumph", "ownSuccess", "widerWorld"] as const;
 export type ReversalGroup = (typeof REVERSAL_GROUPS)[number];
@@ -1371,6 +1381,22 @@ export const configFileSchema = z.strictObject({
       casualConversion: z.number().min(1),
       quarters: z.int().min(1),
     }),
+  }),
+  /** Fan stories (GDD v1.49, src/sim/fan-voices.ts): see content/config.yaml. */
+  fanVoices: z.strictObject({
+    minPopulation: z.int().min(0),
+    age: z
+      .strictObject({ min: z.int().min(18), max: z.int().min(18) })
+      .refine((range) => range.max >= range.min, { message: "max must not be below min" }),
+    leaveAge: z.int().min(19),
+    changeShare: z.number().positive(),
+    neglectQuarters: z.int().min(1),
+    bubble: z.strictObject({
+      gapQuarters: z.int().min(1),
+      countryGapQuarters: z.int().min(1),
+    }),
+    linesPerMood: z.int().min(1),
+    jobs: z.array(id).min(1),
   }),
   /** The federation fund (GDD v1.44, tech plan 2.35): see content/config.yaml. */
   federation: z.strictObject({

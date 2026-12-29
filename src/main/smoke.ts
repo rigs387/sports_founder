@@ -9,6 +9,7 @@ import { verifyTraditions } from "./culture-smoke";
 import { verifyDeals } from "./deals-smoke";
 import { verifyDirectors } from "./directors-smoke";
 import { verifyEvents } from "./event-smoke";
+import { verifyFans } from "./fan-smoke";
 import { verifyFlagship } from "./flagship-smoke";
 import { verifyRulebook } from "./identity-smoke";
 import { verifyLateRewards } from "./late-rewards-smoke";
@@ -143,6 +144,12 @@ async function run(
     if (errors.length) throw new Error(JSON.stringify(errors));
     return;
   }
+  if (process.env.SF_SMOKE_ONLY === "fans") {
+    const only = await verifyFans(win, outDir, filePrompts, screenshot);
+    console.log(`[smoke] ${JSON.stringify(only)}`);
+    if (errors.length) throw new Error(JSON.stringify(errors));
+    return;
+  }
   // `SF_SMOKE_ONLY=lenses` checks one step quickly while working on it; `npm run smoke` runs all.
   if (process.env.SF_SMOKE_ONLY === "lenses") {
     const only = await verifyLenses(win, outDir, filePrompts, screenshot);
@@ -214,6 +221,8 @@ async function run(
   const reversals = await verifyReversals(win, outDir, filePrompts, screenshot);
   // Personal stories (GDD v1.49) on a staged late-game save.
   const stories = await verifyStories(win, outDir, filePrompts, screenshot);
+  // Fan stories (GDD v1.49): a regular speaks on the map and on the country card.
+  const fans = await verifyFans(win, outDir, filePrompts, screenshot);
   // Rival news, direction and fights between rivals (GDD v1.47 topic 5) on the late-game save.
   const rivalNews = await verifyRivalNews(win, outDir, filePrompts, screenshot);
   // The map lenses (GDD v1.48), at turn 40 and late in the same campaign.
@@ -223,6 +232,7 @@ async function run(
   const report = {
     passed,
     stories,
+    fans,
     autoCollectAtStart,
     turnsPlayed: TURNS_TO_PLAY,
     before,

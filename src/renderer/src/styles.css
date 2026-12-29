@@ -41,6 +41,7 @@
      Told apart from every sport, the land and the rings by the dataviz validator (2026-12-29). */
   --reversal: #74154f;
   --story: #7a4fc0;
+  --fan: #0b6071;
   /* The map lenses (GDD v1.48, src/renderer/src/lens/lens.ts), checked with the dataviz validator. */
   --lens-none: #f1f0e6;
   --lens-fog: #667b8c;

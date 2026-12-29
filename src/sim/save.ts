@@ -7,6 +7,7 @@ import {
   dealDemandSchema,
   dealSlotSchema,
   escalationLevelSchema,
+  FAN_MOODS,
   formatPath,
   GENOME_AXES,
   genomeSchema,
@@ -20,6 +21,7 @@ import {
   traditionTypeSchema,
 } from "../content";
 import { eventStateSchema, LEGACY_GOAL_IDS } from "./events-state";
+import { newFanVoices } from "./fan-voices";
 import { invariantsOf } from "./invariants";
 import { newLifeStories } from "./life-stories";
 import { newReversals } from "./reversals";
@@ -1178,6 +1180,27 @@ const gameStateSchema = z.strictObject({
       finished: z.array(lifeStorySchema),
     })
     .optional(),
+  // So did the regulars (step 7).
+  fanVoices: z
+    .strictObject({
+      rng: z.array(z.number()).min(1),
+      regulars: z.array(
+        z.strictObject({
+          countryId: z.string().min(1),
+          name: z.string().min(1),
+          job: z.string().min(1),
+          place: z.string().min(1),
+          ageWhenMet: count,
+          metQuarter: count,
+          tendedQuarter: count,
+          mood: z.enum(FAN_MOODS),
+          moodQuarter: count,
+          bubbleQuarter: count.nullable(),
+        }),
+      ),
+      bubble: z.strictObject({ countryId: z.string().min(1), quarter: count }).nullable(),
+    })
+    .optional(),
 });
 
 const saveFileSchema = z.strictObject({
@@ -1265,6 +1288,7 @@ export function deserializeSave(text: string, world: World): GameState {
     ...loaded,
     reversals: loaded.reversals ?? newReversals(loaded.seed),
     lifeStories: loaded.lifeStories ?? newLifeStories(loaded.seed),
+    fanVoices: loaded.fanVoices ?? newFanVoices(loaded.seed),
   };
   const problems = invariantsOf(state, world);
   if (problems.length > 0) {

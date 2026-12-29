@@ -32,6 +32,8 @@ interface Props {
   lensFacts?: ReactNode;
   /** The reversals running here and the mark one left (GDD v1.49). */
   reversalLines?: ReactNode;
+  /** The market's regular (GDD v1.49), where it has one. */
+  fan?: ReactNode;
   /** Traditions (GDD v1.22): the ones held here, and rivals' flavor traditions here. */
   culture?: CultureSnapshot;
   /** Hall of Fame players from here (GDD v1.31), by name. */
@@ -56,6 +58,7 @@ export function CountryCard({
   leagueControls,
   lensFacts,
   reversalLines,
+  fan,
   culture,
   inductees = [],
   youth,
@@ -162,6 +165,7 @@ export function CountryCard({
             {change === null ? t("map.firstTurn") : t("map.change", { value: change * 100 })}
           </span>
         </div>
+        {fan}
         {lensFacts}
         {children}
         <svg

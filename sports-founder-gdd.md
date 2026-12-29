@@ -970,10 +970,18 @@ the game does not stop that, it makes them play differently.
   - *How many:* up to two at once, about a card every two or three years.
   - *Remembering:* each card carries "The story so far", with the player's choice. Finished lives are
     kept in the Almanac.
-- **Fan stories** (decided 2026-12-28; the look waits for its own mockup). Ordinary invented fans,
+- **Fan stories** (decided 2026-12-28; the look decided from a mockup and built 2026-12-29, tech plan 2.40). Ordinary invented fans,
   such as a bar owner in Busan, are pure content: no choice, no reward, no effect. What they say
   follows how the sport is doing in their market (growing, #1, challenged, slipping, neglected), so
   they work as an indicator of it.
+  - *Where:* on the country card, and one bubble on the map in a turn a market's state changes.
+  - *Who:* one regular a market, who ages over the years until someone new takes over.
+  - *How plainly:* their words, with a small label giving the state and the real fact behind it.
+  - *Which markets:* every large market with a league (30 million people or more, 50 countries), plus
+    the birthplace, the seat and the focus countries at any size. The designer picked every market
+    with a league but expected small countries to become tedious, so those stay quiet.
+  - *As built:* a sixth state, steady, for when nothing is happening; a bubble at most once a year,
+    and each country at most once in five years.
 - **The flagship season as cards (decided 2026-10-03).** The flagship's results reach the
   player through the event system, built only from the recorded season summary.
   - *A champion moment every season.* It names the champion and runner-up and carries a PP

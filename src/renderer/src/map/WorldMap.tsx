@@ -3,7 +3,7 @@ import "pixi.js/unsafe-eval";
 import { Application, useApplication } from "@pixi/react";
 import { Container, type FederatedPointerEvent, Graphics, Sprite, Text, Texture } from "pixi.js";
 import { Viewport } from "pixi-viewport";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { MapPolygon } from "../../../content/map";
 import type { TurnSnapshot } from "../../../sim";
@@ -64,6 +64,9 @@ interface Props {
   rivals: boolean;
   onSelect: (id: string) => void;
   onHover: (hover: MapHover | null) => void;
+  /** The country a bubble points at (GDD v1.49), which `children` draws at --pin-x and --pin-y. */
+  pinned: string | null;
+  children?: ReactNode;
 }
 interface SceneProps extends Props {
   host: HTMLElement;
@@ -585,6 +588,16 @@ function MapScene(props: SceneProps) {
         host.dataset.selectedX = String(screen.x);
         host.dataset.selectedY = String(screen.y);
       }
+      // A bubble's market on screen: hidden once it is off the map or behind the country card.
+      const pin = latest.current.pinned ? geometry.markets[latest.current.pinned]?.center : null;
+      const at = pin && viewport.toScreen(...pin);
+      if (at) {
+        host.style.setProperty("--pin-x", `${at.x.toFixed(1)}px`);
+        host.style.setProperty("--pin-y", `${at.y.toFixed(1)}px`);
+        host.style.setProperty("--pin-room", `${mapWidth()}px`);
+      }
+      const seen = at && at.x > 0 && at.x < mapWidth() && at.y > 0 && at.y < host.clientHeight;
+      host.dataset.pin = !at || !seen ? "off" : at.y < host.clientHeight / 2 ? "below" : "above";
       host.dataset.camera = `${viewport.x.toFixed(2)},${viewport.y.toFixed(2)},${viewport.scale.x.toFixed(3)}`;
       host.dataset.zoom = String(viewport.scale.x / baseScale);
       host.dataset.hitTargetPixels = String(settings.hitTargetPixels);
@@ -825,7 +838,7 @@ function MapScene(props: SceneProps) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the scene reads the latest pointed country
   useEffect(() => {
     controller.current?.point();
-  }, [props.pointed]);
+  }, [props.pointed, props.pinned]);
   useEffect(() => {
     controller.current?.command(props.command);
   }, [props.command]);
@@ -875,6 +888,7 @@ export function WorldMap(props: Props) {
           />
         </Application>
       )}
+      {ready && !failed && props.children}
       {(!ready || failed) && (
         <div className="map-loading" role="status">
           {t(failed ? "map.failed" : "map.loading")}

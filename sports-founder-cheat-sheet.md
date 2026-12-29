@@ -187,6 +187,8 @@ rivals defend hardest when you near #1.
 
 **Personal stories (v1.49):** From 2036, up to two at once: a director let go when the focus moves, a star made late, the head of the family's child. One choice: pay to keep them close, or let them go. They come back 4–7 years later, for you or for a rival, in one country. Cards tell the story so far; finished lives are in the Almanac.
 
+**Fan stories (v1.49):** In each large market with a league, and wherever your attention is, one regular says how the sport is doing there: growing, #1, challenged, slipping, neglected or steady, with the real fact below. On the country card, and about once a year as a bubble on the map. No effect.
+
 **Leagues:** One top league per country, forming at a hardcore threshold and rising through
 Amateur → Semi-Pro → Professional → Elite (player-chosen promotion). One player-assigned flagship
 league worldwide, and the player is its commissioner: it starts at the anchor and is the only league

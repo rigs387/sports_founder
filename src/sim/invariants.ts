@@ -4,6 +4,7 @@ import { QUARTERS_PER_YEAR } from "./calendar";
 import { cultureProblems } from "./culture";
 import { dealProblems } from "./deals";
 import { eventProblems } from "./events";
+import { fanVoiceProblems } from "./fan-voices";
 import { flagshipProblems } from "./flagship";
 import { forkOf } from "./growth";
 import { hallProblems } from "./hall-of-fame";
@@ -46,6 +47,7 @@ export function invariantsOf(state: GameState, world: World): string[] {
     ...reversalsProblems(state, world),
     ...answerProblems(state, world),
     ...lifeStoryProblems(state, world),
+    ...fanVoiceProblems(state, world),
   ];
 
   if (!Number.isInteger(state.turn) || state.turn < 1)

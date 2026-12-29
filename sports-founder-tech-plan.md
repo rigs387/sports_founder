@@ -2674,7 +2674,7 @@ Band limits, list lengths and the discovery share are in `content/map.yaml` `len
 ### 2.40 Build Plan: Reversals and Personal Stories (GDD v1.49)
 
 Designed 2026-12-28 in three topics from interactive mockups (GDD "Reversals: when the world pushes
-back", "Personal stories", "Fan stories"). Steps 1–2 built 2026-12-28, steps 3–6 built 2026-12-29; steps 7–8 not built. Sizes below are
+back", "Personal stories", "Fan stories"). Steps 1–2 built 2026-12-28, steps 3–7 built 2026-12-29; step 8 not built. Sizes below are
 starting points for tuning; every one is config.
 
 What the code says, and why it matters:
@@ -2841,6 +2841,11 @@ Steps:
      the harmful returns are seldom seen (7 surges started, 11 strengthened).
 7. **Fan stories.** A mockup first. Then invented fans whose words are chosen by their market's state,
    read-only: no rule reads them.
+   **Built 2026-12-29.** `src/sim/fan-voices.ts`, config `fanVoices`, words in `stands` in the
+   locale file (12 jobs × 6 moods × 2 lines). Mockup picks: a for all four, with small countries
+   left out (GDD). Two builder campaigns of 340 turns: about 55 regulars from the 2040s, about 70
+   bubbles a campaign, and from 2066 about a third of readings neglected, a fifth to a third #1, a fifth
+   challenged. A test plays the same campaign with and without them and gets the same state.
 8. **More causes and the final pass.** The remaining eight causes, a second tuning run with stories
    on, documents and dashboard.
 

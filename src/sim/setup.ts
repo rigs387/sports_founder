@@ -5,6 +5,7 @@ import { newCulture } from "./culture";
 import { newDirectors } from "./directors";
 import { emptyEvents } from "./events-state";
 import { campaignSports, startingFans } from "./fan-model";
+import { newFanVoices } from "./fan-voices";
 import { newFederation } from "./federation";
 import { newFlagship } from "./flagship";
 import { newGrowth } from "./growth";
@@ -100,6 +101,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     | "federation"
     | "reversals"
     | "lifeStories"
+    | "fanVoices"
   > = {
     seed: setup.seed,
     rng: createRngState(setup.seed),
@@ -156,6 +158,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     ),
     reversals: newReversals(setup.seed),
     lifeStories: newLifeStories(setup.seed),
+    fanVoices: newFanVoices(setup.seed),
   };
 }
 

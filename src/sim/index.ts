@@ -11,6 +11,7 @@ export * from "./directors";
 export * from "./events";
 export * from "./events-state";
 export * from "./family";
+export * from "./fan-voices";
 export * from "./fandom";
 export * from "./federation";
 export * from "./flagship";

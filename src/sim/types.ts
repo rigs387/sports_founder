@@ -5,6 +5,7 @@ import type {
   DealSlot,
   DirectorAsk,
   EscalationLevel,
+  FanMood,
   Genome,
   GrowthCategory,
   HealthLevel,
@@ -1210,6 +1211,34 @@ export interface GameState {
   reversals: ReversalsState;
   /** Personal stories, running and finished (GDD v1.49, tech plan 2.40 step 6). */
   lifeStories: LifeStoriesState;
+  /** The regulars who speak for their markets (GDD v1.49, tech plan 2.40 step 7): no rule reads them. */
+  fanVoices: FanVoicesState;
+}
+
+/** Fan stories (GDD v1.49; src/sim/fan-voices.ts). */
+export interface FanVoicesState {
+  /** Their own random stream. */
+  rng: number[];
+  /** One a country, in the order they were met; they stay while their market is quiet. */
+  regulars: FanRegular[];
+  /** The last bubble on the map: it shows in the turn that begins at this quarter. */
+  bubble: { countryId: string; quarter: number } | null;
+}
+
+export interface FanRegular {
+  countryId: string;
+  name: string;
+  /** A job id in config `fanVoices.jobs`. */
+  job: string;
+  place: string;
+  ageWhenMet: number;
+  metQuarter: number;
+  /** The last quarter the player looked after the market. */
+  tendedQuarter: number;
+  mood: FanMood;
+  moodQuarter: number;
+  /** The last time they spoke on the map. */
+  bubbleQuarter: number | null;
 }
 
 /** Personal stories (GDD v1.49; src/sim/life-stories.ts, story-turns.ts). */

@@ -61,6 +61,17 @@ const MID_GAME_TURN = 40;
   writeFileSync(join(outDir, "spend-drive.sfsave"), serializeSave(stageDrive(chosen, world)));
   writeFileSync(join(outDir, "reversal.sfsave"), serializeSave(stageReversals(chosen, world)));
   writeFileSync(join(outDir, "stories.sfsave"), serializeSave(stageStories(chosen, world)));
+  // A regular in South Korea speaks on the map this turn (GDD v1.49, step 7).
+  writeFileSync(
+    join(outDir, "fans.sfsave"),
+    serializeSave({
+      ...chosen,
+      fanVoices: {
+        ...chosen.fanVoices,
+        bubble: { countryId: "south-korea", quarter: chosen.quarter },
+      },
+    }),
+  );
 }
 
 /**

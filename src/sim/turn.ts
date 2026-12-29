@@ -6,6 +6,7 @@ import { breakDeals, offerDeals } from "./deals";
 import { syncDirectors } from "./directors";
 import { offerEvents, settleEvents } from "./events";
 import { updateFamily } from "./family";
+import { updateFanVoices } from "./fan-voices";
 import { NO_FLOWS } from "./federation";
 import { closeOffseason, returnSeatIfFolded, settleOrphanedSeat } from "./flagship";
 import { evaluateLeagues } from "./leagues";
@@ -125,6 +126,8 @@ export function endTurn(state: GameState, world: World): GameState {
   next = updateFamily(next, world);
   // Personal stories come back, end and start from the turn's facts (GDD v1.49).
   next = updateLifeStories(next, world);
+  // The regulars read how their markets are doing (GDD v1.49); nothing reads them back.
+  next = updateFanVoices(next, world);
   // The birthplace outlived with the seat in it: where the seat goes (GDD v1.40).
   // A failing seat club's owners may ask to move, after the season cards (GDD v1.41).
   return offerRelocation(

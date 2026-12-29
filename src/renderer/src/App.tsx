@@ -11,6 +11,7 @@ import { bigMoments, EventLayer } from "./components/EventPopup";
 import { FocusControls } from "./components/FocusControls";
 import { LeagueControls } from "./components/LeagueControls";
 import { SaveLoadControls } from "./components/SaveLoadControls";
+import { FanBubble, FanOnCard, useFanBubble } from "./fans/FanVoice";
 import { FlagshipScreen } from "./flagship/FlagshipScreen";
 import { BackedStars } from "./flagship/StarsPanel";
 import { GrowthScreen } from "./growth/GrowthScreen";
@@ -44,6 +45,7 @@ export function App() {
     dispatchAction,
     campaignRevision,
   } = useGameStore();
+  const fan = useFanBubble(snapshot, selectedCountryId);
   const [command, setCommand] = useState<MapCommand>({ kind: "home", serial: 0 });
   const [hover, setHover] = useState<MapHover | null>(null);
   const [patterns, setPatterns] = useState(false);
@@ -398,7 +400,17 @@ export function App() {
             rivals={rivals}
             onSelect={selectCountry}
             onHover={setHover}
-          />
+            pinned={fan.voice?.countryId ?? null}
+          >
+            {fan.voice && (
+              <FanBubble
+                voice={fan.voice}
+                names={names}
+                onOpen={() => selectCountry(fan.voice?.countryId ?? null)}
+                onClose={fan.close}
+              />
+            )}
+          </WorldMap>
         )}
         {names && (
           <ReversalStrip
@@ -550,6 +562,7 @@ export function App() {
             reversalLines={
               <ReversalLines countryId={selected.countryId} snapshot={snapshot} names={names} />
             }
+            fan={<FanOnCard countryId={selected.countryId} snapshot={snapshot} names={names} />}
             lensFacts={
               view && (
                 <section className="lens-card">
