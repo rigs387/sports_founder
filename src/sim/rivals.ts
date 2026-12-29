@@ -5,6 +5,7 @@ import { campaignSports, startingFans } from "./fan-model";
 import { sportTotals } from "./fandom";
 import { optionNetDelta } from "./hints";
 import { landmarks } from "./records";
+import { isCornered, isRebuilding } from "./rival-leagues";
 import { driftSteps } from "./rules";
 import { outboundStrengths, unblockedMediaReach } from "./spread";
 import {
@@ -47,6 +48,10 @@ import {
 // matters more, and spend there first among fronts at the same level.
 // Near #1 a rival may also reclaim (GDD v1.17): where it was the incumbent and is Entrenched, it
 // wins back a share of the player's hardcore fans each quarter while the reclaim runs.
+// A rival's own leagues (GDD v1.50, src/sim/rival-leagues.ts): a country where its league is
+// Struggling or Near-Collapse comes before every other front, whatever its level; after a collapse
+// it buys no broadcast deal or sponsor lockout there until the league is back at its old tier. Its
+// worldwide budget never depends on its leagues.
 // Rival against rival (GDD v1.47 topic 2): a rival also escalates against any other rival gaining
 // hardcore fans on its ground, by the same ladder and from its one budget (`contests`, kept only
 // while escalated or pressed): ground taken, the target's hardcore above its 2026 level there,
@@ -307,7 +312,7 @@ function countermoveUseful(
     case "mediaBlitz":
     case "youthPrograms":
       return !hasCountermove(country, kind, sportId);
-    // Aimed only at the player until rival leagues exist (stage c).
+    // Aimed only at the player.
     case "broadcastDeal":
       return (
         target === null &&
@@ -484,29 +489,38 @@ export function stepRivals(
     type Front = {
       index: number;
       level: number;
+      cornered: boolean;
       target: { id: string; index: number } | null;
       base: number;
     };
+    const leagues = new Map(
+      before.rivalLeagues.flatMap((l) =>
+        l.sportId === rival.sportId ? [[l.countryId, l] as const] : [],
+      ),
+    );
     const fronts: Front[] = [];
     countries.forEach((country, index) => {
       // Its hardcore base there, weighted by the market's wealth (GDD v1.21).
       const base = (country.fans[sportIndex]?.hardcore ?? 0) * defenseWeight(world, index);
       const level = escalationIndex(country.defense[r]?.level ?? "none");
-      if (level > 0) fronts.push({ index, level, target: null, base });
+      const cornered = isCornered(leagues.get(country.countryId));
+      if (level > 0) fronts.push({ index, level, cornered, target: null, base });
       for (const contest of country.contests) {
         if (contest.sportId !== rival.sportId || contest.level === "none") continue;
         const targetIndex = sportIndexOf.get(contest.targetId) ?? -1;
         fronts.push({
           index,
           level: escalationIndex(contest.level),
+          cornered,
           target: { id: contest.targetId, index: targetIndex },
           base,
         });
       }
     });
-    // Highest level first; at a level, fronts against the player first (GDD v1.47 topic 2.2).
+    // A cornered league's country first, then highest level first; at a level, fronts against the player first (GDD v1.47 topic 2.2).
     fronts.sort(
       (a, b) =>
+        Number(b.cornered) - Number(a.cornered) ||
         b.level - a.level ||
         Number(a.target !== null) - Number(b.target !== null) ||
         b.base - a.base ||
@@ -526,6 +540,11 @@ export function stepRivals(
         for (const kind of order) {
           if (front.level < escalationIndex(moves[kind].minLevel)) continue;
           if (kind === "ruleCopying" && !copiesRules) continue;
+          if (
+            (kind === "broadcastDeal" || kind === "sponsorLockout") &&
+            isRebuilding(leagues.get(country.countryId))
+          )
+            continue;
           const copy =
             kind === "ruleCopying" && quarter >= rival.ruleCopyReadyQuarter
               ? ruleToCopy(world, before.genome, rival.genome, front.index, guard)

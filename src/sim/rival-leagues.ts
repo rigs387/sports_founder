@@ -1,4 +1,4 @@
-import { leagueTierIndex, revenuePerQuarter, stepHealth } from "./leagues";
+import { demoteHardcore, leagueTierIndex, revenuePerQuarter, stepHealth } from "./leagues";
 import { landmarks } from "./records";
 import {
   type Config,
@@ -28,7 +28,11 @@ import {
 // quarter, and improves a rung after calmQuarters below it. A league that collapses drops one tier
 // with costs at collapseCost × its target and a fresh reserve; it never folds. A Healthy league
 // climbs a tier after climbQuarters when its fans qualify, a fallen one included. Every number is config `rivalLeagues`; there is no randomness.
-// Step 1: nothing reads these leagues yet.
+// What trouble does (step 2): each rung down, and a collapse, turns the player's own shares of the
+// rival's hardcore fans there casual (leagues.health.demotionShare; no sport is handed them,
+// and never below turnover.floorShare of the population); a
+// cornered league's country comes first among the rival's fronts, and a fallen one buys no
+// broadcast deals or sponsor lockouts there until it is back (src/sim/rivals.ts).
 
 /** What a rival's fans in a country would pay a full-size league there, per quarter. */
 export function rivalLeagueIncome(world: World, countryIndex: number, fans: SportFans): number {
@@ -97,6 +101,32 @@ export function newRivalLeagues(
   );
 }
 
+/** Struggling or Near-Collapse: the rival defends that country before any other. */
+export function isCornered(league: RivalLeague | undefined): boolean {
+  return league !== undefined && league.health !== "healthy";
+}
+
+/** After a collapse, until the league is back at its old tier: no business countermoves there. */
+export function isRebuilding(league: RivalLeague | undefined): boolean {
+  return league !== undefined && league.fell !== null;
+}
+
+/** Trouble's demotion, never below the floor that holds for aging and poaching. */
+function troubledFans(
+  world: World,
+  countryIndex: number,
+  fans: SportFans,
+  share: number,
+): SportFans {
+  const population = world.countries[countryIndex]?.population ?? 0;
+  const floor = Math.ceil(world.config.turnover.floorShare * population);
+  const kept = Math.min(fans.hardcore, floor);
+  const after = demoteHardcore(fans, share);
+  return after.hardcore >= kept
+    ? after
+    : { ...fans, hardcore: kept, casual: fans.casual + fans.hardcore - kept };
+}
+
 /** How bad a league's money is: 0 Healthy, 1 Struggling, 2 Near-Collapse, 3 collapse. */
 function moneySeverity(cash: number, net: number, config: Config): number {
   if (cash < 0) return 3;
@@ -107,7 +137,10 @@ function moneySeverity(cash: number, net: number, config: Config): number {
   return runway < strugglingRunwayQuarters ? 1 : 0;
 }
 
-/** One league's quarter on `income`; `qualified` is the tier its fans there would support now. */
+/**
+ * One league's quarter on `income`; `qualified` is the tier its fans there would support now, and
+ * `demoted` the share of the rival's hardcore fans there its trouble turns casual.
+ */
 export function stepRivalLeague(
   league: RivalLeague,
   income: number,
@@ -115,7 +148,7 @@ export function stepRivalLeague(
   world: World,
   turn: number,
   quarter: number,
-): { league: RivalLeague; landmark: Landmark | null } {
+): { league: RivalLeague; landmark: Landmark | null; demoted: number } {
   const settings = world.config.rivalLeagues;
   const { countryId, sportId } = league;
   const target = income * (1 - settings.margin);
@@ -133,6 +166,7 @@ export function stepRivalLeague(
   const calmQuarters = severity < rung ? league.calmQuarters + 1 : 0;
   const moved: RivalLeague = { ...league, cost, cash, calmQuarters, ...peak };
 
+  const shares = world.config.leagues.health.demotionShare;
   const step = stepHealth(league.health, severity);
   if (step.kind === "collapse") {
     const tier = LEAGUE_TIERS[Math.max(0, leagueTierIndex(league.tier) - 1)] ?? league.tier;
@@ -146,9 +180,14 @@ export function stepRivalLeague(
         cash: fresh * settings.reserveQuarters,
         calmQuarters: 0,
         healthySince: quarter,
-        // Falling again before it is back keeps the higher standing it once had.
-        fell: { tier: league.fell?.tier ?? league.tier, quarter },
+        // Falling again before it is back keeps the higher standing it once had. An Amateur
+        // league has nowhere lower to go, so it is never away from its old tier.
+        fell:
+          league.fell !== null || tier !== league.tier
+            ? { tier: league.fell?.tier ?? league.tier, quarter }
+            : null,
       },
+      demoted: shares.collapsed,
       landmark: landmarks.rivalLeagueCollapsed(
         turn,
         quarter,
@@ -162,13 +201,14 @@ export function stepRivalLeague(
   if (step.kind === "worse")
     return {
       league: { ...moved, health: step.health },
+      demoted: shares[step.health],
       landmark:
         league.health === "healthy"
           ? landmarks.rivalLeagueTroubled(turn, quarter, countryId, sportId, league.tier)
           : null,
     };
   if (step.kind === "better") {
-    if (calmQuarters < settings.calmQuarters) return { league: moved, landmark: null };
+    if (calmQuarters < settings.calmQuarters) return { league: moved, landmark: null, demoted: 0 };
     return {
       league: {
         ...moved,
@@ -176,6 +216,7 @@ export function stepRivalLeague(
         calmQuarters: 0,
         healthySince: step.health === "healthy" ? quarter : league.healthySince,
       },
+      demoted: 0,
       landmark: null,
     };
   }
@@ -189,28 +230,34 @@ export function stepRivalLeague(
     league.health !== "healthy" ||
     quarter - league.healthySince < settings.climbQuarters
   )
-    return { league: moved, landmark: null };
+    return { league: moved, landmark: null, demoted: 0 };
   const back = league.fell?.tier === next;
   return {
     league: { ...moved, tier: next, healthySince: quarter, fell: back ? null : league.fell },
+    demoted: 0,
     landmark: back ? landmarks.rivalLeagueReturned(turn, quarter, countryId, sportId, next) : null,
   };
 }
 
-/** Every rival league's quarter, on the fans at its end; leagues form where a rival has grown. */
+/**
+ * Every rival league's quarter, on the fans at its end, and the countries with trouble's demotions
+ * applied; leagues form where a rival has grown.
+ */
 export function stepRivalLeagues(
   state: Pick<GameState, "rivalLeagues" | "sports" | "turn">,
   countries: readonly CountryState[],
   world: World,
   quarter: number,
-): { leagues: RivalLeague[]; landmarks: Landmark[] } {
+): { leagues: RivalLeague[]; countries: CountryState[]; landmarks: Landmark[] } {
   const found: Landmark[] = [];
+  const leagues: RivalLeague[] = [];
   // The list keeps the countries' and sports' order and never loses a league (rivalLeagueProblems),
   // so one pass meets each in turn.
   let next = 0;
-  const leagues = countries.flatMap((country, index) =>
-    country.fans.flatMap((fans, s) => {
-      if (state.sports[s]?.kind !== "rival") return [];
+  const moved = countries.map((country, index) => {
+    let changed = false;
+    const after = country.fans.map((fans, s) => {
+      if (state.sports[s]?.kind !== "rival") return fans;
       const waiting = state.rivalLeagues[next];
       const league =
         waiting?.countryId === country.countryId && waiting.sportId === fans.sportId
@@ -218,14 +265,21 @@ export function stepRivalLeagues(
           : undefined;
       if (league) next += 1;
       const qualified = qualifiedTier(world, index, fans.hardcore);
-      if (!league) return qualified ? [newRivalLeague(world, index, fans, "amateur", quarter)] : [];
+      if (!league) {
+        if (qualified) leagues.push(newRivalLeague(world, index, fans, "amateur", quarter));
+        return fans;
+      }
       const income = rivalLeagueIncome(world, index, fans);
       const stepped = stepRivalLeague(league, income, qualified, world, state.turn, quarter);
       if (stepped.landmark) found.push(stepped.landmark);
-      return [stepped.league];
-    }),
-  );
-  return { leagues, landmarks: found };
+      leagues.push(stepped.league);
+      if (stepped.demoted <= 0) return fans;
+      changed = true;
+      return troubledFans(world, index, fans, stepped.demoted);
+    });
+    return changed ? { ...country, fans: after } : country;
+  });
+  return { leagues, countries: moved, landmarks: found };
 }
 
 export function rivalLeagueProblems(
@@ -247,8 +301,8 @@ export function rivalLeagueProblems(
     // Cash runs below zero for the quarters before a collapse.
     if (!Number.isFinite(league.cash) || !(league.cost >= 0) || !(league.peakIncome >= 0))
       problems.push(`rival league ${key}: invalid money`);
-    if (league.fell && leagueTierIndex(league.fell.tier) < leagueTierIndex(league.tier))
-      problems.push(`rival league ${key}: above the tier it fell from`);
+    if (league.fell && leagueTierIndex(league.fell.tier) <= leagueTierIndex(league.tier))
+      problems.push(`rival league ${key}: not below the tier it fell from`);
     if (
       Math.max(league.healthySince, league.peakQuarter, league.fell?.quarter ?? 0) > state.quarter
     )

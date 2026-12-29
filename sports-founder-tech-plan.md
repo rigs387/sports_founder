@@ -2894,7 +2894,7 @@ answer is chosen almost always; the win and the contest stay in `balanceTargets`
 
 ### 2.41 Build Plan: Rival Leagues, Stars and Culture (GDD v1.50)
 
-Designed 2026-12-29; step 1 built 2026-12-29. Six steps; the game stays playable after each. Every number is
+Designed 2026-12-29; steps 1 and 2 built 2026-12-29. Six steps; the game stays playable after each. Every number is
 config. Each step adds its runner line, tests and dashboard entry; screens get a smoke step.
 
 1. **Rival leagues, no effect yet.** `src/sim/rival-leagues.ts`: a league per country and rival
@@ -2921,6 +2921,13 @@ config. Each step adds its runner line, tests and dashboard entry; screens get a
    turns, against 23 of 36 won, year 73 and 58% lost before the win at 2.40 step 8). The risk is
    a spiral: fewer fans, less income, another collapse. The knobs are the cost years, the
    reserve and the demotion shares, then `rivalAI.nearTop`.
+   **Built 2026-12-29**, with no number tuned. An Amateur league that collapses has nowhere lower
+   to go, so it is still at its old tier and loses no countermoves; deals already running when a
+   league collapses run out their time. The drift check passes (3 campaigns, 5 Professional and
+   Elite collapses each, no spiral). The contest, same 12 anchors and 3 seeds before and after: 24
+   of 36 won against 23, and #1 lost before the win in 50% against 58%. Collapses stay at a median
+   of about 20 a campaign (8 to 29); no rival is eliminated. Trouble never takes a sport below
+   `turnover.floorShare` of a country, the floor aging and poaching keep.
 3. **On screen.** The country card's league line and reason, the Leagues tab's Rivals view, the
    League health lens's sport menu, the three toasts, and the order of all rival news.
 4. **Rival stars.** `src/sim/rival-stars.ts` on its own random stream: places by sport, the

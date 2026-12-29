@@ -3,7 +3,7 @@ import {
   checkInvariants,
   createCampaign,
   deserializeSave,
-  endTurn,
+  type EscalationLevel,
   type GameState,
   type LeagueTierId,
   qualifiedTier,
@@ -12,11 +12,12 @@ import {
   serializeSave,
   stepRivalLeague,
   stepRivalLeagues,
+  stepRivals,
 } from "../src/sim";
-import { countryIndex, setupFor, world } from "./helpers";
+import { countryIndex, setupFor, withConfig, world } from "./helpers";
 
-// Rival leagues (GDD v1.50, build plan 2.41 step 1): where they stand, what breaks one, how it
-// comes back, and that nothing reads them yet.
+// Rival leagues (GDD v1.50, build plan 2.41 steps 1 and 2): where they stand, what breaks one, how it
+// comes back, and what its trouble does to fans and defense.
 
 const settings = world.config.rivalLeagues;
 const start = createCampaign(world, setupFor(4, "nigeria"));
@@ -27,6 +28,28 @@ function leagueOf(state: GameState, countryId: string, sportId: string): RivalLe
   return league;
 }
 const england = leagueOf(start, "england", "soccer");
+
+/** The start with England's soccer league changed. */
+const withLeague = (change: Partial<RivalLeague>): GameState => ({
+  ...start,
+  rivalLeagues: start.rivalLeagues.map((l) => (l === england ? { ...l, ...change } : l)),
+});
+
+/** Soccer Entrenched in Germany and Defending in England, with money for any move. */
+const defended = (state: GameState): GameState => ({
+  ...state,
+  rivals: state.rivals.map((rival) => ({ ...rival, budget: 1e9 })),
+  countries: state.countries.map((country) => {
+    const level = { germany: "entrenched", england: "defending" }[country.countryId] as
+      | EscalationLevel
+      | undefined;
+    if (!level) return country;
+    return {
+      ...country,
+      defense: country.defense.map((f) => (f.sportId === "soccer" ? { ...f, level } : f)),
+    };
+  }),
+});
 
 /** Plays one league for `quarters` on an income that changes by `rate` a year. */
 function play(league: RivalLeague, income: number, rate: number, quarters: number) {
@@ -77,7 +100,8 @@ describe("rival leagues", () => {
     expect(league.cost).toBeLessThan(income);
     expect(league.peakIncome).toBe(england.peakIncome);
     const bottom = stepRivalLeague({ ...broke, tier: "amateur" }, income, null, world, 9, 9);
-    expect(bottom.league.tier).toBe("amateur");
+    // With nowhere lower to go it is still at its old tier: nothing to come back to.
+    expect(bottom.league).toMatchObject({ tier: "amateur", fell: null });
   });
 
   it("climbs back once Healthy long enough, if the fans are there", () => {
@@ -105,7 +129,7 @@ describe("rival leagues", () => {
     );
   });
 
-  it("saves and loads, starts afresh for an older save, and changes nothing else", () => {
+  it("saves and loads, and starts afresh for an older save", () => {
     const played = runTurns(start, world, 6);
     expect(checkInvariants(played, world)).toEqual([]);
     const text = serializeSave(played);
@@ -115,15 +139,53 @@ describe("rival leagues", () => {
     const loaded = deserializeSave(JSON.stringify({ ...JSON.parse(text), state: older }), world);
     expect(loaded.rivalLeagues.length).toBeGreaterThan(500);
     expect(loaded.rivalLeagues.every((l) => l.health === "healthy")).toBe(true);
+  });
 
-    // No rule reads them yet: a world whose rivals' leagues are all broken plays the same.
-    const broken = {
-      ...played,
-      rivalLeagues: played.rivalLeagues.map((l) => ({ ...l, cash: -1 })),
+  it("turns the rival's own hardcore fans casual at each step down, and nobody else's", () => {
+    const index = countryIndex(world, "england");
+    const shares = world.config.leagues.health.demotionShare;
+    const cases = [
+      ["healthy", england.cost, shares.struggling],
+      ["struggling", england.cost, shares["near-collapse"]],
+      ["near-collapse", 0, shares.collapsed],
+    ] as const;
+    for (const [health, cash, share] of cases) {
+      const state = withLeague({ health, cash, cost: england.cost * 1.5 });
+      const step = stepRivalLeagues(state, state.countries, world, 1);
+      const before = state.countries[index]?.fans ?? [];
+      const after = step.countries[index]?.fans ?? [];
+      before.forEach((fans, s) => {
+        const lost = fans.sportId === "soccer" ? Math.floor(fans.hardcore * share) : 0;
+        expect(after[s]?.hardcore).toBe(fans.hardcore - lost);
+        expect(after[s]?.casual).toBe(fans.casual + lost);
+      });
+      expect(step.countries.filter((c, i) => c !== state.countries[i])).toHaveLength(1);
+    }
+  });
+
+  it("is defended before any other country while cornered, whatever the level", () => {
+    // Soccer can buy one move a quarter: Entrenched in Germany, only Defending in England.
+    const first = (state: GameState) => {
+      const step = stepRivals(defended(state), defended(state).countries, 1, world);
+      return step.landmarks.find((l) => l.kind === "rivalCountermove" && l.sportId === "soccer");
     };
-    const [a, b] = [endTurn(played, world), endTurn(broken, world)];
-    expect(b.countries).toEqual(a.countries);
-    expect(b.rivals).toEqual(a.rivals);
-    expect(b.rng).toEqual(a.rng);
+    expect(first(start)).toMatchObject({ countryId: "germany" });
+    expect(first(withLeague({ health: "struggling" }))).toMatchObject({ countryId: "england" });
+  });
+
+  it("buys no business countermoves where its league fell, until it is back", () => {
+    const business = withConfig(world, (config) => {
+      for (const entry of Object.values(config.rivalAI.preference))
+        entry.order = ["broadcastDeal", "sponsorLockout"];
+    });
+    const inEngland = (state: GameState) => {
+      const step = stepRivals(defended(state), defended(state).countries, 1, business);
+      return step.landmarks.filter(
+        (l) => l.kind === "rivalCountermove" && l.sportId === "soccer" && l.countryId === "england",
+      );
+    };
+    expect(inEngland(withLeague({ health: "struggling" }))).toHaveLength(1);
+    const fallen = { tier: "professional", fell: { tier: "elite", quarter: 0 } } as const;
+    expect(inEngland(withLeague({ health: "struggling", ...fallen }))).toEqual([]);
   });
 });

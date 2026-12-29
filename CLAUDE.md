@@ -652,14 +652,17 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `{{Voice}}`, past tense after the voice. The UI is `src/renderer/src/fans/FanVoice.tsx`: the card's
   section and the bubble, a child of `WorldMap` placed by the scene's `--pin-x`/`--pin-y`
   (`pinned`). Smoke: `src/main/fan-smoke.ts` (`SF_SMOKE_ONLY=fans`).
-- Rival leagues (GDD v1.50, build plan 2.41; step 1 built, nothing reads them yet) are
+- Rival leagues (GDD v1.50, build plan 2.41; steps 1 and 2 built) are
   `src/sim/rival-leagues.ts` and `GameState.rivalLeagues` (one list, countries then sports in
   order; a league is never removed), config `rivalLeagues`. `stepRivalLeagues` runs each quarter
   in `stepQuarter` after the rival AI, with no randomness. Money is at one scale at every tier
   (`rivalLeagueIncome`: an Elite league at the first PP tier's media rate), so a tier is standing
   only. Cost follows income fast up and slowly down; a collapse drops one tier with costs it can
   pay (`fell` keeps the highest tier it fell from until it is back). Landmarks:
-  `rivalLeagueTroubled`, `rivalLeagueCollapsed`, `rivalLeagueReturned`. Every run and the drift
+  `rivalLeagueTroubled`, `rivalLeagueCollapsed`, `rivalLeagueReturned`. Trouble turns shares of the
+  rival's hardcore fans there casual (`leagues.health.demotionShare`, the player's own rule, never below `turnover.floorShare`);
+  `stepRivals` serves a cornered league's country (`isCornered`) before any other front and buys no
+  broadcast deal or sponsor lockout where a league is rebuilding (`isRebuilding`). Every run and the drift
   check print a Rival leagues line (`src/runner/rival-league-facts.ts`).
 - Reversals (GDD v1.49, tech plan 2.40; built) are `src/sim/reversals.ts` and
   `GameState.reversals` (their own random stream, `running`, `quietSince`, `championships`, `marks`). Config `reversals`: a cause (with a

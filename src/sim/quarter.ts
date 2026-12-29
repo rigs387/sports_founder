@@ -288,11 +288,11 @@ export function stepQuarter(
 
   const defended = stepRivals(state, afterBusiness, quarter, world);
   found.push(...defended.landmarks);
-  // Rivals' leagues live on their fans (GDD v1.50); nothing reads them yet.
+  // Rivals' leagues live on their fans, and their trouble costs them some (GDD v1.50).
   const rivalLeagues = stepRivalLeagues(state, defended.countries, world, quarter);
   found.push(...rivalLeagues.landmarks);
   // The flagship plays on its own random stream (src/sim/flagship.ts).
-  const flagshipQuarter = stepFlagshipQuarter(state, defended.countries, world, state.quarter);
+  const flagshipQuarter = stepFlagshipQuarter(state, rivalLeagues.countries, world, state.quarter);
   found.push(...flagshipQuarter.landmarks);
   const countries = flagshipQuarter.countries;
   // From the late tiers the PP cards stopped paying is income (GDD v1.39).
