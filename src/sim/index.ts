@@ -36,6 +36,7 @@ export * from "./press";
 export * from "./prices";
 export * from "./proposals";
 export * from "./quarter";
+export * from "./recap";
 export * from "./records";
 export * from "./relocation";
 export * from "./resentment";

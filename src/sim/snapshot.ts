@@ -43,6 +43,7 @@ import {
 import { type LifeStorySnapshot, lifeStoriesSnapshot } from "./life-stories";
 import { type NationalTeamSnapshot, nationalTeamSnapshots } from "./national-teams";
 import { ppWeights, priceIncome, quarterPpIncome } from "./prices";
+import { recapSnapshot } from "./recap";
 import { type ResentmentSnapshot, resentmentSnapshot } from "./resentment";
 import { type RetrospectiveSnapshot, retrospectiveSnapshot } from "./retrospective";
 import { type ReversalSnapshot, reversalsSnapshot } from "./reversal-snapshot";
@@ -84,6 +85,7 @@ import {
   type PendingTierUp,
   PLAYER_INDEX,
   type PlayerOfYear,
+  type Recap,
   type ReversalMark,
   type TimedCountermoveKind,
   type World,
@@ -350,6 +352,8 @@ export interface TurnSnapshot {
   rivalChampionships: RivalChampionshipSnapshot[];
   /** Rival sports' traditions, living and lost (GDD v1.50 topic 4), oldest first. */
   rivalTraditions: RivalTraditionSnapshot[];
+  /** What the map plays back after a turn (GDD v1.51); null before the first turn ends. */
+  recap: Recap | null;
   landmarkCount: number;
   events: EventSnapshot[];
   eventHistory: EventState["history"];
@@ -742,6 +746,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
     rivalLegends: rivalLegendsSnapshot(state, world),
     rivalChampionships: rivalChampionshipsSnapshot(state, world),
     rivalTraditions: rivalTraditionsSnapshot(state, world),
+    recap: recapSnapshot(state),
     landmarkCount: state.landmarks.length,
     flagship: flagshipSnapshot(state, world),
     identity: identitySnapshot(state, world),

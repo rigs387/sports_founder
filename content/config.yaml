@@ -17,6 +17,10 @@ fandomScore:
   # Fandom Score = hardcore + casual × casualWeight. Also the outbound spread strength formula.
   casualWeight: 0.3
 
+# Fandom strength levels, as a share of the population: the map's color bands, and the lines whose
+# loss the turn recap marks as lost ground (GDD v1.51).
+fandomLevels: [0, 0.001, 0.01, 0.05, 0.15, 0.3]
+
 ppIncome:
   # Base PP per quarter = scale × (player Fandom Score ^ exponent). Exponent < 1 = diminishing
   # returns (GDD PP Income).
@@ -968,6 +972,18 @@ rivalTraditions:
   perRival: 6
   lostShare: 0.4
   shelter: { perTradition: 0, max: 0.2 }
+
+# The turn recap (GDD v1.51, build plan 2.42): at most maxMarks on the map, and no new mark where the
+# #1 sport already changed in the last repeatQuarters. stories: the cards that tell each kind of
+# mark's story, the first one waiting in that country; a following card is also what makes its mark.
+recap:
+  maxMarks: 12
+  repeatQuarters: 8
+  stories:
+    ground: [reversal-spread]
+    leader: [national-name-born, rival-new-leader]
+    following: [first-following]
+    league: [league-arrival, moving-up]
 
 # The federation fund (GDD v1.44, tech plan 2.35 step 1): the sport's governing body, paying
 # for the world (focus launches, bailouts, the championship, cards abroad; step 2). Its money is in

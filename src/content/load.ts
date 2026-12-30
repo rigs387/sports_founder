@@ -731,6 +731,12 @@ function checkCrossReferences(world: World, sources: ContentSources, issues: Con
     if (!world.config.ppTiers.some((tier) => tier.tier === card.minTier))
       issue(sources.events, `cards[${index}].minTier`, "unknown PP tier");
   });
+  // The turn recap's marks are told by real cards (GDD v1.51).
+  for (const [kind, ids] of Object.entries(world.config.recap.stories))
+    ids.forEach((cardId, index) => {
+      if (!world.events.cards.some((card) => card.id === cardId && card.kind === "moment"))
+        issue(sources.config, `recap.stories.${kind}[${index}]`, `No moment card "${cardId}"`);
+    });
   // Every reversal has its cards (GDD v1.49), and a rule answer a rule to change.
   const rules: Record<string, unknown> = world.config.reversals.answers.rules;
   for (const told of REVERSAL_CARDS) {

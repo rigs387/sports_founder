@@ -1,5 +1,5 @@
 # Presentation settings; these do not change the simulation's balance.
-heatBands: [0, 0.001, 0.01, 0.05, 0.15, 0.3]
+# The fandom map's color bands are fandomLevels in config.yaml, which the turn recap reads too.
 establishedThreshold: 0.01
 historyLimit: 160
 labels: [united-states, brazil, france, nigeria, india, south-africa]

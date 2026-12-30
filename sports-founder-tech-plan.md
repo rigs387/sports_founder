@@ -2991,7 +2991,7 @@ fit none of these rules. No randomness is involved. Stars and traditions: both t
 
 ### 2.42 Build Plan: The Turn Recap and Event Windows (GDD v1.51)
 
-Designed 2026-12-29 in three topics; not built. Five steps; the game stays playable after each.
+Designed 2026-12-29 in three topics; step 1 built 2026-12-29. Five steps; the game stays playable after each.
 Nothing here moves balance: which cards are offered, what they do and their free defaults stay as they are.
 Every number is config, screens get tests and a smoke step, and strings go through i18next.
 
@@ -3006,6 +3006,14 @@ Every number is config, screens get tests and a smoke step, and strings go throu
    *Check:* the seed-4 Nigeria campaign gives the marks the mockups showed (turns 24, 73, 187 and
    190), a loaded save keeps its repeat rule, and a test plays a campaign with and without the
    recap to the same fans.
+   **Built 2026-12-29.** The record is `GameState.recap` (landmarks read, fans, each country's level and
+   #1 sport, when that last changed, and the last recap, so the marks survive a load). The levels
+   moved to `fandomLevels` in `config.yaml`; the map screen reads them through
+   `src/content/fandom-levels.ts`. `recap.stories` names the cards that tell each kind of mark. A
+   level counts as lost only from 0.1% of the people up: a few fans drifting away is not lost
+   ground. Replaying the mockups' campaign: the same fans on all 340 turns; turns 73, 187 and 190
+   as shown, turn 24 without its one lost-ground mark (Liechtenstein, a few fans under 0.1%); 98 quiet turns,
+   23 over the limit, 76 marks on the busiest. The recap takes 0.26 ms of a 20 ms End Turn.
 2. **The map plays it.** `WorldMap.tsx` fades the land from the old colors to the new and lands the
    marks in order (new followings, leagues, new #1s, lost ground) over two seconds; the #1 chip turns
    over. Marks stay until the next turn. The line sits in the bottom bar. Any click or key

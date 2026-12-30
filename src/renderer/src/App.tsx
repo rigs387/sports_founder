@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { fandomLevel } from "../../content/fandom-levels";
 import { AlmanacScreen } from "./almanac/AlmanacScreen";
 import { ChampionshipScreen } from "./championship/ChampionshipScreen";
 import { ActionFeedback } from "./components/ActionFeedback";
@@ -19,7 +20,7 @@ import { Emblem } from "./identity/Emblem";
 import { LensFacts } from "./lens/LensFacts";
 import { LensKey } from "./lens/LensKey";
 import { isKeyLens, LENS_IDS, type LensId, lensView } from "./lens/lens";
-import { heatBand, mapSettings } from "./map/model";
+import { heatBands, mapSettings } from "./map/model";
 import { type MapCommand, type MapHover, WorldMap } from "./map/WorldMap";
 import { OffseasonScreen } from "./offseason/OffseasonScreen";
 import { RetireControl } from "./retrospective/RetireControl";
@@ -654,9 +655,7 @@ export function App() {
                     <small>{t("map.totalFans")}</small>
                   </div>
                 </div>
-                <div
-                  className={`quick-meter band-${heatBand(hovered.share, mapSettings.heatBands)}`}
-                />
+                <div className={`quick-meter band-${fandomLevel(hovered.share, heatBands)}`} />
                 {topSport && snapshot && (
                   <p
                     className="quick-leader"
@@ -794,19 +793,19 @@ export function App() {
         <div className="map-legend" hidden={fullPage || lens !== "fandom"}>
           <span>{t("map.strength")}</span>
           <div className="legend-swatches">
-            {[null, ...mapSettings.heatBands].map((threshold, index) => (
+            {[null, ...heatBands].map((threshold, index) => (
               <i
                 className={`band-${index}`}
                 key={threshold === null ? "empty" : String(threshold)}
                 title={t(
                   index === 0
                     ? "map.bandZero"
-                    : index === mapSettings.heatBands.length
+                    : index === heatBands.length
                       ? "map.bandTop"
                       : "map.bandRange",
                   {
-                    lower: t("format.percent", { value: mapSettings.heatBands[index - 1] ?? 0 }),
-                    upper: t("format.percent", { value: mapSettings.heatBands[index] ?? 0 }),
+                    lower: t("format.percent", { value: heatBands[index - 1] ?? 0 }),
+                    upper: t("format.percent", { value: heatBands[index] ?? 0 }),
                   },
                 )}
               />
@@ -816,7 +815,7 @@ export function App() {
             <small>{t("format.percent", { value: 0 })}</small>
             <small>
               {t("map.bandTop", {
-                lower: t("format.percent", { value: mapSettings.heatBands.at(-1) ?? 0 }),
+                lower: t("format.percent", { value: heatBands.at(-1) ?? 0 }),
               })}
             </small>
           </div>

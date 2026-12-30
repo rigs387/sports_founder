@@ -1257,6 +1257,64 @@ export interface GameState {
   rivalStars: RivalStarsState;
   /** Rival sports' traditions, living and lost (GDD v1.50 topic 4). */
   rivalTraditions: RivalTraditionsState;
+  /** What the turn recap shows, and what the next one compares with (GDD v1.51): no rule reads it. */
+  recap: RecapState;
+}
+
+/** The turn recap (GDD v1.51; src/sim/recap.ts). Lists are in content's country order. */
+export interface RecapState {
+  /** Landmarks already told. */
+  landmarksRead: number;
+  /** The player's fans in the world at the last recap. */
+  fans: number;
+  /** Each country's fandom level (config `fandomLevels`) and #1 sport at the last recap. */
+  levels: number[];
+  leaders: (string | null)[];
+  /** The quarter each country's #1 sport last changed; null for never. */
+  leaderChanged: (number | null)[];
+  /** The last turn's recap; null before the first turn ends. */
+  last: Recap | null;
+}
+
+export interface Recap {
+  quarter: number;
+  /** The change in the player's fans in the world since the recap before. */
+  fansChange: number;
+  counts: {
+    ground: number;
+    /** Countries where the player's sport became #1, and where a rival did. */
+    taken: number;
+    rivalLeads: number;
+    following: number;
+    league: number;
+  };
+  /** The most important first, at most `recap.maxMarks`; `hidden` counts the rest. */
+  marks: RecapMark[];
+  hidden: number;
+}
+
+export type RecapMarkKind = "ground" | "leader" | "following" | "league";
+
+export interface RecapMark {
+  kind: RecapMarkKind;
+  countryId: string;
+  reason:
+    | "reversalStarted"
+    | "reversalSpread"
+    | "leagueSteppedDown"
+    | "leagueFolded"
+    | "levelLost"
+    | "leaderChanged"
+    | "firstFollowing"
+    | "leagueFormed"
+    | "leaguePromoted";
+  /** The #1 sport before and now, for a leader mark. */
+  fromId: string | null;
+  toId: string | null;
+  /** The tier a league moved to; null where none did. */
+  tier: LeagueTierId | null;
+  /** The card that tells its story; null for none. */
+  eventId: number | null;
 }
 
 /** What made a rival tradition; "start" for the ones the campaign began with. */

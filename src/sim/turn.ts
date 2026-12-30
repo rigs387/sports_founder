@@ -13,6 +13,7 @@ import { evaluateLeagues } from "./leagues";
 import { updateLegacy } from "./legacy";
 import { offerProposal, settleProposal } from "./proposals";
 import { stepQuarter } from "./quarter";
+import { updateRecap } from "./recap";
 import { offerRelocation, settleRelocation } from "./relocation";
 import { updateRivalStars } from "./rival-stars";
 import { updateRivalTraditions } from "./rival-traditions";
@@ -136,10 +137,12 @@ export function endTurn(state: GameState, world: World): GameState {
   next = updateRivalTraditions(next, world, start.quarter);
   // The birthplace outlived with the seat in it: where the seat goes (GDD v1.40).
   // A failing seat club's owners may ask to move, after the season cards (GDD v1.41).
-  return offerRelocation(
+  next = offerRelocation(
     offerOrphanedSeat(offerEvents({ ...next, turn: start.turn + 1 }, world, quarters), world),
     world,
   );
+  // What the map plays back, once the turn's cards are known (GDD v1.51); nothing reads it back.
+  return updateRecap(next, world);
 }
 
 /** Plays up to `turns` turns in a row, calling `onTurn` after each; stops if the campaign ends. */

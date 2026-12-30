@@ -3396,7 +3396,7 @@ showing affinity wherever there is any exposure, revealed the whole world by tur
 
 *In every one of the four lenses:* the open country card shows the same facts as the hover.
 
-**The turn recap (v1.51, tech plan 2.37 item 6, build plan 2.42; designed 2026-12-29, nothing built).** After
+**The turn recap (v1.51, tech plan 2.37 item 6, build plan 2.42; designed 2026-12-29; the facts are built, nothing on screen yet).** After
 Next Turn the map plays what just changed. Three topics: (1) what it shows, (2) how it plays, (3)
 how story pickups work with the toasts, together with a fresh look at the event windows (added by
 the designer 2026-12-29).
@@ -3405,7 +3405,7 @@ the designer 2026-12-29).
 campaign from Nigeria.
 1. *Turning points only:* the land changes color as fandom does, and one mark appears wherever
    something crossed a line for the player: a first following, a league formed or moved up, a new #1
-   sport, or lost ground (a fandom level or a league tier lost, a reversal starting or reaching the
+   sport, or lost ground (a fandom level from 0.1% up or a league tier lost, a reversal starting or reaching the
    country). No fan numbers over countries and no rival moves: those stay on the country card
    and the rival rings. A line gives the date, the change in fans and a count of each kind.
 2. *At most 12 marks* (config): lost ground first, then changes of #1, new followings and leagues,

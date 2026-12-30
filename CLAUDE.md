@@ -701,6 +701,15 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   have one; `nextYear` is the next edition with an MVP) and each country's `rivalLeagues`; no
   skill and no money. Smoke: the end of `rival-leagues-smoke.ts` (`campaign-start.sfsave` for the
   empty states).
+- The turn recap (GDD v1.51, build plan 2.42; step 1 of 5 built, nothing on screen yet) is
+  `src/sim/recap.ts` and `GameState.recap`, config `recap`. Presentation only: no rule may read it.
+  `updateRecap` runs last in `endTurn`, after the cards are offered: it reads the landmarks since
+  `landmarksRead` (the player's own actions included), this turn's `stories.following` cards, and
+  each country's fandom level and #1 sport against the last recap's. One mark of a kind a country
+  (`ground`, `leader`, `following`, `league`), lost ground first, at most `maxMarks`; a #1 change within
+  `repeatQuarters` of the last there gets none. `eventId` is the card that tells its story.
+  `TurnSnapshot.recap` is null before the first turn ends. The fandom levels are `fandomLevels` in
+  `config.yaml`, the map's color bands too (`src/content/fandom-levels.ts`).
 - Reversals (GDD v1.49, tech plan 2.40; built) are `src/sim/reversals.ts` and
   `GameState.reversals` (their own random stream, `running`, `quietSince`, `championships`, `marks`). Config `reversals`: a cause (with a
   rival or not), a 12-year strength curve, sizes and spread. `stepQuarter` reads
@@ -796,7 +805,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   into a campaign begun with two, so every older save is refused with the usual "no migration"
   message. Format 38 (GDD v1.47, build plan 2.38 step 3) adds `CountryState.contests`; its
   migration from 37 gives every country an empty list. The next bump adds its migration from 38.
-  Reversals, personal stories, fan stories, rival leagues, stars and traditions joined format 38
+  Reversals, personal stories, fan stories, rival leagues, stars, traditions and the recap joined format 38
   without a bump: `deserializeSave` gives an older save none running, Healthy leagues at the fans
   it has, a first cast of stars and the starting traditions.
 - The saves folder (GDD v1.35) is `savesFolder` in `src/main/save-files.ts`: Saved Games\Sports

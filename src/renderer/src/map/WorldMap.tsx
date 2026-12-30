@@ -5,12 +5,13 @@ import { Container, type FederatedPointerEvent, Graphics, Sprite, Text, Texture 
 import { Viewport } from "pixi-viewport";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { fandomLevel } from "../../../content/fandom-levels";
 import type { MapPolygon } from "../../../content/map";
 import type { TurnSnapshot } from "../../../sim";
 import { type LensId, type LensView, namedSources, routeColor } from "../lens/lens";
 import { SPORT_HATCH } from "../sports/palette";
 import { pickMarket } from "./hit-test";
-import { geometry, heatBand, mapSettings } from "./model";
+import { geometry, heatBands, mapSettings } from "./model";
 import { dashes, drawRoute, type Point } from "./routes";
 import { CHIP_PIXELS, chipTexture, hatchTexture } from "./sport-marks";
 
@@ -154,11 +155,9 @@ function MapScene(props: SceneProps) {
     const settings = mapSettings.camera;
     const styles = getComputedStyle(host);
     const color = (name: string) => styles.getPropertyValue(name).trim();
-    const palette = mapSettings.heatBands.map((_, i) => color(`--heat-${i}`));
-    palette.push(color(`--heat-${mapSettings.heatBands.length}`));
-    const textures = new Map(
-      mapSettings.heatBands.map((_, index) => [index + 1, patternTexture(index + 1)]),
-    );
+    const palette = heatBands.map((_, i) => color(`--heat-${i}`));
+    palette.push(color(`--heat-${heatBands.length}`));
+    const textures = new Map(heatBands.map((_, index) => [index + 1, patternTexture(index + 1)]));
     // The "#1 sport" view's hatches and chips (GDD v1.45 topic 9); a chip waits for its first use.
     const hatches = new Map(
       Object.entries(SPORT_HATCH).map(([id, kind]) => [id, hatchTexture(kind)] as const),
@@ -690,7 +689,7 @@ function MapScene(props: SceneProps) {
       for (const entry of entries) {
         if (!entry.shape.market) continue;
         const country = countries.get(entry.shape.market);
-        const bin = heatBand(country?.share ?? 0, mapSettings.heatBands);
+        const bin = fandomLevel(country?.share ?? 0, heatBands);
         const leader = topSport ? (country?.leaderSportId ?? null) : null;
         const lensClass = classes.get(current.view?.fills.get(entry.shape.market) ?? "");
         // With patterns on, the "#1 sport" view hatches each sport (GDD v1.45 topic 9) and the

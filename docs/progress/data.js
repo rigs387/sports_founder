@@ -13,9 +13,9 @@ window.SF_PROGRESS = {
     "Recognizable teams, an emerging star, a consequential choice, and a recorded achievement that helps the sport spread.",
   verification: {
     date: "2026-12-29",
-    tests: 856,
-    files: 106,
-    note: "Type checks, Biome (apart from the untracked docs/game-review.html, which stops npm run check at its lint step), purity and 856 tests in 106 files passed with the Almanac's Rival sports wing (build plan 2.41 step 6), on 5 test workers. The full UI smoke passed too; its rival leagues step reads a cornered and a rebuilding league's card, the Rivals view, soccer's health map, a collapse's news, a named star's reversal, a legend's farewell, a championship's MVP, traditions kept and lost, and the Almanac's Rival sports wing for all eight sports, late in a campaign, in a narrow window and on the first day; its stories step sees a passed-over star come back for a rival, keeps a director on, and finds a finished life in the Almanac; its fans step opens a country from a regular's bubble on the map and reads all 55 regulars.",
+    tests: 863,
+    files: 107,
+    note: "Type checks, Biome (apart from the untracked docs/game-review.html, which stops npm run check at its lint step), purity and 863 tests in 107 files passed with the turn recap's facts (build plan 2.42 step 1), on 5 test workers; with every core in use, four long tests timed out while other programs were running. Only the smoke's map lenses step was rerun, and it passed. The full UI smoke last passed with the Almanac's Rival sports wing (build plan 2.41 step 6); its rival leagues step reads a cornered and a rebuilding league's card, the Rivals view, soccer's health map, a collapse's news, a named star's reversal, a legend's farewell, a championship's MVP, traditions kept and lost, and the Almanac's Rival sports wing for all eight sports, late in a campaign, in a narrow window and on the first day; its stories step sees a passed-over star come back for a rival, keeps a director on, and finds a finished life in the Almanac; its fans step opens a country from a regular's bubble on the map and reads all 55 regulars.",
     smokeDate: "2026-12-29",
     smoke:
       "UI smoke passed: it shows each map lens at turn 40 and late in a campaign (GDD v1.48), its key, hover, country card, bar and routes; after a star card it opens the flagship's Stars panel in both layouts (no overflow, every table row naming its leading player), plays to the offseason, backs a star through the review step, sees the influence bar, and finds the backed star named in Brazil's map tooltip; it founds the sport on the new second setup page (name, club in a real town, terms, emblem), opens the Rulebook in both layouts, sees star cards in the sport's terms, opens the soccer world championship card, and amends a rule through the review step late in the campaign; it then finds traditions in the Rulebook, the trophy card and tradition tags on the flagship screen, and the seat country's traditions with map pennants, in both layouts with no overflow; save/resume continued identically. On the world map a decision pops up with its country outlined and the selection untouched; hover shows the full effects, a paid choice asks first, a free one answers at once, Decide later answers nothing and a moment toast collects; the next offseason opens its own screen on the season in review, with no overflow in either layout. The flagship screen shows its Broadcast card, and the United States tooltip names the broadcast from Brazil's seat. On the offseason screen it signs a deal through the review (a demand states what a breach costs), sees it in its slot in both layouts with no overflow, and finds the Flagship tab's Deals card read-only. It then reviews and builds the next venue level on the offseason screen (the review states the price and when it opens), checks the narrow layout, and finds the Flagship tab's venue card read-only. Last, it plays on until a Hall of Fame class is inducted, shoots the class card, opens the Almanac (plaques, the Moments wing, the Waiting list, records) in both layouts with no overflow, and follows a plaque to its country, whose card names its Hall of Fame players. The pop-up step also sees a minor story collected automatically (Auto-collect on by default) and, with it off, a toast collected by click. On the late-game save's offseason it opens the director's ask on the board (declining states the patience it costs), finds five league directors, reviews a candidate (the review states the severance), appoints them, and checks the narrow layout. On the late-game save the Almanac shows a Builders plaque (one builder inducted). On the offseason screen it reviews a ticket price raise (the review states the hardcore fans it costs) and asks for cheap prices, then puts them back. The founding page names the founder and family (side by side, the launch control still fits), the season in review is signed by the head of the family, and the late-game Almanac shows the Family wing (two heads handed over). On the late-game offseason the Youth programs card lists the seat and focus leagues (Amateur ones say they need a promotion, programs kept after focus left are read-only), reviews and funds a level (the review states the price, when it opens and that only later players benefit), checks the narrow layout and the Flagship tab's read-only card, and the seat's country card shows its youth level.. The flagship step first puts a focus slot back on the anchor (resentment, GDD v1.40) and plays on until the broadcast reaches the United States, and the late-game anchor's country card shows its resentment and why. The backable star's card shows three spend levels in dollars on the board, and on a staged late-game save a community drive pops up with its three levels side by side, cheap naming its catch and lavish greyed out naming the federation fund; the cheap drive is funded through the confirmation. The standings list all nine sports with their glyphs, color the player and the top three rivals with no end labels overlapping, hide and show a sport from the legend, and fit a narrow window; the #1 sport view (home view) keys only the sports leading somewhere, most countries first, draws glyphs and, with patterns on, hatches every sport; hovering the United States names American football; the United States card lists its eight rivals, three then +5 more, American football labeled dominant, in both layouts; the retrospective's chart is the same. The rival news step (late-game save) shows every sport's five-year change and 19 pass marks on the standings, Belarus contesting soccer, and a wire toast in the rival's voice.",
@@ -51,7 +51,7 @@ window.SF_PROGRESS = {
     {
       system: "rivals",
       title: "The remaining build order",
-      text: "Tech plan 2.37, decided 2026-12-06: (1) the rivals compete — rival-to-rival competition and one fan model (GDD v1.46 stages a and b, design session first); (2) map lenses for league health, finances, spread channels and affinity (built 2026-12-28, tech plan 2.39); (3) broader negative events and personal stories (designed 2026-12-28, build plan 2.40; reversals run, start by themselves and can be answered, and personal stories come back years later, and fans say how a market is doing, built 2026-12-29); (4) rival leagues, stars and culture (designed 2026-12-29, GDD v1.50, build plan 2.41, built 2026-12-29); (5) the sheltering effect, only if measured as needed (measured 2026-12-29: not needed, stays off); (6) the animated turn recap and story pickups (designed 2026-12-29 with a redesign of the event windows, GDD v1.51, build plan 2.42, not built); (7) deeper player tiers, transfers and contracts, with awards' pull; (8) the Almanac's leaderboards, timelapse and charts; (9) a content depth pass; (10) the final tuning from playthrough data; (11) country difficulty, recommended starts and presets; (12) a UI pass, last. Phase 2 and player readiness are outside this order.",
+      text: "Tech plan 2.37, decided 2026-12-06: (1) the rivals compete — rival-to-rival competition and one fan model (GDD v1.46 stages a and b, design session first); (2) map lenses for league health, finances, spread channels and affinity (built 2026-12-28, tech plan 2.39); (3) broader negative events and personal stories (designed 2026-12-28, build plan 2.40; reversals run, start by themselves and can be answered, and personal stories come back years later, and fans say how a market is doing, built 2026-12-29); (4) rival leagues, stars and culture (designed 2026-12-29, GDD v1.50, build plan 2.41, built 2026-12-29); (5) the sheltering effect, only if measured as needed (measured 2026-12-29: not needed, stays off); (6) the animated turn recap and story pickups (designed 2026-12-29 with a redesign of the event windows, GDD v1.51, build plan 2.42, step 1 of 5 built); (7) deeper player tiers, transfers and contracts, with awards' pull; (8) the Almanac's leaderboards, timelapse and charts; (9) a content depth pass; (10) the final tuning from playthrough data; (11) country difficulty, recommended starts and presets; (12) a UI pass, last. Phase 2 and player readiness are outside this order.",
       tag: "Next build",
     },
     {
@@ -142,6 +142,13 @@ window.SF_PROGRESS = {
     },
   ],
   history: [
+    {
+      date: "2026-12-29",
+      type: "Built",
+      title: "The turn recap's facts (GDD v1.51, build plan 2.42 step 1)",
+      text: "At the end of each turn the sim records where something crossed a line for the player: lost ground, a new #1 sport, a first following, a league formed or moved up, at most 12 marks with the rest counted, each with the card that tells its story. Nothing on screen yet. Replaying the mockups' campaign gives the same fans on all 340 turns and the marks they showed, less one country that had lost only a few fans, which no longer counts. Older saves load and start telling from their next turn. It takes about 1% of End Turn.",
+      system: "world",
+    },
     {
       date: "2026-12-29",
       type: "Design",
@@ -1220,7 +1227,7 @@ window.SF_PROGRESS = {
       gdd: "GDD system 1",
       icon: "02",
       summary: "213 markets respond to your sport, its audience and your attention.",
-      next: "The turn recap and event windows (GDD v1.51, build plan 2.42), step 1: the recap's facts.",
+      next: "The turn recap and event windows (GDD v1.51, build plan 2.42), step 2: the map plays the recap.",
       depends: ["foundation"],
       sources: [
         ["Live world map", "../world-map/production.md"],
@@ -1241,8 +1248,8 @@ window.SF_PROGRESS = {
           "Map lenses: fandom, rival signals, the #1 sport, league health, finances, spread and affinity, from one menu (GDD v1.48, tech plan 2.39)",
         ],
         [
-          "planned",
-          "Animated turn recap and story pickups on the map (GDD v1.51, build plan 2.42)",
+          "partial",
+          "Animated turn recap and story pickups on the map (GDD v1.51, build plan 2.42): the facts are recorded each turn; nothing shows on screen yet",
         ],
         [
           "planned",

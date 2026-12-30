@@ -20,12 +20,6 @@ const rising = z
   .refine((bands) => bands.every((band, i) => i === 0 || band > (bands[i - 1] ?? 0)));
 
 export const mapSettingsSchema = z.object({
-  heatBands: z
-    .array(z.number().min(0).max(1))
-    .length(6)
-    .refine(
-      (bands) => bands[0] === 0 && bands.every((band, i) => i === 0 || band > (bands[i - 1] ?? 0)),
-    ),
   establishedThreshold: z.number().positive().max(1),
   historyLimit: z.int().min(2),
   labels: z.array(z.string()).refine((ids) => new Set(ids).size === ids.length),

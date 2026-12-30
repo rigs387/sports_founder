@@ -14,6 +14,7 @@ import { defaultIdentitySetup, foundSport, identityProblems } from "./identity";
 import { newLeague } from "./leagues";
 import { newLegacy } from "./legacy";
 import { newLifeStories } from "./life-stories";
+import { newRecap } from "./recap";
 import { landmarks } from "./records";
 import { newReversals } from "./reversals";
 import { newRivalLeagues } from "./rival-leagues";
@@ -108,6 +109,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     | "rivalLeagues"
     | "rivalStars"
     | "rivalTraditions"
+    | "recap"
   > = {
     seed: setup.seed,
     rng: createRngState(setup.seed),
@@ -168,6 +170,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     rivalLeagues: newRivalLeagues(world, countries, sports, 0),
     rivalStars: newRivalStars(setup.seed, world, countries, sports, 0),
     rivalTraditions: newRivalTraditions(world, countries, sports),
+    recap: newRecap({ sports, countries, landmarks: founded.landmarks }, world),
   };
 }
 

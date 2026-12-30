@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fandomLevelsSchema } from "./fandom-levels";
 import { AXIS_IDS, type AxisId, GENOME_AXES, type Genome } from "./genome-axes";
 
 /** Reserved sport id for the player's own sport. Rivals may not use it. */
@@ -913,6 +914,7 @@ export const configFileSchema = z.strictObject({
     startingTier: z.int().min(1),
   }),
   fandomScore: z.strictObject({ casualWeight: unitInterval }),
+  fandomLevels: fandomLevelsSchema,
   ppIncome: z.strictObject({
     scale: z.number().min(0),
     exponent: z.number().gt(0).max(1),
@@ -1450,6 +1452,17 @@ export const configFileSchema = z.strictObject({
     perRival: z.int().min(1),
     lostShare: unitInterval,
     shelter: z.strictObject({ perTradition: unitInterval, max: unitInterval }),
+  }),
+  /** The turn recap (GDD v1.51, src/sim/recap.ts): see content/config.yaml. */
+  recap: z.strictObject({
+    maxMarks: z.int().min(1),
+    repeatQuarters: z.int().min(0),
+    stories: z.strictObject({
+      ground: z.array(id),
+      leader: z.array(id),
+      following: z.array(id).min(1),
+      league: z.array(id),
+    }),
   }),
   /** The federation fund (GDD v1.44, tech plan 2.35): see content/config.yaml. */
   federation: z.strictObject({

@@ -4,6 +4,7 @@ import { geoNaturalEarth1 } from "d3-geo";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import coverage from "../assets/map/coverage.json";
+import { loadFandomLevels } from "../src/content/fandom-levels";
 import { loadMapSettings, mapAssignmentsSchema, mapGeometrySchema } from "../src/content/map";
 import { insideRing, pickMarket } from "../src/renderer/src/map/hit-test";
 import { recordHistory } from "../src/renderer/src/state/history";
@@ -135,8 +136,8 @@ describe("country presentation history", () => {
   });
   it("rejects an unordered heat scale instead of silently mislabelling the legend", () => {
     expect(() =>
-      loadMapSettings(
-        readFileSync("content/map.yaml", "utf8").replace(
+      loadFandomLevels(
+        readFileSync("content/config.yaml", "utf8").replace(
           "[0, 0.001, 0.01, 0.05, 0.15, 0.3]",
           "[0, 0.001, 0.05, 0.01, 0.15, 0.3]",
         ),

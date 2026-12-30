@@ -24,6 +24,7 @@ import { eventStateSchema, LEGACY_GOAL_IDS } from "./events-state";
 import { newFanVoices } from "./fan-voices";
 import { invariantsOf } from "./invariants";
 import { newLifeStories } from "./life-stories";
+import { newRecap } from "./recap";
 import { newReversals } from "./reversals";
 import { newRivalLeagues } from "./rival-leagues";
 import { newRivalStars } from "./rival-stars";
@@ -1316,6 +1317,51 @@ const gameStateSchema = z.strictObject({
       ),
     })
     .optional(),
+  // The turn recap too (GDD v1.51): an older save has nothing to tell until its next turn.
+  recap: z
+    .strictObject({
+      landmarksRead: count,
+      fans: z.number().min(0),
+      levels: z.array(count),
+      leaders: z.array(z.string().min(1).nullable()),
+      leaderChanged: z.array(count.nullable()),
+      last: z
+        .strictObject({
+          quarter: count,
+          fansChange: z.number(),
+          counts: z.strictObject({
+            ground: count,
+            taken: count,
+            rivalLeads: count,
+            following: count,
+            league: count,
+          }),
+          marks: z.array(
+            z.strictObject({
+              kind: z.enum(["ground", "leader", "following", "league"]),
+              countryId: z.string().min(1),
+              reason: z.enum([
+                "reversalStarted",
+                "reversalSpread",
+                "leagueSteppedDown",
+                "leagueFolded",
+                "levelLost",
+                "leaderChanged",
+                "firstFollowing",
+                "leagueFormed",
+                "leaguePromoted",
+              ]),
+              fromId: z.string().min(1).nullable(),
+              toId: z.string().min(1).nullable(),
+              tier: leagueTierSchema.nullable(),
+              eventId: count.nullable(),
+            }),
+          ),
+          hidden: count,
+        })
+        .nullable(),
+    })
+    .optional(),
 });
 
 const saveFileSchema = z.strictObject({
@@ -1412,6 +1458,7 @@ export function deserializeSave(text: string, world: World): GameState {
       newRivalStars(loaded.seed, world, loaded.countries, loaded.sports, loaded.quarter),
     rivalTraditions:
       loaded.rivalTraditions ?? newRivalTraditions(world, loaded.countries, loaded.sports),
+    recap: loaded.recap ?? newRecap(loaded, world),
   };
   const problems = invariantsOf(state, world);
   if (problems.length > 0) {
