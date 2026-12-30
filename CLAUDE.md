@@ -335,7 +335,9 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   "Leave the rest" set aside; Next Turn gives those their free default. Card words come from
   `event-text.tsx`, shared with the board. Smoke: `src/main/decision-smoke.ts`
   (`SF_SMOKE_ONLY=decisions`); a step that needs one card opens its tab with `showDecision`
-  (`smoke-news.ts`).
+  (`smoke-news.ts`). Every run prints Windows and Marks lines (`src/runner/window-facts.ts`): it
+  counts with the renderer's own pure functions (`news.ts`, `decisions.ts`), the one place the
+  runner imports from the renderer, so keep those two free of React and the DOM.
 - Moments have weight (GDD v1.26): every moment card in `content/events.yaml` has `weight` (minor,
   big, headline); `eventSnapshots` resolves it (big flagship cards become headlines at
   `settings.flagshipHeadlineTiers`; the first star's breakout is a headline) and adds a `family`
@@ -717,7 +719,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   have one; `nextYear` is the next edition with an MVP) and each country's `rivalLeagues`; no
   skill and no money. Smoke: the end of `rival-leagues-smoke.ts` (`campaign-start.sfsave` for the
   empty states).
-- The turn recap (GDD v1.51, build plan 2.42; steps 1 to 4 of 5 built) is
+- The turn recap (GDD v1.51, build plan 2.42; complete) is
   `src/sim/recap.ts` and `GameState.recap`, config `recap`. Presentation only: no rule may read it.
   `updateRecap` runs last in `endTurn`, after the cards are offered: it reads the landmarks since
   `landmarksRead` (the player's own actions included), this turn's `stories.following` cards, and

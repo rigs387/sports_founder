@@ -3396,7 +3396,7 @@ showing affinity wherever there is any exposure, revealed the whole world by tur
 
 *In every one of the four lenses:* the open country card shows the same facts as the hover.
 
-**The turn recap (v1.51, tech plan 2.37 item 6, build plan 2.42; designed 2026-12-29; built but for its final measurements).** After
+**The turn recap (v1.51, tech plan 2.37 item 6, build plan 2.42; designed 2026-12-29, built 2026-12-30).** After
 Next Turn the map plays what just changed. Three topics: (1) what it shows, (2) how it plays, (3)
 how story pickups work with the toasts, together with a fresh look at the event windows (added by
 the designer 2026-12-29).
@@ -3444,7 +3444,7 @@ v1.26 and the toasts and Auto-collect switch of v1.32, once built.
    full."). It becomes a decision when a choice is really possible.
 5. *Small news goes to the map and "In brief":* stories with a mark are read there; the rest are the
    news page's last lines, or only on the board on a turn with no page.
-On that campaign this is at most 393 windows, and never more than two a turn.
+On that campaign this is 390 windows (measured 2026-12-30), and never more than two a turn.
 
 *Tabled for the UI pass (designer's idea, 2026-12-29; tech plan 2.37 item 12):* the news page as a
 stylized sports-news site: a site header, sections by card family, a lead story and headlines,

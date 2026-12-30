@@ -1,0 +1,112 @@
+import { asksNow, decisionTabs, withoutChoice } from "../renderer/src/decisions/decisions";
+import { bigMoments } from "../renderer/src/news/news";
+import {
+  type Action,
+  applyAction,
+  checkAction,
+  eventSnapshots,
+  type GameState,
+  type World,
+} from "../sim";
+
+// What opens over the map after each End Turn (GDD v1.51, build plan 2.42 step 5): recorded on
+// CampaignResult.windows and read by the runner's line. It asks the screen's own pure functions, so
+// the count cannot drift from what the player gets. It plays the opening as the app does (small
+// rewards bank, the news page, Continue, then the decisions) on a copy; the campaign never sees it.
+
+export interface WindowTally {
+  turns: number;
+  newsPages: number;
+  decisionWindows: number;
+  /** Turns with no window, and the most one turn opened. */
+  quietTurns: number;
+  mostWindows: number;
+  /** Stories the pages told, and the most on one. */
+  stories: number;
+  mostStories: number;
+  /** Decisions asked and the tabs they took, the most tabs in one window, and those with no choice. */
+  decisions: number;
+  tabs: number;
+  mostTabs: number;
+  withoutChoice: number;
+  /** Windows the same turns opened before v1.51: one a big story and one a decision. */
+  oneEach: number;
+  /** Marks on the map, those over the limit, the turns with none and the turns at the limit. */
+  marks: number;
+  hiddenMarks: number;
+  unmarkedTurns: number;
+  fullTurns: number;
+}
+
+export const newWindowTally = (): WindowTally => ({
+  turns: 0,
+  newsPages: 0,
+  decisionWindows: 0,
+  quietTurns: 0,
+  mostWindows: 0,
+  stories: 0,
+  mostStories: 0,
+  decisions: 0,
+  tabs: 0,
+  mostTabs: 0,
+  withoutChoice: 0,
+  oneEach: 0,
+  marks: 0,
+  hiddenMarks: 0,
+  unmarkedTurns: 0,
+  fullTurns: 0,
+});
+
+/** Adds the turn that just ended. A campaign that is over opens no windows. */
+export function recordWindows(tally: WindowTally, ended: GameState, world: World): void {
+  if (ended.outcome) return;
+  const bank = (state: GameState, action: Action) =>
+    checkAction(state, world, action) === null ? applyAction(state, world, action) : state;
+  const arrived = bank(ended, { type: "collectMinorMoments" });
+  const stories = bigMoments(eventSnapshots(arrived, world)).length;
+  const read = bank(arrived, { type: "collectMoments" });
+  const events = eventSnapshots(read, world);
+  const tabs = decisionTabs({ events, eventHistory: read.events.history, turn: read.turn }, []);
+  const asks = asksNow(events, []);
+  const decisions = tabs.reduce((sum, tab) => sum + tab.open.length, 0);
+  const noChoice = withoutChoice(events).length;
+  const windows = (stories > 0 ? 1 : 0) + (asks ? 1 : 0);
+  const recap = ended.recap.last;
+  const marks = recap?.marks.length ?? 0;
+
+  tally.turns += 1;
+  tally.newsPages += stories > 0 ? 1 : 0;
+  tally.decisionWindows += asks ? 1 : 0;
+  tally.quietTurns += windows === 0 ? 1 : 0;
+  tally.mostWindows = Math.max(tally.mostWindows, windows);
+  tally.stories += stories;
+  tally.mostStories = Math.max(tally.mostStories, stories);
+  tally.decisions += decisions;
+  tally.tabs += asks ? tabs.length : 0;
+  tally.mostTabs = Math.max(tally.mostTabs, asks ? tabs.length : 0);
+  tally.withoutChoice += noChoice;
+  tally.oneEach += stories + decisions + noChoice;
+  tally.marks += marks;
+  tally.hiddenMarks += recap?.hidden ?? 0;
+  tally.unmarkedTurns += marks === 0 ? 1 : 0;
+  tally.fullTurns += marks >= world.config.recap.maxMarks ? 1 : 0;
+}
+
+/** Two lines over every campaign: the windows and the marks. */
+export function windowsLines(tallies: readonly WindowTally[]): string[] {
+  const sum = (read: (t: WindowTally) => number) => tallies.reduce((n, t) => n + read(t), 0);
+  const most = (read: (t: WindowTally) => number) => Math.max(0, ...tallies.map(read));
+  const turns = Math.max(
+    1,
+    sum((t) => t.turns),
+  );
+  const each = (n: number) => (n / turns).toFixed(2);
+  const share = (n: number) => `${Math.round((100 * n) / turns)}%`;
+  const news = sum((t) => t.newsPages);
+  const asks = sum((t) => t.decisionWindows);
+  const oneEach = sum((t) => t.oneEach);
+  return [
+    `Windows: ${news + asks} in ${sum((t) => t.turns)} turns (${each(news + asks)} a turn, most ${most((t) => t.mostWindows)}; one a card would be ${oneEach}, ${each(oneEach)} a turn): news pages ${news} (${sum((t) => t.stories)} stories, most ${most((t) => t.mostStories)} on one), decision windows ${asks} (${sum((t) => t.decisions)} decisions on ${sum((t) => t.tabs)} tabs, most ${most((t) => t.mostTabs)} in one); decisions with nothing to choose ${sum((t) => t.withoutChoice)}; no window on ${share(sum((t) => t.quietTurns))} of turns`,
+    `Marks: ${each(sum((t) => t.marks))} a turn; none on ${share(sum((t) => t.unmarkedTurns))} of turns, the limit reached on ${share(sum((t) => t.fullTurns))} (${sum((t) => t.hiddenMarks)} marks not shown)`,
+  ];
+}

@@ -2460,7 +2460,7 @@ controller, Steam, localization, sound) are outside this order.
 6. **The animated turn recap and story pickups on the map.** Feedback is worth most once the
    world moves (items 1–4). Includes marking countries whose leading sport changed (GDD v1.47
    topic 5). *Designed 2026-12-29 (GDD v1.51)* in three topics, with a
-   redesign of the event windows. Build plan 2.42.
+   redesign of the event windows. Build plan 2.42, built 2026-12-30.
 7. **Deeper player tiers, transfers and contracts** beyond the flagship's leading players, with
    awards raising a player's pull toward the flagship.
 8. **The Almanac's all-time leaderboards, heatmap timelapse and history charts,** richer for the
@@ -3074,8 +3074,17 @@ Every number is config, screens get tests and a smoke step, and strings go throu
    opens after the news and the decisions wait on the map.
 5. **Measure and finish.** The runner prints windows a turn (news pages, decision windows, decisions
    with nothing to choose) and marks a turn. Full smoke, screenshots, dashboard and CLAUDE.md.
+   **Built 2026-12-30** in `src/runner/window-facts.ts`, which asks the screen's own functions. Measured on
+   the campaign the design read (Nigeria, seed 4, 340 turns): 390 windows where one a card would open
+   1,064 (196 news pages with 626 stories, at most 10 on one; 194 decision windows with 367
+   decisions, at most 5 tabs), 71 decisions with nothing to choose, no window on 29% of turns; 2.61
+   marks a turn, none on 29% of turns, the 12-mark limit reached on 8%. The 12 pacing anchors (4,000
+   turns to the win) agree: 1.11 windows a turn for 2.86, never more than two, at most 11 stories
+   and 5 tabs; 2.89 marks a turn. Against the code from before step 1, the design's campaign has the same
+   turn and country files to the last fan. The count is what opens after End Turn: a player who
+   frees a backing slot in the same turn may be asked again.
 
-Accepted when: no turn opens more than two windows; the campaign that opened 1,063 opens at most
+Accepted 2026-12-30: no turn opens more than two windows; the campaign that opened 1,063 opens at most
 393; Next Turn cannot pass unread news; every decision shown can be answered; no fan number differs.
 Tabled for the UI pass: the news page as a stylized sports-news site (GDD v1.51).
 

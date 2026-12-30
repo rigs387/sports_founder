@@ -65,6 +65,7 @@ import {
 import { rivalLeagueTally } from "./rival-league-facts";
 import { rivalStarTally } from "./rival-star-facts";
 import { rivalTraditionTally } from "./rival-tradition-facts";
+import { newWindowTally, recordWindows } from "./window-facts";
 
 /** Turns at which the runner records the federation fund's balance (GDD v1.44). */
 const FUND_CHECKPOINTS = [20, 50, 100, 200];
@@ -226,6 +227,7 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
     incomePP: 0,
   };
   const settledIds = new Set<number>();
+  const windows = newWindowTally();
   const lateTier = (at: GameState) => at.ppTier >= world.events.settings.lateRewards.fromTier;
   const tallyRewards = (settled: GameState, late: boolean) => {
     for (const event of settled.events.history) {
@@ -610,6 +612,7 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
     }
     for (const problem of checkInvariants(state, world)) violations.add(problem);
     observe(state, t + 1);
+    if (!plan.noPlayer) recordWindows(windows, state, world);
     if (GROWTH_TIMELINE_TURNS.includes(t + 1))
       growthTimeline.push({
         turn: t + 1,
@@ -755,6 +758,7 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
       rivalLeagues: rivalLeagueTally(state, world),
       rivalStars: rivalStarTally(state, world),
       rivalTraditions: rivalTraditionTally(state),
+      windows,
       seed: plan.seed,
       anchorCountryId: plan.anchorCountryId,
       genome: plan.genome,

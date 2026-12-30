@@ -19,6 +19,7 @@ import type { ReversalFacts, ReversalTally, storyTally } from "./reversal-facts"
 import type { RivalLeagueTally } from "./rival-league-facts";
 import type { RivalStarTally } from "./rival-star-facts";
 import type { RivalTraditionTally } from "./rival-tradition-facts";
+import type { WindowTally } from "./window-facts";
 
 /** Turns at which PP banked and spent are sampled for the growth tree report. */
 export const GROWTH_TIMELINE_TURNS = [10, 20, 50, 100, 150, 200];
@@ -86,6 +87,8 @@ export interface CampaignResult {
   rivalStars: RivalStarTally;
   /** Rival sports' traditions, born and lost (GDD v1.50 topic 4). */
   rivalTraditions: RivalTraditionTally;
+  /** What opened over the map after each turn, and the marks on it (GDD v1.51). */
+  windows: WindowTally;
   seed: number;
   anchorCountryId: string;
   genome: Genome;

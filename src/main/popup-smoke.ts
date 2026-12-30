@@ -212,6 +212,18 @@ export async function verifyPopups(
         throw new Error(`The news page has a missing string: ${seen.text}`);
       if (seen.stories > 1 && seen.brief > 0) {
         page = seen;
+        // Next Turn cannot pass unread news: it waits on the map, and leads back there from elsewhere.
+        const NEXT = `document.querySelector('[data-testid="end-turn"]')`;
+        const TURN = `document.querySelector('[data-testid="game"]').dataset.turn`;
+        const turn = await evaluate<string>(TURN);
+        if (!(await evaluate<boolean>(`${NEXT}.disabled`)))
+          throw new Error("Next Turn must wait for the news page.");
+        await click(".game-nav [data-view=leagues]");
+        await delay();
+        await click('[data-testid="end-turn"]');
+        await wait(`!!document.querySelector('${PAGE}')`);
+        if ((await evaluate<string>(TURN)) !== turn)
+          throw new Error("Next Turn passed unread news from another screen.");
         await delay(400);
         await screenshot("27h-news-page.png");
         win.setContentSize(390, 844);
