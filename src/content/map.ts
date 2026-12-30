@@ -13,6 +13,11 @@ const ring = z
   .min(6)
   .refine((value) => value.length % 2 === 0);
 
+/** A stretch of the recap's time, as shares of its length. */
+const stretch = z
+  .strictObject({ from: z.number().min(0), to: z.number().max(1) })
+  .refine(({ from, to }) => from < to);
+
 /** Four thresholds, each above the last: five bands. */
 const rising = z
   .array(z.number().positive())
@@ -39,6 +44,26 @@ export const mapSettingsSchema = z.object({
       minReason: z.number().min(0),
     }),
   }),
+  /** The turn recap's length and timing (GDD v1.51): see content/map.yaml. */
+  recap: z
+    .strictObject({
+      seconds: z.number().positive(),
+      land: stretch,
+      marks: stretch,
+      spread: z.number().min(0).max(1),
+      pop: z.number().positive(),
+      turnAfter: z.number().min(0),
+      turn: z.number().positive(),
+    })
+    .refine(({ marks, pop }) => marks.to + pop <= 1, {
+      message: "Marks must finish landing before the recap ends",
+    })
+    .refine(
+      // The latest a new #1 can land: the last of three kinds, with only lost ground after it.
+      ({ marks, spread, turnAfter, turn }) =>
+        marks.from + ((marks.to - marks.from) * (2 + spread)) / 3 + turnAfter + turn <= 1,
+      { message: "A new #1 must finish turning over before the recap ends" },
+    ),
   camera: z
     .object({
       minZoom: z.number().positive(),
@@ -104,6 +129,7 @@ export const mapGeometrySchema = z.object({
   graticule: z.array(z.array(z.number().finite())),
 });
 export type MapSettings = z.infer<typeof mapSettingsSchema>;
+export type RecapTiming = MapSettings["recap"];
 export type MapGeometry = z.infer<typeof mapGeometrySchema>;
 export type MapPolygon = MapGeometry["shapes"][number]["polygons"][number];
 export function loadMapSettings(text: string): MapSettings {

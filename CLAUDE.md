@@ -701,7 +701,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   have one; `nextYear` is the next edition with an MVP) and each country's `rivalLeagues`; no
   skill and no money. Smoke: the end of `rival-leagues-smoke.ts` (`campaign-start.sfsave` for the
   empty states).
-- The turn recap (GDD v1.51, build plan 2.42; step 1 of 5 built, nothing on screen yet) is
+- The turn recap (GDD v1.51, build plan 2.42; steps 1 and 2 of 5 built) is
   `src/sim/recap.ts` and `GameState.recap`, config `recap`. Presentation only: no rule may read it.
   `updateRecap` runs last in `endTurn`, after the cards are offered: it reads the landmarks since
   `landmarksRead` (the player's own actions included), this turn's `stories.following` cards, and
@@ -710,6 +710,17 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `repeatQuarters` of the last there gets none. `eventId` is the card that tells its story.
   `TurnSnapshot.recap` is null before the first turn ends. The fandom levels are `fandomLevels` in
   `config.yaml`, the map's color bands too (`src/content/fandom-levels.ts`).
+  On screen (step 2) it is `src/renderer/src/recap/`: `useRecap` (App.tsx) says whether it is
+  `playing`, and anything that opens over the map by itself must wait for that: event windows,
+  toasts, the fan bubble, the offseason and World Championship pages. It plays only for a turn that
+  ends on the world map with marks and without reduced motion (`nextPlay` in `schedule.ts`, pure);
+  any click or key finishes it, and Next Turn finishes it without ending a turn. Timing is `recap` in
+  `content/map.yaml`. `map/recap-marks.ts` draws the marks and `layout.ts` places them (lifted on a
+  stem where a country has another marker: a new marker in `WorldMap.tsx` joins the `busy` test
+  there); only the fandom lens fades its land. The bottom bar's upper row is the date and
+  `RecapLine`. The smoke runs with reduced motion (`setMotion`, `src/main/motion-smoke.ts`), so no
+  step waits for it; its own step is `src/main/recap-smoke.ts` (`SF_SMOKE_ONLY=recap` also shows the
+  window to measure the frame rate).
 - Reversals (GDD v1.49, tech plan 2.40; built) are `src/sim/reversals.ts` and
   `GameState.reversals` (their own random stream, `running`, `quietSince`, `championships`, `marks`). Config `reversals`: a cause (with a
   rival or not), a 12-year strength curve, sizes and spread. `stepQuarter` reads

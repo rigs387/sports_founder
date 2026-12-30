@@ -3231,6 +3231,36 @@
     "legendCount": "Countries led",
     "legendLabel": "Sports leading at least one country, by countries led"
   },
+  "recap": {
+    "heading": "Turning points this turn",
+    "fans": "{{value, number(notation: compact; maximumFractionDigits: 1; signDisplay: exceptZero)}} fans",
+    "quiet": "No turning points",
+    "counts": {
+      "ground_one": "{{count}} losing ground",
+      "ground_other": "{{count}} losing ground",
+      "taken_one": "#1 in {{count}} more country",
+      "taken_other": "#1 in {{count}} more countries",
+      "rivalLeads_one": "Rivals took #1 in {{count}} country",
+      "rivalLeads_other": "Rivals took #1 in {{count}} countries",
+      "following_one": "{{count}} new following",
+      "following_other": "{{count}} new followings",
+      "league_one": "{{count}} league formed or up",
+      "league_other": "{{count}} leagues formed or up"
+    },
+    "hidden_one": "{{count}} not marked",
+    "hidden_other": "{{count}} not marked",
+    "marks": {
+      "reversalStarted": "Your sport started losing ground in {{country}}",
+      "reversalSpread": "Losses next door have reached {{country}}",
+      "leagueSteppedDown": "The league in {{country}} dropped to {{tier}}",
+      "leagueFolded": "The league in {{country}} folded",
+      "levelLost": "Your sport slipped a level in {{country}}",
+      "leaderChanged": "{{to}} passed {{from}} as the #1 sport in {{country}}",
+      "firstFollowing": "First real following in {{country}}",
+      "leagueFormed": "A league formed in {{country}}",
+      "leaguePromoted": "The league in {{country}} moved up to {{tier}}"
+    }
+  },
   "reversals": {
     "heading": "Reversals",
     "goThere": "Show {{country}} on the map",

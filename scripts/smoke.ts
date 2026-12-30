@@ -10,6 +10,7 @@ import {
   endTurn,
   eventChoiceCost,
   type GameState,
+  hasVoice,
   isLegend,
   type LifeStory,
   PLAYER_INDEX,
@@ -39,17 +40,22 @@ const MID_GAME_TURN = 40;
   if (!genome) throw new Error("Content has no genome preset");
   let chosen: GameState | null = null;
   let chosenMid: GameState | null = null;
+  let chosenRecaps: RecapSaves | null = null;
   for (const seed of LATE_GAME.seeds) {
     let mid: GameState | null = null;
+    const recaps: RecapSaves = {};
     let state = createCampaign(world, { seed, anchorCountryId: LATE_GAME.anchorCountryId, genome });
     for (let turn = 0; turn < LATE_GAME.turns && state.outcome === null; turn += 1) {
-      state = endTurn(runBot("builder", state, world).state, world);
+      const before = runBot("builder", state, world).state;
+      state = endTurn(before, world);
       if (state.turn === MID_GAME_TURN) mid = state;
+      stageRecaps(recaps, before, state, world);
     }
     if (state.win.won !== null && state.hallOfFame.builders.length > 0) {
       console.log(`[smoke] late-game campaign: seed ${seed}`);
       chosen = state;
       chosenMid = mid;
+      chosenRecaps = recaps;
       break;
     }
     console.log(`[smoke] late-game seed ${seed} has no win or no Builders plaque; trying the next`);
@@ -57,6 +63,24 @@ const MID_GAME_TURN = 40;
   if (!chosen || !chosenMid)
     throw new Error("No late-game smoke campaign won with a Builders plaque");
   mkdirSync(outDir, { recursive: true });
+  for (const kind of ["busy", "quiet", "late"] as const) {
+    const staged = chosenRecaps?.[kind];
+    if (!staged) throw new Error(`No ${kind} turn for the turn recap's smoke step`);
+    writeFileSync(join(outDir, `recap-${kind}.sfsave`), serializeSave(staged));
+  }
+  // The late turn just played, with a regular speaking from a country that has a mark.
+  if (chosenRecaps?.late) {
+    const played = endTurn(chosenRecaps.late, world);
+    const countryId = speakingMark(played, world);
+    if (!countryId) throw new Error("No marked country has a regular to speak");
+    writeFileSync(
+      join(outDir, "recap-bubble.sfsave"),
+      serializeSave({
+        ...played,
+        fanVoices: { ...played.fanVoices, bubble: { countryId, quarter: played.quarter } },
+      }),
+    );
+  }
   writeFileSync(
     join(outDir, "campaign-start.sfsave"),
     serializeSave(
@@ -88,6 +112,57 @@ const MID_GAME_TURN = 40;
       },
     }),
   );
+}
+
+/** Campaigns one End Turn away from a turn recap worth looking at (GDD v1.51). */
+interface RecapSaves {
+  /** Every kind of mark, two in one country, more than the limit, and the offseason opening after. */
+  busy?: GameState;
+  /** Nothing to mark, and a decision waiting. */
+  quiet?: GameState;
+  /** Marks over the late game's rings, pennants and reversals. */
+  late?: GameState;
+}
+function stageRecaps(saves: RecapSaves, before: GameState, after: GameState, world: World): void {
+  const recap = after.recap.last;
+  if (!recap) return;
+  const has = (kind: string) => recap.marks.some((mark) => mark.kind === kind);
+  const opens = before.flagship.offseason !== after.flagship.offseason;
+  if (!saves.busy && opens && recap.hidden > 0 && has("following") && has("league")) {
+    const taken = recap.marks.find((mark) => mark.kind === "leader");
+    if (taken) {
+      const staged = startReversal(before, world, {
+        causeId: "generational-star",
+        sportId: "soccer",
+        countryId: taken.countryId,
+      });
+      const played = endTurn(staged, world);
+      const kinds = new Set(played.recap.last?.marks.map((mark) => mark.kind));
+      if (kinds.size === 4 && played.flagship.offseason) saves.busy = staged;
+    }
+  }
+  if (!saves.quiet && after.turn > 100 && recap.marks.length === 0 && !after.flagship.offseason) {
+    const cards = after.events.pending.map((event) => event.templateId);
+    if (cards.includes("growth-fork")) saves.quiet = before;
+  }
+  if (
+    !saves.late &&
+    after.turn > 150 &&
+    recap.marks.length >= 5 &&
+    after.reversals.running.length > 0 &&
+    speakingMark(after, world)
+  )
+    saves.late = before;
+}
+/** A country with a mark this turn where a regular can speak (GDD v1.49). */
+function speakingMark(state: GameState, world: World): string | undefined {
+  return state.recap.last?.marks.find((mark) =>
+    hasVoice(
+      state,
+      world,
+      world.countries.findIndex((country) => country.id === mark.countryId),
+    ),
+  )?.countryId;
 }
 
 /**

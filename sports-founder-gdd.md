@@ -3396,7 +3396,7 @@ showing affinity wherever there is any exposure, revealed the whole world by tur
 
 *In every one of the four lenses:* the open country card shows the same facts as the hover.
 
-**The turn recap (v1.51, tech plan 2.37 item 6, build plan 2.42; designed 2026-12-29; the facts are built, nothing on screen yet).** After
+**The turn recap (v1.51, tech plan 2.37 item 6, build plan 2.42; designed 2026-12-29; the map plays it, the news page and decision window are not built yet).** After
 Next Turn the map plays what just changed. Three topics: (1) what it shows, (2) how it plays, (3)
 how story pickups work with the toasts, together with a fresh look at the event windows (added by
 the designer 2026-12-29).

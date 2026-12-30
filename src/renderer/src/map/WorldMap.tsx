@@ -1,7 +1,15 @@
 // Pixi's CSP-compatible shader helpers avoid dynamic code generation; CSP stays strict.
 import "pixi.js/unsafe-eval";
 import { Application, useApplication } from "@pixi/react";
-import { Container, type FederatedPointerEvent, Graphics, Sprite, Text, Texture } from "pixi.js";
+import {
+  Color,
+  Container,
+  type FederatedPointerEvent,
+  Graphics,
+  Sprite,
+  Text,
+  Texture,
+} from "pixi.js";
 import { Viewport } from "pixi-viewport";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,11 +17,14 @@ import { fandomLevel } from "../../../content/fandom-levels";
 import type { MapPolygon } from "../../../content/map";
 import type { TurnSnapshot } from "../../../sim";
 import { type LensId, type LensView, namedSources, routeColor } from "../lens/lens";
+import { MARK } from "../recap/layout";
+import { landFade } from "../recap/schedule";
 import { SPORT_HATCH } from "../sports/palette";
 import { pickMarket } from "./hit-test";
 import { geometry, heatBands, mapSettings } from "./model";
+import { createRecapMarks } from "./recap-marks";
 import { dashes, drawRoute, type Point } from "./routes";
-import { CHIP_PIXELS, chipTexture, hatchTexture } from "./sport-marks";
+import { CHIP_PIXELS, chipCanvas, chipTexture, hatchTexture } from "./sport-marks";
 
 export interface MapCommand {
   /** burst: a ring spreads from the market when a big moment there is collected (GDD v1.26). */
@@ -23,6 +34,12 @@ export interface MapCommand {
 }
 export interface MapHover {
   id: string;
+  x: number;
+  y: number;
+}
+/** A turn recap mark under the pointer (GDD v1.51): its place in the recap's list, and on screen. */
+export interface MarkHover {
+  index: number;
   x: number;
   y: number;
 }
@@ -65,6 +82,10 @@ interface Props {
   rivals: boolean;
   onSelect: (id: string) => void;
   onHover: (hover: MapHover | null) => void;
+  /** The turn recap (GDD v1.51): whether its marks are landing, and how many turns have faded in. */
+  recapPlaying: boolean;
+  recapPlays: number;
+  onMark: (hover: MarkHover | null) => void;
   /** The country a bubble points at (GDD v1.49), which `children` draws at --pin-x and --pin-y. */
   pinned: string | null;
   children?: ReactNode;
@@ -85,6 +106,8 @@ interface MapController {
       | "view"
       | "rivals"
       | "countryNames"
+      | "recapPlaying"
+      | "recapPlays"
     >,
   ) => void;
   /** Redraws the routes after the pointed country changes. */
@@ -99,6 +122,15 @@ function drawShape(graphics: Graphics, polygons: MapPolygon[], texture?: Texture
     for (const hole of polygon.holes) graphics.poly(hole).cut();
   }
   return graphics;
+}
+
+/** A color between two others, a share of the way. */
+function mixColors(from: number, to: number, share: number): number {
+  const mix = (shift: number) => {
+    const start = (from >> shift) & 255;
+    return Math.round(start + (((to >> shift) & 255) - start) * share) << shift;
+  };
+  return mix(16) | mix(8) | mix(0);
 }
 
 function patternTexture(band: number): Texture {
@@ -221,7 +253,9 @@ function MapScene(props: SceneProps) {
         for (const hole of polygon.holes)
           edges.poly(hole).stroke({ color: color("--land-edge"), width: 0.8, alpha: 0.9 });
       }
-      return { shape, face, pattern: "" };
+      // `from` and `to`: the colors the turn recap fades between; the same when it is not.
+      const tint = face.tint;
+      return { shape, face, pattern: "", from: tint, to: tint };
     });
     for (const layer of [depths, lands, edges]) {
       layer.eventMode = "none";
@@ -364,7 +398,57 @@ function MapScene(props: SceneProps) {
     });
     selectedText.anchor.set(0, 0.5);
     selectedBubble.addChild(bubble, selectedText);
+    // The turn recap's marks (GDD v1.51) lie over everything but the selected country's name.
+    const recapMarks = createRecapMarks(
+      mapSettings.recap,
+      (sportId, icon) =>
+        chipCanvas(
+          sportId,
+          color(`--sport-${sportId}`),
+          color(`--sport-${sportId}-ink`) || "#ffffff",
+          icon,
+        ),
+      () => latest.current.snapshot.identity.emblem.icon,
+    );
+    viewport.addChild(recapMarks.container);
     viewport.addChild(selectedBubble);
+    let recapStart: number | null = null;
+    let recapFrame = 0;
+    let plays = latest.current.recapPlays;
+    let playing = false;
+    let shownLens = latest.current.lens;
+    let markKey = "";
+    /** Countries a reversal reached or began in this turn: their mark says so already. */
+    let markedReversals = new Set<string>();
+    const drawRecap = () => {
+      const t =
+        recapStart === null
+          ? 1
+          : Math.min(1, (performance.now() - recapStart) / (mapSettings.recap.seconds * 1000));
+      const fade = landFade(t, mapSettings.recap);
+      let fading = 0;
+      for (const entry of entries) {
+        if (entry.from === entry.to) continue;
+        if (fade >= 1) entry.from = entry.to;
+        else fading += 1;
+        entry.face.tint = mixColors(entry.from, entry.to, fade);
+      }
+      recapMarks.draw(playing ? t : 1);
+      host.dataset.recapFading = String(fading);
+      host.dataset.recapLanded = String(recapMarks.landed());
+      if (t >= 1) recapStart = null;
+    };
+    // Only colors and marks change while it plays: no need to lay the whole scene out again.
+    const stepRecap = () => {
+      recapFrame = 0;
+      if (disposed || recapStart === null) return;
+      drawRecap();
+      if (!frame) {
+        app.render();
+        host.dataset.frames = String(++renderedFrames);
+      }
+      if (recapStart !== null) recapFrame = requestAnimationFrame(stepRecap);
+    };
     let frame = 0;
     let renderedFrames = 0;
     let disposed = false;
@@ -489,7 +573,7 @@ function MapScene(props: SceneProps) {
       reversalMarks.clear();
       for (const [id, role] of falling) {
         const center = geometry.markets[id]?.center;
-        if (!center) continue;
+        if (!center || markedReversals.has(id)) continue;
         const size = REVERSAL[role] * unit;
         const x = center[0] - 13 * unit;
         const y = center[1];
@@ -595,8 +679,26 @@ function MapScene(props: SceneProps) {
         host.style.setProperty("--pin-y", `${at.y.toFixed(1)}px`);
         host.style.setProperty("--pin-room", `${mapWidth()}px`);
       }
+      const { pinned } = latest.current;
+      const bubbleAbove = !!at && at.y >= host.clientHeight / 2;
+      const markSize = host.clientWidth < MARK.narrow ? MARK.small : MARK.size;
+      recapMarks.layout(viewport.scale.x, markSize, (id) => ({
+        busy:
+          escalations.has(id) ||
+          held.has(id) ||
+          falling.has(id) ||
+          glyphAt.has(id) ||
+          !!view?.badges.has(id) ||
+          !!view?.rings.has(id) ||
+          id === latest.current.selected ||
+          id === pinned,
+        below: id === pinned && bubbleAbove,
+      }));
+      const spot = recapMarks.spot(viewport.scale.x);
+      const spotAt = spot && viewport.toScreen(...spot);
+      host.dataset.recapSpot = spotAt ? `${spotAt.x},${spotAt.y}` : "";
       const seen = at && at.x > 0 && at.x < mapWidth() && at.y > 0 && at.y < host.clientHeight;
-      host.dataset.pin = !at || !seen ? "off" : at.y < host.clientHeight / 2 ? "below" : "above";
+      host.dataset.pin = !at || !seen ? "off" : bubbleAbove ? "above" : "below";
       host.dataset.camera = `${viewport.x.toFixed(2)},${viewport.y.toFixed(2)},${viewport.scale.x.toFixed(3)}`;
       host.dataset.zoom = String(viewport.scale.x / baseScale);
       host.dataset.hitTargetPixels = String(settings.hitTargetPixels);
@@ -647,28 +749,45 @@ function MapScene(props: SceneProps) {
         settings.hitTargetPixels,
         settings.smallMarketArea,
       );
+    const leave = () => {
+      latest.current.onHover(null);
+      latest.current.onMark(null);
+    };
     const onMove = (event: FederatedPointerEvent) => {
       if (event.buttons) {
-        latest.current.onHover(null);
+        leave();
         return;
       }
       const point = viewport.toWorld(event.global);
+      const mark = recapMarks.hit(point.x, point.y, viewport.scale.x);
+      if (mark) {
+        const { x, y } = viewport.toScreen(mark.x, mark.y);
+        latest.current.onMark({ index: mark.index, x, y });
+        latest.current.onHover(null);
+        app.canvas.style.cursor = "pointer";
+        return;
+      }
+      latest.current.onMark(null);
       const id = hit(point.x, point.y);
       latest.current.onHover(id ? { id, x: event.global.x, y: event.global.y } : null);
       app.canvas.style.cursor = id ? "pointer" : "grab";
     };
     viewport.on("pointermove", onMove);
-    viewport.on("pointerleave", () => latest.current.onHover(null));
+    viewport.on("pointerleave", leave);
     viewport.on("clicked", (event: { world: { x: number; y: number } }) => {
-      const id = hit(event.world.x, event.world.y);
+      const { x, y } = event.world;
+      const id = recapMarks.hit(x, y, viewport.scale.x)?.countryId ?? hit(x, y);
       if (id) {
         latest.current.onSelect(id);
         latest.current.onHover(null);
       }
     });
     viewport.on("moved", invalidate);
-    viewport.on("zoomed", invalidate);
-    viewport.on("drag-start", () => latest.current.onHover(null));
+    viewport.on("zoomed", () => {
+      latest.current.onMark(null);
+      invalidate();
+    });
+    viewport.on("drag-start", leave);
     const update: MapController["update"] = (current) => {
       const countries = new Map(
         current.snapshot.countries.map((country) => [country.countryId, country]),
@@ -681,6 +800,18 @@ function MapScene(props: SceneProps) {
       for (const reversal of current.snapshot.reversals)
         for (const id of reversal.reached) falling.set(id, "reached");
       for (const reversal of current.snapshot.reversals) falling.set(reversal.countryId, "start");
+      // A turn has just ended in view: the land fades from the colors it had, and the marks land.
+      const began = current.recapPlays !== plays;
+      plays = current.recapPlays;
+      // Only fandom fades; the other views take their new colors at once.
+      const fades = current.lens === "fandom" && shownLens === "fandom";
+      shownLens = current.lens;
+      const marks = current.snapshot.recap?.marks ?? [];
+      markedReversals = new Set(
+        marks
+          .filter(({ reason }) => reason === "reversalStarted" || reason === "reversalSpread")
+          .map(({ countryId }) => countryId),
+      );
       let hatched = 0;
       const topSport = current.lens === "topSport";
       const classes = new Map(
@@ -725,13 +856,20 @@ function MapScene(props: SceneProps) {
           glyph.leader = leader;
           if (leader) glyph.sprite.texture = chipFor(leader);
         }
-        entry.face.tint = lensClass
-          ? lensClass.fill
-          : leader
-            ? color(`--sport-${leader}`)
-            : topSport
-              ? color("--neutral-land")
-              : (palette[bin] ?? palette[0] ?? "#b8d89c");
+        if (began) entry.from = entry.face.tint;
+        entry.to = Color.shared
+          .setValue(
+            lensClass
+              ? lensClass.fill
+              : leader
+                ? color(`--sport-${leader}`)
+                : topSport
+                  ? color("--neutral-land")
+                  : (palette[bin] ?? palette[0] ?? "#b8d89c"),
+          )
+          .toNumber();
+        if (!fades || (!began && recapStart === null)) entry.from = entry.to;
+        if (entry.from === entry.to) entry.face.tint = entry.to;
         const role = falling.get(entry.shape.market);
         if (role) outline(entry.shape.polygons, role === "start");
         if (entry.shape.market === current.selected) {
@@ -758,6 +896,18 @@ function MapScene(props: SceneProps) {
             count: escalated.length,
           });
         }
+      if (began) recapStart = performance.now();
+      // Finished early, by a click, a key or Next Turn: everything lands now.
+      else if (playing && !current.recapPlaying) recapStart = null;
+      playing = current.recapPlaying;
+      const key = JSON.stringify([current.snapshot.recap?.quarter, marks]);
+      if (key !== markKey) {
+        markKey = key;
+        recapMarks.set(marks);
+        latest.current.onMark(null);
+      }
+      drawRecap();
+      host.dataset.recapMarks = String(marks.length);
       host.dataset.hatched = String(hatched);
       host.dataset.lens = current.lens;
       host.dataset.turn = String(current.snapshot.turn);
@@ -767,12 +917,13 @@ function MapScene(props: SceneProps) {
       host.dataset.highlighted = current.highlighted ?? "";
       if (current.highlighted && !pulseFrame) pulse();
       invalidate();
+      if (recapStart !== null && !recapFrame) recapFrame = requestAnimationFrame(stepRecap);
     };
     controller.current = {
       update,
       point: invalidate,
       command(command) {
-        latest.current.onHover(null);
+        leave();
         if (command.kind === "burst") {
           if (command.market) burst(command.market);
           return;
@@ -804,10 +955,12 @@ function MapScene(props: SceneProps) {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(pulseFrame);
       cancelAnimationFrame(burstFrame);
+      cancelAnimationFrame(recapFrame);
       observer.disconnect();
       controller.current = null;
       delete host.dataset.ready;
       viewport.destroy({ children: true });
+      recapMarks.destroy();
       for (const texture of [...textures.values(), ...hatches.values(), ...chips.values()])
         texture.destroy(true);
     };
@@ -823,6 +976,8 @@ function MapScene(props: SceneProps) {
       lens: props.lens,
       view: props.view,
       rivals: props.rivals,
+      recapPlaying: props.recapPlaying,
+      recapPlays: props.recapPlays,
     });
   }, [
     props.snapshot,
@@ -833,6 +988,8 @@ function MapScene(props: SceneProps) {
     props.view,
     props.rivals,
     props.countryNames,
+    props.recapPlaying,
+    props.recapPlays,
   ]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the scene reads the latest pointed country
   useEffect(() => {

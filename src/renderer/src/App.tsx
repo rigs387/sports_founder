@@ -21,8 +21,10 @@ import { LensFacts } from "./lens/LensFacts";
 import { LensKey } from "./lens/LensKey";
 import { isKeyLens, LENS_IDS, type LensId, lensView } from "./lens/lens";
 import { heatBands, mapSettings } from "./map/model";
-import { type MapCommand, type MapHover, WorldMap } from "./map/WorldMap";
+import { type MapCommand, type MapHover, type MarkHover, WorldMap } from "./map/WorldMap";
 import { OffseasonScreen } from "./offseason/OffseasonScreen";
+import { RecapLine, RecapTip } from "./recap/RecapLine";
+import { useRecap } from "./recap/useRecap";
 import { RetireControl } from "./retrospective/RetireControl";
 import { RetrospectiveScreen } from "./retrospective/RetrospectiveScreen";
 import { ReversalLines, ReversalStrip } from "./reversals/ReversalStrip";
@@ -61,6 +63,9 @@ export function App() {
   const [rivals, setRivals] = useState(true);
   const [autoCollect, setAutoCollect] = useState(readAutoCollect);
   const [overview, setOverview] = useState<Overview | null>(null);
+  // The turn recap (GDD v1.51): while it plays, windows, toasts and pages that open themselves wait.
+  const recap = useRecap(snapshot, campaignRevision, overview === null);
+  const [mark, setMark] = useState<MarkHover | null>(null);
   useEffect(() => {
     if (campaignRevision === 0) return;
     setOverview(null);
@@ -95,6 +100,7 @@ export function App() {
   // (GDD v1.26): the screen opens once it has been collected.
   // A World Championship that has just been played opens its own page first (GDD v1.37), the
   // same way; the offseason screen follows when the player moves on from it.
+  // Both wait for the turn recap too (GDD v1.51), so the order is the map, the news, the page.
   const offseasonOpen = snapshot?.offseasonOpen ?? false;
   const ended = !!snapshot?.outcome;
   const wasOpen = useRef(offseasonOpen);
@@ -114,16 +120,17 @@ export function App() {
       owed.current = false;
       cupOwed.current = false;
     }
-    if (cupOwed.current && news === 0 && overview === null) {
+    const free = news === 0 && overview === null && !recap.playing;
+    if (cupOwed.current && free) {
       cupOwed.current = false;
       setOverview("championship");
-    } else if (owed.current && !cupOwed.current && news === 0 && overview === null) {
+    } else if (owed.current && !cupOwed.current && free) {
       owed.current = false;
       setOverview("offseason");
     }
     if (!offseasonOpen && overview === "offseason") setOverview(null);
     wasOpen.current = offseasonOpen;
-  }, [offseasonOpen, overview, news, played, campaignRevision, ended]);
+  }, [offseasonOpen, overview, news, played, campaignRevision, ended, recap.playing]);
   // A retired campaign opens on its retrospective (GDD v1.38): when the player retires, and when
   // a retired save is loaded.
   const retired = !!snapshot?.retrospective;
@@ -185,6 +192,7 @@ export function App() {
       data-status={status}
       data-turn={snapshot?.turn}
       data-quarter={snapshot?.quarter}
+      data-recap={recap.playing ? "playing" : "done"}
       data-player-fandom-score={player?.fandomScore}
       data-pp-income={snapshot?.ppIncomePerTurn}
       data-invested={snapshot?.growth.reduce((sum, track) => sum + track.units, 0)}
@@ -405,9 +413,12 @@ export function App() {
             rivals={rivals}
             onSelect={selectCountry}
             onHover={setHover}
-            pinned={fan.voice?.countryId ?? null}
+            recapPlaying={recap.playing}
+            recapPlays={recap.plays}
+            onMark={setMark}
+            pinned={recap.playing ? null : (fan.voice?.countryId ?? null)}
           >
-            {fan.voice && (
+            {fan.voice && !recap.playing && (
               <FanBubble
                 voice={fan.voice}
                 names={names}
@@ -442,7 +453,7 @@ export function App() {
             }}
           />
         )}
-        {overview === null && (
+        {overview === null && !recap.playing && (
           <EventLayer
             key={campaignRevision}
             autoCollect={autoCollect}
@@ -614,6 +625,7 @@ export function App() {
             />
           </CountryCard>
         )}
+        {mark && <RecapTip hover={mark} snapshot={snapshot} names={names} />}
         {hover && hovered && hovered.countryId !== selectedCountryId && (
           <div
             className="quick-stat"
@@ -751,6 +763,15 @@ export function App() {
         )}
       </section>
       <footer className={`game-bottom${fullPage ? " is-growth" : ""}`}>
+        <div className="turn-line">
+          <div className="replay-date">
+            <b data-testid="turn-date">
+              {t("turn.date", { quarter: snapshot.quarterOfYear, year: snapshot.year })}
+            </b>
+            <span>{t("turn.label", { turn: snapshot.turn })}</span>
+          </div>
+          <RecapLine snapshot={snapshot} names={names} />
+        </div>
         {overview === "growth" && <p className="growth-footer-note">{t("growth.board.footer")}</p>}
         {overview === "flagship" && <p className="growth-footer-note">{t("flagship.footer")}</p>}
         {overview === "offseason" && <p className="growth-footer-note">{t("offseason.footer")}</p>}
@@ -826,14 +847,6 @@ export function App() {
             <small className="top-sport-key">{t("map.topSportKey")}</small>
           </div>
         )}
-        <div className="replay-date">
-          <b data-testid="turn-date">
-            {snapshot
-              ? t("turn.date", { quarter: snapshot.quarterOfYear, year: snapshot.year })
-              : ""}
-          </b>
-          <span>{t("turn.label", { turn: snapshot?.turn ?? 1 })}</span>
-        </div>
         <div className="map-options" hidden={fullPage}>
           <label>
             <input
@@ -868,21 +881,28 @@ export function App() {
         </div>
         <EventBoard key={campaignRevision} />
         {/* Big moments cannot be skipped (GDD v1.26): Next Turn waits until they are collected,
-            and away from the map it leads back to them. */}
+            and away from the map it leads back to them. While the recap plays it finishes it. */}
         <button
           type="button"
           className="advance-turn"
           data-testid="end-turn"
           data-news={news}
           title={news > 0 ? t("events.newsFirst", { count: news }) : undefined}
-          disabled={status !== "ready" || !!snapshot?.outcome || (news > 0 && overview === null)}
-          onClick={() => (news > 0 ? setOverview(null) : void endTurn())}
+          disabled={
+            status !== "ready" ||
+            (!recap.playing && (!!snapshot.outcome || (news > 0 && overview === null)))
+          }
+          onClick={() => {
+            if (recap.playing) recap.finish();
+            else if (news > 0) setOverview(null);
+            else void endTurn();
+          }}
         >
           <span>
             {t(
               status === "simulating"
                 ? "status.simulating"
-                : news > 0
+                : news > 0 && !recap.playing
                   ? "map.readNews"
                   : "map.nextTurn",
             )}

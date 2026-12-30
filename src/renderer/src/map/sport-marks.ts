@@ -8,8 +8,13 @@ import { type HatchKind, SPORT_GLYPHS } from "../sports/palette";
 /** Pixels a chip texture is drawn at; sprites scale it to their size on screen. */
 export const CHIP_PIXELS = 48;
 
-/** A sport's chip as a texture, the same drawing as `SportChip`. */
-export function chipTexture(sportId: string, fill: string, ink: string, icon: string): Texture {
+/** A sport's chip on a canvas, the same drawing as `SportChip`. */
+export function chipCanvas(
+  sportId: string,
+  fill: string,
+  ink: string,
+  icon: string,
+): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = CHIP_PIXELS;
   canvas.height = CHIP_PIXELS;
@@ -49,8 +54,12 @@ export function chipTexture(sportId: string, fill: string, ink: string, icon: st
       ctx.stroke(path);
     }
   }
-  return Texture.from(canvas);
+  return canvas;
 }
+
+/** A sport's chip as a texture. */
+export const chipTexture = (...chip: Parameters<typeof chipCanvas>) =>
+  Texture.from(chipCanvas(...chip));
 
 /**
  * A sport's hatch: dark marks on white, tinted by the sport's color where it is drawn, so the

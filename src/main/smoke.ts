@@ -16,7 +16,9 @@ import { verifyLateRewards } from "./late-rewards-smoke";
 import { verifyLeagues } from "./league-smoke";
 import { verifyLenses } from "./lens-smoke";
 import { verifyMap } from "./map-smoke";
+import { setMotion } from "./motion-smoke";
 import { verifyPopups } from "./popup-smoke";
+import { verifyRecap } from "./recap-smoke";
 import { verifyRetirement } from "./retire-smoke";
 import { verifyReversals } from "./reversal-smoke";
 import { verifyRivalLeagues } from "./rival-leagues-smoke";
@@ -132,7 +134,15 @@ async function run(
     writeFileSync(join(outDir, name), image.toPNG());
   };
 
+  // Reduced motion, so no step waits for the turn recap (GDD v1.51); its own step turns motion on.
+  await setMotion(win, "reduce");
   const setup = await verifySetup(win, screenshot);
+  if (process.env.SF_SMOKE_ONLY === "recap") {
+    const only = await verifyRecap(win, outDir, filePrompts, screenshot, true);
+    console.log(`[smoke] ${JSON.stringify(only)}`);
+    if (errors.length) throw new Error(JSON.stringify(errors));
+    return;
+  }
   if (process.env.SF_SMOKE_ONLY === "reversals") {
     const only = await verifyReversals(win, outDir, filePrompts, screenshot);
     console.log(`[smoke] ${JSON.stringify(only)}`);
@@ -235,6 +245,8 @@ async function run(
   const rivalLeagues = await verifyRivalLeagues(win, outDir, filePrompts, screenshot);
   // The map lenses (GDD v1.48), at turn 40 and late in the same campaign.
   const lenses = await verifyLenses(win, outDir, filePrompts, screenshot);
+  // The turn recap (GDD v1.51), with motion on.
+  const recap = await verifyRecap(win, outDir, filePrompts, screenshot);
   if (errors.length || remoteRequests.length)
     throw new Error(JSON.stringify({ errors, remoteRequests }));
   const report = {
@@ -274,6 +286,7 @@ async function run(
     rivalNews,
     rivalLeagues,
     lenses,
+    recap,
     retirement,
     errors,
     remoteRequests,

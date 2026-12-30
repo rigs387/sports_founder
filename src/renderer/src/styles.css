@@ -102,7 +102,7 @@ button {
   height: 100svh;
   min-height: 630px;
   display: grid;
-  grid-template-rows: 78px minmax(0, 1fr) 82px;
+  grid-template-rows: 78px minmax(0, 1fr) auto;
   /* A crowded top bar must not widen the pages under it. */
   grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
@@ -703,9 +703,10 @@ h2 {
 }
 .game-bottom {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 28px;
-  padding: 12px 28px;
+  gap: 8px 28px;
+  padding: 6px 28px 12px;
   background: var(--surface);
   border-top: 2px solid #2d5482;
   z-index: 2;
@@ -756,21 +757,29 @@ h2 {
 .band-6 {
   background: var(--heat-6);
 }
+/* The date and what the last turn changed (GDD v1.51), over the bar's controls. */
+.turn-line {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 25px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line);
+}
 .replay-date {
-  border-left: 1px solid var(--line);
-  padding-left: 25px;
-  min-width: 130px;
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
   text-transform: uppercase;
 }
 .replay-date span {
-  display: block;
   color: var(--muted);
   font-size: 10px;
-  margin-top: 2px;
 }
 .replay-date b {
-  display: block;
-  font-size: 20px;
+  font-size: 17px;
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
 }
@@ -977,7 +986,7 @@ h2 {
 }
 @media (max-height: 740px) and (min-width: 851px) {
   .game-screen {
-    grid-template-rows: 68px minmax(0, 1fr) 72px;
+    grid-template-rows: 68px minmax(0, 1fr) auto;
   }
   .country-card {
     top: 15px;
@@ -1070,6 +1079,10 @@ h2 {
   }
   .map-options {
     margin-right: auto;
+  }
+  .turn-line {
+    flex-wrap: wrap;
+    gap: 4px 18px;
   }
   .advance-turn {
     min-width: 150px;

@@ -2991,7 +2991,7 @@ fit none of these rules. No randomness is involved. Stars and traditions: both t
 
 ### 2.42 Build Plan: The Turn Recap and Event Windows (GDD v1.51)
 
-Designed 2026-12-29 in three topics; step 1 built 2026-12-29. Five steps; the game stays playable after each.
+Designed 2026-12-29 in three topics; steps 1 and 2 built 2026-12-29. Five steps; the game stays playable after each.
 Nothing here moves balance: which cards are offered, what they do and their free defaults stay as they are.
 Every number is config, screens get tests and a smoke step, and strings go through i18next.
 
@@ -3022,6 +3022,21 @@ Every number is config, screens get tests and a smoke step, and strings go throu
    that lens's colors.
    *Check:* the frame rate on a busy turn at both window sizes, marks beside the rival rings,
    reversal outlines and fan bubble, and the smoke's hidden window (it never runs a fade-in).
+   **Built 2026-12-29.** Timing is `recap` in `content/map.yaml`: the length, and the rest as
+   shares of it, refused at load if anything would run past the end. `src/renderer/src/recap/` has
+   the order and timing (`schedule.ts`), where marks sit (`layout.ts`), the clock and the ways to
+   finish early (`useRecap.ts`) and the words; `map/recap-marks.ts` draws the marks.
+   Decided while building: (a) *the offseason and World Championship pages wait for the recap, then
+   for the news*, so a season's end goes map, news, page; (b) a turn ended from another screen does
+   not play: the marks are there on the way back; (c) a mark sits on its country as in the mockups
+   only where nothing else is drawn; over a ring, pennant, badge or another mark it is lifted off on
+   a short stem; (d) the bottom bar has a second row, the date and the line, as the words did not
+   fit beside the controls at 1280 × 800; (e) a regular's bubble waits too; (f) a click on a mark
+   opens its country until step 3 gives it a story; (g) a reversal's small triangle gives way to the
+   lost-ground mark in the turn that has one. The smoke runs with reduced motion, so only its
+   `recap` step (`SF_SMOKE_ONLY=recap`) plays it; run alone it also shows the window and measures the
+   frame rate: 58–60 a second at 1280 × 800 and 390 × 844, early (12 marks) and late (6 marks over
+   the late game's rings), the slowest single frame 83 ms.
 3. **One news page.** `MomentWindow` becomes a page of the turn's big and headline moments: the
    weightiest leads (headline before big, then the order they happened), then the rest, then "In brief" and the
    rewards in one line. One Continue collects them all. Rewards of minor moments bank themselves
