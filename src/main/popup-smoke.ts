@@ -137,17 +137,8 @@ export async function verifyPopups(
   await wait(`document.querySelector('${map}').dataset.highlighted === '${card.country}'`);
   const selected = await evaluate<string>(`document.querySelector('${map}').dataset.selected`);
 
-  // The full effects on hover.
-  const choice = await evaluate<{ x: number; y: number }>(`(() => {
-    const r = document.querySelector('[data-testid="event-popup-choice"]').getBoundingClientRect();
-    return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };
-  })()`);
-  win.webContents.sendInputEvent({ type: "mouseMove", x: choice.x, y: choice.y });
-  await wait(
-    `getComputedStyle(document.querySelector('.event-popup-choice .event-popup-detail')).display === 'block'`,
-  );
+  // Every effect is on the choice itself (GDD v1.51).
   await screenshot("27b-popup.png");
-  win.webContents.sendInputEvent({ type: "mouseMove", x: 5, y: 5 });
 
   // A paid choice asks first; cancelling changes nothing.
   const before = await decisions();

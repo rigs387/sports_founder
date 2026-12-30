@@ -76,6 +76,10 @@
 .spend-catch ul {
   margin: 2px 0 0;
 }
+.spend-level .event-tradeoff {
+  font-size: 11px;
+  line-height: 1.45;
+}
 .spend-payer {
   color: #66879c;
   font-size: 11px;

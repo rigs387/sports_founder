@@ -21,3 +21,10 @@ export const COLLECT_NEWS = `(async () => {
   await sleep(60);
   return collected;
 })()`;
+
+/** Opens the unanswered tab of a card in the decision window (GDD v1.51); false if it has none. */
+export const showDecision = (template: string) => `(() => {
+  const tab = document.querySelector('[data-testid="decision-tab"][data-answered="false"][data-event-template="${template}"]');
+  tab?.click();
+  return !!tab;
+})()`;

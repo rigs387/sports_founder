@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import type { EventRecord, EventSnapshot } from "../../../sim";
 import { Effect, useEventText } from "../components/event-text";
+import { NEW_STAR, withoutChoice } from "../decisions/decisions";
 import { Emblem } from "../identity/Emblem";
 import { mapSettings } from "../map/model";
 import { useOutletName } from "../press/outlet";
@@ -16,7 +17,7 @@ import "./news.css";
 // headline leads as breaking news over a dimmed map, and its country bursts on the way out.
 
 export function NewsPage({ onBurst }: { onBurst: (countryId: string) => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { snapshot, status, dispatchAction } = useGameStore();
   const text = useEventText();
   const outletName = useOutletName(snapshot?.identity.sportName ?? "");
@@ -29,6 +30,18 @@ export function NewsPage({ onBurst }: { onBurst: (countryId: string) => void }) 
     (id) => snapshot.eventHistory.find((event) => event.id === id) ?? [],
   );
   const lines = inBrief.slice(0, mapSettings.news.briefLines);
+  // Decisions with nothing to choose are news (GDD v1.51), new stars together.
+  const noChoice = withoutChoice(snapshot.events);
+  const newStars = noChoice.filter((event) => event.templateId === NEW_STAR);
+  const why = (event: EventSnapshot) => {
+    const blocker = event.choices.find((choice) => choice.blocker)?.blocker;
+    return blocker
+      ? t(`events.blockers.${blocker}`, {
+          count: event.reversalTerms?.openings,
+          payer: t(`events.payers.${event.payer}`),
+        })
+      : "";
+  };
   const section = (event: EventSnapshot) =>
     t("events.popup.dateline", {
       country: text.country(event.countryId),
@@ -102,10 +115,28 @@ export function NewsPage({ onBurst }: { onBurst: (countryId: string) => void }) 
               ))}
             </div>
           )}
-          {lines.length > 0 && (
+          {lines.length + noChoice.length > 0 && (
             <section className="news-brief" data-testid="news-brief">
               <h3>{t("news.inBrief")}</h3>
               <ul>
+                {newStars[0] && (
+                  <li data-testid="news-no-choice">
+                    {t("news.noChoiceStars", {
+                      count: newStars.length,
+                      names: new Intl.ListFormat(i18n.language).format(
+                        newStars.map((event) => text.player(event.facts.star?.playerId)),
+                      ),
+                      why: why(newStars[0]),
+                    })}
+                  </li>
+                )}
+                {noChoice
+                  .filter((event) => event.templateId !== NEW_STAR)
+                  .map((event) => (
+                    <li key={event.id} data-testid="news-no-choice">
+                      {t("news.noChoice", { title: text.title(event), why: why(event) })}
+                    </li>
+                  ))}
                 {lines.map((event) => (
                   <li key={event.id} data-event-template={event.templateId}>
                     {text.brief(event)}

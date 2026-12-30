@@ -1,5 +1,5 @@
 import type { BrowserWindow } from "electron";
-import { COLLECT_NEWS } from "./smoke-news";
+import { COLLECT_NEWS, showDecision } from "./smoke-news";
 
 /**
  * Exercise the Growth screen against the real worker (GDD v1.44): set the dials, play until a
@@ -124,9 +124,7 @@ export async function verifyGrowth(
     );
   let shown = 0;
   while (shown++ < 12 && (await popupTemplate()) !== "growth-fork") {
-    if (!(await evaluate<boolean>('!!document.querySelector("[data-testid=event-popup-later]")')))
-      break;
-    await click('[data-testid="event-popup-later"]');
+    if (!(await evaluate<boolean>(showDecision("growth-fork")))) break;
     await delay();
   }
   if ((await popupTemplate()) !== "growth-fork")

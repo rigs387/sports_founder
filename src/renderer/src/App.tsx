@@ -8,7 +8,7 @@ import { CampaignOverview, type Overview } from "./components/CampaignOverview";
 import { CampaignSetupScreen } from "./components/CampaignSetupScreen";
 import { CountryCard } from "./components/CountryCard";
 import { EventBoard } from "./components/EventBoard";
-import { EventLayer } from "./components/EventPopup";
+import { EventLayer, useLeftDecisions } from "./components/EventPopup";
 import { FocusControls } from "./components/FocusControls";
 import { LeagueControls } from "./components/LeagueControls";
 import { SaveLoadControls } from "./components/SaveLoadControls";
@@ -146,6 +146,7 @@ export function App() {
   useEffect(() => {
     if (retired) setOverview("retrospective");
   }, [retired, campaignRevision]);
+  const left = useLeftDecisions(snapshot, campaignRevision);
   // A pop-up card outlines its country on the map (GDD v1.25), leaving the selection alone.
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const navigate = (kind: MapCommand["kind"], market?: string) =>
@@ -468,6 +469,7 @@ export function App() {
         {overview === null && !recap.playing && (
           <EventLayer
             key={campaignRevision}
+            left={left}
             onHighlight={setHighlighted}
             onBurst={(id) => navigate("burst", id)}
           />

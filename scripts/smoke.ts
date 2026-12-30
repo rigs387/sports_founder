@@ -13,8 +13,10 @@ import {
   hasVoice,
   isLegend,
   type LifeStory,
+  offseasonOpen,
   PLAYER_INDEX,
   type ReversalAnswer,
+  seatStars,
   serializeSave,
   startReversal,
   type World,
@@ -90,6 +92,7 @@ const MID_GAME_TURN = 40;
   writeFileSync(join(outDir, "mid-game.sfsave"), serializeSave(chosenMid));
   writeFileSync(join(outDir, "late-game.sfsave"), serializeSave(chosen));
   writeFileSync(join(outDir, "spend-drive.sfsave"), serializeSave(stageDrive(chosen, world)));
+  writeFileSync(join(outDir, "decisions.sfsave"), serializeSave(stageDecisions(chosen, world)));
   writeFileSync(join(outDir, "reversal.sfsave"), serializeSave(stageReversals(chosen, world)));
   writeFileSync(join(outDir, "stories.sfsave"), serializeSave(stageStories(chosen, world)));
   writeFileSync(
@@ -473,6 +476,95 @@ function stageDrive(state: GameState, world: World): GameState {
       pending: [...state.events.pending, record],
       nextId: state.events.nextId + 1,
     },
+  };
+}
+
+/**
+ * One turn with a tab of each kind (GDD v1.51 topic 3): three new stars and two free backing slots, a
+ * director's community drive the fund cannot pay lavishly, and reversals to answer.
+ */
+function stageDecisions(late: GameState, world: World): GameState {
+  // Stars can be backed only in the offseason.
+  let state = late;
+  while (!offseasonOpen(state)) state = endTurn(state, world);
+  const drive = stageDrive(state, world);
+  const reversed = stageReversals(state, world);
+  const ask = drive.events.pending.at(-1);
+  const slots = world.config.ppTiers.find((tier) => tier.tier === state.ppTier)?.backingSlots ?? 0;
+  const stars = seatStars(state.flagship).filter((star) => !star.finalSeason);
+  const fresh = stars.slice(0, 3);
+  const kept = new Set(stars.slice(3, 3 + slots - 2).map((star) => star.id));
+  if (!ask || fresh.length < 3 || kept.size !== slots - 2)
+    throw new Error("Not enough stars to stage a turn's decisions");
+  const blocked = stars.find((star) => kept.has(star.id));
+  if (!blocked) throw new Error("No backed star to stage");
+  // The fourth is already backed, so it has nothing to choose: a line on the page a retirement leads.
+  const told = [...fresh, blocked, blocked];
+  const records: EventRecord[] = told.map((star, i) => {
+    const line = star.career.at(-1);
+    return {
+      ...ask,
+      templateId: i < 4 ? "star-backable" : "star-retired",
+      countryId: state.flagship.countryId,
+      facts: {
+        ...ask.facts,
+        director: undefined,
+        star: {
+          playerId: star.id,
+          clubId: star.clubId,
+          otherClubId: null,
+          candidateId: null,
+          season: line?.season ?? 1,
+          scores: line?.scores ?? 0,
+          matches: line?.matches ?? 1,
+          clubScores: Math.round((line?.scores ?? 0) / 0.4),
+          seasons: star.career.length,
+        },
+      },
+    };
+  });
+  const reversals = reversed.events.pending.filter(
+    (event, i, all) =>
+      event.facts.reversal && all.findLastIndex((e) => e.templateId === event.templateId) === i,
+  );
+  const pending = [...records, ask, ...reversals].map((event, i) => ({
+    ...event,
+    id: state.events.nextId + i,
+    turn: state.turn,
+    quarter: state.quarter,
+  }));
+  return {
+    ...state,
+    federation: drive.federation,
+    // The staged reversals were played a turn on: bring their dates back to this one.
+    reversals: {
+      ...reversed.reversals,
+      championships: state.reversals.championships,
+      running: reversed.reversals.running.map((reversal) => ({
+        ...reversal,
+        startQuarter: Math.min(reversal.startQuarter, state.quarter),
+        reached: reversal.reached.map((place) => ({
+          ...place,
+          quarter: Math.min(place.quarter, state.quarter),
+        })),
+      })),
+    },
+    flagship: {
+      ...state.flagship,
+      players: state.flagship.players.map((player) => ({
+        ...player,
+        backing: kept.has(player.id)
+          ? {
+              season: state.flagship.season - 1,
+              influence: 0.5,
+              weight: 1,
+              honors: false,
+              mentee: null,
+            }
+          : null,
+      })),
+    },
+    events: { ...state.events, pending, nextId: state.events.nextId + pending.length },
   };
 }
 const electronPath = createRequire(import.meta.url)("electron") as string;

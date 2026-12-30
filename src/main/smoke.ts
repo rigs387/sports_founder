@@ -7,6 +7,7 @@ import { verifyAlmanac } from "./almanac-smoke";
 import { verifyChampionshipCard } from "./contest-smoke";
 import { verifyTraditions } from "./culture-smoke";
 import { verifyDeals } from "./deals-smoke";
+import { verifyDecisions } from "./decision-smoke";
 import { verifyDirectors } from "./directors-smoke";
 import { verifyEvents } from "./event-smoke";
 import { verifyFans } from "./fan-smoke";
@@ -149,6 +150,12 @@ async function run(
     if (errors.length) throw new Error(JSON.stringify(errors));
     return;
   }
+  if (process.env.SF_SMOKE_ONLY === "decisions") {
+    const only = await verifyDecisions(win, outDir, filePrompts, screenshot);
+    console.log(`[smoke] ${JSON.stringify(only)}`);
+    if (errors.length) throw new Error(JSON.stringify(errors));
+    return;
+  }
   if (process.env.SF_SMOKE_ONLY === "stories") {
     const only = await verifyStories(win, outDir, filePrompts, screenshot);
     console.log(`[smoke] ${JSON.stringify(only)}`);
@@ -223,6 +230,8 @@ async function run(
   const lateRewards = await verifyLateRewards(win, outDir, filePrompts, screenshot);
   // "How much?" cards (GDD v1.44) on a staged late-game save.
   const spendLevels = await verifySpendLevels(win, outDir, filePrompts, screenshot);
+  // One decision window (GDD v1.51) with a tab of each kind, on a staged late-game save.
+  const decisions = await verifyDecisions(win, outDir, filePrompts, screenshot);
   // Reversal cards (GDD v1.49) on a staged late-game save.
   const reversals = await verifyReversals(win, outDir, filePrompts, screenshot);
   // Personal stories (GDD v1.49) on a staged late-game save.
@@ -270,6 +279,7 @@ async function run(
     stoppage,
     lateRewards,
     spendLevels,
+    decisions,
     reversals,
     rivalNews,
     rivalLeagues,

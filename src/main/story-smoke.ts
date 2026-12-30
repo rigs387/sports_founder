@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { BrowserWindow } from "electron";
 import type { FilePrompts } from "./save-files";
+import { showDecision } from "./smoke-news";
 
 /**
  * Personal stories (GDD v1.49, tech plan 2.40 step 6) on the late-game campaign staged with a star
@@ -52,6 +53,7 @@ export async function verifyStories(
         await click(".game-nav [data-view=world]");
       if (await exists('[data-testid="news-continue"]'))
         await click('[data-testid="news-continue"]');
+      else if (await evaluate<boolean>(showDecision("story-director"))) await delay(50);
       else if (await exists('[data-testid="event-popup-later"]'))
         await click('[data-testid="event-popup-later"]');
       await delay(150);

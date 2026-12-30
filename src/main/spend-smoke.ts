@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { BrowserWindow } from "electron";
 import type { FilePrompts } from "./save-files";
+import { showDecision } from "./smoke-news";
 
 /**
  * "How much?" cards (GDD v1.44, tech plan 2.35 step 4). After the late rewards step this loads
@@ -47,7 +48,7 @@ export async function verifySpendLevels(
     await click(".save-dialog header button");
     await click(".game-nav [data-view=world]");
 
-    // Big news first, then the turn's decisions one at a time: set the others aside.
+    // Big news first, then the ask's tab in the decision window.
     for (let step = 0; step < 30 && !(await exists(DRIVE)); step += 1) {
       // The loaded offseason opens its own screen over the map: go back to the map.
       if (
@@ -58,6 +59,7 @@ export async function verifySpendLevels(
         await click(".game-nav [data-view=world]");
       if (await exists('[data-testid="news-continue"]'))
         await click('[data-testid="news-continue"]');
+      else if (await evaluate<boolean>(showDecision("director-community"))) await delay(50);
       else if (await exists('[data-testid="event-popup-later"]'))
         await click('[data-testid="event-popup-later"]');
       await delay(150);

@@ -1,10 +1,14 @@
-/* Decision windows over the map (GDD v1.25). */
+/* The decision window over the map (GDD v1.25, v1.51): tabs, one decision, and what is left to pay
+   from. A long decision scrolls between them. */
 .event-popup {
   position: absolute;
   z-index: 4;
-  top: 96px;
-  width: min(540px, calc(100% - 400px));
-  padding: 20px 22px 16px;
+  top: 20px;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100% - 400px));
+  max-height: calc(100% - 40px);
+  padding: 14px 22px 14px;
   color: var(--ink);
   background: linear-gradient(125deg, #fff 55%, #eef8f5);
   border: 2px solid #2d5482;
@@ -44,7 +48,14 @@
   letter-spacing: -0.5px;
   margin: 12px 0 10px;
 }
-.event-popup > p {
+.decision-body {
+  min-height: 0;
+  overflow-y: auto;
+  /* Room for the choices' shadows and focus rings. */
+  margin: 0 -8px;
+  padding: 0 8px 6px;
+}
+.decision-body p {
   font-size: 13px;
   line-height: 1.6;
   margin: 0 0 10px;
@@ -57,8 +68,7 @@
   border: 1px solid #dcb2a4;
   border-radius: 8px;
 }
-.event-popup-arrived ul,
-.event-popup-detail ul {
+.event-popup-arrived ul {
   margin: 6px 0 0;
   padding-left: 16px;
   font-size: 11px;
@@ -73,14 +83,8 @@
 .event-popup-choice {
   position: relative;
 }
-/* A reversal's card (GDD v1.49) says everything on its answers, so it needs no hover detail; it is
-   tall, so it starts higher, scrolls if it must, and letting it run is a row of its own. */
-.event-popup.is-reversal {
-  top: 20px;
-  max-height: calc(100% - 40px);
-  overflow-y: auto;
-}
-.event-popup.is-reversal .event-popup-choice:has([data-choice="let-run"]) {
+/* Letting a reversal run is a row of its own (GDD v1.49). */
+.event-popup-choice:has([data-choice="let-run"]) {
   grid-column: 1 / -1;
 }
 .event-popup-choice > button {
@@ -124,36 +128,8 @@
   font-size: 11px;
   line-height: 1.5;
 }
-.choice-more {
-  color: #66879c;
-}
-/* The full effects, on hover or keyboard focus. */
-.event-popup-detail {
-  position: absolute;
-  z-index: 1;
-  left: 0;
-  right: 0;
-  top: calc(100% + 6px);
-  display: none;
-  padding: 10px 12px;
-  background: #fff;
-  border: 1px solid #2764df;
-  border-radius: 8px;
-  box-shadow: 0 8px 20px rgb(16 40 70 / 0.2);
-}
-.event-popup-choice:hover .event-popup-detail,
-.event-popup-choice:focus-within .event-popup-detail {
-  display: block;
-}
 .event-popup .story-so-far + .event-popup-choices {
   margin-top: 10px;
-}
-.event-popup.is-reversal .event-popup-detail {
-  display: none;
-}
-.event-popup-detail p {
-  margin: 6px 0 0;
-  font-size: 11px;
 }
 .event-popup-confirm {
   margin: 14px 0 0;
@@ -179,6 +155,159 @@
   font-size: 11px;
   line-height: 1.5;
   color: #526e82;
+}
+.decision-purses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  color: var(--ink);
+}
+.decision-body .event-popup-default {
+  margin: 12px 0 0;
+  font-size: 11px;
+  color: #526e82;
+}
+.decision-tabs {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.decision-tabs button {
+  min-height: 32px;
+  max-width: 200px;
+  overflow: hidden;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid #bdccdf;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.decision-tabs button > span[aria-hidden] {
+  margin-right: 5px;
+  font-weight: 900;
+}
+.decision-tabs button.is-pressure {
+  color: #8a3d28;
+  border-color: #a1533c;
+}
+.decision-tabs button[aria-pressed="true"] {
+  color: #fff;
+  background: #2d5482;
+  border-color: #2d5482;
+}
+.decision-tabs button.is-pressure[aria-pressed="true"] {
+  background: #a1533c;
+  border-color: #a1533c;
+}
+.decision-tabs button[data-answered="true"]:not([aria-pressed="true"]) {
+  color: #526e82;
+  background: #eef4f8;
+}
+.decision-body h4 {
+  margin: 10px 0 2px;
+  font-size: 14px;
+}
+/* Several new stars on one tab: the levels once, a row a star, one total. */
+.star-levels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.star-levels > li {
+  padding: 8px 10px;
+  font-size: 11px;
+  line-height: 1.45;
+  background: #f4f8fb;
+  border: 1px solid #c6d8e4;
+  border-radius: 8px;
+}
+.star-levels > li > strong {
+  font-size: 13px;
+}
+.star-levels ul {
+  margin: 4px 0 0;
+  padding-left: 14px;
+}
+.star-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 0 8px;
+  border: 0;
+  border-top: 1px solid #c6d8e4;
+}
+.star-row legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+.star-row small {
+  font-size: 11px;
+  color: #526e82;
+}
+.star-row > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.star-row button {
+  min-height: 32px;
+  padding: 4px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid #bdccdf;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.star-row button b {
+  margin-left: 4px;
+  color: #2c66c8;
+}
+.star-row button[aria-pressed="true"] b {
+  color: inherit;
+}
+.star-row button[aria-pressed="true"] {
+  color: #fff;
+  background: #2764df;
+  border-color: #2764df;
+}
+.star-row button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+/* The total stays in view however many stars there are. */
+.star-total {
+  position: sticky;
+  bottom: -6px;
+  background: #fafdfc;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 0;
+  font-size: 13px;
+  border-top: 1px solid #c6d8e4;
+}
+.star-total .action-button {
+  margin-left: auto;
 }
 .event-popup-later {
   flex: none;
@@ -217,6 +346,9 @@
   color: var(--family);
 }
 @media (max-width: 850px) {
+  .star-levels {
+    grid-template-columns: 1fr;
+  }
   .event-popup.dock-left,
   .event-popup.dock-right {
     position: fixed;
@@ -226,6 +358,5 @@
     right: 12px;
     width: auto;
     max-height: 70vh;
-    overflow-y: auto;
   }
 }

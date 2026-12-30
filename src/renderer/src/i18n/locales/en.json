@@ -66,9 +66,6 @@
       "dateline": "{{country}} · {{date}}",
       "breaking": "Breaking",
       "where": "{{kind}} · {{country}} · {{date}}",
-      "position": "{{index}} of {{count}}",
-      "more_one": "+ {{count}} more effect",
-      "more_other": "+ {{count}} more effects",
       "later": "Decide later"
     },
     "manualResolution": "Resolved on turn {{turn}}. {{cost, money}} spent; {{gained, number(maximumFractionDigits: 1)}} PP gained.",
@@ -187,6 +184,7 @@
       },
       "club-relocation": {
         "title": "{{club}} want to move",
+        "tab": "{{club}}",
         "body": "The owners of {{club}} have finished in the bottom two {{seasons}} seasons running. They want to take the club from {{from}} to {{to}}, a bigger town with no club. It would keep its name and its record, and new money would make it stronger. In {{from}} its derbies, chants and ground would be betrayed, and some lifelong fans would turn away.",
         "choices": {
           "move": "Let them move to {{to}}",
@@ -199,6 +197,7 @@
       },
       "growth-fork": {
         "title": "{{track}} reaches a fork",
+        "tab": "{{track}}",
         "body": "Your investment in {{track}} has reached a choice that shapes the sport for good: {{first}} or {{second}}. The track goes no further until you choose, though what you put in still raises its efficiency. You can leave it for now; the choice comes back next turn.",
         "choices": {
           "first": "{{choice}}",
@@ -208,6 +207,7 @@
       },
       "seat-orphaned": {
         "title": "The commissioner's seat needs a new home",
+        "tab": "The seat",
         "body": "The league in {{country}} has folded, and the seat cannot stay where no league plays. It moves at once, at no cost: the collapse was the price. Left alone it goes to {{first}}, where the sport has the most lifelong fans.",
         "choices": {
           "first": "Move the seat to {{choice}}",
@@ -217,6 +217,7 @@
       },
       "partner-proposal": {
         "title": "{{partner}} wants a rule change",
+        "tab": "{{partner}}",
         "body": "{{partner}}, who holds the {{slot}} deal, wants {{rule}} changed from {{from}} to {{to}}. Accepting costs no Prestige but is this year's rule change, and purists push back as usual: about {{demoted, number}} hardcore fans would turn casual.",
         "choices": {
           "accept": "Make the change",
@@ -315,6 +316,7 @@
       },
       "season-foregone": {
         "title": "A foregone league",
+        "tab": "Title race",
         "body": "{{champion}} have now won {{streak}} titles in a row in {{country}}. Casual fans are already drifting away from a result they can predict. A draft lottery would weaken the champions and lift the rest of the field.",
         "choices": {
           "draft-lottery": "Run a draft lottery",
@@ -323,6 +325,7 @@
       },
       "season-runaway": {
         "title": "Runaway champions",
+        "tab": "Champions",
         "body_one": "{{champion}} won {{seasonNoun}} {{season}} in {{country}} {{count, number}} point clear of {{runnerUp}}. Casual fans tuned out long before the end. Sharing revenue would strengthen the rest of the field.",
         "body_other": "{{champion}} won {{seasonNoun}} {{season}} in {{country}} {{count, number}} points clear of {{runnerUp}}. Casual fans tuned out long before the end. Sharing revenue would strengthen the rest of the field.",
         "choices": {
@@ -332,6 +335,7 @@
       },
       "season-dynasty": {
         "title": "A dynasty",
+        "tab": "Dynasty",
         "body": "{{champion}} have won {{streak}} titles in a row in {{country}}. Celebrate them and the faithful grow, though casual fans tire of a result they can call in advance. Level the field and the champions' supporters will resent it.",
         "choices": {
           "celebrate": "Celebrate the dynasty",
@@ -341,6 +345,7 @@
       },
       "season-repeat-final": {
         "title": "The same two again",
+        "tab": "Rivalry",
         "body_european": "For the second {{seasonNoun}} running, {{champion}} and {{runnerUp}} finished first and second in {{country}}, with {{champion}} on top this time. A rivalry is forming. Stoke it and the hardcore will love it, though the league's finances may suffer.",
         "body_american": "For the second {{seasonNoun}} running, {{champion}} and {{runnerUp}} met in the final in {{country}}, and {{champion}} won it this time. A rivalry is forming. Stoke it and the hardcore will love it, though the league's finances may suffer.",
         "choices": {
@@ -351,6 +356,7 @@
       },
       "season-underdog": {
         "title": "Against the odds",
+        "tab": "Underdogs",
         "body": "{{champion}} began {{seasonNoun}} {{season}} among the weakest clubs in {{country}} and finished as champions, ahead of {{runnerUp}}. Ride the story to win new fans, or invest in the club so it can stay competitive.",
         "choices": {
           "ride-the-story": "Ride the story",
@@ -360,6 +366,7 @@
       },
       "season-first-title": {
         "title": "A first title",
+        "tab": "First title",
         "body": "{{champion}} won the first title in their history in {{seasonNoun}} {{season}} in {{country}}, ahead of {{runnerUp}}. Use the moment to reach new people, or reward the faithful who were there before it.",
         "choices": {
           "new-fans": "Court new fans",
@@ -369,6 +376,7 @@
       },
       "season-close-finish": {
         "title": "Down to the wire",
+        "tab": "Close finish",
         "body_european_zero": "{{champion}} and {{runnerUp}} finished level on points at the top in {{country}}, and {{champion}} took {{seasonNoun}} {{season}} on score difference. Market the finish, or take the gate money while the grounds are full.",
         "body_european_one": "Only {{count, number}} point separated {{champion}} from {{runnerUp}} at the end of {{seasonNoun}} {{season}} in {{country}}. Market the finish, or take the gate money while the grounds are full.",
         "body_european_other": "Only {{count, number}} points separated {{champion}} from {{runnerUp}} at the end of {{seasonNoun}} {{season}} in {{country}}. Market the finish, or take the gate money while the grounds are full.",
@@ -389,6 +397,7 @@
       },
       "star-backable": {
         "title": "{{player}} becomes a star",
+        "tab": "{{player}}",
         "body_one": "{{player}} scored {{count, number}} time in {{matches, number}} {{matchNoun}} for {{club}} in {{seasonNoun}} {{season}}: {{share, number(style: percent)}} of the club's {{scoresNoun}}. Back {{player}}? {{free}} of {{slots}} backing slots free.",
         "body_other": "{{player}} scored {{count, number}} times in {{matches, number}} {{matchNoun}} for {{club}} in {{seasonNoun}} {{season}}: {{share, number(style: percent)}} of the club's {{scoresNoun}}. Back {{player}}? {{free}} of {{slots}} backing slots free.",
         "choices": {
@@ -401,6 +410,7 @@
       },
       "star-signing": {
         "title": "{{player}} wants the big stage",
+        "tab": "{{player}}",
         "body": "{{player}}, the best player in {{country}}, is ready to leave home. {{club}} lost their leader to retirement and would build around the newcomer. {{country}} would follow every {{matchNoun}}.",
         "choices": {
           "sign": "Bring them in",
@@ -434,6 +444,7 @@
       },
       "star-succession": {
         "title": "A backed star's last {{seasonNoun}}",
+        "tab": "{{player}}",
         "body": "{{player}} of {{club}}, a star you back, will retire after next {{seasonNoun}}. Retire them with honors and their influence fades slowly instead of stopping, or let them go.",
         "body_mentor": "{{player}} of {{club}}, a star you back, will retire after next {{seasonNoun}}. Retire them with honors and their influence fades slowly instead of stopping, or let them mentor {{candidate}}, who would take on part of it.",
         "choices": {
@@ -444,6 +455,7 @@
       },
       "star-keep": {
         "title": "A backed star wants to move",
+        "tab": "{{player}}",
         "body": "{{player}} wants to leave {{otherClub}} for {{club}}, a stronger side. Your backing goes with them. The league can pay to keep them where they are.",
         "choices": {
           "keep": "Pay to keep them",
@@ -452,6 +464,7 @@
       },
       "star-dropped": {
         "title": "Fans remember",
+        "tab": "{{player}}",
         "body": "Fans have not forgiven you for dropping {{player}}. Casual interest in {{country}} is cooling.",
         "choices": {
           "farewell": "Stage a farewell match",
@@ -3787,6 +3800,9 @@
   },
   "news": {
     "inBrief": "In brief",
+    "noChoice": "{{title}}. {{why}}",
+    "noChoiceStars_one": "New star: {{names}}. {{why}}",
+    "noChoiceStars_other": "New stars: {{names}}. {{why}}",
     "more_one": "{{count}} more story on the board",
     "more_other": "{{count}} more stories on the board",
     "continue": "Continue",
@@ -3798,6 +3814,38 @@
       "leagueCash": "{{cash, money}} to other leagues' reserves.",
       "traditions_one": "A tradition grows stronger.",
       "traditions_other": "{{count}} traditions grow stronger."
+    }
+  },
+  "decisions": {
+    "tabs": {
+      "label": "This turn's decisions",
+      "stars_one": "New star",
+      "stars_other": "New stars ({{count}})"
+    },
+    "answered": "Answered",
+    "trouble": "Trouble",
+    "progress": "{{done}} of {{count}} answered",
+    "leaveNote": "Unanswered ones take the free choice on Next Turn.",
+    "leave": "Leave the rest",
+    "chose": "You chose “{{choice}}”.",
+    "chosePaid": "You chose “{{choice}}” for {{cost, money}}.",
+    "purses": {
+      "fund": "Federation fund: {{cash, money}}",
+      "seat": "Flagship league: {{cash, money}}"
+    },
+    "stars": {
+      "intro_one": "{{free}} of {{count}} backing slot free. Pick how much to spend on each, or leave them unbacked.",
+      "intro_other": "{{free}} of {{count}} backing slots free. Pick how much to spend on each, or leave them unbacked.",
+      "levels": "What each level does",
+      "line": "{{club}}: {{count, number}} {{scoresNoun}}, {{share, number(style: percent)}} of the club's",
+      "total_one": "{{count}} star, {{cost, money}} from {{payer}}",
+      "total_other": "{{count}} stars, {{cost, money}} from {{payer}}",
+      "none": "No star picked",
+      "tooMany_one": "Only {{count}} backing slot is free.",
+      "tooMany_other": "Only {{count}} backing slots are free.",
+      "confirm_one": "Back {{count}} star",
+      "confirm_other": "Back {{count}} stars",
+      "confirmNone": "Back none of them"
     }
   }
 }

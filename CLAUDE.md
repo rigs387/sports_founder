@@ -323,11 +323,19 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   opens itself only from the world map; its nav tab shows while the offseason is open. The
   Flagship tab and the Rulebook pass `readOnly` to `StarsPanel`, `Seat`, `TrophyCard` and
   `AmendRules`, so those actions happen only on this screen (smoke steps act there).
-- Event windows (GDD v1.25) are `EventLayer` in `src/renderer/src/components/EventPopup.tsx`: on the
-  world view, a turn's unanswered decisions pop up one at a time over the map in the order their
-  facts happened (the record's `quarter`), docked away from the card's country, which the map
-  outlines (`highlighted`) without changing the player's selection. "Decide later" leaves a card to
-  the board and Next Turn's free default. Card words come from `event-text.tsx`, shared with the board (the journal).
+- Event windows (GDD v1.25, v1.51; build plan 2.42 step 4): `EventLayer`
+  (`src/renderer/src/components/EventPopup.tsx`) shows the news page, then the turn's one decision
+  window, `src/renderer/src/decisions/`: `decisions.ts` (pure: `decisionTabs`, `withoutChoice`,
+  `starTotal`), `DecisionWindow.tsx` (a tab a decision in the order their facts happened, `tabName`: a
+  card's `tab` string or its country), `Decision.tsx` and `StarsTab.tsx` (several `star-backable` cards
+  on one tab with one total). It docks away from the open tab's country, which the map outlines
+  (`highlighted`) without changing the player's selection. A decision whose every choice but the
+  default is blocked has no tab: it is a line in the news page's "In brief" and stays on the board
+  (the journal), and gets its tab when a choice opens. `useLeftDecisions` (App.tsx) remembers what
+  "Leave the rest" set aside; Next Turn gives those their free default. Card words come from
+  `event-text.tsx`, shared with the board. Smoke: `src/main/decision-smoke.ts`
+  (`SF_SMOKE_ONLY=decisions`); a step that needs one card opens its tab with `showDecision`
+  (`smoke-news.ts`).
 - Moments have weight (GDD v1.26): every moment card in `content/events.yaml` has `weight` (minor,
   big, headline); `eventSnapshots` resolves it (big flagship cards become headlines at
   `settings.flagshipHeadlineTiers`; the first star's breakout is a headline) and adds a `family`
@@ -709,7 +717,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   have one; `nextYear` is the next edition with an MVP) and each country's `rivalLeagues`; no
   skill and no money. Smoke: the end of `rival-leagues-smoke.ts` (`campaign-start.sfsave` for the
   empty states).
-- The turn recap (GDD v1.51, build plan 2.42; steps 1 to 3 of 5 built) is
+- The turn recap (GDD v1.51, build plan 2.42; steps 1 to 4 of 5 built) is
   `src/sim/recap.ts` and `GameState.recap`, config `recap`. Presentation only: no rule may read it.
   `updateRecap` runs last in `endTurn`, after the cards are offered: it reads the landmarks since
   `landmarksRead` (the player's own actions included), this turn's `stories.following` cards, and

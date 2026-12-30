@@ -3060,6 +3060,18 @@ Every number is config, screens get tests and a smoke step, and strings go throu
    sim resolves it as today.
    *Check:* forks, reversals, "How much?" cards, personal stories and director asks each fit a
    tab at both window sizes.
+   **Built 2026-12-29** in `src/renderer/src/decisions/`. Decided while building: (a) a tab is named by
+   its country, or by its person, club, partner, growth track or a word for a season's story; (b) an
+   answered tab stays, ticked, and says what was chosen; the window moves to the next open one and
+   closes itself after the last; (c) several new stars take a level each and one total, refused past
+   the purse or the free slots; those not picked are not backed; (d) both purses show at the bottom
+   when something can be paid from them; (e) "Leave the rest" leaves every open tab for the turn, on
+   every screen; the window opens again only for a decision it has not asked, such as a star once a
+   slot is free; (f) a decision already on show keeps its tab when another answer uses up what it
+   needed; (g) each choice lists all it does, in place of the hover detail; a long decision scrolls
+   between the tabs and the purses; (h) as in the mockup the window sits on the side away from the open
+   tab's country, so it can change sides between tabs; (i) on a season's end the offseason page still
+   opens after the news and the decisions wait on the map.
 5. **Measure and finish.** The runner prints windows a turn (news pages, decision windows, decisions
    with nothing to choose) and marks a turn. Full smoke, screenshots, dashboard and CLAUDE.md.
 

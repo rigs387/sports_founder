@@ -839,11 +839,26 @@ export function useEventText() {
               : "events.default",
       { choice },
     );
+  /**
+   * A decision's name on its tab (GDD v1.51): the card's own short one, a life story's person, or its
+   * country. Several new stars share a tab.
+   */
+  const tabName = (event: EventRecord, count = 1) => {
+    if (count > 1) return t("decisions.tabs.stars", { count });
+    const told = lifeStory(event);
+    if (told && event.facts.story) return told.name;
+    const key = `events.cards.${event.templateId}.tab`;
+    return i18n.exists(key) ? t(key, bodyVars(event)) : country(event.countryId);
+  };
+  /** A new star's season in one line, beside others (GDD v1.51). */
+  const starLine = (event: EventRecord) => t("decisions.stars.line", bodyVars(event));
   return {
     country,
     club,
     player,
     title,
+    tabName,
+    starLine,
     body,
     brief,
     factLines,
