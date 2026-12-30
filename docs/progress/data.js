@@ -2,7 +2,7 @@
 // Counts describe the checklist below, not effort, time remaining, or release readiness.
 window.SF_PROGRESS = {
   updated: "2026-12-29",
-  design: "GDD v1.50",
+  design: "GDD v1.51",
   stage: "Phase 1 · make it matter",
   markets: 213,
   headline: "The world works. Give it a history.",
@@ -51,7 +51,7 @@ window.SF_PROGRESS = {
     {
       system: "rivals",
       title: "The remaining build order",
-      text: "Tech plan 2.37, decided 2026-12-06: (1) the rivals compete — rival-to-rival competition and one fan model (GDD v1.46 stages a and b, design session first); (2) map lenses for league health, finances, spread channels and affinity (built 2026-12-28, tech plan 2.39); (3) broader negative events and personal stories (designed 2026-12-28, build plan 2.40; reversals run, start by themselves and can be answered, and personal stories come back years later, and fans say how a market is doing, built 2026-12-29); (4) rival leagues, stars and culture (designed 2026-12-29, GDD v1.50, build plan 2.41, built 2026-12-29); (5) the sheltering effect, only if measured as needed (measured 2026-12-29: not needed, stays off); (6) the animated turn recap and story pickups; (7) deeper player tiers, transfers and contracts, with awards' pull; (8) the Almanac's leaderboards, timelapse and charts; (9) a content depth pass; (10) the final tuning from playthrough data; (11) country difficulty, recommended starts and presets; (12) a UI pass, last. Phase 2 and player readiness are outside this order.",
+      text: "Tech plan 2.37, decided 2026-12-06: (1) the rivals compete — rival-to-rival competition and one fan model (GDD v1.46 stages a and b, design session first); (2) map lenses for league health, finances, spread channels and affinity (built 2026-12-28, tech plan 2.39); (3) broader negative events and personal stories (designed 2026-12-28, build plan 2.40; reversals run, start by themselves and can be answered, and personal stories come back years later, and fans say how a market is doing, built 2026-12-29); (4) rival leagues, stars and culture (designed 2026-12-29, GDD v1.50, build plan 2.41, built 2026-12-29); (5) the sheltering effect, only if measured as needed (measured 2026-12-29: not needed, stays off); (6) the animated turn recap and story pickups (designed 2026-12-29 with a redesign of the event windows, GDD v1.51, build plan 2.42, not built); (7) deeper player tiers, transfers and contracts, with awards' pull; (8) the Almanac's leaderboards, timelapse and charts; (9) a content depth pass; (10) the final tuning from playthrough data; (11) country difficulty, recommended starts and presets; (12) a UI pass, last. Phase 2 and player readiness are outside this order.",
       tag: "Next build",
     },
     {
@@ -142,6 +142,27 @@ window.SF_PROGRESS = {
     },
   ],
   history: [
+    {
+      date: "2026-12-29",
+      type: "Design",
+      title: "The turn recap and event windows designed (GDD v1.51, build plan 2.42)",
+      text: "The last topic, widened by the designer to the event windows. One 340-turn bot campaign opened 1,063 windows: 626 news with only a Collect button and 437 decisions, 71 of them with nothing to choose. Now: rewards bank themselves and a mark's story is read on the map; the turn's big news shares one page that Next Turn waits for; decisions share one window with a tab each; a decision with nothing to choose is a line of news; toasts and Auto-collect go. At most 393 windows on that campaign, two a turn. Tabled for the UI pass: the page as a stylized sports-news site. Five build steps; nothing built.",
+      system: "world",
+    },
+    {
+      date: "2026-12-29",
+      type: "Design",
+      title: "The turn recap, topic 2: how it plays",
+      text: "GDD v1.51. Two seconds: the land changes color, then new followings, leagues, new #1s and lost ground last. Event windows open after it, any click or key finishes it, and a turn with nothing to mark (96 of 340 in one campaign) does not wait. The map never moves by itself. Nothing built. Next: story pickups, with a fresh look at the event windows.",
+      system: "world",
+    },
+    {
+      date: "2026-12-29",
+      type: "Design",
+      title: "The turn recap, topic 1: what it shows",
+      text: "Tech plan 2.37 item 6, GDD v1.51, design session begun. After Next Turn the map marks turning points only: a first following, a league formed or moved up, a new #1 sport, or lost ground, at most 12 marks with the rest counted in a line. A new #1 is a chip that turns from the old leader to the new one and stays until the next turn; a country that already changed in the last 8 quarters gets no new mark (76 of 237 changes in one campaign). Nothing built. Next: how it plays.",
+      system: "world",
+    },
     {
       date: "2026-12-29",
       type: "Built",
@@ -1199,7 +1220,7 @@ window.SF_PROGRESS = {
       gdd: "GDD system 1",
       icon: "02",
       summary: "213 markets respond to your sport, its audience and your attention.",
-      next: "The animated turn recap and story pickups on the map (tech plan 2.37 item 6).",
+      next: "The turn recap and event windows (GDD v1.51, build plan 2.42), step 1: the recap's facts.",
       depends: ["foundation"],
       sources: [
         ["Live world map", "../world-map/production.md"],
@@ -1219,7 +1240,14 @@ window.SF_PROGRESS = {
           "built",
           "Map lenses: fandom, rival signals, the #1 sport, league health, finances, spread and affinity, from one menu (GDD v1.48, tech plan 2.39)",
         ],
-        ["planned", "Animated turn recap and story pickups on the map"],
+        [
+          "planned",
+          "Animated turn recap and story pickups on the map (GDD v1.51, build plan 2.42)",
+        ],
+        [
+          "planned",
+          "One news page and one decision window a turn, in place of a window per card (GDD v1.51, build plan 2.42)",
+        ],
       ],
     },
     {

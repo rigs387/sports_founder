@@ -2459,7 +2459,8 @@ controller, Steam, localization, sound) are outside this order.
 5. **The sheltering effect** (GDD v1.46): small, and only if measuring items 1–4 asks for it.
 6. **The animated turn recap and story pickups on the map.** Feedback is worth most once the
    world moves (items 1–4). Includes marking countries whose leading sport changed (GDD v1.47
-   topic 5).
+   topic 5). *Designed 2026-12-29 (GDD v1.51)* in three topics, with a
+   redesign of the event windows. Build plan 2.42.
 7. **Deeper player tiers, transfers and contracts** beyond the flagship's leading players, with
    awards raising a player's pull toward the flagship.
 8. **The Almanac's all-time leaderboards, heatmap timelapse and history charts,** richer for the
@@ -2478,7 +2479,8 @@ controller, Steam, localization, sound) are outside this order.
     balance has settled (item 10).
 12. **A UI pass,** last: every screen reviewed for consistency with the visual direction
     (`docs/world-map/README.md`), information hierarchy, small-window layouts and the smoke
-    screenshots, once no system will add another panel.
+    screenshots, once no system will add another panel. Includes the news page as a stylized
+    sports-news site (the designer's idea, tabled 2026-12-29, GDD v1.51).
 
 ### 2.38 Build Plan: The Rivals Compete (GDD v1.47)
 
@@ -2986,6 +2988,50 @@ Of 699 in the 36 campaigns, 544 came where the player's hardcore fans had grown 
 of what the rival lost, 22 in a reversal or a fight between rivals, 121 more with the player
 present or gaining, another sport gaining or the same trend that breaks it with no player, and 12
 fit none of these rules. No randomness is involved. Stars and traditions: both tests pass.
+
+### 2.42 Build Plan: The Turn Recap and Event Windows (GDD v1.51)
+
+Designed 2026-12-29 in three topics; not built. Five steps; the game stays playable after each.
+Nothing here moves balance: which cards are offered, what they do and their free defaults stay as they are.
+Every number is config, screens get tests and a smoke step, and strings go through i18next.
+
+1. **The recap's facts.** `src/sim/recap.ts` gives `TurnSnapshot.recap`: the marks (kind, country,
+   the old and new #1 sport, the event telling the story if there is one), each kind's count, how
+   many marks were left out, and the change in fans. It reads the turn's landmarks and events and
+   compares each country's fandom level and #1 sport with the turn's start. That comparison and
+   the 8-quarter rule need a small record in `GameState` (each country's level, #1 sport and the
+   quarter it last changed), which older saves start empty: no format change. Config `recap`:
+   marks at most, the repeat window. The fandom levels are `heatBands` in `content/map.yaml`, which
+   the sim does not read today: they need one home.
+   *Check:* the seed-4 Nigeria campaign gives the marks the mockups showed (turns 24, 73, 187 and
+   190), a loaded save keeps its repeat rule, and a test plays a campaign with and without the
+   recap to the same fans.
+2. **The map plays it.** `WorldMap.tsx` fades the land from the old colors to the new and lands the
+   marks in order (new followings, leagues, new #1s, lost ground) over two seconds; the #1 chip turns
+   over. Marks stay until the next turn. The line sits in the bottom bar. Any click or key
+   finishes it, Next Turn included. Event windows wait for it; a quiet turn does not wait.
+   Reduced motion shows the end state at once. On the other lenses the marks show and the land keeps
+   that lens's colors.
+   *Check:* the frame rate on a busy turn at both window sizes, marks beside the rival rings,
+   reversal outlines and fan bubble, and the smoke's hidden window (it never runs a fade-in).
+3. **One news page.** `MomentWindow` becomes a page of the turn's big and headline moments: the
+   weightiest leads (headline before big, then the order they happened), then the rest, then "In brief" and the
+   rewards in one line. One Continue collects them all. Rewards of minor moments bank themselves
+   always; the toasts and the Auto-collect switch are removed. A gold mark opens its story.
+   `COLLECT_NEWS` and the smoke steps that read `moment-window` or the toasts move to the page.
+4. **One decision window.** `EventLayer` shows one window with a tab per decision, new stars sharing
+   one. Paid choices keep their review step. A decision whose every choice but the default is
+   blocked is a line in "In brief" and stays on the board; its tab appears the moment a
+   choice opens (a star dropped, money in). This is read from the snapshot's blockers, so the
+   sim resolves it as today.
+   *Check:* forks, reversals, "How much?" cards, personal stories and director asks each fit a
+   tab at both window sizes.
+5. **Measure and finish.** The runner prints windows a turn (news pages, decision windows, decisions
+   with nothing to choose) and marks a turn. Full smoke, screenshots, dashboard and CLAUDE.md.
+
+Accepted when: no turn opens more than two windows; the campaign that opened 1,063 opens at most
+393; Next Turn cannot pass unread news; every decision shown can be answered; no fan number differs.
+Tabled for the UI pass: the news page as a stylized sports-news site (GDD v1.51).
 
 ---
 
