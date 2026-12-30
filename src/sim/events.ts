@@ -998,15 +998,32 @@ function momentWeight(
   return "big";
 }
 
+const cardOf = (world: World, event: EventRecord) =>
+  world.events.cards.find((c) => c.id === event.templateId);
+const isMinor = (card: EventTemplate | undefined) =>
+  card?.kind === "moment" && card.weight === "minor";
+const inOrder = (events: readonly EventRecord[]) =>
+  [...events].sort((a, b) => a.quarter - b.quarter || a.id - b.id).map((event) => event.id);
+
+/** Every moment waiting to be collected, in the order they happened (GDD v1.51). */
+export const momentIds = (state: GameState, world: World): number[] =>
+  inOrder(state.events.pending.filter((event) => cardOf(world, event)?.kind === "moment"));
+
 /** Minor moments waiting to be collected, in the order they happened (GDD v1.32). */
-export function minorMomentIds(state: GameState, world: World): number[] {
-  return state.events.pending
-    .filter((event) => {
-      const card = world.events.cards.find((c) => c.id === event.templateId);
-      return card?.kind === "moment" && card.weight === "minor";
-    })
-    .sort((a, b) => a.quarter - b.quarter || a.id - b.id)
-    .map((event) => event.id);
+export const minorMomentIds = (state: GameState, world: World): number[] =>
+  inOrder(state.events.pending.filter((event) => isMinor(cardOf(world, event))));
+
+/**
+ * This turn's small stories no mark on the map tells, for the news page's "In brief" (GDD v1.51).
+ * Their rewards are banked, so they are read from the record.
+ */
+export function briefIds(state: GameState, world: World): number[] {
+  const told = new Set(state.recap.last?.marks.map((mark) => mark.eventId));
+  return inOrder(
+    state.events.history.filter(
+      (event) => event.turn === state.turn && !told.has(event.id) && isMinor(cardOf(world, event)),
+    ),
+  );
 }
 
 export function eventSnapshots(state: GameState, world: World) {

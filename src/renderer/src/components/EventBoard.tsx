@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { EventRecord } from "../../../sim";
+import { RewardLine } from "../news/NewsPage";
 import { useGameStore } from "../state/game-store";
 import { StorySoFar } from "../stories/StorySoFar";
 import { ActionFeedback } from "./ActionFeedback";
@@ -30,6 +31,11 @@ export function EventBoard() {
   const pending = snapshot.events;
   const history = [...snapshot.eventHistory].reverse();
   const decisions = pending.filter((event) => event.kind === "decision").length;
+  // The turn's stories, read or not: on a turn without a news page this is where small news is.
+  const stories =
+    pending.length -
+    decisions +
+    history.filter((event) => event.turn === snapshot.turn && !event.resolution?.choiceId).length;
   const selected =
     pending.find((e) => e.id === selectedId) ?? history.find((e) => e.id === selectedId);
   const current = pending.find((e) => e.id === selectedId);
@@ -37,9 +43,6 @@ export function EventBoard() {
   const chooseRecord = (event: EventRecord) => {
     setSelectedId(event.id);
     setReview(null);
-    const moment = pending.find((p) => p.id === event.id && p.kind === "moment");
-    if (moment && !busy && !snapshot.outcome)
-      void dispatchAction({ type: "collectMoment", eventId: event.id });
   };
   const close = () => {
     setOpen(false);
@@ -66,8 +69,8 @@ export function EventBoard() {
         <span>
           <strong>{t("events.launcher")}</strong>
           <small>
-            {t(decisions ? "events.defaultHint" : "events.momentHint", {
-              count: decisions || pending.length,
+            {t(decisions ? "events.defaultHint" : "events.storiesHint", {
+              count: decisions || stories,
             })}
           </small>
         </span>
@@ -199,25 +202,15 @@ export function EventBoard() {
                         <Effect effect={effect} key={JSON.stringify(effect)} />
                       ))}
                     </ul>
-                    <button
-                      type="button"
-                      className="action-button"
-                      disabled={busy || !!snapshot.outcome}
-                      onClick={() =>
-                        void dispatchAction({ type: "collectMoment", eventId: current.id })
-                      }
-                    >
-                      {t("events.collect")}
-                    </button>
+                    <p>{t("events.unread")}</p>
                   </div>
                 )}
-                {selected.resolution && (
+                {selected.resolution && !selected.resolution.choiceId && (
+                  <RewardLine waiting={[]} banked={[selected]} />
+                )}
+                {selected.resolution?.choiceId && (
                   <div className="event-receipt" role="status" data-testid="event-resolved">
-                    <strong>
-                      {selected.resolution.choiceId
-                        ? text.choiceName(selected, selected.resolution.choiceId)
-                        : t("events.collected")}
-                    </strong>
+                    <strong>{text.choiceName(selected, selected.resolution.choiceId)}</strong>
                     <p>
                       {t(
                         `events.${selected.resolution.automatic ? "auto" : "manual"}Resolution${

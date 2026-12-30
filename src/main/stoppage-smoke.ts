@@ -115,11 +115,11 @@ export async function verifyStoppage(
     await wait(
       `(() => { const g=document.querySelector('[data-testid="game"]'); return g.dataset.status === 'ready' && Number(g.dataset.turn) === ${lostTurn}; })()`,
     );
-    const LOST = '[data-testid="moment-window"][data-event-template="season-lost"]';
+    const LOST = '[data-testid="news-story"][data-event-template="season-lost"]';
     for (let tries = 0; tries < 30 && !(await exists(LOST)); tries += 1) {
       // Read the news brings the first window up; any other news before it is collected.
-      if (await exists('[data-testid="moment-window-collect"]'))
-        await click('[data-testid="moment-window-collect"]');
+      if (await exists('[data-testid="news-continue"]'))
+        await click('[data-testid="news-continue"]');
       else await click('[data-testid="end-turn"]');
       await delay(120);
     }

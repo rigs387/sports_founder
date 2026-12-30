@@ -17,6 +17,7 @@ import { fandomLevel } from "../../../content/fandom-levels";
 import type { MapPolygon } from "../../../content/map";
 import type { TurnSnapshot } from "../../../sim";
 import { type LensId, type LensView, namedSources, routeColor } from "../lens/lens";
+import { hasStory } from "../news/news";
 import { MARK } from "../recap/layout";
 import { landFade } from "../recap/schedule";
 import { SPORT_HATCH } from "../sports/palette";
@@ -86,6 +87,8 @@ interface Props {
   recapPlaying: boolean;
   recapPlays: number;
   onMark: (hover: MarkHover | null) => void;
+  /** A gold mark was clicked: the card that tells its story. */
+  onStory: (eventId: number) => void;
   /** The country a bubble points at (GDD v1.49), which `children` draws at --pin-x and --pin-y. */
   pinned: string | null;
   children?: ReactNode;
@@ -697,6 +700,9 @@ function MapScene(props: SceneProps) {
       const spot = recapMarks.spot(viewport.scale.x);
       const spotAt = spot && viewport.toScreen(...spot);
       host.dataset.recapSpot = spotAt ? `${spotAt.x},${spotAt.y}` : "";
+      const gold = recapMarks.spot(viewport.scale.x, true);
+      const goldAt = gold && viewport.toScreen(...gold);
+      host.dataset.recapGold = goldAt ? `${goldAt.x},${goldAt.y}` : "";
       const seen = at && at.x > 0 && at.x < mapWidth() && at.y > 0 && at.y < host.clientHeight;
       host.dataset.pin = !at || !seen ? "off" : bubbleAbove ? "above" : "below";
       host.dataset.camera = `${viewport.x.toFixed(2)},${viewport.y.toFixed(2)},${viewport.scale.x.toFixed(3)}`;
@@ -776,7 +782,13 @@ function MapScene(props: SceneProps) {
     viewport.on("pointerleave", leave);
     viewport.on("clicked", (event: { world: { x: number; y: number } }) => {
       const { x, y } = event.world;
-      const id = recapMarks.hit(x, y, viewport.scale.x)?.countryId ?? hit(x, y);
+      const mark = recapMarks.hit(x, y, viewport.scale.x);
+      if (mark?.storyId != null) {
+        latest.current.onStory(mark.storyId);
+        latest.current.onMark(null);
+        return;
+      }
+      const id = mark?.countryId ?? hit(x, y);
       if (id) {
         latest.current.onSelect(id);
         latest.current.onHover(null);
@@ -903,7 +915,7 @@ function MapScene(props: SceneProps) {
       const key = JSON.stringify([current.snapshot.recap?.quarter, marks]);
       if (key !== markKey) {
         markKey = key;
-        recapMarks.set(marks);
+        recapMarks.set(marks, (mark) => hasStory(current.snapshot, mark));
         latest.current.onMark(null);
       }
       drawRecap();

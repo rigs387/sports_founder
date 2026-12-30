@@ -37,6 +37,11 @@
   text-align: center;
   pointer-events: none;
 }
+.recap-tip small {
+  display: block;
+  color: #ffd98a;
+  font-size: 12px;
+}
 .recap-tip.is-under {
   transform: translate(-50%, 15px);
 }

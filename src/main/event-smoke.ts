@@ -106,27 +106,16 @@ export async function verifyEvents(
       throw new Error("Pending choice did not survive save/load exactly");
     await board();
     await choose();
-    // A rival's world championship (GDD v1.45: three are told in the first quarters) pays nothing.
-    const moment = await evaluate<string | null>(
-      `document.querySelector('[data-event-kind="moment"]:not([data-event-template^="rival-championship"])')?.dataset.eventId ?? null`,
-    );
-    if (!moment) throw new Error("No first audience reward");
-    const rewardBefore = await read();
-    await win.webContents.executeJavaScript(
-      `const momentButton=document.querySelector('[data-event-id="${moment}"][data-event-kind="moment"]');momentButton.click();momentButton.click();`,
-      true,
-    );
-    await ready();
-    const rewardAfter = await read();
-    const pendingSave = JSON.parse(await readCampaignFile(pendingFile)).campaign.state as GameState;
-    if (!pendingSave.events.pending.some((e) => e.id === Number(moment)))
-      throw new Error("Unrecorded event opened");
-    if (
-      rewardAfter.pp <= rewardBefore.pp ||
-      rewardAfter.turn !== rewardBefore.turn ||
-      rewardAfter.history !== rewardBefore.history
-    )
-      throw new Error("Moment reward did not collect without advancing time");
+    // Small rewards bank themselves as they arrive (GDD v1.51): the first audience's is on record.
+    const { events } = JSON.parse(await readCampaignFile(pendingFile)).campaign.state as GameState;
+    const first = events.history.find((e) => e.templateId === "first-following");
+    const reward = first?.resolution?.ppGained ?? 0;
+    if (!first || reward <= 0) throw new Error("The first audience's reward did not bank itself");
+    if (events.pending.some((e) => e.templateId === "first-following"))
+      throw new Error("A small story still waits to be collected");
+    await click('[data-testid="events-history"]');
+    await click(`[data-event-id="${first.id}"]`);
+    await wait(`!!document.querySelector('[data-testid="event-story"] [data-reward="pp"]')`);
     await screenshot("31-event-moment.png");
     await closeBoard();
     return {
@@ -134,7 +123,7 @@ export async function verifyEvents(
       timedEffectsSaved: true,
       choiceAppliedOnce: true,
       cancelPreservedState: true,
-      reward: rewardAfter.pp - rewardBefore.pp,
+      reward,
       narrowOverflow: false,
     };
   } finally {

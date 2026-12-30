@@ -4,7 +4,7 @@ import type { FilePrompts } from "./save-files";
 
 /**
  * Late card rewards (GDD v1.39, tech plan 2.25 step 5). After the stoppage step this loads the
- * late-game campaign again (PP tier 5) and plays on until a news window pays a late reward: cash
+ * late-game campaign again (PP tier 5) and plays on until a news page pays a late reward: cash
  * into a league or tradition weight, in words, with no PP line.
  */
 export async function verifyLateRewards(
@@ -30,8 +30,8 @@ export async function verifyLateRewards(
   };
   const turn = async () =>
     Number(await evaluate<string>(`document.querySelector('[data-testid="game"]').dataset.turn`));
-  const WINDOW = '[data-testid="moment-window"]';
-  const REWARD = `${WINDOW} .moment-reward [data-effect]`;
+  const WINDOW = '[data-testid="news-page"]';
+  const REWARD = `${WINDOW} [data-testid="news-rewards"] li`;
 
   try {
     prompts.open = async () => join(outDir, "late-game.sfsave");
@@ -49,11 +49,11 @@ export async function verifyLateRewards(
     await click(".save-dialog header button");
     await click(".game-nav [data-view=world]");
 
-    // Each turn's big news comes up one window at a time; collect each until one pays a reward.
+    // Read each turn's news page until one pays a reward.
     let turnsPlayed = 0;
     while (!(await exists(REWARD)) && turnsPlayed < 12) {
-      if (await exists('[data-testid="moment-window-collect"]')) {
-        await click('[data-testid="moment-window-collect"]');
+      if (await exists('[data-testid="news-continue"]')) {
+        await click('[data-testid="news-continue"]');
         await delay(120);
         continue;
       }
@@ -67,17 +67,17 @@ export async function verifyLateRewards(
       if ((await turn()) === next) turnsPlayed += 1;
     }
     if (!(await exists(REWARD))) throw new Error("No late card paid a reward in 12 turns.");
-    const kind = await evaluate<string>(`document.querySelector('${REWARD}').dataset.effect`);
+    const kind = await evaluate<string>(`document.querySelector('${REWARD}').dataset.reward`);
     const template = await evaluate<string>(
-      `document.querySelector('${WINDOW}').dataset.eventTemplate`,
+      `document.querySelector('${WINDOW} [data-testid="news-story"]').dataset.eventTemplate`,
     );
     const reward = await evaluate<string>(
-      `document.querySelector('${WINDOW} .moment-reward').textContent ?? ""`,
+      `document.querySelector('${WINDOW} [data-testid="news-rewards"]').textContent ?? ""`,
     );
-    if (!reward || reward.includes("{{") || /\bevents\.[a-z]/.test(reward))
+    if (!reward || reward.includes("{{") || /\bnews\.[a-z]/.test(reward))
       throw new Error(`The late reward shows a missing string: ${reward}`);
-    if (/\bPP\b/.test(reward)) throw new Error(`A late card still pays PP: ${reward}`);
-    if (kind === "leagueCash" && !reward.includes("$"))
+    if (/Prestige/.test(reward)) throw new Error(`A late card still pays PP: ${reward}`);
+    if (kind !== "traditions" && !reward.includes("$"))
       throw new Error(`League cash is not shown in dollars: ${reward}`);
     // Let the window finish fading in.
     await delay(700);

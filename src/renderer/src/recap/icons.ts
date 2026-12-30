@@ -7,6 +7,9 @@ import type { RecapMarkKind } from "../../../sim";
 /** Sides of the grid the shapes are drawn on. */
 export const ICON_GRID = 28;
 
+/** The gold edge of a mark with a story to read, around its grid. */
+export const STORY_EDGE = { color: "#e39b17", width: 3, out: 3.2, radius: 10 };
+
 export interface IconPart {
   d: string;
   fill?: string;

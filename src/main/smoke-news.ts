@@ -1,8 +1,7 @@
 /**
- * Big and headline moments cannot be skipped (GDD v1.26): Next Turn waits until each is
- * collected. Smoke steps run this before ending a turn. It collects every waiting moment window
- * (Next Turn leads back to the map from other screens) and returns to the screen the step was on.
- * Resolves to the number of moments collected.
+ * The news page cannot be skipped (GDD v1.26, v1.51): Next Turn waits until it is read. Smoke steps
+ * run this before ending a turn. It continues past a waiting page (Next Turn leads back to the map
+ * from other screens) and returns to the screen the step was on. Resolves to the pages read.
  */
 export const COLLECT_NEWS = `(async () => {
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -13,7 +12,7 @@ export const COLLECT_NEWS = `(async () => {
     const next = document.querySelector('[data-testid="end-turn"]');
     if (!next || next.dataset.news === "0") break;
     if (game.dataset.status !== "ready") { await sleep(40); continue; }
-    const collect = document.querySelector('[data-testid="moment-window-collect"]');
+    const collect = document.querySelector('[data-testid="news-continue"]');
     if (collect) { collect.click(); collected += 1; } else next.click();
     await sleep(60);
   }

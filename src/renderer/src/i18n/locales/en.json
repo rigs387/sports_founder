@@ -3,8 +3,8 @@
     "launcher": "Around the grounds",
     "defaultHint_one": "1 choice defaults next turn",
     "defaultHint_other": "{{count}} choices default next turn",
-    "momentHint_one": "1 new moment",
-    "momentHint_other": "{{count}} new moments",
+    "storiesHint_one": "1 story this turn",
+    "storiesHint_other": "{{count}} stories this turn",
     "eyebrow": "The Clubhouse board",
     "heading": "A sport. A story.",
     "close": "Close the story board",
@@ -17,7 +17,7 @@
     "record": "In the record book",
     "empty": "All caught up. Your next turn may bring a new story.",
     "select": "Choose a card to read its story.",
-    "inboxNote": "Every card starts with something that happened in your campaign. Open a moment to collect its reward.",
+    "inboxNote": "Every card starts with something that happened in your campaign. A story's reward banks itself.",
     "edition": "No. {{turn}}",
     "fans": "{{count, number}} fans at the time",
     "hardcore": "{{count, number}} hardcore",
@@ -51,7 +51,6 @@
     "confirm": "Choose “{{choice}}” in {{country}} for {{amount, money}} from {{payer}}?",
     "confirmChoice": "Make the call",
     "cancel": "Keep thinking",
-    "collect": "Collect moment",
     "mastheads": {
       "season": "Scores",
       "star": "Players",
@@ -61,25 +60,17 @@
       "business": "Business",
       "sport": "{{sport}} Now"
     },
-    "newsFirst_one": "Collect the news first: {{count}} story waits",
-    "newsFirst_other": "Collect the news first: {{count}} stories wait",
+    "newsFirst_one": "Read the news first: {{count}} story waits",
+    "newsFirst_other": "Read the news first: {{count}} stories wait",
     "popup": {
-      "collected_one": "One minor story collected automatically: +{{pp, number(maximumFractionDigits: 0)}} PP. The journal keeps it.",
-      "collected_other": "{{count}} minor stories collected automatically: +{{pp, number(maximumFractionDigits: 0)}} PP. The journal keeps them.",
-      "collectedPlain_one": "One minor story collected automatically. The journal keeps it.",
-      "collectedPlain_other": "{{count}} minor stories collected automatically. The journal keeps them.",
       "dateline": "{{country}} · {{date}}",
       "breaking": "Breaking",
       "where": "{{kind}} · {{country}} · {{date}}",
       "position": "{{index}} of {{count}}",
       "more_one": "+ {{count}} more effect",
       "more_other": "+ {{count}} more effects",
-      "later": "Decide later",
-      "moments": "Moments to collect",
-      "moreMoments_one": "{{count}} more moment on the board",
-      "moreMoments_other": "{{count}} more moments on the board"
+      "later": "Decide later"
     },
-    "collected": "Moment collected",
     "manualResolution": "Resolved on turn {{turn}}. {{cost, money}} spent; {{gained, number(maximumFractionDigits: 1)}} PP gained.",
     "autoResolution": "Settled automatically before advancing turn {{turn}}. {{gained, number(maximumFractionDigits: 1)}} PP collected; no decision cost.",
     "manualResolutionReward": "Resolved on turn {{turn}}. {{cost, money}} spent. {{reward}}",
@@ -90,7 +81,7 @@
       "tradition": "A tradition grew {{value, number(style: percent; maximumFractionDigits: 1)}} stronger."
     },
     "active": "Local effects in play · {{count}}",
-    "footer": "Next Turn collects unopened rewards and takes the neutral option on unanswered decisions. Effects stay local unless stated otherwise.",
+    "footer": "Next Turn takes the neutral option on unanswered decisions. Effects stay local unless stated otherwise.",
     "back": "Back to the world",
     "targets": {
       "casual": "casual",
@@ -163,19 +154,22 @@
       },
       "first-following": {
         "title": "A following of your own",
-        "body": "{{country}} has reached the first audience milestone: {{fans, number}} people follow your sport. It is a small foothold, but it belongs to you."
+        "body": "{{country}} has reached the first audience milestone: {{fans, number}} people follow your sport. It is a small foothold, but it belongs to you.",
+        "brief": "First following in {{country}}"
       },
       "league-arrival": {
         "title": "Put it on the schedule",
         "title_v1": "{{country}} gets a league of its own",
         "title_v2": "A new league kicks off in {{country}}",
-        "body": "A league formed in {{country}} during the last turn. There are {{hardcore, number}} hardcore fans here now. Another place where your sport has a home."
+        "body": "A league formed in {{country}} during the last turn. There are {{hardcore, number}} hardcore fans here now. Another place where your sport has a home.",
+        "brief": "A league forms in {{country}}"
       },
       "moving-up": {
         "title": "A bigger stage",
         "title_v1": "{{country}} steps up to {{tier}}",
         "title_v2": "Promoted: the league in {{country}}",
-        "body": "You promoted the league in {{country}}. Its current level is {{tier}}, backed by {{hardcore, number}} hardcore fans. That step is now part of your sport's story."
+        "body": "You promoted the league in {{country}}. Its current level is {{tier}}, backed by {{hardcore, number}} hardcore fans. That step is now part of your sport's story.",
+        "brief": "{{country}} steps up to {{tier}}"
       },
       "local-airtime": {
         "title": "An audience worth reaching",
@@ -188,7 +182,8 @@
       },
       "family-handoff": {
         "title": "{{to}} takes over",
-        "body": "After a generation at the head of the sport, {{from}} hands the family's place to {{to}}. The office, the archive and the old arguments come with it."
+        "body": "After a generation at the head of the sport, {{from}} hands the family's place to {{to}}. The office, the archive and the old arguments come with it.",
+        "brief": "{{to}} takes over from {{from}}"
       },
       "club-relocation": {
         "title": "{{club}} want to move",
@@ -273,7 +268,8 @@
       },
       "director-resigned": {
         "title": "A director resigns",
-        "body": "{{director}} has resigned as director of the league in {{country}} after their asks were turned down. The turmoil has cost the league some of its standing, and a new director takes over."
+        "body": "{{director}} has resigned as director of the league in {{country}} after their asks were turned down. The turmoil has cost the league some of its standing, and a new director takes over.",
+        "brief": "{{director}} resigns as director in {{country}}"
       },
       "director-scandal": {
         "title": "A director in the headlines",
@@ -418,7 +414,8 @@
       "star-final-season": {
         "title": "One last {{seasonNoun}}",
         "body_one": "{{player}} of {{club}} will retire after next {{seasonNoun}}. They have scored {{count, number}} time in {{seasons, number}} {{seasonsNoun}}, and fans want to see them play while they can.",
-        "body_other": "{{player}} of {{club}} will retire after next {{seasonNoun}}. They have scored {{count, number}} times in {{seasons, number}} {{seasonsNoun}}, and fans want to see them play while they can."
+        "body_other": "{{player}} of {{club}} will retire after next {{seasonNoun}}. They have scored {{count, number}} times in {{seasons, number}} {{seasonsNoun}}, and fans want to see them play while they can.",
+        "brief": "{{player}} will retire after next {{seasonNoun}}"
       },
       "star-retired": {
         "title": "A star retires",
@@ -427,7 +424,8 @@
       },
       "star-moved": {
         "title": "A star changes clubs",
-        "body": "{{player}} has left {{otherClub}} for {{club}}, a stronger side. Stars go where they can win."
+        "body": "{{player}} has left {{otherClub}} for {{club}}, a stronger side. Stars go where they can win.",
+        "brief": "{{player}} leaves {{otherClub}} for {{club}}"
       },
       "star-record": {
         "title": "A league record",
@@ -462,7 +460,8 @@
       },
       "rival-reclaim": {
         "title": "They want their fans back",
-        "body": "{{Voice}} went after the stands in {{country}}. With your sport near the top of the world, some of your {{hardcore, number}} hardcore fans here are going back to {{rival}}, season by season."
+        "body": "{{Voice}} went after the stands in {{country}}. With your sport near the top of the world, some of your {{hardcore, number}} hardcore fans here are going back to {{rival}}, season by season.",
+        "brief": "{{Voice}} went after your fans in {{country}}"
       },
       "rival-championship": {
         "title": "The world tunes in to {{rival}}",
@@ -622,7 +621,8 @@
       },
       "venue-opened": {
         "title": "The venue reaches level {{level}}",
-        "body": "The new stands in {{country}} are open. More hardcore fans have a seat, and the gate grows with them."
+        "body": "The new stands in {{country}} are open. More hardcore fans have a seat, and the gate grows with them.",
+        "brief": "The venue in {{country}} reaches level {{level}}"
       },
       "venue-modernized": {
         "title": "Level {{level}}, and the old grounds are gone",
@@ -737,7 +737,8 @@
       },
       "reversal-spread": {
         "title": "It is spreading from {{country}}",
-        "body": "“{{story}}”. It has now reached {{places}}."
+        "body": "“{{story}}”. It has now reached {{places}}.",
+        "brief": "The trouble in {{country}} has reached {{places}}"
       },
       "reversal-ended": {
         "title": "It is over in {{country}}",
@@ -915,7 +916,8 @@
       },
       "letGo": "You get back whatever is still committed. The losses resume, and some fans in {{country}} will not come back.",
       "defaultLetGo": "If left unresolved, Next Turn chooses “{{choice}}”: nothing more is committed."
-    }
+    },
+    "unread": "On this turn's news page. Its reward is banked when you continue from there."
   },
   "saves": {
     "menu": "Campaign",
@@ -1953,8 +1955,6 @@
     "buy": "Buy",
     "buyNamed": "Buy {{node}} for {{cost, number(maximumFractionDigits: 1)}} PP",
     "success": {
-      "collectMoment": "Moment collected. Its reward is now part of your campaign.",
-      "collectMinorMoments": "Minor stories collected. Their rewards are now part of your campaign.",
       "chooseEvent": "Decision made. Your campaign has been updated.",
       "setDials": "Investment dials set.",
       "assignFocus": "Slot {{slot}} now focuses on {{country}}.",
@@ -2047,8 +2047,6 @@
     "objectiveChasing": "A world to win. Ranked #{{rank}}.",
     "objectiveLeading": "Your sport leads the world.",
     "patterns": "Patterns",
-    "autoCollect": "Auto-collect",
-    "autoCollectHint": "Minor stories are collected as they arrive; big news still waits for you. The journal keeps every card.",
     "rivals": "Rival pressure",
     "nextTurn": "Next turn",
     "readNews": "Read the news",
@@ -3259,7 +3257,8 @@
       "firstFollowing": "First real following in {{country}}",
       "leagueFormed": "A league formed in {{country}}",
       "leaguePromoted": "The league in {{country}} moved up to {{tier}}"
-    }
+    },
+    "story": "Click to read the story."
   },
   "reversals": {
     "heading": "Reversals",
@@ -3784,6 +3783,21 @@
           "Two readers have been arguing in the margins of the yearbook since spring. I supply the pencil."
         ]
       }
+    }
+  },
+  "news": {
+    "inBrief": "In brief",
+    "more_one": "{{count}} more story on the board",
+    "more_other": "{{count}} more stories on the board",
+    "continue": "Continue",
+    "closeStory": "Close the story",
+    "openCountry": "Open {{country}}",
+    "rewards": {
+      "pp": "{{value, number(maximumFractionDigits: 1)}} Prestige invested in growth.",
+      "seatCash": "{{cash, money}} to the flagship league's reserve.",
+      "leagueCash": "{{cash, money}} to other leagues' reserves.",
+      "traditions_one": "A tradition grows stronger.",
+      "traditions_other": "{{count}} traditions grow stronger."
     }
   }
 }

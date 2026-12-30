@@ -37,7 +37,7 @@ export async function verifyVenue(win: BrowserWindow, screenshot: (name: string)
         await evaluate<string>(`document.querySelector('[data-testid="game"]').dataset.turn`),
       ) + 1;
     await win.webContents.executeJavaScript(COLLECT_NEWS, true);
-    // A click is lost while minor moments are still being collected.
+    // A click is lost while the game is busy.
     await wait(`!document.querySelector('[data-testid="end-turn"]').disabled`);
     await click('[data-testid="end-turn"]');
     await wait(

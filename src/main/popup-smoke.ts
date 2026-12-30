@@ -6,7 +6,8 @@ import { COLLECT_NEWS } from "./smoke-news";
  * world map to a pending decision: its window names the card's country, the map outlines that
  * country without moving the player's selection, a choice's full effects show on hover, a paid
  * choice asks to confirm, a free one answers at once, and Decide later sets the next card aside.
- * A moment toast collects with a click. Then plays to the next offseason from the world map and
+ * The news page holds several stories and the small news in brief, and one Continue banks them all
+ * (GDD v1.51). Then plays to the next offseason from the world map and
  * checks its screen opens on the season in review. Screenshots in both layouts.
  */
 export async function verifyPopups(
@@ -63,7 +64,7 @@ export async function verifyPopups(
   // A headline (the first star is always one) is a front page; Next Turn waits for it.
   const windowWeight = () =>
     evaluate<string | null>(
-      `document.querySelector('[data-testid="moment-window"]')?.dataset.weight ?? null`,
+      `document.querySelector('[data-testid="news-page"]')?.dataset.weight ?? null`,
     );
   let headline = false;
   let bigSeen = false;
@@ -79,7 +80,7 @@ export async function verifyPopups(
         if (
           !(await evaluate<boolean>(`document.querySelector('[data-testid="end-turn"]').disabled`))
         )
-          throw new Error("Next Turn must wait while a headline is uncollected.");
+          throw new Error("Next Turn must wait while a headline is unread.");
         await delay(400);
         await screenshot("27f-headline.png");
         win.setContentSize(390, 844);
@@ -93,7 +94,7 @@ export async function verifyPopups(
         if (overflow) throw new Error("The headline overflows on a narrow viewport.");
       }
       const country = await evaluate<string>(
-        `document.querySelector('[data-testid="moment-window"]').dataset.country`,
+        `document.querySelector('[data-testid="news-page"]').dataset.country`,
       );
       // The outline can trail the window by a frame: give it a moment.
       const outline = `document.querySelector('[data-testid="world-map"]').dataset.highlighted`;
@@ -102,13 +103,13 @@ export async function verifyPopups(
       const outlined = await evaluate<string>(outline);
       if (outlined !== country) {
         const template = await evaluate<string>(
-          `document.querySelector('[data-testid="moment-window"]').dataset.eventTemplate ?? ""`,
+          `document.querySelector('[data-testid="news-story"]').dataset.eventTemplate ?? ""`,
         );
         throw new Error(
           `A big moment must outline its country on the map (${template} in ${country}, outlined ${outlined}).`,
         );
       }
-      await click('[data-testid="moment-window-collect"]');
+      await click('[data-testid="news-continue"]');
       await wait(`document.querySelector('[data-testid="game"]').dataset.status === 'ready'`);
       await delay();
     }
@@ -201,43 +202,52 @@ export async function verifyPopups(
   if ((await evaluate<string>(`document.querySelector('${map}').dataset.highlighted`)) !== "")
     throw new Error("The map must drop its outline once no card is up.");
 
-  // Auto-collect (GDD v1.32): minor stories collect themselves, with one line. The smoke turned
-  // it off for the earlier steps.
-  const AUTO = '[data-testid="auto-collect"]';
-  if (!(await evaluate<boolean>(`document.querySelector('${AUTO}').checked`))) await click(AUTO);
-  let autoCollected = false;
-  for (let more = 0; !autoCollected && more < 10; more += 1) {
-    await collectNews();
+  // One page for a turn's news (GDD v1.51): several stories and the small news in brief, all banked
+  // by one Continue. Small news alone opens nothing.
+  const PAGE = '[data-testid="news-page"]';
+  let page: { stories: number; brief: number; text: string } | null = null;
+  for (let more = 0; !page && more < 24; more += 1) {
+    await evaluate(`document.querySelector('[data-testid="game"]').dataset.status`);
+    if (await exists(PAGE)) {
+      const seen = await evaluate<{ stories: number; brief: number; text: string }>(`(() => {
+        const page = document.querySelector('${PAGE}');
+        return {
+          stories: Number(page.dataset.stories),
+          brief: page.querySelectorAll('[data-testid="news-brief"] li').length,
+          text: page.textContent,
+        };
+      })()`);
+      if (/\{\{|\bnews\.|\bevents\.|undefined|NaN/.test(seen.text))
+        throw new Error(`The news page has a missing string: ${seen.text}`);
+      if (seen.stories > 1 && seen.brief > 0) {
+        page = seen;
+        await delay(400);
+        await screenshot("27h-news-page.png");
+        win.setContentSize(390, 844);
+        await delay(300);
+        const fits = await evaluate<boolean>(`(() => {
+          const button = document.querySelector('[data-testid="news-continue"]').getBoundingClientRect();
+          return document.documentElement.scrollWidth <= innerWidth && button.bottom <= innerHeight &&
+            document.querySelector('${PAGE}').getBoundingClientRect().top >= document.querySelector('.game-topbar').getBoundingClientRect().bottom;
+        })()`);
+        await screenshot("59-news-page-narrow.png");
+        win.setContentSize(1280, 800);
+        await delay(300);
+        if (!fits) throw new Error("The news page does not fit a narrow window.");
+      }
+      await click('[data-testid="news-continue"]');
+      await wait(`document.querySelector('[data-testid="game"]').dataset.status === 'ready'`);
+      await delay();
+      if ((await exists(PAGE)) || (await moments()) !== 0)
+        throw new Error("One Continue must bank every story.");
+    } else if ((await moments()) !== 0) throw new Error("A story waits without a news page.");
+    if (page) break;
+    await toWorld();
     while (await exists('[data-testid="event-popup-later"]'))
       await click('[data-testid="event-popup-later"]');
-    if (await exists('[data-testid="moment-collected"]')) {
-      autoCollected = true;
-      if (await exists(".moment-toast")) throw new Error("Auto-collect must leave no toast.");
-      await screenshot("59-auto-collect.png");
-    } else await endTurn();
+    await endTurn();
   }
-  if (!autoCollected) throw new Error("No minor story was auto-collected in 10 turns.");
-  // With it off, a moment toast collects with a click (toasts wait until no decision is up).
-  await click(AUTO);
-  await collectNews();
-  let collected = false;
-  for (let more = 0; !collected && more < 10; more += 1) {
-    await collectNews();
-    while (await exists('[data-testid="event-popup-later"]'))
-      await click('[data-testid="event-popup-later"]');
-    if (await exists(".moment-toast")) {
-      // Minor news is a phone notification (GDD v1.34).
-      await screenshot("27h-notification.png");
-      const pending = await moments();
-      await click(".moment-toast");
-      await wait(
-        `document.querySelector('[data-testid="game"]').dataset.status === 'ready' && Number(document.querySelector('[data-testid="events-open"]').dataset.pending) - Number(document.querySelector('[data-testid="events-open"]').dataset.decisions) === ${pending - 1}`,
-      );
-      collected = true;
-    } else await endTurn();
-  }
-  if (!collected) throw new Error("No moment toast came up to collect in 10 turns.");
-  await click(AUTO);
+  if (!page) throw new Error("No news page held several stories in 24 turns.");
 
   // The next offseason opens its own screen from the world map, on the season in review.
   const offseason = '[data-testid="offseason-screen"]';
@@ -309,7 +319,7 @@ export async function verifyPopups(
     country: card.country,
     confirmChecked,
     setAside,
-    collected,
+    page,
     review,
     bulk,
     turnsPlayed,

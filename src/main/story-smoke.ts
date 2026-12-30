@@ -38,7 +38,7 @@ export async function verifyStories(
       throw new Error(`A story has a missing string: ${text}`);
     return text;
   };
-  const back = '[data-testid="moment-window"][data-event-template="story-return"]';
+  const back = '[data-testid="news-story"][data-event-template="story-return"]';
   const ask = '[data-testid="event-popup"][data-event-template="story-director"]';
 
   /** Collects other news and sets other decisions aside until this card is up. */
@@ -50,8 +50,8 @@ export async function verifyStories(
         )
       )
         await click(".game-nav [data-view=world]");
-      if (await exists('[data-testid="moment-window-collect"]'))
-        await click('[data-testid="moment-window-collect"]');
+      if (await exists('[data-testid="news-continue"]'))
+        await click('[data-testid="news-continue"]');
       else if (await exists('[data-testid="event-popup-later"]'))
         await click('[data-testid="event-popup-later"]');
       await delay(150);
@@ -78,6 +78,10 @@ export async function verifyStories(
     const returned = await reach(back);
     if (!/The story so far/.test(returned) || !(await exists('[data-testid="story-effect"]')))
       throw new Error(`The return does not tell the story so far and its effect: ${returned}`);
+    await evaluate(
+      `document.querySelector(${JSON.stringify(back)}).scrollIntoView({ block: "center" })`,
+    );
+    await delay();
     await screenshot("69-story-return.png");
 
     const asked = await reach(ask);

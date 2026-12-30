@@ -2991,7 +2991,7 @@ fit none of these rules. No randomness is involved. Stars and traditions: both t
 
 ### 2.42 Build Plan: The Turn Recap and Event Windows (GDD v1.51)
 
-Designed 2026-12-29 in three topics; steps 1 and 2 built 2026-12-29. Five steps; the game stays playable after each.
+Designed 2026-12-29 in three topics; steps 1 to 3 built 2026-12-29. Five steps; the game stays playable after each.
 Nothing here moves balance: which cards are offered, what they do and their free defaults stay as they are.
 Every number is config, screens get tests and a smoke step, and strings go through i18next.
 
@@ -3042,6 +3042,17 @@ Every number is config, screens get tests and a smoke step, and strings go throu
    rewards in one line. One Continue collects them all. Rewards of minor moments bank themselves
    always; the toasts and the Auto-collect switch are removed. A gold mark opens its story.
    `COLLECT_NEWS` and the smoke steps that read `moment-window` or the toasts move to the page.
+   **Built 2026-12-29** in `src/renderer/src/news/`. Decided while building: (a) the worker banks small
+   rewards with the turn itself (and when a campaign starts or an older save loads), so no turn waits
+   on them; a test plays 40 turns against a campaign collected by hand to the same fans and growth;
+   (b) Continue is one action, `collectMoments`; (c) only the lead story shows its details (prize
+   winners, a director's word), as a season's end did not fit otherwise; a Hall class always names
+   its players, and the board has every story in full; (d) a long page scrolls between its masthead
+   and Continue; (e) the page dims the map only when a headline leads; (f) "In brief" lists 6 stories,
+   then counts the rest, and ten small cards got a one-line wording that names who and where;
+   (g) the board no longer collects either: it says a story's reward is banked from the news page;
+   (h) a reward that brings a growth track to its fork now offers the fork's card at once: it came a
+   turn late, while the Growth screen already pointed to it.
 4. **One decision window.** `EventLayer` shows one window with a tab per decision, new stars sharing
    one. Paid choices keep their review step. A decision whose every choice but the default is
    blocked is a line in "In brief" and stays on the board; its tab appears the moment a

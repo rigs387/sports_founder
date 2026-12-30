@@ -16,10 +16,10 @@ export interface MarkRow {
 }
 
 /** `small` is the size on a map narrower than `narrow`. */
-export const MARK = { size: 22, small: 17, narrow: 600, gap: 1, lift: 30 };
+export const MARK = { size: 22, small: 17, narrow: 600, gap: 6, lift: 30 };
 
-/** Room between two countries' marks. */
-const CLEAR = 1;
+/** Room between two countries' marks: each may have a gold edge around it. */
+const CLEAR = 5;
 
 /** Each row's offset from its country's center; earlier rows get the better places. */
 export function placeRows(

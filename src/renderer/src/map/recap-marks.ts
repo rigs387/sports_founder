@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
 import type { RecapTiming } from "../../../content/map";
 import type { RecapMark } from "../../../sim";
-import { ICON_GRID, type IconPart, RECAP_ICONS } from "../recap/icons";
+import { ICON_GRID, type IconPart, RECAP_ICONS, STORY_EDGE } from "../recap/icons";
 import { MARK, type MarkRow, placeRows } from "../recap/layout";
 import { landings, markAt } from "../recap/schedule";
 import { geometry } from "./model";
@@ -10,11 +10,11 @@ import { geometry } from "./model";
 // each country, on a stem where the row is lifted off it. `schedule.ts` says when each lands and
 // `layout.ts` where it sits; this draws them.
 
-/** Texture pixels per unit of the icon grid, and the room its shadow needs. */
+/** Texture pixels per unit of the icon grid, and the room its gold edge and shadow need. */
 const DETAIL = 2;
-const MARGIN = 2;
+const MARGIN = 6;
 
-function iconTexture(draw: (ctx: CanvasRenderingContext2D) => void): Texture {
+function iconTexture(draw: (ctx: CanvasRenderingContext2D) => void, gold: boolean): Texture {
   const canvas = document.createElement("canvas");
   canvas.width = (ICON_GRID + MARGIN * 2) * DETAIL;
   canvas.height = canvas.width;
@@ -24,6 +24,14 @@ function iconTexture(draw: (ctx: CanvasRenderingContext2D) => void): Texture {
   ctx.translate(MARGIN, MARGIN);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
+  if (gold) {
+    const { color, width, out, radius } = STORY_EDGE;
+    ctx.beginPath();
+    ctx.roundRect(-out, -out, ICON_GRID + out * 2, ICON_GRID + out * 2, radius);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
   ctx.shadowColor = "#0b2b4b99";
   ctx.shadowBlur = 2 * DETAIL;
   ctx.shadowOffsetY = DETAIL;
@@ -57,6 +65,8 @@ const drawChip = (chip: HTMLCanvasElement) => (ctx: CanvasRenderingContext2D) =>
 
 interface Placed {
   mark: RecapMark;
+  /** It has a story to read: a gold edge. */
+  gold: boolean;
   index: number;
   sprite: Sprite;
   landsAt: number;
@@ -81,18 +91,23 @@ export function createRecapMarks(
   const container = new Container();
   container.eventMode = "none";
   const textures = new Map<string, Texture>();
-  const texture = (key: string, draw: () => (ctx: CanvasRenderingContext2D) => void) => {
+  const texture = (
+    name: string,
+    gold: boolean,
+    draw: () => (ctx: CanvasRenderingContext2D) => void,
+  ) => {
+    const key = `${name}/${gold}`;
     let made = textures.get(key);
     if (!made) {
-      made = iconTexture(draw());
+      made = iconTexture(draw(), gold);
       textures.set(key, made);
     }
     return made;
   };
-  const chipOf = (sportId: string) => {
+  const chipOf = (sportId: string, gold: boolean) => {
     const icon = emblem();
     const key = sportId === "player" ? `player/${icon}` : sportId;
-    return texture(`chip/${key}`, () => drawChip(chip(sportId, icon)));
+    return texture(`chip/${key}`, gold, () => drawChip(chip(sportId, icon)));
   };
   let rows: Row[] = [];
   let shown = 1;
@@ -103,7 +118,7 @@ export function createRecapMarks(
     shown = t;
     for (const row of rows) {
       let landed = 0;
-      for (const { mark, sprite, landsAt } of row.marks) {
+      for (const { mark, gold, sprite, landsAt } of row.marks) {
         const { scale, turned } = markAt(t, landsAt, timing);
         landed = Math.max(landed, Math.min(1, scale));
         const size = (side / (ICON_GRID * DETAIL)) * scale;
@@ -111,7 +126,7 @@ export function createRecapMarks(
         sprite.scale.set(size);
         if (mark.kind === "leader") {
           // The old leader's chip narrows to its edge, and the new one opens from it.
-          sprite.texture = chipOf((turned < 0.5 ? mark.fromId : mark.toId) ?? "player");
+          sprite.texture = chipOf((turned < 0.5 ? mark.fromId : mark.toId) ?? "player", gold);
           sprite.scale.x = size * Math.max(0.04, Math.abs(1 - 2 * turned));
         }
       }
@@ -122,8 +137,8 @@ export function createRecapMarks(
   return {
     container,
     draw,
-    /** The turn's marks, replacing the last turn's. */
-    set(marks: readonly RecapMark[]) {
+    /** The turn's marks, replacing the last turn's; `told` says which have a story to read. */
+    set(marks: readonly RecapMark[], told: (mark: RecapMark) => boolean) {
       for (const child of container.removeChildren()) child.destroy({ children: true });
       const times = landings(marks, timing);
       const byCountry = new Map<string, Row>();
@@ -141,14 +156,15 @@ export function createRecapMarks(
           byCountry.set(mark.countryId, row);
         }
         const { kind } = mark;
+        const gold = told(mark);
         const sprite = new Sprite(
           kind === "leader"
-            ? chipOf(mark.toId ?? "player")
-            : texture(kind, () => drawParts(RECAP_ICONS[kind])),
+            ? chipOf(mark.toId ?? "player", gold)
+            : texture(kind, gold, () => drawParts(RECAP_ICONS[kind])),
         );
         sprite.anchor.set(0.5);
         row.box.addChild(sprite);
-        row.marks.push({ mark, index, sprite, landsAt: times[index] ?? 0, x: 0, y: 0 });
+        row.marks.push({ mark, gold, index, sprite, landsAt: times[index] ?? 0, x: 0, y: 0 });
       });
       rows = [...byCountry.values()];
       draw(shown);
@@ -202,17 +218,20 @@ export function createRecapMarks(
           return {
             index: placed.index,
             countryId: placed.mark.countryId,
+            storyId: placed.gold ? placed.mark.eventId : null,
             x: center[0] + placed.x / scale,
             y: center[1] + placed.y / scale,
           };
         }
       return null;
     },
-    /** Where the last mark is on the map, for the smoke test. */
-    spot(scale: number): [number, number] | null {
-      const row = rows.at(-1);
-      const last = row?.marks.at(-1);
-      return row && last ? [row.center[0] + last.x / scale, row.center[1] + last.y / scale] : null;
+    /** Where the last mark is on the map, or the last with a story, for the smoke test. */
+    spot(scale: number, gold = false): [number, number] | null {
+      const all = rows.flatMap((row) => row.marks.map((placed) => ({ ...placed, row })));
+      const last = all.filter((placed) => placed.gold || !gold).at(-1);
+      if (!last) return null;
+      const [x, y] = last.row.center;
+      return [x + last.x / scale, y + last.y / scale];
     },
     /** How many marks have landed, for the smoke test. */
     landed: () =>

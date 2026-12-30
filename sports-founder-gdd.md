@@ -874,7 +874,7 @@ the game does not stop that, it makes them play differently.
 - **Moments have weight (decided 2026-10-05, v1.26).** A first thousand fans in a small country
   is not your Elite flagship's new star. Every moment card has a weight in content: *minor*,
   *big* or *headline*.
-  *How they arrive changes with the turn recap (v1.51, not built yet): one news page a turn, no
+  *How they arrive changed with the turn recap (v1.51): one news page a turn, no
   toasts. The weights stay.*
   - *Minor* moments stay toasts on the world map (collect with a click; Next Turn collects them).
   - *Big* moments get a window over the map styled as a back page: date line, large headline,
@@ -1525,7 +1525,7 @@ found the late game noisy and its rewards weightless. Every number is config.
   Small leagues' naming rights were worth hundredths and one still demanded a seat lock.
 - *Minor news collects itself.* Minor moments are collected automatically as they arrive (an
   option, on by default), with one short line saying how many and the PP; the journal keeps every
-  card. (The option goes with v1.51's turn recap: every reward will bank itself.) This replaces the parked auto-collect item. The playtest saw 213 "A following of your own"
+  card. (The option went with v1.51: every reward banks itself.) This replaces the parked auto-collect item. The playtest saw 213 "A following of your own"
   toasts.
 - *Front pages for rare stories only.* At the headline tiers the champion card is a front page
   only when its season tells a rare story (a first title, an underdog title, a dynasty, a foregone
@@ -3396,7 +3396,7 @@ showing affinity wherever there is any exposure, revealed the whole world by tur
 
 *In every one of the four lenses:* the open country card shows the same facts as the hover.
 
-**The turn recap (v1.51, tech plan 2.37 item 6, build plan 2.42; designed 2026-12-29; the map plays it, the news page and decision window are not built yet).** After
+**The turn recap (v1.51, tech plan 2.37 item 6, build plan 2.42; designed 2026-12-29; the map plays it and the news page is built, the decision window is not built yet).** After
 Next Turn the map plays what just changed. Three topics: (1) what it shows, (2) how it plays, (3)
 how story pickups work with the toasts, together with a fresh look at the event windows (added by
 the designer 2026-12-29).

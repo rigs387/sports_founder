@@ -161,7 +161,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   ÷ `priceIncome` is units, split by the dials (`GameState.growth`, whole percents adding up to
   100, `setDials`) over the open tracks (`investIncome`). A level opens when the track's
   `sinceLevel` reaches its `quarters` (overflow carries; a `levelOpened` landmark and the minor
-  `level-opened` toast, no slot). A fork sets `waiting` and offers the `growth-fork` card
+  `level-opened` moment, no slot). A fork sets `waiting` and offers the `growth-fork` card
   (`src/sim/growth-cards.ts`, no slot, offered again each turn until answered); its
   `growthSide` effect opens a side (`takeSide`, with any purist backlash). Every unit also
   raises the track's efficiency (`growthTree.efficiency`: unconditioned effects per unit, read
@@ -192,7 +192,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   sport at its 2026 poaching loss (`otherRecruit`).
 - Rival news (GDD v1.47 topic 5, build plan 2.38 step 5): `src/sim/rival-news.ts` compares
   each year's end with the last yearly record (`rivalLeads`, `rivalBreaksIn`, `sportPassed`
-  landmarks, every country); `src/sim/rival-news-cards.ts` tells them as minor no-slot toasts in
+  landmarks, every country); `src/sim/rival-news-cards.ts` tells them as minor no-slot cards in
   the rival's voice (player's markets only; passes on the wire), at most
   `events.settings.rivalNews.perYear` a year. Direction on screen is measured from the yearly
   records, never the trends table (config `standings`: `SportStanding.direction`,
@@ -295,22 +295,22 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `awards`) is stored on each season summary and counts toward the Hall of Fame; it is named after
   the first Hall player (`HallSnapshot.awardNamerId`, `useAwardWords` in
   `src/renderer/src/awards/`); the top scorer's prize is "the {Score} Crown". Lines only, plus one
-  `first-award` toast (trigger `award`).
+  `first-award` moment (trigger `award`).
 - Press (GDD v1.33) is presentation only and never saved: `src/sim/press.ts` gives each event
   snapshot its `outlet` (a country's biggest place + a `names.yaml press.words` word once its
   league formed; the sport's paper before; the wire for rival championships) and the flagship
   snapshot its `frontPage` (the season's facts). Outlet words follow the country's primary
   language sphere where `press.wordsBySphere` lists it (GDD v1.40), English words elsewhere;
   English-sphere players are named from regional pools (North American, Australasian,
-  Caribbean; British stays `english`). Digital since v1.34: minor moments are phone
-  notifications (the outlet is the app), big ones news-site articles, headlines breaking news; five
+  Caribbean; British stays `english`). Digital since v1.34: minor moments are one line
+  each in the news page's "In brief", big ones news-site stories, headlines breaking news; five
   cards have `title_v1`/`title_v2` variants picked by a stable hash; the offseason's season in
   review is the `SeasonRecap` stats card (`src/renderer/src/press/`). Default English is neutral,
   not British (GDD v1.34).
 - Playtest follow-ups (GDD v1.32): no deal offer below `flagship.deals.minOfferDollars` (in dollars since v1.34); minor
-  moments auto-collect (`collectMinorMoments`, the renderer's `AutoCollect` and a bottom-bar
-  toggle, on by default and remembered in local storage; the smoke turns it off after setup for the
-  hand-collection steps and the pop-up step turns it back on); a champion card is a front page at
+  moments bank themselves (`collectMinorMoments`, applied by the worker's `bank` after a new campaign,
+  a load and every End Turn, so the renderer never sees one waiting; the sim's own `endTurn` leaves
+  them, as bots and tests expect; GDD v1.51); a champion card is a front page at
   the headline tiers only for `events.settings.headlineStories`; a Hall class only if it is the
   first or inducts the current record holder; the first record crowd needs a Professional league;
   in the offseason the flagship shows last season's scores (`shownTally`). Card PP is not scaled
@@ -327,17 +327,25 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   world view, a turn's unanswered decisions pop up one at a time over the map in the order their
   facts happened (the record's `quarter`), docked away from the card's country, which the map
   outlines (`highlighted`) without changing the player's selection. "Decide later" leaves a card to
-  the board and Next Turn's free default. With no decision waiting, moments show as toasts that
-  collect on click. Card words come from `event-text.tsx`, shared with the board (the journal).
+  the board and Next Turn's free default. Card words come from `event-text.tsx`, shared with the board (the journal).
 - Moments have weight (GDD v1.26): every moment card in `content/events.yaml` has `weight` (minor,
   big, headline); `eventSnapshots` resolves it (big flagship cards become headlines at
   `settings.flagshipHeadlineTiers`; the first star's breakout is a headline) and adds a `family`
   (season, star, tradition, rival, business, sport) for the card's look. Deal news
   (`src/sim/deal-cards.ts`, GDD v1.28) is told from the `dealBroken` and `dealEnded` landmarks and
-  takes no moment slot. Big and headline moments show first
-  as `MomentWindow`s (headline: breaking news over a dimmed map) and cannot be skipped: Next Turn
-  waits (`data-news`). Smoke steps run `COLLECT_NEWS` (`src/main/smoke-news.ts`) before ending a
+  takes no moment slot. Big and headline moments come first,
+  on the turn's one news page (GDD v1.51), which cannot be skipped: Next Turn waits (`data-news`). Smoke steps run `COLLECT_NEWS` (`src/main/smoke-news.ts`) before ending a
   turn or checking that Next Turn is enabled.
+- The news page (GDD v1.51, build plan 2.42 step 3) is `src/renderer/src/news/`: `news.ts` (pure:
+  `bigMoments` in the page's order, `rewardsOf`, `storyOf`), `NewsPage.tsx` (the lead with its
+  details, the rest in brief text, "In brief", the rewards added up; Continue is the one
+  `collectMoments` action) and `MarkStory.tsx` (the story a gold mark opens). "In brief" is
+  `TurnSnapshot.newsInBrief` (`briefIds` in `events.ts`): this turn's minor moments no mark tells, at
+  most `news.briefLines` (`content/map.yaml`) before "N more on the board". A minor card whose title
+  does not say enough alone has a `brief` string beside its title. A turn with only small news
+  opens no page: it is on the map and the board, whose button counts the turn's stories. Nothing is
+  collected by hand anywhere. `collectMoments` and `collectMinorMoments` offer a fork's card at once
+  when a reward brings its track there (`offerNewForks`, `actions.ts`).
 - Flagship seasons reach the player as event cards (GDD v1.15): `src/sim/season-stories.ts` reads
   the recorded `SeasonSummary` (thresholds in `config.flagship.stories`), and `offerSeasonCards` in
   `src/sim/events.ts` offers the champion moment and at most one story card before other cards.
@@ -563,7 +571,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   a first title in a close finish once the league has `chant.historySeasons` seasons; the first is
   the anthem. Only chants reach abroad without Culture nodes (`reachOut`), are dropped where the
   player's hardcore fans fall away (`quieten`), and are betrayed by modernizing the grounds. A
-  chant's first follower abroad is a `chantSpread` landmark and a toast. The homegrown gear brand
+  chant's first follower abroad is a `chantSpread` landmark and a minor moment. The homegrown gear brand
   is not a tradition.
 - Standouts (GDD v1.37) live in `src/sim/standouts.ts` and `GameState.standouts`: named players
   of Professional and Elite leagues other than the flagship (`standouts.places`), with a career
@@ -701,7 +709,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   have one; `nextYear` is the next edition with an MVP) and each country's `rivalLeagues`; no
   skill and no money. Smoke: the end of `rival-leagues-smoke.ts` (`campaign-start.sfsave` for the
   empty states).
-- The turn recap (GDD v1.51, build plan 2.42; steps 1 and 2 of 5 built) is
+- The turn recap (GDD v1.51, build plan 2.42; steps 1 to 3 of 5 built) is
   `src/sim/recap.ts` and `GameState.recap`, config `recap`. Presentation only: no rule may read it.
   `updateRecap` runs last in `endTurn`, after the cards are offered: it reads the landmarks since
   `landmarksRead` (the player's own actions included), this turn's `stories.following` cards, and
@@ -712,12 +720,13 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `config.yaml`, the map's color bands too (`src/content/fandom-levels.ts`).
   On screen (step 2) it is `src/renderer/src/recap/`: `useRecap` (App.tsx) says whether it is
   `playing`, and anything that opens over the map by itself must wait for that: event windows,
-  toasts, the fan bubble, the offseason and World Championship pages. It plays only for a turn that
+  the fan bubble, the offseason and World Championship pages. It plays only for a turn that
   ends on the world map with marks and without reduced motion (`nextPlay` in `schedule.ts`, pure);
   any click or key finishes it, and Next Turn finishes it without ending a turn. Timing is `recap` in
   `content/map.yaml`. `map/recap-marks.ts` draws the marks and `layout.ts` places them (lifted on a
   stem where a country has another marker: a new marker in `WorldMap.tsx` joins the `busy` test
-  there); only the fandom lens fades its land. The bottom bar's upper row is the date and
+  there); only the fandom lens fades its land. A mark whose `eventId` is still on record
+  (`hasStory`) has a gold edge and a click opens its story; any other opens its country. The bottom bar's upper row is the date and
   `RecapLine`. The smoke runs with reduced motion (`setMotion`, `src/main/motion-smoke.ts`), so no
   step waits for it; its own step is `src/main/recap-smoke.ts` (`SF_SMOKE_ONLY=recap` also shows the
   window to measure the frame rate).

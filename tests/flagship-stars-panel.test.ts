@@ -223,6 +223,8 @@ describe("player-facing text", () => {
     const types = [...union.matchAll(/type: "(\w+)"/g)].map((match) => match[1]);
     expect(types).toContain("backStar");
     expect(types).toContain("dropStar");
-    for (const type of types) expect(en.actions.success).toHaveProperty(type ?? "");
+    // The news page says what moments pay (GDD v1.51), so collecting them needs no other word.
+    const told = types.filter((type) => !type?.startsWith("collect"));
+    for (const type of told) expect(en.actions.success).toHaveProperty(type ?? "");
   });
 });

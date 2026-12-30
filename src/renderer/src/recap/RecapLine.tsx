@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type { RecapMark, TurnSnapshot } from "../../../sim";
 import type { MarkHover } from "../map/WorldMap";
+import { hasStory } from "../news/news";
 import { SportChip } from "../sports/SportChip";
 import { sportName } from "../standings/StandingsPanel";
 import { ICON_GRID, RECAP_ICONS } from "./icons";
@@ -90,6 +91,7 @@ export function RecapTip({
   snapshot: TurnSnapshot;
   names: Names | null;
 }) {
+  const { t } = useTranslation();
   const words = useMarkWords(snapshot, names);
   const mark = snapshot.recap?.marks[hover.index];
   if (!mark) return null;
@@ -104,6 +106,7 @@ export function RecapTip({
       }}
     >
       {words(mark)}
+      {hasStory(snapshot, mark) && <small>{t("recap.story")}</small>}
     </p>
   );
 }

@@ -77,8 +77,7 @@ export async function verifyStarCards(
     const next = (await turn()) + 1;
     await win.webContents.executeJavaScript(COLLECT_NEWS, true);
     await click('[data-testid="end-turn"]');
-    // Auto-collect may be collecting minor moments when Next Turn is clicked (status "acting"),
-    // and the click is then ignored: click again once the game is ready on the same turn.
+    // A click while the game is busy is ignored: click again once it is ready on the same turn.
     const deadline = Date.now() + 20_000;
     while (Date.now() < deadline) {
       const now = await evaluate<{ status: string; turn: number }>(

@@ -25,7 +25,9 @@ describe("worker action boundary", () => {
     });
     const expected = applyAction(createCampaign(funded, setupFor(12)), funded, action);
     const turned = api.endTurn();
-    expect(turned).toEqual(snapshot(endTurn(expected, funded), funded));
+    // The turn's small rewards are banked with it (GDD v1.51).
+    const banked = applyAction(endTurn(expected, funded), funded, { type: "collectMinorMoments" });
+    expect(turned).toEqual(snapshot(banked, funded));
     const units = (track: string) =>
       turned.growth.find((entry) => entry.track === track)?.units ?? 0;
     expect(units("grassroots")).toBeGreaterThan(0);

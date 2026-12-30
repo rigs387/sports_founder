@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { fandomLevel } from "../../content/fandom-levels";
 import { AlmanacScreen } from "./almanac/AlmanacScreen";
@@ -8,7 +8,7 @@ import { CampaignOverview, type Overview } from "./components/CampaignOverview";
 import { CampaignSetupScreen } from "./components/CampaignSetupScreen";
 import { CountryCard } from "./components/CountryCard";
 import { EventBoard } from "./components/EventBoard";
-import { bigMoments, EventLayer } from "./components/EventPopup";
+import { EventLayer } from "./components/EventPopup";
 import { FocusControls } from "./components/FocusControls";
 import { LeagueControls } from "./components/LeagueControls";
 import { SaveLoadControls } from "./components/SaveLoadControls";
@@ -22,6 +22,8 @@ import { LensKey } from "./lens/LensKey";
 import { isKeyLens, LENS_IDS, type LensId, lensView } from "./lens/lens";
 import { heatBands, mapSettings } from "./map/model";
 import { type MapCommand, type MapHover, type MarkHover, WorldMap } from "./map/WorldMap";
+import { MarkStory } from "./news/MarkStory";
+import { bigMoments, storyOf } from "./news/news";
 import { OffseasonScreen } from "./offseason/OffseasonScreen";
 import { RecapLine, RecapTip } from "./recap/RecapLine";
 import { useRecap } from "./recap/useRecap";
@@ -61,11 +63,17 @@ export function App() {
   const [listed, setListed] = useState<string | null>(null);
   const [standings, setStandings] = useState(false);
   const [rivals, setRivals] = useState(true);
-  const [autoCollect, setAutoCollect] = useState(readAutoCollect);
   const [overview, setOverview] = useState<Overview | null>(null);
   // The turn recap (GDD v1.51): while it plays, windows, toasts and pages that open themselves wait.
   const recap = useRecap(snapshot, campaignRevision, overview === null);
   const [mark, setMark] = useState<MarkHover | null>(null);
+  // The story opened from a gold mark; it closes with its turn.
+  const [opened, setOpened] = useState<{ id: number; revision: number; turn: number } | null>(null);
+  const story =
+    snapshot && opened?.revision === campaignRevision && opened.turn === snapshot.turn
+      ? storyOf(snapshot, opened.id)
+      : null;
+  const closeStory = useCallback(() => setOpened(null), []);
   useEffect(() => {
     if (campaignRevision === 0) return;
     setOverview(null);
@@ -97,7 +105,7 @@ export function App() {
   }, [overview]);
   // The offseason opens on its own screen (GDD v1.24), once each time it opens, if the player is
   // on the world map; elsewhere its tab appears and waits. The season's big news comes first
-  // (GDD v1.26): the screen opens once it has been collected.
+  // (GDD v1.26): the screen opens once it has been read.
   // A World Championship that has just been played opens its own page first (GDD v1.37), the
   // same way; the offseason screen follows when the player moves on from it.
   // Both wait for the turn recap too (GDD v1.51), so the order is the map, the news, the page.
@@ -411,11 +419,15 @@ export function App() {
             view={view}
             pointed={lens === "spread" ? (hover?.id ?? listed) : null}
             rivals={rivals}
-            onSelect={selectCountry}
+            onSelect={(id) => {
+              closeStory();
+              selectCountry(id);
+            }}
             onHover={setHover}
             recapPlaying={recap.playing}
             recapPlays={recap.plays}
             onMark={setMark}
+            onStory={(id) => setOpened({ id, revision: campaignRevision, turn: snapshot.turn })}
             pinned={recap.playing ? null : (fan.voice?.countryId ?? null)}
           >
             {fan.voice && !recap.playing && (
@@ -456,9 +468,18 @@ export function App() {
         {overview === null && !recap.playing && (
           <EventLayer
             key={campaignRevision}
-            autoCollect={autoCollect}
             onHighlight={setHighlighted}
             onBurst={(id) => navigate("burst", id)}
+          />
+        )}
+        {story && !recap.playing && (
+          <MarkStory
+            event={story}
+            onClose={closeStory}
+            onCountry={() => {
+              closeStory();
+              selectCountry(story.countryId);
+            }}
           />
         )}
         <div className="campaign-heading">
@@ -865,23 +886,10 @@ export function App() {
             />
             {t("map.rivals")}
           </label>
-          <label title={t("map.autoCollectHint")}>
-            <input
-              type="checkbox"
-              data-testid="auto-collect"
-              checked={autoCollect}
-              onChange={(event) => {
-                const on = event.currentTarget.checked;
-                setAutoCollect(on);
-                writeAutoCollect(on);
-              }}
-            />
-            {t("map.autoCollect")}
-          </label>
         </div>
         <EventBoard key={campaignRevision} />
-        {/* Big moments cannot be skipped (GDD v1.26): Next Turn waits until they are collected,
-            and away from the map it leads back to them. While the recap plays it finishes it. */}
+        {/* The news cannot be skipped (GDD v1.26, v1.51): Next Turn waits until it has been read,
+            and away from the map it leads back to it. While the recap plays it finishes it. */}
         <button
           type="button"
           className="advance-turn"
@@ -935,22 +943,4 @@ export function App() {
       )}
     </main>
   );
-}
-
-// Auto-collect for minor moments (GDD v1.32): on by default, remembered per viewer. Storage can be
-// missing or blocked; the default then applies.
-const AUTO_COLLECT_KEY = "sports-founder.autoCollect";
-function readAutoCollect(): boolean {
-  try {
-    return localStorage.getItem(AUTO_COLLECT_KEY) !== "off";
-  } catch {
-    return true;
-  }
-}
-function writeAutoCollect(on: boolean): void {
-  try {
-    localStorage.setItem(AUTO_COLLECT_KEY, on ? "on" : "off");
-  } catch {
-    // The choice still holds for this session.
-  }
 }

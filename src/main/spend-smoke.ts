@@ -56,8 +56,8 @@ export async function verifySpendLevels(
         )
       )
         await click(".game-nav [data-view=world]");
-      if (await exists('[data-testid="moment-window-collect"]'))
-        await click('[data-testid="moment-window-collect"]');
+      if (await exists('[data-testid="news-continue"]'))
+        await click('[data-testid="news-continue"]');
       else if (await exists('[data-testid="event-popup-later"]'))
         await click('[data-testid="event-popup-later"]');
       await delay(150);

@@ -595,27 +595,33 @@ export function useEventText() {
     if (told?.chapter !== "late") return `events.cards.${event.templateId}.body`;
     return told.reached.length > 0 ? "events.reversal.lateBody" : "events.reversal.lateBodyAlone";
   };
+  const bodyVars = (event: EventRecord) => ({
+    country: country(event.countryId),
+    fans: event.facts.casual + event.facts.hardcore,
+    hardcore: event.facts.hardcore,
+    rival: names?.sports[event.facts.rivalId ?? ""] ?? "",
+    tournament: names?.tournaments[event.facts.rivalId ?? ""] ?? "",
+    ...voiceVars(event),
+    health: event.facts.health ? t(`league.healthLevels.${event.facts.health}`) : "",
+    tier: event.facts.leagueTier ? t(`league.tiers.${event.facts.leagueTier}`) : "",
+    // A league director's scandal (GDD v1.40).
+    director: event.facts.director?.name ?? "",
+    demoted: event.facts.director?.demoted ?? 0,
+    player: player(event.facts.director?.standoutId),
+    ...textVars(event),
+    ...newsVars(event),
+    ...championVars(event),
+    ...reversalVars(event),
+  });
   const body = (event: EventRecord) => {
     const told = lifeStory(event);
     if (told && event.facts.story) return storyWords.body(told, event.facts.story.chapter);
-    return t(bodyKey(event), {
-      country: country(event.countryId),
-      fans: event.facts.casual + event.facts.hardcore,
-      hardcore: event.facts.hardcore,
-      rival: names?.sports[event.facts.rivalId ?? ""] ?? "",
-      tournament: names?.tournaments[event.facts.rivalId ?? ""] ?? "",
-      ...voiceVars(event),
-      health: event.facts.health ? t(`league.healthLevels.${event.facts.health}`) : "",
-      tier: event.facts.leagueTier ? t(`league.tiers.${event.facts.leagueTier}`) : "",
-      // A league director's scandal (GDD v1.40).
-      director: event.facts.director?.name ?? "",
-      demoted: event.facts.director?.demoted ?? 0,
-      player: player(event.facts.director?.standoutId),
-      ...textVars(event),
-      ...newsVars(event),
-      ...championVars(event),
-      ...reversalVars(event),
-    });
+    return t(bodyKey(event), bodyVars(event));
+  };
+  /** One line for the news page's "In brief" (GDD v1.51): the card's own, or a title that says it. */
+  const brief = (event: EventRecord) => {
+    const key = `events.cards.${event.templateId}.brief`;
+    return i18n.exists(key) ? t(key, bodyVars(event)) : title(event);
   };
   /** A Hall of Fame class's inductees, one line each, from the facts recorded at induction. */
   const hallLines = (event: EventRecord) => {
@@ -681,7 +687,8 @@ export function useEventText() {
    * The lines under a card's body: a season's leading player and top scorer, where the record
    * names them, or a Hall of Fame class's inductees.
    */
-  const factLines = (event: EventRecord) => {
+  /** The lines under a card's story; `advisor` false leaves out the director's word. */
+  const factLines = (event: EventRecord, advisor = true) => {
     const season = event.facts.season;
     const lines: string[] = hallLines(event);
     const told = event.facts.reversal;
@@ -704,7 +711,7 @@ export function useEventText() {
       );
     // The advisor voice (GDD v1.40): a card in a director's country names them.
     const director = snapshot.directors.serving.find((d) => d.countryId === event.countryId);
-    if (director)
+    if (director && advisor)
       lines.push(
         t("events.advisor", {
           director: director.name,
@@ -838,6 +845,7 @@ export function useEventText() {
     player,
     title,
     body,
+    brief,
     factLines,
     dateOf,
     termVars,

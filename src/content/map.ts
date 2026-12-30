@@ -64,6 +64,8 @@ export const mapSettingsSchema = z.object({
         marks.from + ((marks.to - marks.from) * (2 + spread)) / 3 + turnAfter + turn <= 1,
       { message: "A new #1 must finish turning over before the recap ends" },
     ),
+  /** The news page (GDD v1.51): how many small stories "In brief" lists. */
+  news: z.strictObject({ briefLines: z.int().positive() }),
   camera: z
     .object({
       minZoom: z.number().positive(),

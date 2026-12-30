@@ -5,7 +5,7 @@ import { offseasonOpen, turnLengthQuarters, turnsFor, yearOfQuarter } from "./ca
 import { type CultureSnapshot, cultureSnapshot } from "./culture";
 import { leagueIncomePerQuarter } from "./deals";
 import { type DirectorsSnapshot, directorsSnapshot } from "./directors";
-import { type EventSnapshot, eventSnapshots } from "./events";
+import { briefIds, type EventSnapshot, eventSnapshots } from "./events";
 import type { EventState } from "./events-state";
 import { type FamilyHeadSnapshot, familySnapshot } from "./family";
 import { type FanVoiceSnapshot, fanVoicesSnapshot } from "./fan-voices";
@@ -357,6 +357,8 @@ export interface TurnSnapshot {
   landmarkCount: number;
   events: EventSnapshot[];
   eventHistory: EventState["history"];
+  /** This turn's small stories no mark on the map tells (GDD v1.51), in the history. */
+  newsInBrief: number[];
   eventModifiers: EventState["modifiers"];
   /** The league the player runs as commissioner (GDD v1.11, v1.14). */
   flagship: FlagshipSnapshot;
@@ -677,6 +679,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
     seed: state.seed,
     events: eventSnapshots(state, world),
     eventHistory: state.events.history,
+    newsInBrief: briefIds(state, world),
     eventModifiers: state.events.modifiers,
     anchorCountryId: state.anchorCountryId,
     genome: state.genome,

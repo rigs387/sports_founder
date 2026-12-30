@@ -119,10 +119,6 @@ export async function verifyLenses(
   const report: Record<string, unknown> = {};
   try {
     await load("mid-game.sfsave");
-    // Auto-collect clears the toasts off the map.
-    await evaluate(
-      `(() => { const b = document.querySelector('[data-testid="auto-collect"]'); if (!b.checked) b.click(); })()`,
-    );
     await delay(800);
     for (const [i, id] of KEY_LENSES.entries()) {
       await show(id);

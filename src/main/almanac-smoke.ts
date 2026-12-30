@@ -30,11 +30,11 @@ export async function verifyAlmanac(
       throw new Error(`${where} shows a missing string: ${value.slice(0, 300)}`);
   };
   const ALMANAC = '[data-testid="almanac-screen"]';
-  const HALL_CARD = '.moment-window[data-family="hall"]';
+  const HALL_CARD = '[data-testid="news-story"][data-family="hall"]';
   const inductees = async () =>
     Number(await evaluate<string>(`document.querySelector('${ALMANAC}').dataset.inductees`));
 
-  // Collects the news one window at a time, shooting the first class card seen.
+  // Reads each turn's news page, shooting the first class card seen.
   let card = "";
   const collect = async () => {
     for (let tries = 0; tries < 60; tries += 1) {
@@ -42,7 +42,7 @@ export async function verifyAlmanac(
         `document.querySelector('[data-testid="end-turn"]')?.dataset.news ?? "0"`,
       );
       if (waiting === "0") return;
-      if (!(await exists('[data-testid="moment-window-collect"]'))) {
+      if (!(await exists('[data-testid="news-continue"]'))) {
         await click('[data-testid="end-turn"]');
         await delay(80);
         continue;
@@ -51,10 +51,13 @@ export async function verifyAlmanac(
         card = await text(HALL_CARD);
         checkText("The Hall of Fame card", card);
         // Let the window finish fading in.
+        await evaluate(
+          `document.querySelector('${HALL_CARD}').scrollIntoView({ block: "center" })`,
+        );
         await delay(700);
         await screenshot("55-hall-card.png");
       }
-      await click('[data-testid="moment-window-collect"]');
+      await click('[data-testid="news-continue"]');
       await delay(80);
     }
   };

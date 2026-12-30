@@ -60,8 +60,8 @@ export async function verifyFans(
     await click(".save-dialog header button");
     await click(".game-nav [data-view=world]");
     for (let step = 0; step < 40; step += 1) {
-      if (await exists('[data-testid="moment-window-collect"]'))
-        await click('[data-testid="moment-window-collect"]');
+      if (await exists('[data-testid="news-continue"]'))
+        await click('[data-testid="news-continue"]');
       else if (await exists('[data-testid="event-popup-later"]'))
         await click('[data-testid="event-popup-later"]');
       else break;

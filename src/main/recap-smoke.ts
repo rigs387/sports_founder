@@ -41,7 +41,7 @@ export async function verifyRecap(
   };
   const GAME = `document.querySelector('[data-testid="game"]').dataset`;
   const MAP = `document.querySelector('[data-testid="world-map"]').dataset`;
-  const WINDOW = `document.querySelector('[data-testid="moment-window"], [data-testid="event-popup"], [data-testid="moment-toasts"], [data-testid="moment-collected"]')`;
+  const WINDOW = `document.querySelector('[data-testid="news-page"], [data-testid="event-popup"]')`;
   const PAGE = `document.querySelector('[data-testid="offseason-screen"]')?.hidden === false`;
   const turn = () => evaluate<number>(`Number(${GAME}.turn)`);
   const load = async (file: string) => {
@@ -66,8 +66,8 @@ export async function verifyRecap(
     for (let step = 0; step < 60; step += 1) {
       await wait(`${GAME}.status === "ready"`);
       if (await evaluate<boolean>(PAGE)) await click(".game-nav [data-view=world]");
-      else if (await exists('[data-testid="moment-window-collect"]'))
-        await click('[data-testid="moment-window-collect"]');
+      else if (await exists('[data-testid="news-continue"]'))
+        await click('[data-testid="news-continue"]');
       else if (await exists('[data-testid="event-popup-later"]'))
         await click('[data-testid="event-popup-later"]');
       else break;
@@ -131,6 +131,8 @@ export async function verifyRecap(
     await delay(100);
     check(await evaluate<boolean>(`!!${WINDOW}`), "The news should open once the recap is over");
     check(!(await evaluate<boolean>(PAGE)), "The offseason screen opened before the news");
+    await delay(400);
+    await screenshot("80b-news-after-recap.png");
     await evaluate(COLLECT_NEWS);
     await wait(PAGE);
     await clear();
@@ -248,7 +250,7 @@ export async function verifyRecap(
     win.webContents.sendInputEvent({ type: "mouseMove", ...spot });
     await wait(`!!document.querySelector('[data-testid="recap-tip"]')`);
     const tip = await evaluate<string>(
-      `document.querySelector('[data-testid="recap-tip"]').textContent`,
+      `document.querySelector('[data-testid="recap-tip"]').firstChild.textContent`,
     );
     const lateSaid = await evaluate<string[]>(
       `[...document.querySelectorAll('[data-testid="recap-marks"] li')].map((li) => li.textContent)`,
@@ -256,6 +258,40 @@ export async function verifyRecap(
     check(lateSaid.includes(tip), `The mark says something else: ${tip}`);
     await screenshot("87-recap-tip.png");
     win.webContents.sendInputEvent({ type: "mouseMove", x: 5, y: 5 });
+    // A gold mark opens its story, and leaves the selection alone (GDD v1.51 topic 3).
+    await load("recap-busy.sfsave");
+    await next("playing");
+    await wait(`${GAME}.recap === "done"`);
+    await evaluate(COLLECT_NEWS);
+    await clear();
+    await wait(`${allLanded} && ${MAP}.recapGold !== ""`);
+    const chosen = await evaluate<string>(`${MAP}.selected`);
+    const gold = await evaluate<{ x: number; y: number }>(
+      `(() => { const map = document.querySelector('[data-testid="world-map"]'); const box = map.getBoundingClientRect();
+        const [x, y] = map.dataset.recapGold.split(","); return { x: Math.round(box.x + Number(x)), y: Math.round(box.y + Number(y)) }; })()`,
+    );
+    const STORY = '[data-testid="mark-story"]';
+    win.webContents.sendInputEvent({ type: "mouseMove", ...gold });
+    win.webContents.sendInputEvent({ type: "mouseDown", ...gold, button: "left", clickCount: 1 });
+    win.webContents.sendInputEvent({ type: "mouseUp", ...gold, button: "left", clickCount: 1 });
+    await wait(`!!document.querySelector('${STORY}')`);
+    const story = await evaluate<string>(`document.querySelector('${STORY}').textContent`);
+    check(
+      !/\{\{|news\.|events\.|undefined|NaN/.test(story),
+      `A story has a missing string: ${story}`,
+    );
+    check((await evaluate<string>(`${MAP}.selected`)) === chosen, "A story moved the selection");
+    await screenshot("87b-mark-story.png");
+    win.setContentSize(390, 844);
+    await delay(400);
+    await screenshot("87c-mark-story-narrow.png");
+    win.setContentSize(1280, 800);
+    await delay(400);
+    win.webContents.sendInputEvent({ type: "keyDown", keyCode: "Escape" });
+    win.webContents.sendInputEvent({ type: "keyUp", keyCode: "Escape" });
+    await wait(`!document.querySelector('${STORY}')`);
+    await load("recap-bubble.sfsave");
+    await clear();
     for (const id of ["topSport", "health", "spread"]) {
       await lens(id);
       check(await evaluate<boolean>(allLanded), `The ${id} view hides the marks`);
@@ -274,7 +310,20 @@ export async function verifyRecap(
     check(await evaluate<boolean>(allLanded), "Reduced motion must land every mark at once");
 
     const frames = measure ? await measureFrames() : null;
-    return { busy, said, fading, midway, lags, seconds, barHeight, quiet, late, tip, frames };
+    return {
+      busy,
+      said,
+      fading,
+      midway,
+      lags,
+      seconds,
+      barHeight,
+      quiet,
+      late,
+      tip,
+      story,
+      frames,
+    };
   } finally {
     await setMotion(win, "reduce");
     Object.assign(prompts, original);

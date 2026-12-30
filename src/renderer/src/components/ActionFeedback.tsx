@@ -16,8 +16,8 @@ export function ActionFeedback() {
         {t("actions.working")}
       </p>
     );
-  // Auto-collect says what it collected itself (GDD v1.32).
-  if (!lastAction || lastAction.type === "collectMinorMoments") return null;
+  // The news page has just said what it paid (GDD v1.51).
+  if (!lastAction || lastAction.type === "collectMoments") return null;
   return (
     <p className="action-feedback" role="status">
       {t(`actions.success.${lastAction.type}`, {

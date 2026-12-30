@@ -4,6 +4,7 @@ import {
   anchorGenomeHints,
   applyAction,
   type CampaignSetup,
+  checkAction,
   createCampaign,
   defaultIdentitySetup,
   endTurn,
@@ -24,6 +25,11 @@ export type ActionResult =
 /** One worker-owned campaign. The renderer never receives or edits simulation state. */
 export function createSimWorkerApi(world: World) {
   let state: GameState | null = null;
+  /** Small rewards bank themselves as they arrive (GDD v1.51): nothing is collected by hand. */
+  const bank = (now: GameState): GameState => {
+    const action: Action = { type: "collectMinorMoments" };
+    return checkAction(now, world, action) === null ? applyAction(now, world, action) : now;
+  };
   return {
     saveCampaign(history: CountryHistory, selectedCountryId: string | null) {
       if (!state) throw new Error("No campaign in progress");
@@ -32,10 +38,10 @@ export function createSimWorkerApi(world: World) {
     loadCampaign(text: string, historyLimit: number) {
       try {
         const loaded = readSession(text, world, historyLimit);
-        state = loaded.state;
+        state = bank(loaded.state);
         return {
           ok: true as const,
-          snapshot: loaded.snapshot,
+          snapshot: state === loaded.state ? loaded.snapshot : snapshot(state, world),
           history: loaded.history,
           selectedCountryId: loaded.selectedCountryId,
         };
@@ -79,12 +85,12 @@ export function createSimWorkerApi(world: World) {
       return anchorGenomeHints(world, countryId);
     },
     newCampaign(setup: CampaignSetup): TurnSnapshot {
-      state = createCampaign(world, setup);
+      state = bank(createCampaign(world, setup));
       return snapshot(state, world);
     },
     endTurn(): TurnSnapshot {
       if (!state) throw new Error("No campaign in progress");
-      state = endTurn(state, world);
+      state = bank(endTurn(state, world));
       return snapshot(state, world);
     },
     applyAction(action: Action): ActionResult {

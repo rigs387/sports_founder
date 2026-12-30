@@ -10,7 +10,7 @@ import {
 } from "./culture";
 import { breakDeals, signBlocker, signDeal } from "./deals";
 import { replaceBlocker, replaceDirector } from "./directors";
-import { eventBlocker, minorMomentIds, resolveEvent } from "./events";
+import { eventBlocker, minorMomentIds, momentIds, resolveEvent } from "./events";
 import { stepDown } from "./family";
 import { marketPrice, pay, purseCash } from "./federation";
 import {
@@ -22,7 +22,8 @@ import {
   seatLost,
   settleOrphanedSeat,
 } from "./flagship";
-import { growthFactorsAt } from "./growth";
+import { GROWTH_TRACKS, growthFactorsAt } from "./growth";
+import { offerForkCards } from "./growth-cards";
 import { bulkPromotable, leagueActionReason, leagueActions } from "./league-actions";
 import {
   bailoutTerms,
@@ -59,7 +60,8 @@ import { buildYouth, youthBlocker } from "./youth";
 
 // The player's legal actions. Every action, from the UI or a bot, goes through applyAction, which
 // validates legality first, so nothing can bypass the rules.
-//   collectMinorMoments  collect every minor moment waiting, in order (GDD v1.32: auto-collect)
+//   collectMinorMoments  collect every minor moment waiting, in order (the game does it as they come)
+//   collectMoments       collect every moment waiting, in order (the news page's Continue, GDD v1.51)
 //   assignFocus     point a focus slot at a country (GDD Spread Model: focus slots, cold launches)
 //   dropFocusSlot   give up a slot owed after a PP tier demotion
 //   promoteLeague   promote a qualifying league, in the offseason only (GDD League tiers)
@@ -95,6 +97,7 @@ import { buildYouth, youthBlocker } from "./youth";
 export type Action =
   | { type: "collectMoment"; eventId: number }
   | { type: "collectMinorMoments" }
+  | { type: "collectMoments" }
   | { type: "chooseEvent"; eventId: number; choiceId: string }
   /** The investment dials (GDD v1.44): whole percents for every track, adding up to 100. */
   | { type: "setDials"; dials: Record<GrowthCategory, number> }
@@ -172,6 +175,8 @@ export function checkAction(state: GameState, world: World, action: Action): str
     return state.win.won === null ? "you can retire only after the win" : null;
   if (action.type === "collectMinorMoments")
     return minorMomentIds(state, world).length === 0 ? "no minor moment waits" : null;
+  if (action.type === "collectMoments")
+    return momentIds(state, world).length === 0 ? "no moment waits" : null;
   if (action.type === "collectMoment" || action.type === "chooseEvent")
     return eventBlocker(
       state,
@@ -432,14 +437,29 @@ export function applyAction(state: GameState, world: World, action: Action): Gam
   return breakDeals(settleOrphanedSeat(applyLegal(state, world, action), world), world);
 }
 
+/** A reward that brings a growth track to its fork offers the fork's card now, not next turn. */
+function offerNewForks(before: GameState, after: GameState, world: World): GameState {
+  const reached = GROWTH_TRACKS.some(
+    (track) =>
+      after.growth[track].waiting !== null &&
+      after.growth[track].waiting !== before.growth[track].waiting,
+  );
+  return reached ? { ...after, events: offerForkCards(after, world, after.events) } : after;
+}
+
 function applyLegal(state: GameState, world: World, action: Action): GameState {
   switch (action.type) {
     case "collectMoment":
       return resolveEvent(state, world, action.eventId, null);
     case "collectMinorMoments":
-      return minorMomentIds(state, world).reduce(
-        (next, eventId) => resolveEvent(next, world, eventId, null),
+    case "collectMoments":
+      return offerNewForks(
         state,
+        (action.type === "collectMoments" ? momentIds : minorMomentIds)(state, world).reduce(
+          (next, eventId) => resolveEvent(next, world, eventId, null),
+          state,
+        ),
+        world,
       );
     case "chooseEvent":
       return resolveEvent(state, world, action.eventId, action.choiceId);

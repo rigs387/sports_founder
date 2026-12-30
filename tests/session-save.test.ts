@@ -4,7 +4,7 @@ import { recordHistory } from "../src/renderer/src/state/history";
 import { readSession, writeSession } from "../src/renderer/src/state/session-save";
 import { createSimWorkerApi } from "../src/renderer/src/worker/api";
 import type { SaveFiles } from "../src/shared/save-files";
-import { createCampaign, endTurn, serializeSave, snapshot } from "../src/sim";
+import { applyAction, createCampaign, endTurn, serializeSave, snapshot } from "../src/sim";
 import { setupFor, world } from "./helpers";
 
 const copy = { title: "Campaign", filter: "Save", button: "OK" };
@@ -156,7 +156,9 @@ describe("campaign file sessions", () => {
     await store.getState().loadSetup();
     files.open.mockResolvedValueOnce({ status: "ok", value: { text, name: "brazil.sfsave" } });
     await store.getState().loadCampaign(copy);
-    expect(store.getState().snapshot).toStrictEqual(snapshot(state, world));
+    // Small rewards an older save left waiting are banked as it loads (GDD v1.51).
+    const banked = applyAction(state, world, { type: "collectMinorMoments" });
+    expect(store.getState().snapshot).toStrictEqual(snapshot(banked, world));
     expect(store.getState().history).toStrictEqual(history);
     expect(store.getState().selectedCountryId).toBe("tuvalu");
     expect(files.acceptLoad).toHaveBeenCalledTimes(1);
