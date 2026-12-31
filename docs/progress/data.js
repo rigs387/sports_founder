@@ -1,7 +1,7 @@
 // The maintained progress snapshot. Edit this file when a feature lands; see README.md.
 // Counts describe the checklist below, not effort, time remaining, or release readiness.
 window.SF_PROGRESS = {
-  updated: "2026-12-30",
+  updated: "2026-12-31",
   design: "GDD v1.51",
   stage: "Phase 1 · make it matter",
   markets: 213,
@@ -49,10 +49,16 @@ window.SF_PROGRESS = {
   ],
   priorities: [
     {
+      system: "world",
+      title: "The jaapeli playtest: 13 design sessions",
+      text: "Tech plan 2.43, queued 2026-12-31, nothing designed or built: (1) quick fixes; (2) what things cost; (3) the first five years; (4) founding the sport; (5) the news page; (6) what an Elite league is; (7) rivals that rise and fall; (8) the World Championship; (9) stars; (10) traditions with a story; (11) fans, family and lives; (12) the Your Sport page; (13) introductions and page layout. One at a time, mockups first. Proposed to come before items 7–12 of the remaining build order, to confirm in session 1.",
+      tag: "Next design",
+    },
+    {
       system: "rivals",
       title: "The remaining build order",
       text: "Tech plan 2.37, decided 2026-12-06: (1) the rivals compete — rival-to-rival competition and one fan model (GDD v1.46 stages a and b, design session first); (2) map lenses for league health, finances, spread channels and affinity (built 2026-12-28, tech plan 2.39); (3) broader negative events and personal stories (designed 2026-12-28, build plan 2.40; reversals run, start by themselves and can be answered, and personal stories come back years later, and fans say how a market is doing, built 2026-12-29); (4) rival leagues, stars and culture (designed 2026-12-29, GDD v1.50, build plan 2.41, built 2026-12-29); (5) the sheltering effect, only if measured as needed (measured 2026-12-29: not needed, stays off); (6) the animated turn recap and story pickups (designed 2026-12-29 with a redesign of the event windows, GDD v1.51, build plan 2.42, built 2026-12-30); (7) deeper player tiers, transfers and contracts, with awards' pull; (8) the Almanac's leaderboards, timelapse and charts; (9) a content depth pass; (10) the final tuning from playthrough data; (11) country difficulty, recommended starts and presets; (12) a UI pass, last. Phase 2 and player readiness are outside this order.",
-      tag: "Next build",
+      tag: "After the playtest queue",
     },
     {
       system: "rivals",
@@ -142,6 +148,13 @@ window.SF_PROGRESS = {
     },
   ],
   history: [
+    {
+      date: "2026-12-31",
+      type: "Review",
+      title: "The jaapeli playtest sorted into a design queue (tech plan 2.43)",
+      text: "The designer's 24 points from a 184-turn Finland campaign, each checked against the save and the code. Found: a youth level lost with no word to the player, a hosting request that only adds a bid, a fund of $207 billion facing prices of a few thousand, Papua New Guinea as rugby's favorite, and the first two players' agreements signed without the player being told of talks. Sorted into 13 design sessions with facts, questions and recommendations. Nothing designed or built.",
+      system: "world",
+    },
     {
       date: "2026-12-30",
       type: "Built",

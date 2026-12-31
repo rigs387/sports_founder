@@ -3088,6 +3088,223 @@ Accepted 2026-12-30: no turn opens more than two windows; the campaign that open
 393; Next Turn cannot pass unread news; every decision shown can be answered; no fan number differs.
 Tabled for the UI pass: the news page as a stylized sports-news site (GDD v1.51).
 
+### 2.43 Design Queue: The Jaapeli Playtest (2026-12-31)
+
+*Nothing here is designed or built.* The designer's 24 points from the `jaapeli` campaign (Finland, ice,
+184 turns, late 2071), each checked against the save and the code, and sorted into 13 sessions.
+**Work them one at a time, in order, each in a fresh context.** The recommendations are starting
+points, not decisions.
+
+**How a session runs.** Read its entry and the GDD sections it touches; show HTML mockups of the
+options in the game's look with real campaign data; settle the numbered questions one topic at a
+time, with a recommendation each; record the decisions in the GDD at once; write a build plan (2.44
+on); build and check it; mark the session here and on the dashboard. The next session starts after that.
+
+**Proposed against 2.37 (to confirm in session 1):** this queue comes before 2.37 items 7–12. It
+changes money, the opening and the league system, so content, tuning and difficulty ratings done
+first would be redone. Overlaps are named in the sessions.
+
+**The evidence.** `Saved Games\Sports Founder\jaapeli.sfsave`: gunzip it, `JSON.parse`, and pass
+`JSON.stringify(data.campaign)` to `deserializeSave`. "Replay" below is the same seed, anchor and genome run
+48 turns with no player input, so forks went unanswered. Dollar figures are cash × 9,100.
+
+| # | Session | Points | Status |
+|---|---|---|---|
+| 1 | Quick fixes | 5, 6, 16, 17, 18, 21, 23, 24 | To design |
+| 2 | What things cost | 15, 22 | To design |
+| 3 | The first five years | 3 (timing), 4, 7 | To design |
+| 4 | Founding the sport | 1 | To design |
+| 5 | The news page | 3 (look) | To design |
+| 6 | What an Elite league is | 2 | To design |
+| 7 | Rivals that rise and fall | 19, 20 | To design |
+| 8 | The World Championship | 12 | To design |
+| 9 | Stars | 13 | To design |
+| 10 | Traditions with a story | 8 | To design |
+| 11 | People: fans, family, lives | 9, 10 | To design |
+| 12 | The Your Sport page | 11 | To design |
+| 13 | Introductions and page layout | 14 | To design |
+
+#### Session 1: Quick fixes
+
+Eight small changes. Only the marked questions need the designer; one mockup page covers the wording,
+the button and the news grouping.
+
+- **Championship headlines (5).** "Basketball crowns a world champion" is fixed text
+  (`events.cards.rival-championship*`). The champion and MVP exist from 2030
+  (`rivalStars.championshipsFromYear`); the runner-up is kept only in the reversals' draw (from 2040);
+  there is no score. *Recommended:* every edition keeps its finalist, a score in that sport's
+  own scale and a kind of game (thriller, rout, upset), and the headline is built from them: "USA beat
+  China 82–80 in a thriller to win the Basketball World Championship".
+  *Question 1:* the 2026 and 2027 editions were left out because they belong to real life. Invent them, or keep
+  a headline without a result for those two years?
+- **Repeated news (6).** Turn 9 led with "The world tunes in to" twice (cricket and rugby share a
+  year), and turns 34 and 35 had 14 "A following of your own" each. 2.37 item 9 adds wording, not
+  grouping. *Recommended:* cards of one kind in one turn become one story ("Your sport reaches 14 new
+  countries", with the names inside), and two championships share one.
+- **Silent youth loss (16).** `settleYouth` took Finland's level 1 on turn 28, its cash being under a year of
+  upkeep. The `youthLost` landmark is told nowhere. *Recommended:* a warning on the youth card the
+  offseason before, and a card when it happens. Venue levels never dropped (2, 3, 4 and 5 opened
+  once each, turns 32, 76, 96, 120); the card goes from "opened" straight to offering the next level.
+  *Recommended:* five pips with the open levels filled on both cards.
+- **"Bring the game here" (17).** `grantAsk` adds the country to the World Championship bids only if they are
+  open, and the host must still be picked on the offseason screen; otherwise it is an exhibition.
+  China's director asked 16 times, bids were open for 3, and China never hosted. *Recommended:* ask only
+  while bids are open, and granting awards the tournament.
+  *Question 2:* does the exhibition stay as its own, differently named ask, or go?
+- **Next Turn during the recap (18).** Any click, and Next Turn itself, finishes the two seconds.
+  *Recommended:* the button is grey while it plays and clicks do nothing. This reverses GDD v1.51
+  (the turn recap, topic 2, decision 4). *Question 3:* keep one key (Escape) to skip?
+- **Small countries win too much (21).** Rivals (`drawChampionship`): strength is hardcore share ×
+  √hardcore fans, so Papua New Guinea is the rugby favorite (28%; New Zealand 7%) and won 4 of 11
+  editions; Latvia, capped at Professional, won hockey twice. The player's own
+  (`nationalTeams`): population never counts, the hardcore term is full at 20%, every Elite league
+  has the same base, so first to 32nd is 10.7 points against an `upsetScale` of 12. Bulgaria won as
+  the 19th seed. *Recommended:* league tier and wealth in the rivals' draw; population and
+  league income in the player's teams. Check title shares over many draws, without playing campaigns.
+  *Question 4:* how often should a true outsider win: one in ten?
+- **"Lives" (23).** The Almanac wing for finished personal stories was empty for 45 years: the only
+  story, Joonas Heikkilä's, ends in 2076. *Recommended:* "People you knew", showing running
+  stories, hidden until the first begins. Session 11 may move it.
+- **Decisions can be passed (24).** Next Turn waits for news, not decisions, which take their free
+  default. *Recommended:* it waits until every answerable decision is answered, "do nothing"
+  being an explicit answer; "Leave the rest" only puts the window away. This reverses GDD v1.51
+  (topic 3). *Question 5:* does "Leave the rest" stay at all?
+
+#### Session 2: What things cost
+
+- **Facts.** The fund holds $207 billion and earns $6.8 billion a quarter. Its prices are quarters of a
+  country's *Amateur* running cost (`marketPrice`), cut to a twentieth in v1.34 while Elite was not.
+  In the US: recruitment drive $124K, lavish community drive $186K, regroup $186K; an Elite league
+  there costs $278 million a quarter to run. Regrouping Finland's Elite league costs $2,871 against
+  $4.3 million a quarter. The seat's prices do follow its tier. Staging a World Championship is free,
+  and leagues form by themselves at a fan threshold.
+- **Questions.** (1) What a price follows: *recommended* country size, wealth and the league's tier, with a
+  floor from the fund's income so late choices still hurt. (2) What the fund must pay for:
+  *recommended* each World Championship, and founding and carrying Amateur leagues until they turn
+  Professional (the designer's idea). (3) How that is steered with 200 countries: *recommended* one
+  yearly budget and a priority list, not a card each. (4) What happens when it runs dry. (5) Whether
+  effects shrink too: a lavish drive pays far too much for its price.
+- **Goes with.** 2.37 item 10's "late money sink" and the reversals' money answer. Session 8 uses the
+  championship's price. **Check:** the fund's balance by decade and the share of offers it cannot pay, in
+  the runner; the #1 contest and early collapses stay in band.
+
+#### Session 3: The first five years
+
+- **Facts.** The dials start 40/30/15/15 but Media opens at tier 2 (turn 17 here), Institutions and Culture at
+  tier 3 (turn 30), so until turn 17 they do nothing. 27 of the player's 37 home landmarks in the first
+  20 turns fell in Q4 (76% over the campaign). In the replay 11 of the first 20 turns had no new
+  decision and 7 had neither a decision nor big news.
+- **Questions.** (1) Growth gates: *recommended* all four tracks open from turn 1 with small first levels, tiers
+  unlocking the deeper ones; or no dials until there is a choice. (2) The season's rhythm:
+  *recommended* opening day, a midseason title race and the final in different quarters. (3) What the
+  player does each early turn: *recommended* founder's choices (whom to visit, which town, whom to hire)
+  over more random cards. (4) A target, such as a real decision on at least 3 turns in 4 for five years.
+- **Goes with.** Changes thresholds tuned to `balanceTargets.levelsAt`. **Check:** the replay's
+  count against the target, and tier arrival in years.
+
+#### Session 4: Founding the sport
+
+- **Facts.** No rule was amended in 46 seasons. Birthplace and ethos only scale tradition births and
+  betrayals (`content/identity.yaml`), by design never affinity, and are not seen again after setup.
+- **Questions.** (1) What makes a genome feel different to play, beyond where it spreads: *recommended* each strong
+  trait brings one perk, one problem and cards of its own. (2) Founding character: *recommended* a
+  short founding story of three or four choices, each returning later. (3) Why amend rules: is it price, reward or
+  visibility that stops it? (4) How much setup is too much before turn 1.
+- **Goes with.** Session 3 (one opening) and session 11 (the family). **Check:** option
+  dominance and differentiation still pass.
+
+#### Session 5: The news page
+
+- **Facts.** One page a turn works; it lacks impact. The sports-news-site idea sits in 2.37 item 12;
+  this brings it forward.
+- **Questions.** (1) The look, mocked up with a real season's end, a quiet turn and a crisis. (2) What earns a full
+  front page. (3) Art without photographs: emblems, maps, scorelines, big type. (4) Motion.
+- **Goes with.** Session 1 (grouping, headlines); sessions 8 and 10 tell their stories on it.
+
+#### Session 6: What an Elite league is
+
+- **Facts.** In 2026 there are 127 Elite soccer leagues and 204 across all rivals; the player ended with 101.
+  Elite needs 2% hardcore fans, 15,000 of them, and 5 million people: a test each country passes
+  alone. Real soccer has about five.
+- **Questions.** (1) *Recommended:* Elite is a few places per sport, held by the leagues that earn the
+  most and lost to a better one. (2) How many, fixed or growing with the sport. (3) The tier names below.
+  (4) What losing a place does. (5) What the flagship is, always one of them or not. (6) New goals for
+  "100 Elite leagues" and tier 4's Professional leagues on three continents, if they no longer fit.
+- **Goes with.** The largest change here: revenue, costs, promotion, health, national teams, rival
+  leagues and youth caps all read tiers. After session 2, as it moves the same money. **Check:** the
+  2026 Elite lists read as true for every sport; pacing, collapse and the #1 contest rerun.
+
+#### Session 7: Rivals that rise and fall
+
+- **Facts.** In the five years to 2051 the player grew 87%; soccer 2.1%, basketball 5.0%, every other rival
+  within 2%. Rivals rest at their real shares (`fanCorrection`), trends fade, and countermoves
+  run at a tenth of their first size to keep #1 reachable. Reversals, the designer's favorite, start
+  from 2040; the first came in 2043 (turn 68), six in all.
+- **Questions.** (1) *Recommended:* rival booms and slumps with causes, told in the news, that happen without
+  the player. (2) How big: for example, one rival moving 10–20% in most five-year spans. (3) Should
+  the player profit from a slump? (4) Smaller reversals from about 2032.
+- **Goes with.** The drift check's bands (`balanceTargets.drift`) forbid this today and must change
+  first. The #1 contest is steep: move in small steps.
+
+#### Session 8: The World Championship
+
+- **Facts.** `playTournament` plays the whole bracket at once; a match keeps only its winner, no score. The
+  format is fixed: 32 or 16 teams, knockout, every four years. Not in 2.37.
+- **Questions.** (1) *Recommended:* a full-screen event advanced by click, round by round, with
+  headlines between and the final played out. (2) Format choices: field size, qualifying, groups or round
+  robin, how often; each needs a real trade-off (money, prestige, upsets, tired stars). (3) When they are
+  set and changed. (4) What the player decides during it. (5) Skipping: a way to see only the result.
+- **Goes with.** Session 1 (team strength, headlines), 2 (its cost), 5 (its news), 9 (its heroes).
+
+#### Session 9: Stars
+
+- **Facts.** Backing has real effects (`backingEffects`); the Stars panel shows only an "influence" percent, never fans or
+  money. At the end the save has 3 of 3 backing slots used and 34 stars on record. Star cards are single
+  events (signing, move, succession, retirement); none leads to the next.
+- **Questions.** (1) *Recommended:* say what each star is worth in fans and money. (2) What a star does besides:
+  *recommended* running stories (rivalry, contract standoff, record chase, decline) with choices.
+  (3) Fewer, bigger stars? (4) How much of 2.37 item 7 (contracts, transfers) belongs here.
+- **Goes with.** 2.37 item 7. Star strength itself stays hidden (GDD v1.16) unless decided otherwise.
+
+#### Session 10: Traditions with a story
+
+- **Facts.** 172 born, 13 lost, 94 of them national names; 79 belong to Finland. Every tradition card
+  is an announcement, none a decision.
+- **Questions.** (1) *Recommended:* fewer births, each an arc of birth, test, and payoff or loss.
+  (2) Which types get arcs (derbies, the curse, famous grounds, chants) and which become plain facts.
+  (3) What the player decides, and what it costs. (4) How several at once are paced.
+- **Goes with.** Rebalances shelter and betrayal, which add up over many traditions. 2.37 item 9.
+
+#### Session 11: People: fans, family, lives
+
+- **Facts.** A regular's line changes only with the market's mood, two lines a mood: Finland's has stood
+  since 2064, and 29 of 51 have not changed since they were met. The family appears after setup only
+  in the Almanac, the season review's signature and one minor card (2056).
+- **Questions.** (1) *Recommended:* fans talk about what just happened (a title, a star leaving, a
+  higher price), and plain lines rotate yearly. (2) Regulars who age and return? (3) The family:
+  *recommended* a face on the Your Sport page and a voice in a few big decisions, still no numbers; or
+  real effects. (4) One home for fans, family and "People you knew".
+- **Goes with.** Feeds session 12. Fan stories stay presentation only.
+
+#### Session 12: The Your Sport page
+
+- **Facts.** Today: rulebook, field diagram, rule demands, lists of traditions. The save already holds
+  46 champions, every tradition, tournament, amendment, milestone and yearly fan count.
+- **Questions.** (1) *Recommended:* an illustrated tapestry that grows, the sport's life from left to right.
+  (2) What it shows at year 1, 10 and 45. (3) What stays in the Almanac. (4) Where the rulebook goes.
+- **Goes with.** 2.37 item 8. After sessions 4, 8, 10 and 11, which give it material.
+
+#### Session 13: Introductions and page layout
+
+- **Facts.** No card announces the players' agreement: the first two (turns 48 and 60) were signed on the
+  union's terms with no offer made. The offseason screen stacks twelve cards of business in two
+  columns under the season review, in a fixed order.
+- **Questions.** (1) *Recommended:* one introduction pattern, shown once when a system opens: what it is, why now,
+  what to do, with its place on screen lit up. (2) The offseason: *recommended* "needs you now" first, the
+  rest folded with one line each. (3) Which other pages need the same. (4) A switch for returning players.
+- **Goes with.** 2.37 item 12 keeps the full pass over every screen. Last, so it lays out the final
+  systems; features built in sessions 2–12 ship with a plain introduction meanwhile.
+
 ---
 
 ## 3. Design Prerequisites (GDD Gaps That Block the Build)
