@@ -12,6 +12,8 @@ export interface FileDialogCopy {
 export interface CloseState {
   dirty: boolean;
   busy: boolean;
+  /** A turn's autosave is still being written: the window waits for it before closing. */
+  autosaving: boolean;
   title: string;
   message: string;
   detail: string;

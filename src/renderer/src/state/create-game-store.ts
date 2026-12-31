@@ -38,6 +38,8 @@ interface GameStore {
   actionError: "rejected" | "unavailable" | null;
   lastAction: Action | null;
   dirty: boolean;
+  /** An autosave is being written; closing the window waits for it. */
+  autosaving: boolean;
   fileName: string | null;
   fileNotice: "saved" | "loaded" | "saveError" | "openError" | "invalid" | null;
   campaignRevision: number;
@@ -104,15 +106,26 @@ export const createGameStore = (sim: GameClient, historyLimit: number, files?: S
         set({ status: requestedLoad ? "error" : previous, fileNotice: "openError" });
       }
     };
-    /** Writes the newest autosave after a turn (GDD v1.35); never blocks or fails the turn. */
+    let unwritten = 0;
+    let writes: Promise<void> = Promise.resolve();
+    /**
+     * Writes the newest autosave after a turn (GDD v1.35); never blocks or fails the turn. The
+     * campaign is read at once and written after any earlier one, so a quick turn is not skipped.
+     */
     const autosave = async () => {
       if (!files) return;
-      try {
-        const text = await sim.saveCampaign(get().history, get().selectedCountryId);
-        await files.autosave(text);
-      } catch {
-        // An autosave that cannot be written is skipped; the next turn tries again.
-      }
+      unwritten += 1;
+      const text = sim.saveCampaign(get().history, get().selectedCountryId);
+      // An autosave that cannot be written is skipped; the next turn tries again.
+      text.catch(() => undefined);
+      writes = writes.then(async () => {
+        try {
+          await files.autosave(await text);
+        } catch {}
+      });
+      await writes;
+      unwritten -= 1;
+      if (unwritten === 0) set({ autosaving: false });
     };
     return {
       status: "idle",
@@ -124,6 +137,7 @@ export const createGameStore = (sim: GameClient, historyLimit: number, files?: S
       actionError: null,
       lastAction: null,
       dirty: false,
+      autosaving: false,
       fileName: null,
       fileNotice: null,
       campaignRevision: 0,
@@ -206,6 +220,7 @@ export const createGameStore = (sim: GameClient, historyLimit: number, files?: S
             snapshot,
             history: recordHistory(get().history, snapshot, historyLimit),
             dirty: true,
+            autosaving: !!files,
             fileNotice: null,
           });
           void autosave();
@@ -219,7 +234,10 @@ export const createGameStore = (sim: GameClient, historyLimit: number, files?: S
         set({ status: "acting", actionError: null, lastAction: null });
         try {
           const result = await sim.applyAction(action);
+          // Retiring ends the campaign (GDD v1.38): keep it, as a finished turn is kept.
+          const keep = result.ok && action.type === "retire" && !!files;
           set({
+            ...(keep && { autosaving: true }),
             status: "ready",
             snapshot: result.snapshot,
             history: recordHistory(get().history, result.snapshot, historyLimit),
@@ -228,8 +246,7 @@ export const createGameStore = (sim: GameClient, historyLimit: number, files?: S
             dirty: get().dirty || result.ok,
             fileNotice: null,
           });
-          // Retiring ends the campaign (GDD v1.38): keep it, as a finished turn is kept.
-          if (result.ok && action.type === "retire") void autosave();
+          if (keep) void autosave();
         } catch {
           // A transport failure is not a rules rejection: don't allow another spend against stale state.
           set({ status: "error", actionError: "unavailable", dirty: true });

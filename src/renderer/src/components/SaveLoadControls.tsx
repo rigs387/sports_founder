@@ -31,6 +31,7 @@ export function SaveLoadControls() {
       window.saveFiles?.closeState({
         dirty: state.dirty,
         busy: !["ready", "setup", "error", "idle"].includes(state.status),
+        autosaving: state.autosaving,
         title: t("saves.closeTitle"),
         message: t("saves.closeMessage"),
         detail: t("saves.closeDetail"),

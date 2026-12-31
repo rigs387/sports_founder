@@ -841,7 +841,8 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
 - The saves folder (GDD v1.35) is `savesFolder` in `src/main/save-files.ts`: Saved Games\Sports
   Founder on Windows. Each session save carries a `header` for the Load screen (the Campaign
   menu's list, `campaign:list` / `campaign:open-named`); an autosave after each turn keeps
-  `autosave-1..3`. No path ever crosses to or from the renderer, only file names in the folder.
+  `autosave-1..3`. Autosaves are written one after another, and a closing window waits for the last
+  one (`CloseState.autosaving`, at most `AUTOSAVE_WAIT`); every smoke run ends by proving it. No path ever crosses to or from the renderer, only file names in the folder.
 - Every save includes a format version. Format changes require a migration step, unless the
   designer decides a format refuses older saves (as 37 did).
 - Saves are written atomically (temp file, then swap). Never use formats that break when code

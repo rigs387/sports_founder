@@ -211,6 +211,30 @@ describe("the saves folder (GDD v1.35)", () => {
     });
   });
 
+  it("says it is autosaving until every quick turn is written, in order", async () => {
+    const { store, files } = host();
+    await store.getState().loadSetup();
+    await store.getState().startCampaign(setupFor(4));
+    const release: (() => void)[] = [];
+    files.autosave.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          release.push(() => resolve({ status: "ok", value: "autosave-1.sfsave" }));
+        }),
+    );
+    await store.getState().endTurn();
+    expect(store.getState()).toMatchObject({ status: "ready", autosaving: true });
+    await store.getState().endTurn();
+    await vi.waitFor(() => expect(release).toHaveLength(1));
+    release[0]?.();
+    await vi.waitFor(() => expect(release).toHaveLength(2));
+    expect(store.getState().autosaving).toBe(true);
+    release[1]?.();
+    await vi.waitFor(() => expect(store.getState().autosaving).toBe(false));
+    const turns = files.autosave.mock.calls.map(([text]) => JSON.parse(text).header.turn);
+    expect(turns).toEqual([2, 3]);
+  });
+
   it("autosaves after every turn, and loads a listed save by name", async () => {
     const { store, files } = host();
     const setup = setupFor(4);

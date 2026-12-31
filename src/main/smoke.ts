@@ -1,5 +1,6 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { app, type BrowserWindow } from "electron";
 import { verifyActions } from "./action-smoke";
 import { verifyAgreement } from "./agreement-smoke";
@@ -87,15 +88,60 @@ export function attachSmokeTest(
     callback({ cancel: remote });
   });
   win.webContents.once("did-finish-load", () => {
-    run(win, outDir, errors, remoteRequests, filePrompts).then(
-      () => app.exit(0),
-      async (error: unknown) => {
-        console.error("[smoke] FAILED:", error instanceof Error ? error.message : error);
-        mkdirSync(outDir, { recursive: true });
-        writeFileSync(join(outDir, "failure.png"), (await win.webContents.capturePage()).toPNG());
-        app.exit(1);
-      },
-    );
+    run(win, outDir, errors, remoteRequests, filePrompts)
+      .then(() => verifyCloseKeepsAutosave(win, outDir, filePrompts))
+      .then(
+        () => app.exit(0),
+        async (error: unknown) => {
+          console.error("[smoke] FAILED:", error instanceof Error ? error.message : error);
+          mkdirSync(outDir, { recursive: true });
+          writeFileSync(join(outDir, "failure.png"), (await win.webContents.capturePage()).toPNG());
+          app.exit(1);
+        },
+      );
+  });
+}
+
+/**
+ * Ends a turn and closes the window at once: the turn's autosave must still be written. Resolves
+ * once the window is gone; checks inside the event, as the app quits right after it.
+ */
+async function verifyCloseKeepsAutosave(win: BrowserWindow, outDir: string, prompts: FilePrompts) {
+  const evaluate = <T>(code: string) => win.webContents.executeJavaScript(code, true) as Promise<T>;
+  const turn = () =>
+    evaluate<number>(`Number(document.querySelector('[data-testid="game"]').dataset.turn)`);
+  await setMotion(win, "reduce");
+  await evaluate(COLLECT_NEWS);
+  const before = await turn();
+  const newest = join(outDir, "saves", "autosave-1.sfsave");
+  rmSync(newest, { force: true });
+  const started = Date.now();
+  await evaluate(`document.querySelector('[data-testid="end-turn"]').click()`);
+  while ((await turn()) === before) {
+    if (Date.now() - started > 30_000) throw new Error("The last turn did not end");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  prompts.confirmClose = async () => true;
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("The window did not close")), 15_000);
+    win.once("closed", () => {
+      clearTimeout(timer);
+      let kept: unknown = "no readable autosave";
+      try {
+        const file = readFileSync(newest);
+        kept = JSON.parse(gunzipSync(file).toString("utf8")).header.turn;
+      } catch {
+        // Reported below: an error thrown here would only open a dialog nobody sees.
+      }
+      if (kept === before + 1) {
+        console.log(`[smoke] closing at once kept turn ${kept}'s autosave`);
+        resolve();
+        return;
+      }
+      console.error(`[smoke] FAILED: closing lost turn ${before + 1}'s autosave (${kept})`);
+      app.exit(1);
+    });
+    win.close();
   });
 }
 

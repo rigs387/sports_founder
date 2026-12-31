@@ -13,6 +13,8 @@ import { readCampaignFile, writeCampaignFile } from "./save-file-io";
 
 /** Autosaves kept, newest first (GDD v1.35). */
 const AUTOSAVES = 3;
+/** The longest a closing window waits for a turn's autosave, in milliseconds. */
+const AUTOSAVE_WAIT = 5000;
 /** Saves the Load screen lists at most, newest first. */
 const LISTED = 40;
 const autosaveName = (n: number) => `autosave-${n}.sfsave`;
@@ -50,6 +52,7 @@ const copySchema = z.strictObject({ title: z.string(), filter: z.string(), butto
 const closeSchema = z.strictObject({
   dirty: z.boolean(),
   busy: z.boolean(),
+  autosaving: z.boolean(),
   title: z.string(),
   message: z.string(),
   detail: z.string(),
@@ -78,6 +81,16 @@ export function attachSaveFiles(win: BrowserWindow): FilePrompts {
   let closing = false;
   let allowClose = false;
   let closeState: CloseState | null = null;
+  /** Set while a confirmed close waits for the last turn's autosave. */
+  let closeWait: NodeJS.Timeout | null = null;
+  let waited = false;
+  const closeNow = () => {
+    if (closeWait) clearTimeout(closeWait);
+    closeWait = null;
+    waited = true;
+    allowClose = true;
+    if (!win.isDestroyed()) win.close();
+  };
   const prompts: FilePrompts = {
     async confirmClose(state) {
       const result = await dialog.showMessageBox(win, {
@@ -210,6 +223,7 @@ export function attachSaveFiles(win: BrowserWindow): FilePrompts {
     if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return;
     const parsed = closeSchema.safeParse(value);
     if (parsed.success) closeState = parsed.data;
+    if (closeWait && !closeState?.autosaving) closeNow();
   };
   ipcMain.on("campaign:close-state", onCloseState);
   const onAcceptLoad = (event: Electron.IpcMainEvent) => {
@@ -220,7 +234,14 @@ export function attachSaveFiles(win: BrowserWindow): FilePrompts {
   };
   ipcMain.on("campaign:accept-load", onAcceptLoad);
   win.on("close", (event) => {
-    if (allowClose || (!closeState?.dirty && !closeState?.busy && !inFlight)) return;
+    if (allowClose || (!closeState?.dirty && !closeState?.busy && !inFlight)) {
+      // The last turn's autosave is still being written: close once it is, or stop waiting.
+      if (closeState?.autosaving && !waited) {
+        event.preventDefault();
+        closeWait ??= setTimeout(closeNow, AUTOSAVE_WAIT);
+      }
+      return;
+    }
     event.preventDefault();
     if (closing || inFlight || closeState?.busy || !closeState) return;
     closing = true;
@@ -240,6 +261,7 @@ export function attachSaveFiles(win: BrowserWindow): FilePrompts {
       });
   });
   win.once("closed", () => {
+    if (closeWait) clearTimeout(closeWait);
     ipcMain.removeHandler("campaign:save");
     ipcMain.removeHandler("campaign:open");
     ipcMain.removeHandler("campaign:list");
