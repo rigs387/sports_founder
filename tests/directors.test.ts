@@ -15,10 +15,11 @@ import {
   leagueIncomePerQuarter,
   newLeague,
   offerEvents,
+  PLAYER_INDEX,
   syncDirectors,
   type World,
 } from "../src/sim";
-import { setupFor, world } from "./helpers";
+import { funded as fundedWith, setupFor, world } from "./helpers";
 
 // League directors (GDD v1.40, tech plan 2.26 step 1): one anchor, a few direct calls, one turn.
 
@@ -124,6 +125,41 @@ describe("league directors", () => {
 });
 
 // Asks (GDD v1.41, tech plan 2.26 step 2).
+/**
+ * An open World Championship: teams for a small field, two bids, money to stage it, and an
+ * Argentina whose league earns enough to bid (GDD v1.53).
+ */
+function withCup(state: GameState): GameState {
+  let left = 16;
+  return fundedWith(
+    {
+      ...state,
+      countries: state.countries.map((country, i) => {
+        if (country.countryId === "argentina")
+          return {
+            ...country,
+            fans: country.fans.map((fans, sport) =>
+              sport === PLAYER_INDEX ? { ...fans, casual: 1e7, hardcore: 1e6 } : fans,
+            ),
+          };
+        if (country.league || left <= 0) return country;
+        left -= 1;
+        return { ...country, league: { ...newLeague(world, i, 0, 0, []), tier: "semi-pro" } };
+      }),
+      worldChampionship: {
+        ...state.worldChampionship,
+        founded: { name: "Cup", turn: 1, year: 2026 },
+        nextSeason: 5,
+        bids: [
+          { countryId: "brazil", cash: 1 },
+          { countryId: "chile", cash: 1 },
+        ],
+      },
+    },
+    1e9,
+  );
+}
+
 describe("directors' asks", () => {
   /** Argentina directed by a grassroots director, with the offseason open. */
   function offseason(trait = "grassroots"): { state: GameState; world: World } {
@@ -169,13 +205,7 @@ describe("directors' asks", () => {
     expect(asks(syncDirectors(later, only, 1)).filter((ask) => ask === "exhibition")).toHaveLength(
       1,
     );
-    const cup = {
-      ...state.worldChampionship,
-      founded: { name: "Cup", turn: 1, year: 2026 },
-      nextSeason: 5,
-      bids: ["brazil", "chile"],
-    };
-    const bidding = { ...state, worldChampionship: cup } as GameState;
+    const bidding = withCup(state);
     expect(asks(syncDirectors(bidding, only, 1))).toEqual(["host-something"]);
   });
 
@@ -239,15 +269,12 @@ describe("directors' asks", () => {
     const held = grantAsk(state, world, card("hold-the-money"));
     expect(leagueActions(held, world, index)?.promoteLeague.blocker?.kind).toBe("held");
     // Host something: settled at once while bids are open (GDD v1.52), nothing otherwise.
-    const cup = {
-      ...state.worldChampionship,
-      founded: { name: "Cup", turn: 1, year: 2026 },
-      nextSeason: 5,
-      bids: ["brazil", "chile"],
-    };
-    const bidding = { ...state, worldChampionship: cup } as GameState;
+    const bidding = withCup(state);
     const host = grantAsk(bidding, world, card("host-something"));
     expect(host.worldChampionship).toMatchObject({ hostId: "argentina", bids: [] });
+    // Not when the fund cannot pay its share (GDD v1.53).
+    const broke = fundedWith(bidding, 0);
+    expect(grantAsk(broke, world, card("host-something"))).toBe(broke);
     expect(host.landmarks.at(-1)).toMatchObject({ kind: "championshipHost", picked: true });
     expect(grantAsk(state, world, card("host-something"))).toBe(state);
     // An exhibition airs the flagship there.

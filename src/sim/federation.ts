@@ -1,17 +1,15 @@
-import { leagueIncomePerQuarter } from "./deals";
-import { leagueCosts, leagueReserve } from "./league-costs";
+import { leagueCosts } from "./league-costs";
 import { runningCostPerQuarter } from "./leagues";
 import type { FederationFlows, FederationState, GameState, World } from "./types";
 
 // The federation fund (GDD v1.44, tech plan 2.35): the sport's governing body's money, in the
 // sim's cash unit. It pays for the world (step 2). Its income: every league's dues (a cost line
-// in `leagueCosts`), a levy on league payouts (both collected in `stepQuarter`) and a share of a
-// played World Championship (`playTournament`). Config `federation`.
+// in `leagueCosts`, collected in `stepQuarter`) and a share of a played World Championship
+// (`playTournament`). How it spends is src/sim/budget.ts. Config `federation`.
 
 /** A fund ledger with nothing in it yet. */
 export const NO_FLOWS: Readonly<FederationFlows> = Object.freeze({
   dues: 0,
-  levy: 0,
   championship: 0,
 });
 
@@ -35,18 +33,30 @@ export function payFederation(
 }
 
 // ---- Money prices (GDD v1.44 item 12, tech plan 2.35 step 2) ----------------------------------
-// Every price but the growth levels is money. The fund pays for the world, priced by the market it
-// spends in: quarters of that country's Amateur running cost (without the growth tree, so running
-// cost levels never cheapen prices). The seat league pays for the flagship: quarters of its own
+// Every price but the growth levels is money. The fund pays for the world, priced by the league it
+// finds there (GDD v1.53): quarters of that country's running cost at its league's own tier,
+// Amateur where there is none (without the growth tree, so running cost levels never cheapen
+// prices). The seat league pays for the flagship: quarters of its own
 // running cost. Founding the World Championship is the fund's one project priced in quarters of
 // its own income.
 
 /** Who pays a money price: the federation fund or the seat league's cash. */
 export type Payer = "fund" | "seat";
 
-/** `quarters` of a country's Amateur running cost: what the fund pays to act there. */
-export function marketPrice(world: World, countryIndex: number, quarters: number): number {
-  return quarters * runningCostPerQuarter(world, countryIndex, "amateur", []);
+/** `quarters` of the running cost of a country's league at its tier: what the fund pays there. */
+export function marketPrice(
+  state: Pick<GameState, "countries">,
+  world: World,
+  countryIndex: number,
+  quarters: number,
+): number {
+  const tier = state.countries[countryIndex]?.league?.tier ?? "amateur";
+  return quarters * runningCostPerQuarter(world, countryIndex, tier, []);
+}
+
+/** `quarters` of a Semi-Pro league's running cost: founding and carrying leagues (GDD v1.53). */
+export function supportPrice(world: World, countryIndex: number, quarters: number): number {
+  return quarters * runningCostPerQuarter(world, countryIndex, "semi-pro", []);
 }
 
 function seatIndex(state: Pick<GameState, "flagship">, world: World): number {
@@ -65,26 +75,18 @@ export function seatPrice(
 }
 
 /**
- * The fund's income a quarter at today's leagues: every league's dues and the levy on what it
- * would pay out at today's income and costs. Never below `minIncomeQuarters` of the anchor's
- * Amateur running cost.
+ * The fund's income a quarter at today's leagues: every league's dues. Never below
+ * `minIncomeQuarters` of the anchor's Amateur running cost.
  */
 export function fundIncomePerQuarter(state: GameState, world: World): number {
   let income = 0;
   state.countries.forEach((country, index) => {
-    const league = country.league;
-    if (!league) return;
-    const costs = leagueCosts(state, world, index, country);
-    const revenue = leagueIncomePerQuarter(state, world, index, country);
-    const reserve = leagueReserve(state, world, index, country);
-    const payout = Math.max(
-      0,
-      Math.min(revenue - costs.total, league.cash + revenue - costs.total - reserve),
-    );
-    income += costs.dues + world.config.federation.payoutLevyShare * payout;
+    if (country.league) income += leagueCosts(state, world, index, country).dues;
   });
   const anchor = world.countries.findIndex((country) => country.id === state.anchorCountryId);
-  return Math.max(marketPrice(world, anchor, world.config.federation.minIncomeQuarters), income);
+  const floor =
+    world.config.federation.minIncomeQuarters * runningCostPerQuarter(world, anchor, "amateur", []);
+  return Math.max(floor, income);
 }
 
 /** `quarters` of the fund's income: founding the World Championship. */

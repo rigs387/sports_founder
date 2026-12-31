@@ -12,7 +12,7 @@ function strained(fund: number) {
   const initial: GameState = {
     ...start,
     turn: 20,
-    federation: { ...start.federation, cash: marketPrice(world, brazil, fund) },
+    federation: { ...start.federation, cash: marketPrice(start, world, brazil, fund) },
   };
   initial.quarter = 40;
   const index = world.countries.findIndex((c) => c.id === "brazil");
@@ -53,7 +53,7 @@ describe("bot event choices", () => {
     const { state, only } = strained(4);
     const brazil = world.countries.findIndex((c) => c.id === "brazil");
     const answered = chooseEvents(state, only, EVENT_WEIGHTS.turtle, {
-      fund: marketPrice(world, brazil, 3),
+      fund: marketPrice(state, world, brazil, 3),
       seat: 0,
     });
     // Regroup and outreach both cost more than the 1 quarter above the reserve.

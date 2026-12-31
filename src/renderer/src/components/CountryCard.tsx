@@ -2,10 +2,12 @@ import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type {
+  CarriedLeague,
   CountrySnapshot,
   CultureSnapshot,
   ResentmentSnapshot,
   SportTerms,
+  WaitingLeague,
   YouthRow,
 } from "../../../sim";
 import { TraditionList } from "../culture/traditions";
@@ -47,6 +49,9 @@ interface Props {
   terms: SportTerms;
   /** Anchor resentment and its reasons (GDD v1.40), on the anchor's card only. */
   resentment?: ResentmentSnapshot;
+  /** Where the fund founds a league (GDD v1.53): waiting for one, or carrying a young one. */
+  waiting?: WaitingLeague;
+  supported?: CarriedLeague;
 }
 export function CountryCard({
   country,
@@ -67,6 +72,8 @@ export function CountryCard({
   youth,
   terms,
   resentment,
+  waiting,
+  supported,
 }: Props) {
   const { t, i18n } = useTranslation();
   const { snapshot } = useGameStore();
@@ -228,8 +235,17 @@ export function CountryCard({
             <small>
               {country.league
                 ? t("map.reserve", { value: country.league.cash })
-                : t("map.noLeagueYet")}
+                : waiting
+                  ? t("map.leagueWaits", { price: waiting.price })
+                  : t("map.noLeagueYet")}
             </small>
+            {supported && (
+              <small data-testid="country-support" data-unpaid={supported.unpaid > 0}>
+                {supported.unpaid > 0
+                  ? t("map.supportUnpaid")
+                  : t("map.supported", { price: supported.price })}
+              </small>
+            )}
           </div>
           {country.league && (
             <span className={`health-pill ${country.league.health}`}>

@@ -1,0 +1,101 @@
+/* The fund's budget (GDD v1.53): one bar for a quarter's income, then the player's choices. */
+.budget-card p {
+  margin: 6px 0;
+}
+.budget-card h3 {
+  margin: 14px 0 6px;
+  font-size: 13px;
+}
+.budget-bar {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  margin: 6px 0;
+}
+.budget-bar i {
+  display: block;
+  min-width: 2px;
+  border-radius: 3px;
+}
+[data-part="support"] {
+  background: var(--accent);
+}
+[data-part="program"] {
+  background: var(--heat-5);
+}
+[data-part="championship"] {
+  background: var(--highlight);
+}
+[data-part="leagues"] {
+  background: var(--lens-fund-2);
+}
+[data-part="spend"] {
+  background: var(--lens-tier-0);
+}
+.budget-key,
+.budget-countries {
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.budget-key li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+.budget-key i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.budget-key b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.budget-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.budget-choices .action-button:not([aria-pressed="true"]) {
+  background: var(--card);
+  color: var(--second);
+}
+.budget-choices .action-button[aria-pressed="true"]:disabled {
+  opacity: 1;
+}
+.budget-countries li {
+  display: grid;
+  grid-template-columns: minmax(7em, 1fr) 2fr auto auto;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 600px) {
+  /* The country and its price above, the buttons below. */
+  .budget-countries li {
+    grid-template-columns: auto 1fr;
+    padding: 6px 0;
+  }
+}
+.budget-countries li[data-pinned="true"] {
+  background: var(--surface);
+}
+.budget-warning {
+  font-weight: 700;
+  color: var(--warning);
+}
+.championship-size {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 8px 0;
+  padding: 0;
+  border: 0;
+  font-size: 13px;
+}

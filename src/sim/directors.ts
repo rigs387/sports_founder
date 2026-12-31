@@ -21,7 +21,7 @@ import {
   PLAYER_INDEX,
   type World,
 } from "./types";
-import { pickHost } from "./world-championship";
+import { couldHost, hostAsAsked } from "./world-championship";
 import { buildYouth, youthBlocker } from "./youth";
 
 // League directors (GDD v1.40, tech plan 2.26 step 1). A league in a focus country, other than
@@ -404,13 +404,14 @@ export function exhibitionsNow(state: Pick<GameState, "directors" | "quarter">):
 }
 
 /** Whether the World Championship takes bids now and the country, not its last host, could host. */
-function canHost(state: GameState, countryId: string): boolean {
+function canHost(state: GameState, world: World, countryId: string): boolean {
   const cup = state.worldChampionship;
   return (
     cup.founded !== null &&
     cup.hostId === null &&
     cup.bids.length > 0 &&
-    cup.tournaments.at(-1)?.hostId !== countryId
+    cup.tournaments.at(-1)?.hostId !== countryId &&
+    couldHost(state, world, countryId)
   );
 }
 
@@ -447,7 +448,7 @@ function askFacts(
       return ready || payingOut ? { standoutId: null } : null;
     }
     case "host-something":
-      return canHost(state, director.countryId) ? { standoutId: null } : null;
+      return canHost(state, world, director.countryId) ? { standoutId: null } : null;
     case "exhibition":
       // Once for each director (GDD v1.52).
       return state.landmarks.some(
@@ -544,7 +545,7 @@ export function grantAsk(state: GameState, world: World, event: EventRecord): Ga
         },
       };
     case "host-something":
-      return canHost(state, countryId) ? pickHost(state, countryId) : state;
+      return canHost(state, world, countryId) ? hostAsAsked(state, world, countryId) : state;
     case "exhibition":
       return {
         ...state,

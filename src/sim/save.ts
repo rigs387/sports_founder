@@ -30,10 +30,10 @@ import { newRivalLeagues } from "./rival-leagues";
 import { newRivalStars } from "./rival-stars";
 import { newRivalTraditions } from "./rival-traditions";
 import { MAX_SEED } from "./rng";
-import { type GameState, MIN_WAGES, type World } from "./types";
+import { type GameState, LEAGUE_ORDERS, MIN_WAGES, PROGRAM_LEVELS, type World } from "./types";
 
 /** Bump when the save shape changes, and add a migration from the previous version. */
-export const SAVE_FORMAT_VERSION = 38;
+export const SAVE_FORMAT_VERSION = 39;
 
 export class SaveError extends Error {
   override name = "SaveError";
@@ -440,6 +440,19 @@ const landmarkSchema = z.discriminatedUnion("kind", [
     turn: z.int().min(1),
     quarter: count,
     countryId: z.string().min(1),
+  }),
+  z.strictObject({
+    kind: z.literal("supportCut"),
+    turn: z.int().min(1),
+    quarter: count,
+    countryId: z.string().min(1),
+  }),
+  z.strictObject({
+    kind: z.literal("championshipCalledOff"),
+    turn: z.int().min(1),
+    quarter: count,
+    countryId: z.string().min(1),
+    season: z.int().min(1),
   }),
   z.strictObject({
     kind: z.literal("championshipHost"),
@@ -1073,8 +1086,9 @@ const gameStateSchema = z.strictObject({
       .strictObject({ name: z.string().min(1), turn: z.int().min(1), year: z.int() })
       .nullable(),
     nextSeason: z.int().min(1).nullable(),
-    bids: z.array(z.string().min(1)),
+    bids: z.array(z.strictObject({ countryId: z.string().min(1), cash: z.number().min(0) })),
     hostId: z.string().min(1).nullable(),
+    size: z.int().min(2).nullable(),
     tournaments: z.array(
       z.strictObject({
         season: z.int().min(1),
@@ -1172,11 +1186,21 @@ const gameStateSchema = z.strictObject({
       cash: z.number().min(0),
       last: z.strictObject({
         dues: z.number().min(0),
-        levy: z.number().min(0),
         championship: z.number().min(0),
       }),
     })
-    .default({ cash: 0, last: { dues: 0, levy: 0, championship: 0 } }),
+    .default({ cash: 0, last: { dues: 0, championship: 0 } }),
+  budget: z.strictObject({
+    order: z.enum(LEAGUE_ORDERS),
+    pins: z.array(z.string().min(1)),
+    program: z.enum(PROGRAM_LEVELS),
+    programPaid: z.enum(PROGRAM_LEVELS).nullable(),
+    programShort: z.boolean(),
+    championshipCash: z.number().min(0),
+    leagueCash: z.number().min(0),
+    unpaid: z.array(z.strictObject({ countryId: z.string().min(1), quarters: z.int().min(1) })),
+    returned: z.number().min(0),
+  }),
   // Joined format 38 without a bump (GDD v1.49, reversals): older saves have none running, on the
   // random stream their seed gives a new campaign (deserializeSave).
   reversals: z
@@ -1375,30 +1399,11 @@ type RawSave = { formatVersion: number; state: Record<string, unknown> };
  * Migrations from each older format version to the next. A save at version N is passed through
  * migrations[N], then migrations[N + 1], ... until it reaches the current version.
  *
- * Format 37 (the remaining rival sports, GDD v1.45, tech plan 2.36 step 3) has no migration and
- * the chain before it was dropped: a world of eight rivals cannot be read into a campaign begun
- * with two, and only the designer plays (decided 2026-10-08), so every older save is refused with
- * the usual message.
- *
- * Format 38 (the rivals compete, GDD v1.47, build plan 2.38 step 3): every country gains an empty
- * list of rival-against-rival fronts. Older countermoves were all aimed at the player, which an
- * absent target means.
+ * Format 37 (GDD v1.45: eight rivals) and format 39 (GDD v1.53: the fund's budget and the
+ * championship's bids) have no migration: only the designer plays, from new saves (decided
+ * 2026-12-31), so every older save is refused with the usual message.
  */
-const migrations: Record<number, (save: RawSave, world: World) => RawSave> = {
-  37: (save) => {
-    const countries = Array.isArray(save.state.countries) ? save.state.countries : [];
-    return {
-      formatVersion: 38,
-      state: {
-        ...save.state,
-        countries: countries.map((country: Record<string, unknown>) => ({
-          ...country,
-          contests: [],
-        })),
-      },
-    };
-  },
-};
+const migrations: Record<number, (save: RawSave, world: World) => RawSave> = {};
 
 export function serializeSave(state: GameState): string {
   return JSON.stringify({ formatVersion: SAVE_FORMAT_VERSION, state });

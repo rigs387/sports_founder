@@ -1,3 +1,4 @@
+import { programTurnover, stepBudget } from "./budget";
 import { QUARTERS_PER_YEAR, yearOfQuarter } from "./calendar";
 import { rivalConversionBoosts, runningReclaims } from "./countermoves";
 import { curseWeights, traditionShelter, traditionWeights, venueStrengths } from "./culture";
@@ -149,9 +150,10 @@ export function stepQuarter(
     sport.kind === "rival" ? sportExposure(state.countries, world, s) : [],
   );
 
-  // The federation fund's income this quarter (GDD v1.44): dues and the payout levy.
-  let dues = 0;
-  let levy = 0;
+  // The federation fund's income this quarter (GDD v1.44): what each league pays in dues.
+  const dues: number[] = [];
+  // The fund's world program keeps hardcore fans, or lets them go (GDD v1.53).
+  const program = programTurnover(state, world);
   const afterBusiness = state.countries.map((countryState, index) => {
     const country = world.countries[index];
     const countryExposure = exposure[index];
@@ -248,7 +250,7 @@ export function stepQuarter(
       factors,
       tournaments,
       {
-        turnover: shelter.turnover * hold.turnover,
+        turnover: shelter.turnover * hold.turnover * program,
         // A rivalry an answered reversal left (GDD v1.49).
         poaching: shelter.poaching * rivalryShelter(state, world, country.id),
         rivals: rivalTraditionShelter(state, world, country.id),
@@ -283,8 +285,7 @@ export function stepQuarter(
         : leagueReserve(state, world, index, resented),
     );
     if (business.landmark) found.push(business.landmark);
-    if (resented.league) dues += costs.dues;
-    levy += config.federation.payoutLevyShare * business.paidOut;
+    dues.push(resented.league ? costs.dues : 0);
     return business.country;
   });
 
@@ -328,14 +329,18 @@ export function stepQuarter(
     countries,
     flagship: flagshipQuarter.flagship,
     resentment: stepResentment(state, world, quarter),
-    federation: payFederation(payFederation(state.federation, "dues", dues), "levy", levy),
+    federation: payFederation(
+      state.federation,
+      "dues",
+      dues.reduce((sum, amount) => sum + amount, 0),
+    ),
     reversals: { ...begun.reversals, rng: saveRng(reversalRng) },
     landmarks: found.length > 0 ? [...state.landmarks, ...found] : state.landmarks,
     yearly: yearEnded
       ? [...state.yearly, yearlySnapshot({ countries }, yearOfQuarter(quarter - 1, config))]
       : state.yearly,
   };
-  return investIncome(stepped, world, ppIncome);
+  return investIncome(stepBudget(stepped, world, dues), world, ppIncome);
 }
 
 export { quarterlyTurnoverRate };

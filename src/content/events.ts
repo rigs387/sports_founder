@@ -256,6 +256,10 @@ const template = z
       "reversal",
       /** A personal story's choice, return or end (GDD v1.49), told from the landmark. */
       "lifeStory",
+      /** A young league went without the fund's support (GDD v1.53), told from the landmark. */
+      "supportCut",
+      /** The next World Championship was called off (GDD v1.53), told from the landmark. */
+      "championshipCalledOff",
     ]),
     /** reversal cards only: the cause, or the chapter, the card tells. */
     reversal: z.enum(REVERSAL_CARDS).nullable().default(null),
@@ -388,6 +392,13 @@ const template = z
         issue("Championship cards are moments that follow recorded facts: no cooldown");
       if (card.scope !== "campaign" || card.anchorOnly || card.health.length)
         issue("Championship cards belong to the sport: campaign scope, no anchor or health filter");
+    }
+    // The fund's budget (GDD v1.53): moments told from the landmark.
+    if (card.trigger === "supportCut" || card.trigger === "championshipCalledOff") {
+      if (card.kind !== "moment" || card.cooldownQuarters !== null)
+        issue("Budget cards are moments that follow recorded facts: no cooldown");
+      if (card.scope !== "campaign" || card.anchorOnly || card.health.length)
+        issue("Budget cards belong to the sport: campaign scope, no anchor or health filter");
     }
     // A legacy goal met (GDD v1.38): one moment told from the landmark.
     if (card.trigger === "legacy") {

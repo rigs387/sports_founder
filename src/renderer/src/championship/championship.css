@@ -18,6 +18,10 @@
   color: #5e768a;
 }
 
+.championship-bids .championship-terms {
+  display: block;
+}
+
 /* The championship's own page (GDD v1.37). */
 .championship-years {
   display: flex;

@@ -42,6 +42,7 @@ export const TOGETHER: Readonly<Record<string, { as: string; by: NamedBy }>> = {
   "national-name-born": { as: "national-name-born", by: "country" },
   "national-name-lost": { as: "national-name-lost", by: "country" },
   "chant-spread": { as: "chant-spread", by: "name" },
+  "support-cut": { as: "support-cut", by: "country" },
   "youth-lost": { as: "youth-lost", by: "country" },
   "deal-ended": { as: "deal-ended", by: "partner" },
   "talent-arrived": { as: "talent-arrived", by: "player" },

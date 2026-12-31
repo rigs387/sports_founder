@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type { Action, TurnSnapshot } from "../../../sim";
+import { BudgetCard } from "../budget/BudgetCard";
 import { RivalLeaguesTable } from "../rival-leagues/RivalLeaguesTable";
 import { BulkPromotion } from "./BulkPromotion";
 import { LeagueControls } from "./LeagueControls";
@@ -65,6 +66,7 @@ function YourLeagues({ snapshot, names, busy, initialCountryId, onAction, onInsp
   return (
     <div className="league-overview">
       <BulkPromotion snapshot={snapshot} country={countryName} busy={busy} onAction={onAction} />
+      <BudgetCard snapshot={snapshot} names={names} busy={busy} onAction={onAction} readOnly />
       <LeaguesTable
         snapshot={snapshot}
         names={names}

@@ -772,6 +772,23 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `src/renderer/src/reversals/ReversalStrip.tsx` is the strip (two or more fold into a bar) and the country card's lines, and
   `WorldMap.tsx` outlines the countries on every lens (`--reversal`). Its smoke step is
   `src/main/reversal-smoke.ts` (`SF_SMOKE_ONLY=reversals`).
+- The fund's budget (GDD v1.53, build plan 2.45) is `src/sim/budget.ts` and `GameState.budget`, config
+  `federation` (`support`, `program`, `savingsYears`, `championshipShareOfIncome`). The fund's income is
+  dues only (no payout levy). Every fund price is quarters of the running cost of the country's league at
+  its own tier (`marketPrice`, `federation.ts`). Only the anchor's league forms by itself; a league abroad
+  waits (`awaitsLeague`) until the fund founds it (`leagueFoundingPrice`) and is carried
+  (`carried`, `carryPrice`) until Professional or its country's ceiling. `stepBudget` runs each quarter:
+  support in the player's order (`inOrder`: pins, then `LEAGUE_ORDERS`), the world program from tier
+  4 (`programTurnover` scales the player's aging), money set aside for the championship and for waiting
+  leagues (never more than they cost), founding, waiting loss, and the savings limit. Never debt: `unpaid`
+  leagues lose a rung a year (`evaluateLeagues`). Actions: `setLeagueOrder`, `pinLeague`, `foundLeague`,
+  `setWorldProgram` (offseason). Cards `support-cut` and `championship-called-off` come from
+  `budget-cards.ts` (no slot). A World Championship costs `stagingPrice` (its entrants' running costs),
+  less the host's bid (`bidWorth`); `pickHost` takes a `size` (`fieldSizes`), `callOffChampionship` cancels,
+  `couldHost` is the minimum bid. The UI is `src/renderer/src/budget/BudgetCard.tsx` (offseason screen; on
+  the Leagues tab the program is read-only) and `ChampionshipCard.tsx`. Bots: `runBudget` in `policy.ts`; every run prints a Fund
+  budget line. Tests that need leagues abroad fund them with `funded`. Smoke: `src/main/budget-smoke.ts`
+  (`SF_SMOKE_ONLY=budget`).
 - Retiring and the retrospective (GDD v1.38): the `retire` action is legal once `win.won` is
   set and sets `outcome` to kind `retired` (no landmark, no save format change), so `endTurn`
   and every action refuse as after a collapse. Check `outcome.kind`, not just `outcome`, when
@@ -829,7 +846,8 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   decisions with their content-defined free, no-effect default before simulating quarters.
   New cards are offered after the turn from real audience, league and rival facts. Choices and
   collections go through `applyAction`; temporary effects are local and expire by quarter.
-- Save format 38; format 37 (GDD v1.45, tech plan 2.36 step 3: the six new rivals) has no migration, and
+- Save format 39 (GDD v1.53: `GameState.budget`) has no migrations: while only the designer plays, always
+  from a new save, older saves are refused. History: format 38; format 37 (GDD v1.45, tech plan 2.36 step 3: the six new rivals) has no migration, and
   the chain from formats 1–36 was removed with its tests: a world of eight rivals cannot be read
   into a campaign begun with two, so every older save is refused with the usual "no migration"
   message. Format 38 (GDD v1.47, build plan 2.38 step 3) adds `CountryState.contests`; its

@@ -1192,6 +1192,41 @@ cards:
     effects: [{ type: pp, amount: 20 }]
     choices: []
     defaultChoice: null
+  # The fund's budget (GDD v1.53): the next championship called off, and a young league unpaid.
+  - id: championship-called-off
+    kind: moment
+    weight: headline
+    tone: pressure
+    priority: 200
+    trigger: championshipCalledOff
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  - id: support-cut
+    kind: moment
+    weight: big
+    tone: pressure
+    priority: 200
+    trigger: supportCut
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
   - id: championship-seat-run
     kind: moment
     weight: big

@@ -1015,17 +1015,41 @@ recap:
 # for the world (focus launches, bailouts, the championship, cards abroad; step 2). Its money is in
 # the sim's cash unit. It starts with seedQuarters of the anchor's Amateur running cost; each
 # quarter every league pays duesShare of its income as dues (a cost line, the seat's included),
-# payoutLevyShare of what a league pays out to its clubs goes to the fund instead, and a played
-# World Championship adds championshipShare of the host league's gain on top of it.
-# Prices (GDD v1.44 item 12): the fund pays by market (quarters of that country's Amateur running
-# cost); founding the championship costs quarters of the fund's income a quarter, never read below
-# minIncomeQuarters of the anchor's Amateur running cost.
+# and a played World Championship adds championshipShare of the host league's gain on top of it.
+# Prices (GDD v1.53): the fund pays by market (quarters of the running cost of that country's
+# league at its own tier); founding the championship costs quarters of the fund's income a
+# quarter, never read below minIncomeQuarters of the anchor's Amateur running cost.
+#
+# The budget (GDD v1.53, src/sim/budget.ts). support: founding a league abroad costs
+# foundingQuarters of a Semi-Pro league's running cost there, then carryQuarters of it a quarter
+# until the league is Professional or at its country's ceiling. While countries wait, shareOfRest
+# of what income is left after the other bills is set aside for them, and each loses waitingLoss
+# of its hardcore fans to casual a quarter. A league left unpaid falls a health rung every
+# rungQuarters. The budget page warns warningYears ahead.
+# program: from PP tier fromTier, a share of income keeps hardcore fans; turnover multiplies how
+# fast they age out (standard is the ordinary rate). From the same tier the fund saves at most
+# savingsYears of income and the rest goes back to the leagues. championshipShareOfIncome is the
+# most set aside a quarter for the next World Championship.
 federation:
   seedQuarters: 8
   duesShare: 0.03
-  payoutLevyShare: 0.2
   championshipShare: 0.5
   minIncomeQuarters: 0.05
+  support:
+    foundingQuarters: 4
+    carryQuarters: 0.25
+    shareOfRest: 0.8
+    waitingLoss: 0.01
+    rungQuarters: 4
+    warningYears: 1
+  program:
+    fromTier: 4
+    levels:
+      bare: { incomeShare: 0.25, turnover: 1.5 }
+      standard: { incomeShare: 0.45, turnover: 1 }
+      generous: { incomeShare: 0.65, turnover: 0.8 }
+  savingsYears: 2
+  championshipShareOfIncome: 0.25
 
 # Rules evolution, first build (GDD v1.20). In the seasonal window the player may amend one rule
 # trait a year to any of its options. The jump is the number of steps between the options, or
@@ -1357,6 +1381,13 @@ worldChampionship:
   # campaign with 200 teams (2026-10-12): at 25 the late champions were seeds 18, 21 and 25 and
   # every tournament had an underdog in the last four; at 12 top-three seeds won five of nine.
   fieldSizes: [16, 32]
+  # The bill (GDD v1.53): billQuarters of the running costs of the leagues that enter. Bidders
+  # offer up to incomeQuarters of their income (a roll from minRoll to 1 of it), covering at least
+  # minShare of the full-size price and never more than maxShare. Calling it off costs
+  # callOffCasualLoss of the sport's casual fans everywhere.
+  billQuarters: 1
+  offers: { incomeQuarters: 1, minRoll: 0.5, minShare: 0.1, maxShare: 0.75 }
+  callOffCasualLoss: 0.03
   upsetScale: 12
   hostBonus: 5
   # Effects last liftQuarters. Casual conversion in a team's country × (1 + casualPerRound per

@@ -316,8 +316,17 @@ export interface CampaignResult {
   /** The federation fund (GDD v1.44): income by source, balances by turn, focus pace. */
   federation: {
     dues: number;
-    levy: number;
     championship: number;
+    /** Sent back to the leagues above the savings limit (GDD v1.53). */
+    returned: number;
+    waiting: Record<number, number>;
+    carried: Record<number, number>;
+    peakWaiting: number;
+    unpaidTurns: number;
+    droppedTurns: number;
+    supportCuts: number;
+    calledOff: number;
+    tournamentSizes: number[];
     balances: Record<number, number>;
     end: number;
     secondFocusTurn: number | null;
@@ -688,7 +697,18 @@ export function federationAggregate(results: CampaignResult[]) {
     });
   return {
     dues: total((r) => r.federation.dues),
-    levy: total((r) => r.federation.levy),
+    returned: total((r) => r.federation.returned),
+    leagues: turns.map((turn) => ({
+      turn,
+      waiting: median(results.flatMap((r) => r.federation.waiting[turn] ?? [])),
+      carried: median(results.flatMap((r) => r.federation.carried[turn] ?? [])),
+    })),
+    peakWaiting: median(results.map((r) => r.federation.peakWaiting)),
+    supportCuts: median(results.map((r) => r.federation.supportCuts)),
+    unpaidTurns: total((r) => r.federation.unpaidTurns),
+    droppedTurns: total((r) => r.federation.droppedTurns),
+    calledOff: total((r) => r.federation.calledOff),
+    sizes: results.flatMap((r) => r.federation.tournamentSizes),
     championship: total((r) => r.federation.championship),
     balances: turns.map((turn) => ({
       turn,

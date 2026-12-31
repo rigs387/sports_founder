@@ -98,9 +98,23 @@ export async function verifyLeagues(
       await select("tonga");
       await delay();
       if (await ready("promoteLeague")) break;
+    } else {
+      // The fund founds leagues abroad (GDD v1.53); the player can pay for one at once.
+      await evaluate(
+        'document.querySelector("[data-testid=budget-waiting-all][aria-expanded=false]")?.click()',
+      );
+      await delay();
+      await evaluate(
+        'document.querySelector("[data-testid=budget-waiting] [data-country=tonga] [data-testid=budget-found]:not([disabled])")?.click()',
+      );
+      await wait();
     }
     await advance();
   }
+  await assert(
+    '!!document.querySelector("[data-testid=league-picker] option[value=tonga]")',
+    "Tonga never got a league",
+  );
   if (!(await ready("promoteLeague"))) throw new Error("Tonga never qualified for promotion");
   const receipts: Record<string, unknown> = {};
   for (const kind of ["promoteLeague", "bailoutLeague", "stepDownLeague"] as const) {

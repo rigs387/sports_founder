@@ -1,5 +1,6 @@
 import type { EventChoice, EventEffect, EventTemplate, MomentWeight } from "../content";
 import { offerStoppageCards } from "./agreement";
+import { offerBudgetCards } from "./budget-cards";
 import { turnsFor } from "./calendar";
 import { offerChampionshipCards } from "./championship-cards";
 import { offerCountermoveCards } from "./countermove-cards";
@@ -391,7 +392,12 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
       state,
       world,
       recent,
-      offerRivalNewsCards(state, world, recent, tournamentEvents),
+      offerBudgetCards(
+        state,
+        world,
+        recent,
+        offerRivalNewsCards(state, world, recent, tournamentEvents),
+      ),
     ),
   );
   const pending = [...newsEvents.pending];
@@ -417,7 +423,9 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
       card.trigger === "rivalTournament" ||
       card.trigger === "rivalNews" ||
       card.trigger === "reversal" ||
-      card.trigger === "lifeStory"
+      card.trigger === "lifeStory" ||
+      card.trigger === "supportCut" ||
+      card.trigger === "championshipCalledOff"
     )
       continue;
     if (state.quarter < card.minQuarter || state.ppTier < card.minTier) continue;
@@ -671,7 +679,7 @@ export function eventChoiceCost(
   if (reversal) return answerPrice(state, world, choice.quarters, reversal.chapter === "late");
   if (eventChoicePayer(event) === "seat") return seatPrice(state, world, choice.quarters * scale);
   const index = world.countries.findIndex((country) => country.id === event.countryId);
-  return marketPrice(world, index, choice.quarters * scale);
+  return marketPrice(state, world, index, choice.quarters * scale);
 }
 export type EventBlocker =
   | "missing"

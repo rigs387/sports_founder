@@ -12,6 +12,8 @@ const id = z
   .string()
   .regex(/^[a-z][a-z0-9-]*$/, "must be a lowercase id (letters, digits, hyphens)");
 const unitInterval = z.number().min(0).max(1);
+/** A world program level (GDD v1.53): its share of the fund's income and what it does to aging. */
+const programLevel = z.strictObject({ incomeShare: unitInterval, turnover: z.number().positive() });
 const delta = z.number().min(-2).max(2);
 /** One value for each scoring frequency option (low, medium, high). */
 const byScoring = <T extends z.ZodType>(value: T) =>
@@ -1492,9 +1494,38 @@ export const configFileSchema = z.strictObject({
   federation: z.strictObject({
     seedQuarters: z.number().min(0),
     duesShare: unitInterval,
-    payoutLevyShare: unitInterval,
     championshipShare: z.number().min(0),
     minIncomeQuarters: z.number().positive(),
+    /** Founding and carrying leagues abroad (GDD v1.53). */
+    support: z.strictObject({
+      foundingQuarters: z.number().min(0),
+      carryQuarters: z.number().min(0),
+      shareOfRest: unitInterval,
+      waitingLoss: unitInterval,
+      rungQuarters: z.int().min(1),
+      warningYears: z.number().positive(),
+    }),
+    /** The world program, from a late tier: shares of income and what each does to aging. */
+    program: z
+      .strictObject({
+        fromTier: z.int().min(1),
+        levels: z.strictObject({
+          bare: programLevel,
+          standard: programLevel,
+          generous: programLevel,
+        }),
+      })
+      .refine(
+        ({ levels: { bare, standard, generous } }) =>
+          bare.incomeShare < standard.incomeShare &&
+          standard.incomeShare < generous.incomeShare &&
+          bare.turnover > standard.turnover &&
+          standard.turnover > generous.turnover &&
+          standard.turnover === 1,
+        "program levels must cost more and keep more fans in turn, with standard changing nothing",
+      ),
+    savingsYears: z.number().positive(),
+    championshipShareOfIncome: unitInterval,
   }),
   /** Rules evolution, first build (GDD v1.20). */
   rulesEvolution: z.strictObject({
@@ -1821,6 +1852,16 @@ export const configFileSchema = z.strictObject({
      * plays hostBonus stronger.
      */
     fieldSizes: z.array(z.int().min(2)).min(1),
+    billQuarters: z.number().min(0),
+    offers: z
+      .strictObject({
+        incomeQuarters: z.number().positive(),
+        minRoll: unitInterval,
+        minShare: unitInterval,
+        maxShare: unitInterval,
+      })
+      .refine((o) => o.minShare <= o.maxShare, "offers.minShare must be at most offers.maxShare"),
+    callOffCasualLoss: unitInterval,
     upsetScale: z.number().positive(),
     hostBonus: z.number().min(0),
     /**

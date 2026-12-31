@@ -31,10 +31,10 @@ const outDir = resolve(process.argv[2] ?? "runs/smoke");
 // The smoke campaign is young: it never wins, and never promotes a league abroad. The late game
 // (retiring and the retrospective, GDD v1.38) is checked on a campaign a bot has played for
 // LATE_GAME.turns turns, saved here and loaded through the real Load path (a few seconds a seed).
-// It needs a win and a Builders plaque (GDD v1.40), which only some campaigns earn, so the seeds
-// are tried in order and the first campaign with both is used: a balance change that reshuffles
+// It needs a win, a Builders plaque (GDD v1.40) and turns for the recap step, which only some campaigns earn, so the seeds
+// are tried in order and the first campaign with all of them is used: a balance change that reshuffles
 // one campaign does not fail the smoke.
-const LATE_GAME = { seeds: [4, 6, 7, 5, 8, 9, 10, 11], anchorCountryId: "nigeria", turns: 350 };
+const LATE_GAME = { seeds: [6, 4, 8, 11, 13, 7, 5, 9], anchorCountryId: "nigeria", turns: 350 };
 // The map lenses (GDD v1.48) are checked at this turn of the same campaign too.
 const MID_GAME_TURN = 40;
 {
@@ -54,14 +54,18 @@ const MID_GAME_TURN = 40;
       if (state.turn === MID_GAME_TURN) mid = state;
       stageRecaps(recaps, before, state, world);
     }
-    if (state.win.won !== null && state.hallOfFame.builders.length > 0) {
+    const staged =
+      recaps.busy && recaps.quiet && recaps.late && state.win.won && canStage(state, world);
+    if (state.win.won !== null && state.hallOfFame.builders.length > 0 && staged) {
       console.log(`[smoke] late-game campaign: seed ${seed}`);
       chosen = state;
       chosenMid = mid;
       chosenRecaps = recaps;
       break;
     }
-    console.log(`[smoke] late-game seed ${seed} has no win or no Builders plaque; trying the next`);
+    console.log(
+      `[smoke] late-game seed ${seed} has no win, Builders plaque, recap turns or stars; trying the next`,
+    );
   }
   if (!chosen || !chosenMid)
     throw new Error("No late-game smoke campaign won with a Builders plaque");
@@ -96,6 +100,7 @@ const MID_GAME_TURN = 40;
   writeFileSync(join(outDir, "decisions.sfsave"), serializeSave(stageDecisions(chosen, world)));
   writeFileSync(join(outDir, "reversal.sfsave"), serializeSave(stageReversals(chosen, world)));
   writeFileSync(join(outDir, "grouped.sfsave"), serializeSave(stageGrouped(chosen, world)));
+  writeFileSync(join(outDir, "budget.sfsave"), serializeSave(stageBudget(chosen, world)));
   writeFileSync(join(outDir, "stories.sfsave"), serializeSave(stageStories(chosen, world)));
   writeFileSync(
     join(outDir, "rival-leagues.sfsave"),
@@ -117,6 +122,43 @@ const MID_GAME_TURN = 40;
       },
     }),
   );
+}
+
+/** Whether a late game has what the staged saves need. */
+function canStage(state: GameState, world: World): boolean {
+  try {
+    stageDecisions(state, world);
+    stageGrouped(state, world);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The next offseason with World Championship bids open (GDD v1.53), staged with leagues waiting for
+ * the fund, young ones it carries, and one that has gone without support for two quarters.
+ */
+function stageBudget(late: GameState, world: World): GameState {
+  let state = late;
+  for (let i = 0; i < 24 && state.worldChampionship.bids.length === 0; i += 1)
+    state = endTurn(state, world);
+  if (state.worldChampionship.bids.length === 0) throw new Error("No bids to stage a budget on");
+  const waiting = ["germany", "france", "chile", "peru", "poland"].filter(
+    (id) => id !== state.flagship.countryId && id !== state.anchorCountryId,
+  );
+  const young = ["japan", "egypt", "sweden"].filter((id) => id !== state.flagship.countryId);
+  return {
+    ...state,
+    countries: state.countries.map((country) =>
+      waiting.includes(country.countryId)
+        ? { ...country, league: null, formationReadyQuarter: 0 }
+        : young.includes(country.countryId) && country.league
+          ? { ...country, league: { ...country.league, tier: "amateur" as const } }
+          : country,
+    ),
+    budget: { ...state.budget, unpaid: [{ countryId: "egypt", quarters: 2 }] },
+  };
 }
 
 /**
@@ -215,17 +257,34 @@ function stageRecaps(saves: RecapSaves, before: GameState, after: GameState, wor
   if (!recap) return;
   const has = (kind: string) => recap.marks.some((mark) => mark.kind === kind);
   const opens = before.flagship.offseason !== after.flagship.offseason;
-  if (!saves.busy && opens && recap.hidden > 0 && has("following") && has("league")) {
+  if (!saves.busy && opens && has("following")) {
     const taken = recap.marks.find((mark) => mark.kind === "leader");
     if (taken) {
-      const staged = startReversal(before, world, {
+      // Four leagues form this turn (GDD v1.53): countries without marks wait, with the money there.
+      const marked = new Set(recap.marks.map((mark) => mark.countryId));
+      const home = [before.anchorCountryId, before.flagship.countryId];
+      const waiting = before.countries
+        .map((country) => country.countryId)
+        .filter((id, i) => before.countries[i]?.league && !marked.has(id) && !home.includes(id))
+        .slice(0, 4);
+      const rich = {
+        ...before,
+        budget: { ...before.budget, leagueCash: 1e6 },
+        countries: before.countries.map((country) =>
+          waiting.includes(country.countryId)
+            ? { ...country, league: null, formationReadyQuarter: 0 }
+            : country,
+        ),
+      };
+      const staged = startReversal(rich, world, {
         causeId: "generational-star",
         sportId: "soccer",
         countryId: taken.countryId,
       });
       const played = endTurn(staged, world);
       const kinds = new Set(played.recap.last?.marks.map((mark) => mark.kind));
-      if (kinds.size === 4 && played.flagship.offseason) saves.busy = staged;
+      const hidden = played.recap.last?.hidden ?? 0;
+      if (kinds.size === 4 && hidden > 0 && played.flagship.offseason) saves.busy = staged;
     }
   }
   if (!saves.quiet && after.turn > 100 && recap.marks.length === 0 && !after.flagship.offseason) {

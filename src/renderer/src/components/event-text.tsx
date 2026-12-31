@@ -284,6 +284,8 @@ export function useEventText() {
   // A World Championship story (GDD v1.37) names the tournament, its host and the opponent.
   const championshipText = (event: EventRecord) => {
     const cup = event.facts.championship;
+    if (event.templateId === "championship-called-off")
+      return { name: snapshot.worldChampionship.founded?.name ?? "" };
     if (!cup) return legacyText(event);
     const lostFinal = !cup.champion && cup.roundsWon === cup.rounds - 1;
     return {

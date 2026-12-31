@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type { Action, CountrySnapshot, TurnSnapshot } from "../../../sim";
 import { AgreementCard } from "../agreement/AgreementCard";
+import { BudgetCard } from "../budget/BudgetCard";
 import { ChampionshipCard } from "../championship/ChampionshipCard";
 import { BulkPromotion } from "../components/BulkPromotion";
 import { TrophyCard } from "../culture/TrophyCard";
@@ -103,6 +104,7 @@ export function OffseasonScreen({ snapshot, names, busy, active, onAction, onWor
           </div>
         </div>
         <div className="offseason-column">
+          <BudgetCard snapshot={snapshot} names={names} busy={busy} onAction={onAction} />
           <VenueCard snapshot={snapshot} names={names} busy={busy} onAction={onAction} />
           <TicketsCard snapshot={snapshot} names={names} busy={busy} onAction={onAction} />
           <YouthCard snapshot={snapshot} names={names} busy={busy} onAction={onAction} />

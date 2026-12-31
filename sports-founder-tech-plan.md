@@ -3111,7 +3111,7 @@ first would be redone. Overlaps are named in the sessions.
 | # | Session | Points | Status |
 |---|---|---|---|
 | 1 | Quick fixes | 5, 6, 16, 17, 18, 23, 24 | Done: built 2026-12-31 (GDD v1.52, build plan 2.44) |
-| 2 | What things cost | 15, 22 | To design |
+| 2 | What things cost | 15, 22 | Built 2026-12-31 (GDD v1.53), build plan 2.45 |
 | 3 | The first five years | 3 (timing), 4, 7 | To design |
 | 4 | Founding the sport | 1 | To design |
 | 5 | The news page | 3 (look) | To design |
@@ -3232,6 +3232,8 @@ the button and the news grouping.
   most and lost to a better one. (2) How many, fixed or growing with the sport. (3) The tier names below.
   (4) What losing a place does. (5) What the flagship is, always one of them or not. (6) New goals for
   "100 Elite leagues" and tier 4's Professional leagues on three continents, if they no longer fit.
+- **From session 2:** young leagues now live on the fund, in an order the player sets. The designer sees
+  that as a way into this session too: which leagues the money carries upward.
 - **From session 1: who wins championships (point 21).** The designer wants league strength to inform
   national teams, and rejected China at a 40% title chance. Session 1's suggestion (league tier
   and wealth level) does not work: on the save Papua New Guinea's rugby league is already Elite, so
@@ -3330,6 +3332,29 @@ the button and the news grouping.
 
 *Check:* tests for each, the smoke's affected steps with screenshots, and no fan number changed by 1, 2,
 4, 5 or 6.
+
+### 2.45 Build Plan: What Things Cost (GDD v1.53)
+
+1. **Prices and income.** `marketPrice` reads the league's own tier; the payout levy goes.
+2. **The fund's budget** (`src/sim/budget.ts`). An order, pins, a share of income for new leagues (so
+   founding never drains what cards need) and the world program from tier 4; the savings limit.
+   Each quarter: support for young leagues, the program, money set aside for the championship and for
+   new leagues, and the rest to spend.
+3. **Founding and carrying.** A league abroad forms when its turn comes and the money is there. Hardcore
+   fans without one drift casual; a league left unpaid falls a rung at a time, told by a card.
+4. **The championship's bill.** Price by entrants, bids with amounts and a minimum, two sizes, calling it
+   off. Founding keeps its price, six quarters of the fund's income; the first tournament is billed apart.
+5. **On screen.** The budget card (offseason and Leagues tab), the country card's line, the bids.
+6. **Bots and the runner**, then the checks: balances by decade, leagues waiting, offers the fund cannot
+   pay, the #1 contest, early collapses and pacing.
+
+*Built 2026-12-31, all six.* Measured on 12 anchors, one seed, 340 turns, against the
+last commit: tier 4 at turn 100 (was 95), tier 5 at 187 (191), 2 wins of 12 (3), #1 lost before the win in 9 of 11
+(11 of 12; the target is 35–65%, already missed before this). The first win and tier 2 miss their
+pacing targets both before and after. Leagues waiting: 10 at turns 50 and 100, 77 at the most, none at 200. No league
+lost support and the program never dropped; 14% of the fund's income went back to leagues; tournaments
+138 of 32 teams, 3 of 16, 5 called off. Early collapses (300 naive campaigns, 60 turns): no safe anchor, as
+before. Cards the fund could not pay: 262, was 46 (measured before the last change to money set aside).
 
 ---
 

@@ -583,6 +583,14 @@
         "body": "{{country}} beat {{opponent}} in the final of {{name}} in {{host}}. The whole country watched, and many will stay.",
         "body_host": "{{country}} beat {{opponent}} in the final of {{name}}, on home soil. The whole country watched, and many will stay."
       },
+      "championship-called-off": {
+        "title": "{{name}} is called off",
+        "body": "There will be no tournament this time. National teams go home, and casual fans everywhere have one reason less to watch. The next one is in four years."
+      },
+      "support-cut": {
+        "title": "No money for the league in {{country}}",
+        "body": "The federation fund could not pay its support this quarter. The league's health will fall until it is paid again, and in a few years it could fold."
+      },
       "championship-seat-run": {
         "title": "{{country}} go out to {{opponent}}",
         "title_final": "{{country}} fall in the final",
@@ -1999,6 +2007,11 @@
       "renameTrophy": "The trophy is now called {{name}}. Its old name is history.",
       "foundChampionship": "{{name}} is founded. Its first tournament is played next year.",
       "pickHost": "{{country}} will host the next tournament.",
+      "callOffChampionship": "The next World Championship is called off.",
+      "setLeagueOrder": "The order for new leagues and support has changed.",
+      "pinLeague": "Updated the pins for {{country}}.",
+      "foundLeague": "A league is founded in {{country}}.",
+      "setWorldProgram": "The world program is set. It stays until you change it.",
       "signDeal": "Deal signed. It pays from the next season.",
       "buildVenue": "Building has started. The new level opens in a later offseason.",
       "buildYouth": "The youth level is being set up. It opens in a later offseason.",
@@ -2030,7 +2043,7 @@
     "prestigeNote": "Prestige earned a turn. It never banks: the growth dials invest all of it.",
     "fund": "Federation fund",
     "fundValue": "{{value, money}}",
-    "fundNote": "Last turn: dues {{dues, money}} · payout levy {{levy, money}} · World Championship {{championship, money}}.",
+    "fundNote": "Last turn: dues {{dues, money}} · World Championship {{championship, money}}.",
     "home": "World view",
     "stage": "World campaign",
     "description": "World fandom map. Drag to explore, scroll to zoom, and click a market to inspect it. The country selector provides keyboard access to every market.",
@@ -2064,6 +2077,9 @@
     "leagueName": "{{tier}} league",
     "reserve": "{{value, money}} in reserve",
     "noLeagueYet": "Room for the local game to grow.",
+    "leagueWaits": "Enough fans for a league. It waits for {{price, money}} from the federation fund, and some hardcore fans turn casual meanwhile.",
+    "supported": "The federation fund supports it with {{price, money}} a quarter.",
+    "supportUnpaid": "The federation fund can't pay its support, so its health is falling.",
     "findMarket": "Find this market",
     "countryIntelligence": "Country intelligence",
     "liveTurn": "Live campaign",
@@ -2238,6 +2254,7 @@
         "none": "No league"
       },
       "reasons": {
+        "unpaid": "no support",
         "money": "losing money",
         "fans": "losing fans",
         "resentment": "resentment",
@@ -2245,6 +2262,7 @@
       },
       "watching": "Healthy, but watch it",
       "league": "{{tier}} league · {{cash}} in the bank",
+      "unpaid": "The federation fund is not paying its support, so its health keeps falling.",
       "money": "Losing {{loss}} a quarter. Its cash lasts {{time}}.",
       "fans": "Losing {{value, number(style: percent; maximumSignificantDigits: 2)}} of its hardcore fans a quarter.",
       "rivals": "Pushing back here: {{sports}}.",
@@ -2280,13 +2298,11 @@
       },
       "fund": "Paid to the fund a quarter",
       "dues": "Dues",
-      "levy": "Cut of extra profit",
       "pays": "Pays the fund {{value}} a quarter.",
       "ofFund": "{{value, number(style: percent; maximumSignificantDigits: 2)}} of all it gets from leagues",
       "savings": "Savings: {{cash}} of {{reserve}}",
-      "full": "Savings are full, so extra profit goes to its clubs and you get a cut.",
-      "fullIdle": "Savings are full, but there is no extra profit to share.",
-      "fills": "At this rate its savings fill in {{time}}. Then you get a cut of its extra profit.",
+      "full": "Savings are full, so extra profit goes to its clubs.",
+      "fills": "At this rate its savings fill in {{time}}. Then extra profit goes to its clubs.",
       "shrinking": "Its savings are shrinking."
     },
     "spread": {
@@ -3174,6 +3190,68 @@
     "marker": "{{count}} traditions held here",
     "rule": "{{trait}}: {{option}}"
   },
+  "budget": {
+    "heading": "The fund's budget",
+    "income": "The federation fund earns {{value, money}} a quarter from league dues.",
+    "parts": {
+      "support_one": "Support for {{count}} young league",
+      "support_other": "Support for {{count}} young leagues",
+      "program": "World program",
+      "championship": "Set aside for the World Championship",
+      "leagues": "Set aside for new leagues",
+      "spend": "Yours to spend"
+    },
+    "overspent": "Support costs more than the fund earns, so the rest comes out of its cash.",
+    "championshipSaved": "Saved for the next World Championship: {{cash, money}} of about {{price, money}}.",
+    "limit": "The fund can save up to {{value, money}}, two years' income. Anything above that goes back to the leagues.",
+    "returned": "Last turn {{value, money}} went back.",
+    "warnings": {
+      "program": "At this rate the fund runs out within a year. The world program will drop a level first.",
+      "leagues": "At this rate the fund runs out within a year. New leagues will wait, and then leagues at the bottom of the order lose their support."
+    },
+    "program": {
+      "heading": "World program",
+      "later": "From prestige tier {{tier}} the fund can pay for clinics, coaches and pitches that keep hardcore fans everywhere.",
+      "option": "{{level}} · {{cost, money}} a quarter",
+      "levels": { "bare": "Bare", "standard": "Standard", "generous": "Generous" },
+      "effects": {
+        "bare": "Hardcore fans everywhere drift away faster than usual.",
+        "standard": "Hardcore fans age out at the usual rate.",
+        "generous": "Hardcore fans everywhere stay longer than usual."
+      },
+      "dropped": "There was no money for that, so the program runs at {{level}}.",
+      "window": "You can change the program only in the offseason."
+    },
+    "order": {
+      "heading": "Who comes first",
+      "intro": "This order decides who gets a league first, and who keeps support when money is short. Pinned countries go to the top.",
+      "cheapest": "Cheapest first",
+      "fans": "Most fans first",
+      "value": "Most fans for the money"
+    },
+    "waiting": {
+      "heading": "Waiting for a league: {{count}}",
+      "none": "No country is waiting. One joins the line when it has enough hardcore fans.",
+      "saved": "{{value, money}} is set aside for the next one.",
+      "row": "{{price, money}} to found · {{fans, number}} hardcore fans"
+    },
+    "carried": {
+      "heading": "Young leagues you support: {{count}}",
+      "intro": "Support ends when a league turns Professional, or reaches the highest tier its country allows.",
+      "unpaid_one": "{{count}} league is without support. Its health falls every year, and after about {{years}} years it folds.",
+      "unpaid_other": "{{count}} leagues are without support. Their health falls every year, and after about {{years}} years they fold.",
+      "row": "{{price, money}} a quarter",
+      "rowUnpaid": "No support this quarter"
+    },
+    "found": "Found now",
+    "foundLabel": "Found a league in {{country}} now, from the fund's cash",
+    "pin": "Pin to top",
+    "unpin": "Unpin",
+    "pinLabel": "Pin {{country}} to the top",
+    "unpinLabel": "Unpin {{country}}",
+    "all": "Show all {{count}}",
+    "fewer": "Show fewer"
+  },
   "championship": {
     "heading": "World Championship",
     "defaultName": "{{sport}} World Championship",
@@ -3194,10 +3272,19 @@
     },
     "founded": "Founded in {{year}}.",
     "next": "Founded in {{founded}}. The next tournament is played in {{year}}.",
-    "host": "{{country}} will host it.",
+    "host": "{{country}} will host it, with {{teams}} teams.",
+    "firstBill": "Each tournament is paid for on its own. A full one costs about {{price, money}} today, less what the host's league bids.",
+    "sizeLabel": "How many teams",
+    "size": "{{teams}} teams: {{price, money}}",
+    "purse": "You have {{value, money}} for it.",
+    "terms": "Its league pays {{bid, money}}. The fund pays {{fund, money}}.",
+    "short": "The fund is short.",
+    "callOff": "Call it off",
+    "callOffReview": "Call off the next tournament? {{share, number(style: percent; maximumFractionDigits: 1)}} of casual fans everywhere drift away, and it makes headlines.",
+    "callOffConfirm": "Call it off",
     "bidsIntro_one": "One country has bid to host. Pick it, or the bid stands when the offseason closes.",
     "bidsIntro_other": "{{count}} countries have bid to host. Pick one before the offseason closes.",
-    "bidsNote": "The pick is final. With no pick, the wealthiest bidder hosts.",
+    "bidsNote": "The pick is final. With no pick, the wealthiest bidder hosts the biggest tournament you can pay for. If you can't pay for any, it is called off.",
     "bidsLater": "Countries bid to host in the offseason before each tournament.",
     "pick": "Pick as host",
     "pickConfirm": "Confirm the host",
@@ -3867,6 +3954,7 @@
       "national-name-born": "{{count}} countries have their own name for the sport: {{names}}",
       "national-name-lost": "{{count}} countries let go of their name for the sport: {{names}}",
       "chant-spread": "{{count}} chants are sung in new places: {{names}}",
+      "support-cut": "{{count}} young leagues lose their support: {{names}}",
       "youth-lost": "{{count}} youth programs lose a level: {{names}}",
       "deal-ended": "{{count}} deals have run their term: {{names}}",
       "talent-arrived": "{{count}} stars from abroad join the flagship: {{names}}",

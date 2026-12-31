@@ -2,10 +2,12 @@ import { performance } from "node:perf_hooks";
 import { type GrowthCategory, TICKET_STANCES } from "../content";
 import {
   type Action,
+  awaitsLeague,
   broadcastEffects,
   builderTerms,
   COUNTERMOVES,
   type CountermoveKind,
+  carried,
   checkInvariants,
   clauseMet,
   computeExposure,
@@ -310,8 +312,15 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
   // the second and third focus countries were first held.
   const federation = {
     dues: 0,
-    levy: 0,
     championship: 0,
+    returned: 0,
+    // The budget (GDD v1.53): countries waiting for a league and leagues carried, at checkpoints
+    // and at their peak; league-turns without support; turns the program ran below its level.
+    waiting: {} as Record<number, number>,
+    carried: {} as Record<number, number>,
+    peakWaiting: 0,
+    unpaidTurns: 0,
+    droppedTurns: 0,
     balances: {} as Record<number, number>,
     secondFocusTurn: null as number | null,
     thirdFocusTurn: null as number | null,
@@ -345,7 +354,16 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
     lastTurnQuarters = turnLengthQuarters(current.ppTier, world.config);
     if (turn > 0) {
       federation.dues += current.federation.last.dues;
-      federation.levy += current.federation.last.levy;
+      federation.returned += current.budget.returned;
+      federation.unpaidTurns += current.budget.unpaid.length;
+      if (current.budget.programShort) federation.droppedTurns += 1;
+      const waiting = current.countries.filter((_, i) => awaitsLeague(current, world, i)).length;
+      federation.peakWaiting = Math.max(federation.peakWaiting, waiting);
+      if (FUND_CHECKPOINTS.includes(turn)) {
+        const isCarried = carried(current, world);
+        federation.waiting[turn] = waiting;
+        federation.carried[turn] = current.countries.filter((_, i) => isCarried(i)).length;
+      }
       federation.championship += current.federation.last.championship;
     }
     if (FUND_CHECKPOINTS.includes(turn)) federation.balances[turn] = current.federation.cash;
@@ -1018,7 +1036,13 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
           proposalsAccepted: acceptedProposals.size,
         };
       })(),
-      federation: { ...federation, end: state.federation.cash },
+      federation: {
+        ...federation,
+        end: state.federation.cash,
+        supportCuts: count("supportCut"),
+        calledOff: count("championshipCalledOff"),
+        tournamentSizes: state.worldChampionship.tournaments.map((entry) => entry.teams.length),
+      },
       spend,
       championship: (() => {
         const { founded, tournaments } = state.worldChampionship;

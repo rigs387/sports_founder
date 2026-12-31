@@ -6,7 +6,7 @@ import {
   fitBand,
   fitDiscovered,
   fundIncome,
-  fundTotals,
+  fundTotal,
   KEY_LENS_IDS,
   leagueProfit,
   lensView,
@@ -87,8 +87,7 @@ describe("map lenses", () => {
   });
 
   it("finances: shares of the fund, losses and the savings' fill time", () => {
-    const { dues, levy, total } = fundTotals(shot);
-    expect(total).toBeCloseTo(dues + levy, 6);
+    const total = fundTotal(shot);
     expect(total).toBeGreaterThan(0);
     const view = lensView("finances", shot);
     // Only the health lens can show a rival's leagues.

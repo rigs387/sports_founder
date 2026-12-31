@@ -17,9 +17,13 @@ import {
   amendBlocker,
   amendedThisYear,
   applyAction,
+  awaitsLeague,
   backingPrice,
   bailoutTerms,
+  carried,
+  carryPrice,
   categoryUnlockTier,
+  championshipSnapshot,
   checkAction,
   computeExposure,
   effectValue,
@@ -28,7 +32,9 @@ import {
   GROWTH_TRACKS,
   growthNode,
   heldStrength,
+  inOrder,
   leagueCosts,
+  leagueFoundingPrice,
   leagueIncomePerQuarter,
   leagueReserve,
   leverMultipliers,
@@ -326,6 +332,38 @@ function bestSide(value: (nodeId: string) => number) {
     );
 }
 
+/**
+ * Bots found the leagues with the most fans for the money (GDD v1.53), and at once while the fund
+ * holds more than its reserve.
+ */
+function runBudget(step: BotStep, world: World, reserve: number): void {
+  attempt(step, world, { type: "setLeagueOrder", order: "value" });
+  const waiting = () =>
+    inOrder(
+      step.state,
+      world,
+      step.state.countries.flatMap((_, i) => (awaitsLeague(step.state, world, i) ? [i] : [])),
+    );
+  for (const index of waiting()) {
+    const { leagueCash } = step.state.budget;
+    const price = Math.max(0, leagueFoundingPrice(world, index) - leagueCash);
+    if (purseCash(step.state, "fund") - price < reserve) return;
+    const countryId = step.state.countries[index]?.countryId ?? "";
+    if (!attempt(step, world, { type: "foundLeague", countryId })) return;
+  }
+}
+
+/** Quarters of its young leagues' support a bot keeps in the fund (GDD v1.53). */
+const SUPPORT_RESERVE_QUARTERS = 4;
+
+function supportBill(state: GameState, world: World): number {
+  const isCarried = carried(state, world);
+  return state.countries.reduce(
+    (sum, _, index) => sum + (isCarried(index) ? carryPrice(world, index) : 0),
+    0,
+  );
+}
+
 function bailoutReserve(state: GameState, world: World, bailouts: number): number {
   const anchor = indexOf(world, state.anchorCountryId);
   return bailouts * bailoutTerms(state, world, anchor).cash;
@@ -338,7 +376,10 @@ function bailoutReserve(state: GameState, world: World, bailouts: number): numbe
  */
 function reserves(state: GameState, world: World, bailouts: number): Reserves {
   return {
-    fund: bailoutReserve(state, world, bailouts) + championshipReserve(state, world),
+    fund:
+      bailoutReserve(state, world, bailouts) +
+      championshipReserve(state, world) +
+      SUPPORT_RESERVE_QUARTERS * supportBill(state, world),
     seat: seatPrice(state, world, SEAT_RESERVE_QUARTERS),
   };
 }
@@ -355,6 +396,7 @@ function greedySpreadTurn(state: GameState, world: World): BotStep {
   signDeals(step, world);
   negotiate(step, world, AGREEMENT_RISK.greedySpread);
   runChampionship(step, world);
+  runBudget(step, world, reserves(step.state, world, BUILDER_RESERVE_BAILOUTS).fund);
   setBotDials(step, world, BOT_DIALS["greedy-spread"]);
   answerForks(step, world, (sides) => sides[0]);
   return step;
@@ -495,8 +537,14 @@ function runChampionship(step: BotStep, world: World): void {
     const fans = step.state.countries[index]?.fans[PLAYER_INDEX];
     return (world.countries[index]?.population ?? 0) - (fans?.casual ?? 0) - (fans?.hardcore ?? 0);
   };
-  const pick = [...bids].sort((a, b) => room(b) - room(a) || a.localeCompare(b))[0];
-  if (pick) attempt(step, world, { type: "pickHost", countryId: pick });
+  const pick = bids
+    .map((bid) => bid.countryId)
+    .sort((a, b) => room(b) - room(a) || a.localeCompare(b))[0];
+  if (!pick) return;
+  // The largest tournament the fund can pay for (GDD v1.53); with none, the settling rules decide.
+  const { sizes } = championshipSnapshot(step.state, world);
+  for (const { size } of sizes)
+    if (attempt(step, world, { type: "pickHost", countryId: pick, size })) return;
 }
 
 /**
@@ -654,6 +702,7 @@ function builderTurn(state: GameState, world: World, options: BotOptions): BotSt
   signDeals(step, world);
   negotiate(step, world, AGREEMENT_RISK.builder, BUILDER_CAP_WORTH);
   runChampionship(step, world);
+  runBudget(step, world, reserves(step.state, world, BUILDER_RESERVE_BAILOUTS).fund);
   setBotDials(step, world, options.dials ?? BOT_DIALS.builder);
   const best = bestSide((nodeId) => nodeValue(step.state, world, nodeId));
   answerForks(step, world, (sides, forkId) => {
@@ -711,6 +760,7 @@ function anchorTurtleTurn(state: GameState, world: World): BotStep {
   signDeals(step, world);
   negotiate(step, world, AGREEMENT_RISK.anchorTurtle);
   runChampionship(step, world);
+  runBudget(step, world, reserves(step.state, world, BUILDER_RESERVE_BAILOUTS).fund);
   setBotDials(step, world, BOT_DIALS["anchor-turtle"]);
   answerForks(
     step,
@@ -747,6 +797,7 @@ function mediaRushTurn(state: GameState, world: World): BotStep {
   signDeals(step, world);
   negotiate(step, world, AGREEMENT_RISK.mediaRush);
   runChampionship(step, world);
+  runBudget(step, world, reserves(step.state, world, BUILDER_RESERVE_BAILOUTS).fund);
   setBotDials(step, world, BOT_DIALS["media-rush"]);
   answerForks(
     step,

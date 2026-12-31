@@ -47,7 +47,13 @@ export interface LensView {
   listed: string[];
 }
 
-const TROUBLE_GLYPHS = { money: "$", fans: "♥", resentment: "⌂", recovering: "↑" } as const;
+const TROUBLE_GLYPHS = {
+  unpaid: "!",
+  money: "$",
+  fans: "♥",
+  resentment: "⌂",
+  recovering: "↑",
+} as const;
 export const FOCUS_GLYPH = "★";
 
 const band = (value: number, bands: readonly number[]) =>
@@ -90,7 +96,7 @@ export const routeColor = (route: SpreadRoute | "local") => `--lens-${route}`;
 
 export const leagueProfit = (league: LeagueSnapshot) =>
   league.revenuePerQuarter - league.runningCostPerQuarter;
-export const fundIncome = (league: LeagueSnapshot) => league.fund.dues + league.fund.levy;
+export const fundIncome = (league: LeagueSnapshot) => league.fund.dues;
 export const savingsFull = (league: LeagueSnapshot) =>
   league.cash >= mapSettings.lenses.finances.fullShare * league.reserve;
 /** Quarters until the league's savings fill at today's profit, or null if they are full or not filling. */
@@ -99,17 +105,9 @@ export function quartersToFull(league: LeagueSnapshot): number | null {
   if (savingsFull(league) || profit <= 0) return null;
   return Math.ceil((league.reserve - league.cash) / profit);
 }
-/** What every league pays the fund a quarter, by source. */
-export function fundTotals(snapshot: TurnSnapshot): { dues: number; levy: number; total: number } {
-  let dues = 0;
-  let levy = 0;
-  for (const { league } of snapshot.countries)
-    if (league) {
-      dues += league.fund.dues;
-      levy += league.fund.levy;
-    }
-  return { dues, levy, total: dues + levy };
-}
+/** What every league pays the fund a quarter. */
+export const fundTotal = (snapshot: TurnSnapshot): number =>
+  snapshot.countries.reduce((sum, { league }) => sum + (league ? fundIncome(league) : 0), 0);
 
 export const barelyReached = (country: CountrySnapshot) =>
   country.spread.level < mapSettings.lenses.spread.barely;
@@ -245,7 +243,7 @@ export function lensView(id: KeyLensId, snapshot: TurnSnapshot, sportId = "playe
   const counts = new Map<string, number>();
   const badges = new Map<string, LensBadge>();
   const rings = new Set<string>();
-  const total = id === "finances" ? fundTotals(snapshot).total : 0;
+  const total = id === "finances" ? fundTotal(snapshot) : 0;
   for (const country of snapshot.countries) {
     const placed: Placed =
       id === "health"

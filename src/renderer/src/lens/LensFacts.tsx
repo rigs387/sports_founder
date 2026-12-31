@@ -11,7 +11,7 @@ import {
   fitBand,
   fitDiscovered,
   fundIncome,
-  fundTotals,
+  fundTotal,
   type KeyLensId,
   leagueProfit,
   namedSources,
@@ -109,6 +109,7 @@ function HealthFacts({ country, snapshot, names }: Props) {
           cash: t("format.money", { value: league.cash }),
         })}
       </small>
+      {reason === "unpaid" && <p>{t("lens.health.unpaid")}</p>}
       {reason === "money" && (
         <p>
           {t("lens.health.money", {
@@ -188,7 +189,7 @@ function FinanceFacts({ country, snapshot }: Props) {
   const { league } = country;
   if (!league) return <p>{t("lens.noLeague")}</p>;
   const pays = fundIncome(league);
-  const { total } = fundTotals(snapshot);
+  const total = fundTotal(snapshot);
   const filled = league.reserve > 0 ? Math.max(0, Math.min(1, league.cash / league.reserve)) : 1;
   const quarters = quartersToFull(league);
   return (
@@ -209,7 +210,7 @@ function FinanceFacts({ country, snapshot }: Props) {
       </small>
       <p>
         {savingsFull(league)
-          ? t(league.fund.levy > 0 ? "lens.finances.full" : "lens.finances.fullIdle")
+          ? t("lens.finances.full")
           : quarters !== null
             ? t("lens.finances.fills", { time: duration(quarters) })
             : t("lens.finances.shrinking")}

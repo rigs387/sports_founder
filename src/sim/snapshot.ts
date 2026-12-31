@@ -1,6 +1,7 @@
 import type { NodeEffect } from "../content";
 import { focusCostFromExposure } from "./actions";
 import { type AgreementSnapshot, agreementSnapshot } from "./agreement";
+import { type BudgetSnapshot, budgetSnapshot } from "./budget";
 import { offseasonOpen, turnLengthQuarters, turnsFor, yearOfQuarter } from "./calendar";
 import { type CultureSnapshot, cultureSnapshot } from "./culture";
 import { leagueIncomePerQuarter } from "./deals";
@@ -112,8 +113,8 @@ export interface LeagueSnapshot {
   reserve: number;
   /** What a quarter at today's income and costs would pay out to the clubs. */
   paidOutPerQuarter: number;
-  /** What it pays the federation fund a quarter: dues, and the levy on that payout. */
-  fund: { dues: number; levy: number };
+  /** What it pays the federation fund a quarter. */
+  fund: { dues: number };
   /** Why it is in trouble or worth watching (GDD v1.48, the league health lens). */
   trouble: LeagueTrouble;
   /** The venue (GDD v1.30): capacity caps the gate only at the seat. */
@@ -324,6 +325,8 @@ export interface TurnSnapshot {
   directionYears: number;
   /** The federation fund (GDD v1.44): its cash and what came in last turn, by source. */
   federation: FederationState & { duesShare: number };
+  /** How the fund spends its income (GDD v1.53). */
+  budget: BudgetSnapshot;
   offseasonOpen: boolean;
   tierTrack: TierTrackSnapshot;
   focus: (string | null)[];
@@ -648,7 +651,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
             lastFlowPerQuarter: league.lastFlowPerQuarter,
             reserve,
             paidOutPerQuarter: paidOut,
-            fund: { dues: costs.dues, levy: world.config.federation.payoutLevyShare * paidOut },
+            fund: { dues: costs.dues },
             trouble: leagueTrouble(state, world, country.id, league, income - costs.total),
             venue: {
               level: league.venue.level,
@@ -692,6 +695,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
     dollarsPerCash: world.config.money.dollarsPerCash,
     directionYears: world.config.standings.directionYears,
     federation: { ...state.federation, duesShare: world.config.federation.duesShare },
+    budget: budgetSnapshot(state, world),
     bulkPromotions: offseasonOpen(state)
       ? LEAGUE_TIERS.slice(1)
           .map((to) => ({ to, countryIds: bulkPromotable(state, world, to) }))

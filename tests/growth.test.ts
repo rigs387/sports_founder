@@ -201,7 +201,15 @@ describe("each growth node effect changes what it names by the configured amount
     const w = quiet(treeWorld([{ type: "formationThresholdReduction", amount: 0.5 }]), "none");
     const index = countryIndex(w, "czechia");
     const between = Math.ceil(formationThreshold(w, index, []) * 0.75);
-    const state = withPlayerFans(createCampaign(w, setupFor(1, ANCHOR)), w, "czechia", 0, between);
+    // Money set aside for new leagues, so the fund founds one as soon as there are fans for it.
+    const start = createCampaign(w, setupFor(1, ANCHOR));
+    const state = withPlayerFans(
+      { ...start, budget: { ...start.budget, leagueCash: 1e9 } },
+      w,
+      "czechia",
+      0,
+      between,
+    );
     expect(stepQuarter(state, w).countries[index]?.league).toBeNull();
     expect(stepQuarter(owning(state), w).countries[index]?.league?.tier).toBe("amateur");
   });
@@ -209,8 +217,8 @@ describe("each growth node effect changes what it names by the configured amount
   it("cold-launch cost: the premium above the exposed cost shrinks; an exposed push is unchanged", () => {
     const w = treeWorld([{ type: "coldLaunchCostReduction", amount: 0.5 }]);
     const state = createCampaign(w, setupFor(1, ANCHOR));
-    // Quarters of the country's Amateur running cost (GDD v1.44).
-    const unit = (id: string) => marketPrice(w, countryIndex(w, id), 1);
+    // Quarters of the running cost of the country's league (GDD v1.53).
+    const unit = (id: string) => marketPrice(state, w, countryIndex(w, id), 1);
     const coldLaunchCost = w.config.focus.coldLaunchQuarters * unit("tuvalu");
     const exposedCost = w.config.focus.exposedQuarters * unit("tuvalu");
     // Far-off Tuvalu has only a trickle of exposure: its push is all but a cold launch.

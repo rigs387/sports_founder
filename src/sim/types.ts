@@ -812,6 +812,16 @@ export type Landmark =
       clubId: number;
       signed: boolean;
     }
+  /** A young league went without the fund's support for the first quarter (GDD v1.53). */
+  | { kind: "supportCut"; turn: number; quarter: number; countryId: string }
+  /** The next World Championship was called off (GDD v1.53); the country is the seat's. */
+  | {
+      kind: "championshipCalledOff";
+      turn: number;
+      quarter: number;
+      countryId: string;
+      season: number;
+    }
   /** The player founded the World Championship (GDD v1.37); the country is the seat's. */
   | { kind: "championshipFounded"; turn: number; quarter: number; countryId: string }
   /**
@@ -1246,6 +1256,8 @@ export interface GameState {
   resentment: ResentmentState;
   /** The federation fund (GDD v1.44, tech plan 2.35). */
   federation: FederationState;
+  /** How the fund spends its income (GDD v1.53, tech plan 2.45). */
+  budget: BudgetState;
   /** Reversals running now (GDD v1.49, tech plan 2.40). */
   reversals: ReversalsState;
   /** Personal stories, running and finished (GDD v1.49, tech plan 2.40 step 6). */
@@ -1580,11 +1592,35 @@ export interface FederationState {
   last: FederationFlows;
 }
 
+/** How the fund orders countries for new leagues and for support (GDD v1.53). */
+export const LEAGUE_ORDERS = ["cheapest", "fans", "value"] as const;
+export type LeagueOrder = (typeof LEAGUE_ORDERS)[number];
+/** The world program's levels, lowest first (GDD v1.53). */
+export const PROGRAM_LEVELS = ["bare", "standard", "generous"] as const;
+export type ProgramLevel = (typeof PROGRAM_LEVELS)[number];
+
+/** The fund's budget (GDD v1.53): the player's choices and the money set aside. */
+export interface BudgetState {
+  order: LeagueOrder;
+  /** Countries pinned to the top of the order, first pinned first. */
+  pins: string[];
+  program: ProgramLevel;
+  /** The program level the last quarter paid for; null before the program opens. */
+  programPaid: ProgramLevel | null;
+  /** The last quarter could not pay for the level chosen; cleared when the player sets a level. */
+  programShort: boolean;
+  /** Set aside for the next World Championship and for new leagues, apart from the fund's cash. */
+  championshipCash: number;
+  leagueCash: number;
+  /** Young leagues that went without support, and for how many quarters in a row. */
+  unpaid: { countryId: string; quarters: number }[];
+  /** Sent back to the leagues over the last turn (the savings limit). */
+  returned: number;
+}
+
 export interface FederationFlows {
   /** Every league's dues: a share of its income. */
   dues: number;
-  /** The share of league payouts that goes to the fund. */
-  levy: number;
   /** The fund's share of a World Championship played. */
   championship: number;
 }
@@ -1693,13 +1729,21 @@ export interface WorldChampionshipState {
   /** The flagship season whose end the next tournament is played at; null until founded. */
   nextSeason: number | null;
   /** Countries bidding to host the next tournament, in the order drawn; empty once one is chosen. */
-  bids: string[];
+  bids: ChampionshipBid[];
   /** The next tournament's host, once chosen. */
   hostId: string | null;
+  /** How many teams the next tournament takes, once its host is chosen (GDD v1.53). */
+  size: number | null;
   /** Past tournaments, oldest first. */
   tournaments: ChampionshipTournament[];
   /** What past tournaments still do to fans where their teams came from. */
   lifts: ChampionshipLift[];
+}
+
+/** A country's offer to host (GDD v1.53): what its league would pay toward the bill. */
+export interface ChampionshipBid {
+  countryId: string;
+  cash: number;
 }
 
 /** A national team as a tournament recorded it: its seed and the players it was built from. */

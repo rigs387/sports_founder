@@ -189,6 +189,12 @@ export function demoteHardcore(fans: SportFans, share: number): SportFans {
   return { sportId: fans.sportId, casual: fans.casual + moved, hardcore: fans.hardcore - moved };
 }
 
+/** Loses `share` of casual fans: they go back to not caring about the sport. */
+export function demoteCasual(fans: SportFans, share: number): SportFans {
+  const lost = Math.floor(fans.casual * share);
+  return lost > 0 ? { ...fans, casual: fans.casual - lost } : fans;
+}
+
 export interface PromotionTerms {
   to: LeagueTierId;
   hardcoreNeeded: number;
@@ -246,14 +252,15 @@ export interface QuarterLeagueResult {
 }
 
 /**
- * One quarter of league business in a country, after its fans have moved: a league forms when
- * hardcore fans cross the threshold; an existing league earns revenue and pays running costs.
+ * One quarter of league business in a country, after its fans have moved: an existing league earns
+ * revenue and pays running costs; the anchor's league forms when hardcore fans cross the
+ * threshold. Every other league is founded by the federation fund (GDD v1.53, src/sim/budget.ts).
  */
 export function stepLeagueQuarter(
   country: CountryState,
   countryIndex: number,
   world: World,
-  state: Pick<GameState, "turn" | "ppTier" | "growthNodes" | "growth">,
+  state: Pick<GameState, "turn" | "ppTier" | "growthNodes" | "growth" | "anchorCountryId">,
   quarter: number,
   /** The league's income this quarter (leagueIncomePerQuarter in src/sim/deals.ts). */
   income: number,
@@ -266,7 +273,8 @@ export function stepLeagueQuarter(
   if (!fans) throw new Error(`No player fans in "${country.countryId}"`);
 
   if (country.league === null) {
-    if (quarter < country.formationReadyQuarter) return { country, landmark: null, paidOut: 0 };
+    if (country.countryId !== state.anchorCountryId || quarter < country.formationReadyQuarter)
+      return { country, landmark: null, paidOut: 0 };
     if (fans.hardcore < formationThreshold(world, countryIndex, state)) {
       return { country, landmark: null, paidOut: 0 };
     }
@@ -387,12 +395,19 @@ export function evaluateLeagues(
       hardcoreRatePerQuarter: (fans.hardcore - league.hardcoreAtLastEval) / base / quarters,
     };
     const severity = targetSeverity(signals, world.config);
+    // A young league the fund stopped carrying never recovers unpaid, and falls a rung each
+    // `rungQuarters` (GDD v1.53).
+    const unpaid = end.budget.unpaid.find((entry) => entry.countryId === country.countryId);
+    const rung = HEALTH_LEVELS.indexOf(prior.health);
+    const { rungQuarters } = world.config.federation.support;
     // Anchor resentment drags the anchor league down the ladder (GDD v1.40).
     const step = stepHealth(
       prior.health,
       country.countryId === start.anchorCountryId
         ? draggedSeverity(severity, end.resentment.value, world)
-        : severity,
+        : unpaid
+          ? Math.max(severity, unpaid.quarters % rungQuarters === 0 ? rung + 1 : rung)
+          : severity,
     );
     const evaluated: LeagueState = {
       ...league,

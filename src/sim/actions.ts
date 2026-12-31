@@ -1,5 +1,13 @@
 import { AXIS_IDS, GENOME_AXES, type GrowthCategory, type TicketStance } from "../content";
 import { agreementBlocker, proposeAgreement } from "./agreement";
+import {
+  foundLeague,
+  foundLeagueBlocker,
+  pinLeague,
+  programBlocker,
+  setLeagueOrder,
+  setWorldProgram,
+} from "./budget";
 import { offseasonOpen } from "./calendar";
 import {
   betrayGround,
@@ -43,13 +51,19 @@ import {
   type AgreementTerms,
   type AxisId,
   type GameState,
+  LEAGUE_ORDERS,
   LEAGUE_TIERS,
+  type LeagueOrder,
   type LeagueTierId,
   PLAYER_INDEX,
+  PROGRAM_LEVELS,
+  type ProgramLevel,
   type World,
 } from "./types";
 import { buildVenue, venueBlocker } from "./venue-actions";
 import {
+  callOff,
+  callOffBlocker,
   foundBlocker,
   foundChampionship,
   foundingPrice,
@@ -115,7 +129,15 @@ export type Action =
   | { type: "nameTrophy"; name: string }
   | { type: "renameTrophy"; name: string }
   | { type: "foundChampionship"; name: string }
-  | { type: "pickHost"; countryId: string }
+  /** The next World Championship's host and how many teams it takes (GDD v1.53). */
+  | { type: "pickHost"; countryId: string; size: number }
+  | { type: "callOffChampionship" }
+  /** The fund's budget (GDD v1.53): who gets a league first, pins, and the world program. */
+  | { type: "setLeagueOrder"; order: LeagueOrder }
+  | { type: "pinLeague"; countryId: string; pinned: boolean }
+  /** Found a waiting country's league now, out of the fund's own cash (GDD v1.53). */
+  | { type: "foundLeague"; countryId: string }
+  | { type: "setWorldProgram"; level: ProgramLevel }
   | { type: "signDeal"; offerId: number }
   | { type: "buildVenue" }
   | { type: "buildYouth"; countryId: string }
@@ -135,8 +157,8 @@ export class IllegalActionError extends Error {
 }
 
 /**
- * The fund's price for pointing a focus slot at a country (GDD v1.44 item 12): quarters of that
- * country's Amateur running cost. A cold launch (no exposure) costs the most; existing organic exposure makes it cheaper, down to
+ * The fund's price for pointing a focus slot at a country (GDD v1.44 item 12): quarters of the
+ * running cost of that country's league (Amateur where there is none). A cold launch (no exposure) costs the most; existing organic exposure makes it cheaper, down to
  * exposedQuarters once exposure reaches costSaturationExposure. The cold-launch premium (the part
  * above exposedQuarters) is scaled by the growth tree's factor in that country.
  */
@@ -152,7 +174,7 @@ export function focusCostFromExposure(
   const quarters =
     focus.exposedQuarters +
     (focus.coldLaunchQuarters - focus.exposedQuarters) * (1 - level) * premium;
-  return marketPrice(world, countryIndex, quarters);
+  return marketPrice(state, world, countryIndex, quarters);
 }
 
 export function focusCost(state: GameState, world: World, countryId: string): number {
@@ -263,8 +285,49 @@ export function checkAction(state: GameState, world: World, action: Action): str
         return null;
     }
   }
+  if (action.type === "callOffChampionship") {
+    switch (callOffBlocker(state)) {
+      case "none":
+        return "no World Championship is waiting for a host";
+      case "chosen":
+        return "the next World Championship already has its host";
+      case "window":
+        return "a World Championship can only be called off in the offseason";
+      case null:
+        return null;
+    }
+  }
+  if (action.type === "setLeagueOrder")
+    return LEAGUE_ORDERS.includes(action.order) ? null : `unknown order "${action.order}"`;
+  if (action.type === "foundLeague") {
+    switch (foundLeagueBlocker(state, world, action.countryId)) {
+      case "waiting":
+        return `"${action.countryId}" is not waiting for a league`;
+      case "fund":
+        return "the federation fund cannot pay for a league there";
+      case null:
+        return null;
+    }
+  }
+  if (action.type === "pinLeague") {
+    if (countryIndexOf(world, action.countryId) < 0) return `unknown country "${action.countryId}"`;
+    return state.budget.pins.includes(action.countryId) === action.pinned
+      ? `"${action.countryId}" is ${action.pinned ? "already" : "not"} pinned`
+      : null;
+  }
+  if (action.type === "setWorldProgram") {
+    if (!PROGRAM_LEVELS.includes(action.level)) return `unknown program level "${action.level}"`;
+    switch (programBlocker(state, world)) {
+      case "tier":
+        return "the world program has not started";
+      case "window":
+        return "the world program can only be changed in the offseason";
+      case null:
+        return null;
+    }
+  }
   if (action.type === "pickHost") {
-    switch (hostBlocker(state, action.countryId)) {
+    switch (hostBlocker(state, world, action.countryId, action.size)) {
       case "none":
         return "no bids to host the World Championship are on the table";
       case "window":
@@ -273,6 +336,10 @@ export function checkAction(state: GameState, world: World, action: Action): str
         return "the next World Championship already has its host";
       case "bidder":
         return `"${action.countryId}" did not bid to host`;
+      case "size":
+        return `a tournament of ${action.size} teams cannot be played`;
+      case "fund":
+        return "the federation fund cannot pay its share of the tournament";
       case null:
         return null;
     }
@@ -552,7 +619,17 @@ function applyLegal(state: GameState, world: World, action: Action): GameState {
     case "foundChampionship":
       return foundChampionship(state, world, action.name);
     case "pickHost":
-      return pickHost(state, action.countryId);
+      return pickHost(state, world, action.countryId, action.size);
+    case "callOffChampionship":
+      return callOff(state, world);
+    case "setLeagueOrder":
+      return setLeagueOrder(state, action.order);
+    case "foundLeague":
+      return foundLeague(state, world, action.countryId);
+    case "pinLeague":
+      return pinLeague(state, action.countryId, action.pinned);
+    case "setWorldProgram":
+      return setWorldProgram(state, action.level);
     case "backStar":
       return backStar(state, world, action.playerId);
     case "signDeal": {

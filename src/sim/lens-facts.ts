@@ -9,7 +9,7 @@ import type { AxisId, GameState, LeagueState, World } from "./types";
 // nothing here moves the simulation.
 
 /** Why a league is in trouble or worth watching. */
-export type TroubleReason = "money" | "fans" | "resentment" | "recovering";
+export type TroubleReason = "unpaid" | "money" | "fans" | "resentment" | "recovering";
 
 export interface LeagueTrouble {
   /** Null on a Healthy league with nothing to watch. */
@@ -38,7 +38,9 @@ export function leagueTrouble(
   const limit = hardcoreFallingRate * (healthy ? watchShare : 1);
   const flow = healthy ? flowNow : (league.lastFlowPerQuarter ?? flowNow);
   let reason: TroubleReason | null = null;
-  if (flow < 0) reason = "money";
+  // The fund stopped carrying it (GDD v1.53): nothing else it does can make it well.
+  if (state.budget.unpaid.some((entry) => entry.countryId === countryId)) reason = "unpaid";
+  else if (flow < 0) reason = "money";
   else if (hardcoreRate < -limit) reason = "fans";
   else if (countryId === state.anchorCountryId && resentmentDrag(state.resentment.value, world) > 0)
     reason = "resentment";

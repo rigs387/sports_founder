@@ -198,7 +198,7 @@ export async function verifyRecap(
     // A quiet turn: its windows open at once.
     await load("recap-quiet.sfsave");
     await next("done");
-    await wait(`!!document.querySelector('[data-testid="event-popup"]')`);
+    await wait(`!!${WINDOW}`);
     const quiet = await line();
     check(quiet.includes("No turning points"), `A quiet turn says so: ${quiet}`);
     await screenshot("83-recap-quiet-window.png");

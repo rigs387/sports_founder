@@ -1,5 +1,6 @@
 import { genomeSchema } from "../content";
 import { newAgreement } from "./agreement";
+import { newBudget } from "./budget";
 import { tierEntry } from "./calendar";
 import { newCulture } from "./culture";
 import { newDirectors } from "./directors";
@@ -103,6 +104,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     | "directors"
     | "resentment"
     | "federation"
+    | "budget"
     | "reversals"
     | "lifeStories"
     | "fanVoices"
@@ -164,6 +166,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
       world,
       world.countries.findIndex((country) => country.id === setup.anchorCountryId),
     ),
+    budget: newBudget(),
     reversals: newReversals(setup.seed),
     lifeStories: newLifeStories(setup.seed),
     fanVoices: newFanVoices(setup.seed),

@@ -1,12 +1,13 @@
 import { offseasonOpen, QUARTERS_PER_YEAR, yearOfQuarter } from "./calendar";
+import { leagueIncomePerQuarter } from "./deals";
 import { fundPrice, pay, payFederation } from "./federation";
 import { tidyName } from "./identity";
-import { runningCostPerQuarter } from "./leagues";
+import { demoteCasual, runningCostPerQuarter } from "./leagues";
 import { type NationalTeam, nationalTeams } from "./national-teams";
-import { ppPrice } from "./prices";
 import { landmarks } from "./records";
 import { createRngState, nextFloat, type Rng, restoreRng, saveRng } from "./rng";
 import {
+  type ChampionshipBid,
   type ChampionshipLift,
   type ChampionshipMatch,
   type ChampionshipTournament,
@@ -23,6 +24,10 @@ import {
 // The calendar runs on flagship seasons: a tournament is played when a season ends. The one
 // founded in an offseason is played after the season about to start, then every `everySeasons`.
 // Countries bid in the offseason before, and the player picks the host there.
+//
+// Staging one costs money (GDD v1.53): `billQuarters` of the running costs of the leagues that
+// enter, less what the host's league bid. The fund pays when the host is picked, from what the
+// budget set aside first. The player picks the size with the host, or calls the tournament off.
 
 const CHAMPIONSHIP_STREAM = 0x1f83_d9ab;
 
@@ -33,8 +38,81 @@ export function newWorldChampionship(seed: number): WorldChampionshipState {
     nextSeason: null,
     bids: [],
     hostId: null,
+    size: null,
     tournaments: [],
     lifts: [],
+  };
+}
+
+/** The sizes a tournament can take now, largest first: those configured that enough teams fill. */
+export function fieldSizes(teams: number, world: World): number[] {
+  const sizes = world.config.worldChampionship.fieldSizes
+    .filter((size) => size <= teams)
+    .sort((a, b) => b - a);
+  if (sizes.length > 0) return sizes;
+  return teams >= 2 ? [2 ** Math.floor(Math.log2(teams))] : [];
+}
+
+/** What staging a tournament of the strongest `size` teams costs, before any bid. */
+export function stagingPrice(
+  state: GameState,
+  world: World,
+  size: number,
+  teams: readonly NationalTeam[] = nationalTeams(state, world),
+): number {
+  const entering = new Set(teams.slice(0, size).map((team) => team.countryId));
+  let cost = 0;
+  state.countries.forEach((country, index) => {
+    if (country.league && entering.has(country.countryId))
+      cost += runningCostPerQuarter(world, index, country.league.tier, state);
+  });
+  return world.config.worldChampionship.billQuarters * cost;
+}
+
+/** What a bid takes off the bill at a price: never more than `offers.maxShare` of it. */
+export function bidWorth(world: World, price: number, cash: number): number {
+  return Math.min(cash, world.config.worldChampionship.offers.maxShare * price);
+}
+
+/** The most a country's league can offer: quarters of its income, never more than its cash. */
+function bestOffer(state: GameState, world: World, index: number): number {
+  const country = state.countries[index];
+  if (!country?.league) return 0;
+  const income = leagueIncomePerQuarter(state, world, index, country);
+  return Math.max(
+    0,
+    Math.min(country.league.cash, world.config.worldChampionship.offers.incomeQuarters * income),
+  );
+}
+
+/** The money the fund can stage a tournament with: set aside for it, then its cash. */
+export function stagingPurse(state: Pick<GameState, "budget" | "federation">): number {
+  return state.budget.championshipCash + state.federation.cash;
+}
+
+/**
+ * The next tournament's bill still to be paid, at the largest size, and the quarters until its
+ * bids arrive; null before founding or once the coming one is paid for and the next unknown.
+ */
+export function championshipBill(
+  state: GameState,
+  world: World,
+): { price: number; quarters: number } | null {
+  const { founded, nextSeason, hostId } = state.worldChampionship;
+  if (founded === null || nextSeason === null) return null;
+  const teams = nationalTeams(state, world);
+  const size = fieldSizes(teams.length, world)[0];
+  if (size === undefined) return null;
+  const seasons =
+    nextSeason -
+    state.flagship.season +
+    (hostId === null ? 0 : world.config.worldChampionship.everySeasons);
+  const season = state.flagship.offseason
+    ? 0
+    : Math.max(0, state.flagship.seasonQuarters - state.flagship.quartersPlayed);
+  return {
+    price: stagingPrice(state, world, size, teams),
+    quarters: Math.max(0, (seasons - 1) * QUARTERS_PER_YEAR + season),
   };
 }
 
@@ -77,26 +155,35 @@ function wealthiest(world: World, countryIds: readonly string[]): string | undef
 
 /**
  * The bids for the next tournament (GDD v1.37): a few countries with a league, drawn without
- * repeats by wealth (bidWealthBase ^ wealth level), never the last host. Fewer if few have leagues.
+ * repeats by wealth (bidWealthBase ^ wealth level), never the last host. Each offers part of its
+ * league's income (GDD v1.53), and only one that can cover `offers.minShare` of the full price may
+ * bid; where none can, the best offers there are come forward.
  */
 function drawBids(state: GameState, world: World): GameState {
   const championship = state.worldChampionship;
   const rules = world.config.worldChampionship;
   const rng = restoreRng(championship.rng);
   const lastHost = championship.tournaments.at(-1)?.hostId;
-  const pool = state.countries.flatMap((country, index) =>
+  const teams = nationalTeams(state, world);
+  const price = stagingPrice(state, world, fieldSizes(teams.length, world)[0] ?? 0, teams);
+  const least = rules.offers.minShare * price;
+  const able = state.countries.flatMap((country, index) =>
     country.league && country.countryId !== lastHost
       ? [
           {
             countryId: country.countryId,
             weight: rules.bidWealthBase ** (world.derived[index]?.wealthLevel ?? 0),
+            best: bestOffer(state, world, index),
           },
         ]
       : [],
   );
+  const covering = able.filter((entry) => entry.best >= least);
+  const pool =
+    covering.length > 0 ? covering : able.sort((a, b) => b.best - a.best).slice(0, rules.bids.min);
   const wanted =
     rules.bids.min + Math.floor(nextFloat(rng) * (rules.bids.max - rules.bids.min + 1));
-  const bids: string[] = [];
+  const bids: ChampionshipBid[] = [];
   while (bids.length < wanted && pool.length > 0) {
     let roll = nextFloat(rng) * pool.reduce((sum, entry) => sum + entry.weight, 0);
     let pick = pool.length - 1;
@@ -108,7 +195,13 @@ function drawBids(state: GameState, world: World): GameState {
       }
     }
     const [chosen] = pool.splice(pick, 1);
-    if (chosen) bids.push(chosen.countryId);
+    if (!chosen) continue;
+    const { minRoll } = rules.offers;
+    const offer = chosen.best * (minRoll + (1 - minRoll) * nextFloat(rng));
+    bids.push({
+      countryId: chosen.countryId,
+      cash: Math.min(chosen.best, Math.max(least, offer)),
+    });
   }
   return { ...state, worldChampionship: { ...championship, rng: saveRng(rng), bids } };
 }
@@ -150,20 +243,48 @@ export function foundChampionship(state: GameState, world: World, name: string):
 }
 
 /** Why a country cannot be picked as host now, or null when it can. */
-export type HostBlocker = "none" | "window" | "chosen" | "bidder";
-export function hostBlocker(state: GameState, countryId: string): HostBlocker | null {
+export type HostBlocker = "none" | "window" | "chosen" | "bidder" | "size" | "fund";
+export function hostBlocker(
+  state: GameState,
+  world: World,
+  countryId: string,
+  size: number,
+): HostBlocker | null {
   const championship = state.worldChampionship;
   if (championship.founded === null) return "none";
   if (championship.hostId !== null) return "chosen";
   if (championship.bids.length === 0) return "none";
   if (!offseasonOpen(state)) return "window";
-  return championship.bids.includes(countryId) ? null : "bidder";
+  const bid = championship.bids.find((entry) => entry.countryId === countryId);
+  if (!bid) return "bidder";
+  const teams = nationalTeams(state, world);
+  if (!fieldSizes(teams.length, world).includes(size)) return "size";
+  const price = stagingPrice(state, world, size, teams);
+  return stagingPurse(state) < price - bidWorth(world, price, bid.cash) ? "fund" : null;
 }
 
-function setHost(state: GameState, countryId: string, picked: boolean): GameState {
+/** Sets the host and pays the bill: the host's league its bid, the fund the rest. */
+function setHost(
+  state: GameState,
+  world: World,
+  bid: ChampionshipBid,
+  size: number,
+  picked: boolean,
+): GameState {
+  const { countryId } = bid;
+  const price = stagingPrice(state, world, size);
+  const share = bidWorth(world, price, bid.cash);
+  const saved = Math.min(state.budget.championshipCash, price - share);
+  const paid = pay(state, "fund", price - share - saved);
   return {
-    ...state,
-    worldChampionship: { ...state.worldChampionship, hostId: countryId, bids: [] },
+    ...paid,
+    budget: { ...paid.budget, championshipCash: paid.budget.championshipCash - saved },
+    countries: paid.countries.map((country) =>
+      country.countryId === countryId && country.league
+        ? { ...country, league: { ...country.league, cash: country.league.cash - share } }
+        : country,
+    ),
+    worldChampionship: { ...state.worldChampionship, hostId: countryId, size, bids: [] },
     landmarks: [
       ...state.landmarks,
       landmarks.championshipHost(
@@ -177,21 +298,103 @@ function setHost(state: GameState, countryId: string, picked: boolean): GameStat
   };
 }
 
-/** The player picks the host from the bids (checked by the caller). The pick is final. */
-export function pickHost(state: GameState, countryId: string): GameState {
-  return setHost(state, countryId, true);
+/** The player picks the host and the size (checked by the caller). The pick is final. */
+export function pickHost(
+  state: GameState,
+  world: World,
+  countryId: string,
+  size: number,
+): GameState {
+  const bid = state.worldChampionship.bids.find((entry) => entry.countryId === countryId);
+  return bid ? setHost(state, world, bid, size, true) : state;
+}
+
+/** The largest tournament the fund can stage on a bid, or null when it cannot stage any. */
+function largestAffordable(state: GameState, world: World, bid: ChampionshipBid): number | null {
+  const teams = nationalTeams(state, world);
+  return (
+    fieldSizes(teams.length, world).find((size) => {
+      const price = stagingPrice(state, world, size, teams);
+      return stagingPurse(state) >= price - bidWorth(world, price, bid.cash);
+    }) ?? null
+  );
+}
+
+/** What a country that did not bid would offer if a director asks for it (GDD v1.41). */
+function askedBid(state: GameState, world: World, countryId: string): ChampionshipBid {
+  const index = world.countries.findIndex((country) => country.id === countryId);
+  return (
+    state.worldChampionship.bids.find((bid) => bid.countryId === countryId) ?? {
+      countryId,
+      cash: world.config.worldChampionship.offers.minRoll * bestOffer(state, world, index),
+    }
+  );
+}
+
+/** Whether a country could host on its own league's offer: covering the least a bid must. */
+export function couldHost(state: GameState, world: World, countryId: string): boolean {
+  const bid = askedBid(state, world, countryId);
+  const size = largestAffordable(state, world, bid);
+  if (size === null) return false;
+  const full = fieldSizes(nationalTeams(state, world).length, world)[0] ?? size;
+  const { minShare } = world.config.worldChampionship.offers;
+  return bid.cash >= minShare * stagingPrice(state, world, full);
+}
+
+/** Gives a country the tournament on a director's word, at the largest size the fund can pay. */
+export function hostAsAsked(state: GameState, world: World, countryId: string): GameState {
+  const bid = askedBid(state, world, countryId);
+  const size = largestAffordable(state, world, bid);
+  return size === null ? state : setHost(state, world, bid, size, true);
+}
+
+/** Why the next tournament cannot be called off now, or null when it can (GDD v1.53). */
+export function callOffBlocker(state: GameState): "none" | "chosen" | "window" | null {
+  const { founded, hostId, bids } = state.worldChampionship;
+  if (founded === null) return "none";
+  if (hostId !== null) return "chosen";
+  if (bids.length === 0) return "none";
+  return offseasonOpen(state) ? null : "window";
+}
+
+/** Calls the next tournament off: some casual fans drift away everywhere, and it is news. */
+export function callOff(state: GameState, world: World): GameState {
+  const championship = state.worldChampionship;
+  const season = championship.nextSeason ?? state.flagship.season;
+  const { callOffCasualLoss, everySeasons } = world.config.worldChampionship;
+  return {
+    ...state,
+    countries: state.countries.map((country) => ({
+      ...country,
+      fans: country.fans.map((fans, sport) =>
+        sport === PLAYER_INDEX ? demoteCasual(fans, callOffCasualLoss) : fans,
+      ),
+    })),
+    worldChampionship: { ...championship, nextSeason: season + everySeasons, bids: [] },
+    landmarks: [
+      ...state.landmarks,
+      landmarks.championshipCalledOff(state.turn, state.quarter, state.flagship.countryId, season),
+    ],
+  };
 }
 
 /**
  * Before the offseason closes (the start of `endTurn`): bids nobody chose from go to the
- * wealthiest bidder.
+ * wealthiest bidder the fund can stage it with, at the largest size it can pay. With no money
+ * for any of them the tournament is called off.
  */
 export function settleHost(state: GameState, world: World): GameState {
   const championship = state.worldChampionship;
   if (!offseasonOpen(state) || championship.hostId !== null || championship.bids.length === 0)
     return state;
-  const host = wealthiest(world, championship.bids);
-  return host ? setHost(state, host, false) : state;
+  const payable = championship.bids.filter((bid) => largestAffordable(state, world, bid) !== null);
+  const host = wealthiest(
+    world,
+    payable.map((bid) => bid.countryId),
+  );
+  const bid = payable.find((entry) => entry.countryId === host);
+  const size = bid && largestAffordable(state, world, bid);
+  return bid && size ? setHost(state, world, bid, size, false) : callOff(state, world);
 }
 
 /** Seed positions for a knockout of `size` (a power of two): 1 meets the last, and so on. */
@@ -202,14 +405,13 @@ function seedOrder(size: number): number[] {
 }
 
 /**
- * The field (GDD v1.37): the strongest teams that fill the largest configured size, or the
- * largest power of two if too few can be fielded; the host always enters, in the weakest place.
+ * The field (GDD v1.37): the strongest teams that fill the size paid for, or the largest one that
+ * can still be fielded; the host always enters, in the weakest place.
  */
 function drawField(state: GameState, world: World, hostId: string): NationalTeam[] {
   const all = nationalTeams(state, world, hostId);
-  const sizes = [...world.config.worldChampionship.fieldSizes].sort((a, b) => b - a);
-  let size = sizes.find((candidate) => candidate <= all.length) ?? 0;
-  if (size === 0) size = all.length >= 2 ? 2 ** Math.floor(Math.log2(all.length)) : 0;
+  const paid = state.worldChampionship.size ?? Number.POSITIVE_INFINITY;
+  const size = fieldSizes(Math.min(all.length, paid), world)[0] ?? 0;
   const field = all.slice(0, size);
   const host = all.find((team) => team.countryId === hostId);
   if (size > 0 && host && !field.includes(host)) field[size - 1] = host;
@@ -397,6 +599,7 @@ export function updateChampionship(state: GameState, world: World): GameState {
         ...next.worldChampionship,
         nextSeason: due + world.config.worldChampionship.everySeasons,
         hostId: null,
+        size: null,
         bids: [],
       },
     };
@@ -428,11 +631,27 @@ export interface ChampionshipSnapshot {
   nameLimits: { min: number; max: number };
   everySeasons: number;
   nextYear: number | null;
-  /** The bids on the table, in the order they came, with each bidder's wealth level id. */
-  bids: { countryId: string; wealthLevel: string }[];
+  /**
+   * The bids on the table, in the order they came, with each bidder's wealth level id and, for each
+   * size of `sizes`, what its league pays and what is left for the fund.
+   */
+  bids: {
+    countryId: string;
+    wealthLevel: string;
+    terms: { size: number; bid: number; fund: number; blocker: HostBlocker | null }[];
+  }[];
+  /** The sizes the next tournament can take, largest first, with their bills. */
+  sizes: { size: number; price: number }[];
   /** Whether a bid can be picked now. */
   canPick: boolean;
+  /** Whether it can be called off now, and the share of casual fans that costs. */
+  canCallOff: boolean;
+  callOffCasualLoss: number;
+  /** The money there is for it: set aside first, then the fund's cash. */
+  purse: number;
   hostId: string | null;
+  /** The size paid for, once a host is set. */
+  size: number | null;
   /** Past tournaments, oldest first, with their whole brackets. */
   tournaments: ChampionshipTournament[];
 }
@@ -442,26 +661,45 @@ export function championshipSnapshot(state: GameState, world: World): Championsh
   const rules = world.config.worldChampionship;
   const { identity, wealthLevels } = world.config;
   const blocker = foundBlocker(state, world, "x".repeat(identity.nameMinLength));
+  const teams = nationalTeams(state, world);
+  const sizes = fieldSizes(teams.length, world).map((size) => ({
+    size,
+    price: stagingPrice(state, world, size, teams),
+  }));
   return {
     founded: championship.founded
       ? { name: championship.founded.name, year: championship.founded.year }
       : null,
-    teams: nationalTeams(state, world).length,
+    teams: teams.length,
     teamsNeeded: rules.foundingTeams,
     price: foundingPrice(state, world),
     blocker: blocker === "name" || blocker === "founded" ? null : blocker,
     nameLimits: { min: identity.nameMinLength, max: identity.trophyNameMaxLength },
     everySeasons: rules.everySeasons,
     nextYear: nextTournamentYear(state, world),
-    bids: championship.bids.map((countryId) => {
+    bids: championship.bids.map(({ countryId, cash }) => {
       const index = world.countries.findIndex((country) => country.id === countryId);
       return {
         countryId,
         wealthLevel: wealthLevels.levels[world.derived[index]?.wealthLevel ?? 0]?.id ?? "",
+        terms: sizes.map(({ size, price }) => {
+          const bid = bidWorth(world, price, cash);
+          return {
+            size,
+            bid,
+            fund: price - bid,
+            blocker: hostBlocker(state, world, countryId, size),
+          };
+        }),
       };
     }),
+    sizes,
     canPick: championship.bids.length > 0 && championship.hostId === null && offseasonOpen(state),
+    canCallOff: callOffBlocker(state) === null,
+    callOffCasualLoss: rules.callOffCasualLoss,
+    purse: stagingPurse(state),
     hostId: championship.hostId,
+    size: championship.size,
     tournaments: championship.tournaments,
   };
 }
@@ -481,9 +719,12 @@ export function championshipProblems(state: GameState, world: World): string[] {
   }
   if (championship.hostId !== null && championship.bids.length > 0)
     problems.push("the championship has a host and bids still on the table");
-  for (const id of [...championship.bids, ...(championship.hostId ? [championship.hostId] : [])])
+  if ((championship.hostId === null) !== (championship.size === null))
+    problems.push("the championship's size does not match its host");
+  const bidders = championship.bids.map((bid) => bid.countryId);
+  for (const id of [...bidders, ...(championship.hostId ? [championship.hostId] : [])])
     if (!known(id)) problems.push(`the championship names an unknown country "${id}"`);
-  if (new Set(championship.bids).size !== championship.bids.length)
+  if (new Set(bidders).size !== bidders.length)
     problems.push("a country bids twice for the championship");
   let last = 0;
   for (const tournament of championship.tournaments) {

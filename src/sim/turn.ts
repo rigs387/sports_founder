@@ -91,7 +91,11 @@ export function endTurn(state: GameState, world: World): GameState {
   );
   const quarters = turnLengthQuarters(start.ppTier, world.config);
   // The fund's ledger counts this turn's income (GDD v1.44).
-  let next: GameState = { ...start, federation: { ...start.federation, last: { ...NO_FLOWS } } };
+  let next: GameState = {
+    ...start,
+    federation: { ...start.federation, last: { ...NO_FLOWS } },
+    budget: { ...start.budget, returned: 0 },
+  };
   for (let i = 0; i < quarters; i += 1) next = stepQuarter(next, world, { holdOffseason: true });
 
   const evaluation = evaluateLeagues(start, next, world, quarters);

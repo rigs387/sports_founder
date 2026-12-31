@@ -461,6 +461,18 @@ export const landmarks = {
     quarter,
     countryId,
   }),
+  supportCut: (turn: number, quarter: number, countryId: string): Landmark => ({
+    kind: "supportCut",
+    turn,
+    quarter,
+    countryId,
+  }),
+  championshipCalledOff: (
+    turn: number,
+    quarter: number,
+    countryId: string,
+    season: number,
+  ): Landmark => ({ kind: "championshipCalledOff", turn, quarter, countryId, season }),
   championshipHost: (
     turn: number,
     quarter: number,

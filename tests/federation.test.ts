@@ -10,8 +10,8 @@ import {
 } from "../src/sim";
 import { countryIndex, setupFor, world } from "./helpers";
 
-// The federation fund (GDD v1.44, tech plan 2.35 step 1): seed money, every league's dues and a
-// levy on payouts. Its spending arrives in step 2.
+// The federation fund (GDD v1.44, tech plan 2.35 step 1): seed money and every league's dues. How it
+// spends is tests/budget.test.ts.
 
 const brazil = countryIndex(world, "brazil");
 const { federation } = world.config;
@@ -23,7 +23,7 @@ describe("the federation fund (tech plan 2.35 step 1)", () => {
       federation.seedQuarters * runningCostPerQuarter(world, brazil, "amateur", []),
       9,
     );
-    expect(state.federation.last).toEqual({ dues: 0, levy: 0, championship: 0 });
+    expect(state.federation.last).toEqual({ dues: 0, championship: 0 });
   });
 
   it("every league pays a share of its income as dues, a line in its costs", () => {
@@ -36,11 +36,9 @@ describe("the federation fund (tech plan 2.35 step 1)", () => {
     );
   });
 
-  it("a quarter's dues and levy reach the fund, and the ledger counts this turn only", () => {
+  it("a quarter's dues reach the fund, and the ledger counts this turn only", () => {
     const start = createCampaign(world, setupFor(3, "brazil"));
     const stepped = stepQuarter(start, world);
-    // The levy is a share of payouts; a new league is below its reserve and pays none.
-    expect(stepped.federation.last.levy).toBe(0);
     // Dues are read on the quarter's fans, after they move.
     expect(stepped.federation.last.dues).toBeGreaterThan(0);
     expect(stepped.federation.cash).toBeCloseTo(

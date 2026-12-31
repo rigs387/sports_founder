@@ -11,7 +11,9 @@ import {
   type GameState,
   hostBlocker,
   newLeague,
+  offerEvents,
   serializeSave,
+  settleHost,
   snapshot,
   yearOfQuarter,
 } from "../src/sim";
@@ -20,6 +22,7 @@ import { funded as fundedWith, invested, setupFor, world } from "./helpers";
 // The World Championship's founding, calendar and hosts (GDD v1.37, tech plan 2.23 step 5).
 
 const rules = world.config.worldChampionship;
+const brazil = world.countries.findIndex((country) => country.id === "brazil");
 
 /** The campaign with Semi-Pro leagues in `count` countries besides the seat. */
 function withTeams(state: GameState, count: number): GameState {
@@ -39,7 +42,8 @@ function withTeams(state: GameState, count: number): GameState {
 function firstOffseason(): GameState {
   let state = createCampaign(world, setupFor(7, "brazil"));
   while (!state.flagship.offseason) state = endTurn(state, world);
-  return { ...withTeams(state, rules.foundingTeams) };
+  // Enough in the fund to found it and stage its first tournament (GDD v1.53).
+  return fundedWith(withTeams(state, rules.foundingTeams), 1e9);
 }
 
 const found = (state: GameState, name = "  The   World Cup ") =>
@@ -76,16 +80,20 @@ describe("the World Championship", () => {
     expect(championship.nextSeason).toBe(ready.flagship.season);
     expect(championship.bids.length).toBeGreaterThanOrEqual(rules.bids.min);
     expect(championship.bids.length).toBeLessThanOrEqual(rules.bids.max);
-    expect(new Set(championship.bids).size).toBe(championship.bids.length);
-    for (const id of championship.bids)
-      expect(founded.countries.find((c) => c.countryId === id)?.league).not.toBeNull();
+    expect(new Set(championship.bids.map((bid) => bid.countryId)).size).toBe(
+      championship.bids.length,
+    );
+    for (const { countryId } of championship.bids)
+      expect(founded.countries.find((c) => c.countryId === countryId)?.league).not.toBeNull();
     expect(founded.landmarks.at(-1)).toMatchObject({ kind: "championshipFounded" });
     expect(founded.rng).toEqual(ready.rng);
     expect(foundBlocker(founded, world, "Another")).toBe("founded");
     const view = snapshot(founded, world).worldChampionship;
     expect(view.founded?.name).toBe("The World Cup");
     expect(view.nextYear).toBe(yearOfQuarter(ready.quarter, world.config) + 1);
-    expect(view.bids.map((bid) => bid.countryId)).toEqual(championship.bids);
+    expect(view.bids.map((bid) => bid.countryId)).toEqual(
+      championship.bids.map((bid) => bid.countryId),
+    );
     expect(view.canPick).toBe(true);
     expect(checkInvariants(founded, world)).toEqual([]);
     expect(deserializeSave(serializeSave(founded), world).worldChampionship).toEqual(championship);
@@ -104,19 +112,22 @@ describe("the World Championship", () => {
         (world.countries[index]?.population ?? 0) - (fans?.casual ?? 0) - (fans?.hardcore ?? 0)
       );
     };
-    const best = [...founded.worldChampionship.bids].sort((a, b) => room(b) - room(a))[0];
+    const best = founded.worldChampionship.bids
+      .map((bid) => bid.countryId)
+      .sort((a, b) => room(b) - room(a))[0];
     expect(step.state.worldChampionship.hostId).toBe(best);
   });
 
   it("lets the player pick a bidder as host, once", () => {
     const founded = found(ready);
-    const [first, second] = founded.worldChampionship.bids;
+    const [first, second] = founded.worldChampionship.bids.map((bid) => bid.countryId);
+    const size = snapshot(founded, world).worldChampionship.sizes[0]?.size ?? 0;
     if (!first || !second) throw new Error("too few bids");
     const outsider = founded.countries.find(
-      (c) => !founded.worldChampionship.bids.includes(c.countryId),
+      (c) => !founded.worldChampionship.bids.some((bid) => bid.countryId === c.countryId),
     );
-    expect(hostBlocker(founded, outsider?.countryId ?? "")).toBe("bidder");
-    const picked = applyAction(founded, world, { type: "pickHost", countryId: second });
+    expect(hostBlocker(founded, world, outsider?.countryId ?? "", size)).toBe("bidder");
+    const picked = applyAction(founded, world, { type: "pickHost", countryId: second, size });
     expect(picked.worldChampionship.hostId).toBe(second);
     expect(picked.worldChampionship.bids).toEqual([]);
     expect(picked.landmarks.at(-1)).toMatchObject({
@@ -125,8 +136,47 @@ describe("the World Championship", () => {
       season: ready.flagship.season,
       picked: true,
     });
-    expect(hostBlocker(picked, first)).toBe("chosen");
+    expect(hostBlocker(picked, world, first, size)).toBe("chosen");
     expect(checkInvariants(picked, world)).toEqual([]);
+  });
+
+  it("costs the entrants' running costs, less the host's bid, and can be smaller or called off (GDD v1.53)", () => {
+    const founded = found(ready);
+    const view = snapshot(founded, world).worldChampionship;
+    const price = view.sizes[0]?.price ?? 0;
+    expect(price).toBeGreaterThan(0);
+    for (const bid of view.bids) {
+      const terms = bid.terms[0];
+      expect(terms?.bid).toBeGreaterThan(0);
+      expect(terms?.bid).toBeLessThanOrEqual(rules.offers.maxShare * price + 1e-9);
+      expect((terms?.bid ?? 0) + (terms?.fund ?? 0)).toBeCloseTo(price);
+    }
+    const [bid] = view.bids;
+    if (!bid?.terms[0]) throw new Error("no bids");
+    const { size, fund } = bid.terms[0];
+    const pick = { type: "pickHost", countryId: bid.countryId, size } as const;
+    const picked = applyAction(founded, world, pick);
+    expect(founded.federation.cash - picked.federation.cash).toBeCloseTo(fund);
+    expect(picked.worldChampionship.size).toBe(size);
+    expect(hostBlocker(founded, world, bid.countryId, size + 1)).toBe("size");
+    // With no money it cannot be staged, and closing the offseason calls it off.
+    const broke = fundedWith(founded, 0);
+    expect(hostBlocker(broke, world, bid.countryId, size)).toBe("fund");
+    const off = settleHost(broke, world);
+    expect(off).toEqual(applyAction(broke, world, { type: "callOffChampionship" }));
+    expect(off.worldChampionship).toMatchObject({
+      hostId: null,
+      bids: [],
+      nextSeason: ready.flagship.season + rules.everySeasons,
+    });
+    const casual = (state: GameState) => state.countries[brazil]?.fans[0]?.casual ?? 0;
+    expect(casual(off)).toBe(casual(broke) - Math.floor(casual(broke) * rules.callOffCasualLoss));
+    expect(
+      offerEvents(off, world, 1).events.pending.some(
+        (event) => event.templateId === "championship-called-off",
+      ),
+    ).toBe(true);
+    expect(checkInvariants(off, world)).toEqual([]);
   });
 
   it("gives an unpicked tournament to the wealthiest bidder when the offseason closes", () => {
@@ -135,11 +185,11 @@ describe("the World Championship", () => {
       const index = world.countries.findIndex((country) => country.id === id);
       return world.derived[index]?.wealthLevel ?? 0;
     };
-    const top = Math.max(...founded.worldChampionship.bids.map(wealth));
+    const top = Math.max(...founded.worldChampionship.bids.map((bid) => wealth(bid.countryId)));
     const next = endTurn(founded, world);
     const host = next.worldChampionship.hostId;
     expect(host).not.toBeNull();
-    expect(founded.worldChampionship.bids).toContain(host);
+    expect(founded.worldChampionship.bids.map((bid) => bid.countryId)).toContain(host);
     expect(wealth(host ?? "")).toBe(top);
     expect(next.landmarks.find((l) => l.kind === "championshipHost")).toMatchObject({
       picked: false,
@@ -149,9 +199,10 @@ describe("the World Championship", () => {
   it("puts each tournament on record when its season ends and takes bids for the next in its offseason", () => {
     let state = found(ready);
     const firstSeason = ready.flagship.season;
-    const [pick] = state.worldChampionship.bids;
+    const pick = state.worldChampionship.bids[0]?.countryId;
+    const size = snapshot(state, world).worldChampionship.sizes[0]?.size ?? 0;
     if (!pick) throw new Error("no bids");
-    state = applyAction(state, world, { type: "pickHost", countryId: pick });
+    state = applyAction(state, world, { type: "pickHost", countryId: pick, size });
     while (state.worldChampionship.tournaments.length === 0) state = endTurn(state, world);
     expect(state.worldChampionship.tournaments).toHaveLength(1);
     expect(state.worldChampionship.tournaments[0]).toMatchObject({

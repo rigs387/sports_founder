@@ -148,7 +148,7 @@ export async function verifyRivalNews(
     await screenshot("71-country-contesting.png");
     await evaluate(`document.querySelector('.card-close')?.click()`);
 
-    // A rival news toast from the journal; play on up to three years if the history has none.
+    // A rival news toast from the journal; play on up to six years if the history has none.
     const openHistory = async () => {
       await click('[data-testid="events-open"]');
       await wait(`document.querySelector('[data-testid="event-board"]').open`);
@@ -158,7 +158,7 @@ export async function verifyRivalNews(
     const closeBoard = () => click('[data-testid="events-close"]');
     await openHistory();
     let turnsPlayed = 0;
-    while (!(await exists(NEWS)) && turnsPlayed < 12) {
+    while (!(await exists(NEWS)) && turnsPlayed < 24) {
       await closeBoard();
       const next =
         Number(
@@ -175,7 +175,7 @@ export async function verifyRivalNews(
       turnsPlayed += 1;
       await openHistory();
     }
-    if (!(await exists(NEWS))) throw new Error("No rival news in the journal after three years");
+    if (!(await exists(NEWS))) throw new Error("No rival news in the journal after six years");
     const template = await evaluate<string>(
       `document.querySelector(${JSON.stringify(NEWS)}).dataset.eventTemplate`,
     );

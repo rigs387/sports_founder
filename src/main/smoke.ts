@@ -5,6 +5,7 @@ import { app, type BrowserWindow } from "electron";
 import { verifyActions } from "./action-smoke";
 import { verifyAgreement } from "./agreement-smoke";
 import { verifyAlmanac } from "./almanac-smoke";
+import { verifyBudget } from "./budget-smoke";
 import { verifyChampionshipCard } from "./contest-smoke";
 import { verifyTraditions } from "./culture-smoke";
 import { verifyDeals } from "./deals-smoke";
@@ -209,14 +210,34 @@ async function run(
     if (errors.length) throw new Error(JSON.stringify(errors));
     return;
   }
+  if (process.env.SF_SMOKE_ONLY === "budget") {
+    const only = await verifyBudget(win, outDir, filePrompts, screenshot);
+    console.log(`[smoke] ${JSON.stringify(only)}`);
+    if (errors.length) throw new Error(JSON.stringify(errors));
+    return;
+  }
   if (process.env.SF_SMOKE_ONLY === "grouped") {
     const only = await verifyGrouped(win, outDir, filePrompts, screenshot);
     console.log(`[smoke] ${JSON.stringify(only)}`);
     if (errors.length) throw new Error(JSON.stringify(errors));
     return;
   }
+  if (process.env.SF_SMOKE_ONLY === "leagues") {
+    await waitFor((s) => s.status === "ready" && s.endTurnEnabled, "first snapshot");
+    await verifyActions(win, screenshot);
+    const only = await verifyLeagues(win, screenshot);
+    console.log(`[smoke] ${JSON.stringify(only.receipts)}`);
+    if (errors.length) throw new Error(JSON.stringify(errors));
+    return;
+  }
   if (process.env.SF_SMOKE_ONLY === "fans") {
     const only = await verifyFans(win, outDir, filePrompts, screenshot);
+    console.log(`[smoke] ${JSON.stringify(only)}`);
+    if (errors.length) throw new Error(JSON.stringify(errors));
+    return;
+  }
+  if (process.env.SF_SMOKE_ONLY === "rival-news") {
+    const only = await verifyRivalNews(win, outDir, filePrompts, screenshot);
     console.log(`[smoke] ${JSON.stringify(only)}`);
     if (errors.length) throw new Error(JSON.stringify(errors));
     return;
@@ -293,6 +314,8 @@ async function run(
   const fans = await verifyFans(win, outDir, filePrompts, screenshot);
   // Cards of one kind as one story, and a youth level lost and at risk (GDD v1.52).
   const grouped = await verifyGrouped(win, outDir, filePrompts, screenshot);
+  // The fund's budget and the World Championship's bill (GDD v1.53).
+  const budget = await verifyBudget(win, outDir, filePrompts, screenshot);
   // Rival news, direction and fights between rivals (GDD v1.47 topic 5) on the late-game save.
   const rivalNews = await verifyRivalNews(win, outDir, filePrompts, screenshot);
   const rivalLeagues = await verifyRivalLeagues(win, outDir, filePrompts, screenshot);
@@ -307,6 +330,7 @@ async function run(
     stories,
     fans,
     grouped,
+    budget,
     turnsPlayed: TURNS_TO_PLAY,
     before,
     after: current,

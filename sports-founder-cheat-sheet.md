@@ -307,14 +307,19 @@ raises a steady efficiency on the track's rates, and keeps doing so (more slowly
 Card PP rewards become investment in the card's track (sport: Grassroots; season, star, rival:
 Media; business: Institutions; tradition, hall: Culture). Every other PP price becomes money:
 the seat league pays for the flagship (backing, signings, season/star/business cards), a new
-federation fund (dues from every league's revenue from day one, payout levy, championship
+federation fund (3% dues from every league's revenue from day one, championship
 revenue, seed money) pays for the world (focus
 launches, bailouts, the championship, cards abroad). Cards can ask "how much?" (cheap out, back
 it, throw money at it; big never always wins). Unaffordable choices greyed out; amendments free.
 Prices: the fund pays by market (a launch or a card abroad costs quarters of that country's
-Amateur running cost; a bailout costs its grant; the championship costs quarters of fund
+own league's running cost (v1.53); a bailout costs its grant; founding the championship costs quarters of fund
 income); the seat league pays quarters of its running cost. Tuned to today's focus pace. The runner checks the dial is a real
 choice (best split differs by anchor and phase); if not, efficiency gets upkeep.
+The fund's budget (v1.53): it founds each league abroad and carries it until Professional or its
+country's ceiling, in an order the player sets, with pins; from tier 4 a world program keeps
+hardcore fans; savings stop at two years' income. No debt: new leagues wait, the program drops,
+then the bottom of the order loses support. Each World Championship costs a quarter of its entrants'
+running costs, less the host's bid: 32 teams, 16, or called off.
 Saves live in Saved Games\Sports Founder with a Load screen and 3 rotating autosaves. Clicking the
 top bar rank opens Standings (every sport's Fandom Score, fans, #1 countries, trend chart); the
 country panel shows each sport there and the map has a "#1 sport" view.

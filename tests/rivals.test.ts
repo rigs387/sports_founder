@@ -858,6 +858,8 @@ describe("visibility", () => {
     expect(anchor?.rivals.find((r) => r.sportId === RIVAL)?.level).toBe("entrenched");
     expect(anchor?.rivals.find((r) => r.sportId === RIVAL)?.countermoves.length).toBeGreaterThan(0);
     expect(rivalOf(state).budgetSpent).toBeGreaterThan(0);
-    expect(JSON.stringify(snap)).not.toMatch(/budget/i);
+    // The fund's budget is the player's own (GDD v1.53).
+    const { budget: _own, ...rest } = snap;
+    expect(JSON.stringify(rest)).not.toMatch(/budget/i);
   });
 });

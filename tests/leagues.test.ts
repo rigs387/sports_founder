@@ -11,7 +11,7 @@ import {
   type LeagueState,
   PLAYER_INDEX,
   runningCostPerQuarter,
-  stepLeagueQuarter,
+  stepBudget,
   stepQuarter,
   type World,
 } from "../src/sim";
@@ -96,42 +96,38 @@ describe("league formation", () => {
   const threshold = formationThreshold(world, index, []);
   const base = createCampaign(world, setupFor(1, ANCHOR));
 
+  /** The fund with plenty set aside for new leagues (GDD v1.53). */
+  const rich = (state: GameState): GameState => ({
+    ...state,
+    budget: { ...state.budget, leagueCash: 1e9 },
+  });
+  const quiet = new Array(world.countries.length).fill(0);
+
   it("does not form one fan short of the threshold, and forms exactly at it", () => {
-    const below = withCountry(base, world, OTHER, { hardcore: threshold - 1 });
-    const at = withCountry(base, world, OTHER, { hardcore: threshold });
-    const country = (s: GameState) => s.countries[index];
-    // No league yet: there is no income to count.
-    const short = stepLeagueQuarter(
-      country(below) as never,
-      index,
-      world,
-      below,
-      1,
-      0,
-      0,
-      Infinity,
-    );
-    const reached = stepLeagueQuarter(country(at) as never, index, world, at, 1, 0, 0, Infinity);
-    expect(short.country.league).toBeNull();
-    expect(short.landmark).toBeNull();
-    expect(reached.country.league?.tier).toBe("amateur");
-    expect(reached.country.league?.cash).toBeCloseTo(
+    const at = (hardcore: number) =>
+      stepBudget(rich(withCountry(base, world, OTHER, { hardcore })), world, quiet);
+    const short = at(threshold - 1);
+    const reached = at(threshold);
+    expect(short.countries[index]?.league).toBeNull();
+    expect(short.landmarks).toHaveLength(base.landmarks.length);
+    expect(reached.countries[index]?.league?.tier).toBe("amateur");
+    expect(reached.countries[index]?.league?.cash).toBeCloseTo(
       world.config.leagues.formation.startingCashQuarters *
         runningCostPerQuarter(world, index, "amateur", []),
       6,
     );
-    expect(reached.landmark).toMatchObject({
+    expect(reached.landmarks.at(-1)).toMatchObject({
       kind: "leagueFormed",
       countryId: OTHER,
       reformed: false,
     });
   });
 
-  it("in a real campaign, every quarter a league exists exactly when it existed or hardcore crossed the threshold", () => {
+  it("in a real campaign, with money for every league, one exists exactly when it existed or hardcore crossed the threshold", () => {
     let state = createCampaign(world, setupFor(3, ANCHOR));
     let formedSomewhereElse = false;
     for (let q = 0; q < 160 && state.outcome === null; q += 1) {
-      const next = stepQuarter(state, world);
+      const next = stepQuarter(rich(state), world);
       next.countries.forEach((country, i) => {
         const before = state.countries[i];
         const hardcore = country.fans[PLAYER_INDEX]?.hardcore ?? 0;
@@ -159,12 +155,20 @@ describe("league formation", () => {
       leaguesFolded: 1,
       formationReadyQuarter: 18,
     };
-    expect(
-      stepLeagueQuarter(country, index, world, folded, 17, 0, 0, Infinity).country.league,
-    ).toBeNull();
-    const reformed = stepLeagueQuarter(country, index, world, folded, 18, 0, 0, Infinity);
-    expect(reformed.country.league).not.toBeNull();
-    expect(reformed.landmark).toMatchObject({ kind: "leagueFormed", reformed: true });
+    const at = (quarter: number) =>
+      stepBudget(
+        rich({
+          ...folded,
+          quarter,
+          countries: folded.countries.map((c, i) => (i === index ? country : c)),
+        }),
+        world,
+        quiet,
+      );
+    expect(at(17).countries[index]?.league).toBeNull();
+    const reformed = at(18);
+    expect(reformed.countries[index]?.league).not.toBeNull();
+    expect(reformed.landmarks.at(-1)).toMatchObject({ kind: "leagueFormed", reformed: true });
   });
 });
 

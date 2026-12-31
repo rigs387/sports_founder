@@ -1286,10 +1286,19 @@ async function main(): Promise<number> {
         if (Math.abs(value) >= size) return `$${(value / size).toFixed(1)}${unit}`;
       return `$${value.toFixed(0)}`;
     };
-    const income = fund.dues + fund.levy + fund.championship;
+    const income = fund.dues + fund.championship;
     const share = (part: number) => (income > 0 ? pct(part / income) : "0%");
     console.log(
-      `  Federation (a campaign's total): income ${usd(income / results.length)} (dues ${share(fund.dues)}, payout levy ${share(fund.levy)}, championship ${share(fund.championship)}); median balance ${fund.balances.map((b) => `turn ${b.turn} ${usd(b.median ?? 0)}`).join(", ")}, at the end ${usd(fund.end ?? 0)}; a second focus country at turn median ${fmt(fund.secondFocus)} (${fund.secondFocusCount}/${results.length}), a third at ${fmt(fund.thirdFocus)} (${fund.thirdFocusCount}/${results.length}); cards with a choice the payer could not afford: fund ${fund.unaffordableFund}, seat league ${fund.unaffordableSeat}`,
+      `  Federation (a campaign's total): income ${usd(income / results.length)} (dues ${share(fund.dues)}, championship ${share(fund.championship)}); median balance ${fund.balances.map((b) => `turn ${b.turn} ${usd(b.median ?? 0)}`).join(", ")}, at the end ${usd(fund.end ?? 0)}; a second focus country at turn median ${fmt(fund.secondFocus)} (${fund.secondFocusCount}/${results.length}), a third at ${fmt(fund.thirdFocus)} (${fund.thirdFocusCount}/${results.length}); cards with a choice the payer could not afford: fund ${fund.unaffordableFund}, seat league ${fund.unaffordableSeat}`,
+    );
+    const sized = (size: number) => fund.sizes.filter((entry) => entry === size).length;
+    console.log(
+      `  Fund budget: leagues waiting / carried (median) ${fund.leagues.map((l) => `turn ${l.turn} ${fmt(l.waiting)}/${fmt(l.carried)}`).join(", ")}; peak waiting ${fmt(fund.peakWaiting)}; young leagues cut off ${fmt(fund.supportCuts)} a campaign (${fund.unpaidTurns} league-turns unpaid in all); program below its level ${fund.droppedTurns} turns; sent back to leagues ${share(fund.returned)} of income; World Championships ${
+        [...new Set(fund.sizes)]
+          .sort((a, b) => b - a)
+          .map((size) => `${sized(size)} of ${size} teams`)
+          .join(", ") || "none"
+      }, ${fund.calledOff} called off`,
     );
     // "How much?" cards (GDD v1.44): the level each answered card was bought at and its cost.
     const spendCards = spendAggregate(results);

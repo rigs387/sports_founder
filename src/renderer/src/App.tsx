@@ -590,6 +590,8 @@ export function App() {
             seat={snapshot.flagship.countryId}
             turn={snapshot.turn}
             culture={snapshot.culture}
+            waiting={snapshot.budget.waiting.find((c) => c.countryId === selected.countryId)}
+            supported={snapshot.budget.carried.find((c) => c.countryId === selected.countryId)}
             youth={snapshot.youth.find((row) => row.countryId === selected.countryId)}
             resentment={
               selected.countryId === snapshot.anchorCountryId ? snapshot.resentment : undefined

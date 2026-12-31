@@ -8,7 +8,7 @@ import {
   barelyReached,
   FOCUS_GLYPH,
   fundIncome,
-  fundTotals,
+  fundTotal,
   type LensView,
   rivalLeagueIn,
 } from "./lens";
@@ -38,7 +38,7 @@ const listKey = (view: LensView) =>
 function useListValue(view: LensView, snapshot: TurnSnapshot) {
   const { t } = useTranslation();
   const words = useRivalLeagueWords();
-  const total = view.id === "finances" ? fundTotals(snapshot).total : 0;
+  const total = view.id === "finances" ? fundTotal(snapshot) : 0;
   return (country: CountrySnapshot): string => {
     if (view.sportId !== "player") {
       const league = rivalLeagueIn(country, view.sportId);
@@ -65,7 +65,7 @@ function FullKey({ view, snapshot, names, onSelect, onPoint }: Props) {
   const { t } = useTranslation();
   const value = useListValue(view, snapshot);
   const byId = new Map(snapshot.countries.map((country) => [country.countryId, country]));
-  const fund = view.id === "finances" ? fundTotals(snapshot) : null;
+  const fund = view.id === "finances" ? fundTotal(snapshot) : null;
   const shown = view.listed.slice(0, mapSettings.lenses.shown);
   const more = view.listed.length - shown.length;
   return (
@@ -105,7 +105,7 @@ function FullKey({ view, snapshot, names, onSelect, onPoint }: Props) {
           </li>
         )}
       </ul>
-      {fund && (
+      {fund !== null && (
         <div className="lens-key-part" data-testid="lens-fund">
           <header>
             <span>{t("lens.finances.fund")}</span>
@@ -113,11 +113,7 @@ function FullKey({ view, snapshot, names, onSelect, onPoint }: Props) {
           <ul>
             <li>
               <span>{t("lens.finances.dues")}</span>
-              <b>{t("format.money", { value: fund.dues })}</b>
-            </li>
-            <li>
-              <span>{t("lens.finances.levy")}</span>
-              <b>{t("format.money", { value: fund.levy })}</b>
+              <b>{t("format.money", { value: fund })}</b>
             </li>
           </ul>
         </div>

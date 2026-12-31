@@ -70,8 +70,8 @@ describe("focus slot actions go through one validated function", () => {
     const coldId = world.countries[coldestIndex]?.id ?? "";
     const neighbourId = world.countries[countryIndex(world, firstAnchor)]?.neighbors[0] ?? "";
     const { focus } = world.config;
-    // Prices are quarters of the country's Amateur running cost (GDD v1.44).
-    const unit = (id: string) => marketPrice(world, countryIndex(world, id), 1);
+    // Prices are quarters of the running cost of the country's league (GDD v1.53).
+    const unit = (id: string) => marketPrice(later, world, countryIndex(world, id), 1);
     const island = focusCost(later, world, coldId) / unit(coldId);
     const neighbour = focusCost(later, world, neighbourId) / unit(neighbourId);
     // The coldest country has no exposure at all, so its push is a cold launch.
