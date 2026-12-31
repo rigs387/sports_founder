@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type { Action, TurnSnapshot, YouthRow } from "../../../sim";
+import { LevelPips } from "../components/LevelPips";
 import { useTermVars } from "../identity/terms";
 import "./youth.css";
 
@@ -87,8 +88,22 @@ function YouthRowItem({
     <li className="youth-row" data-testid="youth-row" data-country={row.countryId}>
       <p>
         <strong>{t(seat ? "youth.rowSeat" : "youth.row", { country: name })}</strong>{" "}
-        {(row.cap > 0 || row.level > 0) && t("youth.level", { level: row.level, cap: row.cap })}
+        {(row.cap > 0 || row.level > 0) && (
+          <>
+            <LevelPips level={row.level} building={row.building?.level} />
+            {t("youth.level", { level: row.level, cap: row.cap })}
+          </>
+        )}
       </p>
+      {row.risk && (
+        <p className="youth-risk" data-testid="youth-risk" data-short={row.risk.short}>
+          {t(row.risk.short ? "youth.short" : "youth.risk", {
+            level: row.level,
+            cash: Math.max(0, row.risk.cash),
+            needed: row.risk.needed,
+          })}
+        </p>
+      )}
       {row.level > 0 && <p>{t("youth.running", { upkeep: row.upkeep, lift: row.conversion })}</p>}
       {row.building ? (
         <p className="youth-building" data-testid="youth-building">

@@ -252,6 +252,8 @@ function checkCrossReferences(world: World, sources: ContentSources, issues: Con
       issue(sources.config, field, `unknown rival sport "${tournament.sportId}"`);
     if (tournamentSports.has(tournament.sportId))
       issue(sources.config, field, `"${tournament.sportId}" has two world championships`);
+    if (!world.config.rivalStars.finals.scores[tournament.sportId])
+      issue(sources.config, "rivalStars.finals.scores", `"${tournament.sportId}" has no scores`);
     tournamentSports.add(tournament.sportId);
     if (!world.names.tournaments[tournament.sportId])
       issue(sources.names, `tournaments.${tournament.sportId}`, "missing display name");

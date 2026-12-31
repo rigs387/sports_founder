@@ -6,6 +6,7 @@ import type {
   DirectorAsk,
   EscalationLevel,
   FanMood,
+  FinalKind,
   Genome,
   GrowthCategory,
   HealthLevel,
@@ -1383,7 +1384,16 @@ export interface RivalStarsState {
     mvpId: number;
     /** Nobody knew the MVP before. */
     breakthrough: boolean;
+    /** The final (GDD v1.52); absent in older saves. */
+    final?: RivalFinal | undefined;
   }[];
+}
+
+/** A rival world championship's final (GDD v1.52; src/sim/rival-finals.ts): the champions' score first. */
+export interface RivalFinal {
+  runnerUpId: string;
+  kind: FinalKind;
+  score: [number, number];
 }
 
 /** One rival's league in one country (GDD v1.50; src/sim/rival-leagues.ts). */
@@ -1645,7 +1655,7 @@ export interface DirectorsState {
   kept: number[];
   /** Leagues holding their money (hold-the-money): no payout, no promotion until endQuarter. */
   holds: { countryId: string; endQuarter: number }[];
-  /** Flagship exhibitions (host-something): the broadcast reaches there until endQuarter. */
+  /** Flagship exhibitions (the exhibition ask): the broadcast reaches there until endQuarter. */
   exhibitions: { countryId: string; endQuarter: number }[];
 }
 

@@ -39,9 +39,11 @@ recap:
   pop: 0.14
   turnAfter: 0.1
   turn: 0.12
-# The turn's news page (GDD v1.51 topic 3): the small stories "In brief" lists before counting the rest.
+# The turn's news page (GDD v1.51 topic 3): the small stories "In brief" lists before counting the
+# rest, and the names a story of several cards gives before counting the rest (GDD v1.52).
 news:
   briefLines: 6
+  names: 3
 camera:
   minZoom: 0.65
   maxZoom: 7

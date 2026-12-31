@@ -691,11 +691,24 @@ export type ReversalGroup = (typeof REVERSAL_GROUPS)[number];
 export const REVERSAL_ANSWERS = ["focus", "flagship", "rule", "players", "money"] as const;
 export type ReversalAnswerKind = (typeof REVERSAL_ANSWERS)[number];
 
+/** How a rival's world championship final went (GDD v1.52). */
+export const FINAL_KINDS = ["thriller", "tight", "rout", "upset"] as const;
+export type FinalKind = (typeof FINAL_KINDS)[number];
+const finalRange = z
+  .tuple([z.int().min(0), z.int().min(0)])
+  .refine(([low, high]) => low <= high, "The low end must come first");
+/** The loser's score, and how much more the champions scored. */
+const finalScore = z.strictObject({
+  loser: finalRange,
+  margin: finalRange.refine(([low]) => low >= 1, "Champions must score more"),
+});
+
 export const DIRECTOR_ASKS = [
   "keep-our-star",
   "promotion-push",
   "hold-the-money",
   "host-something",
+  "exhibition",
   "community-drive",
 ] as const;
 export type DirectorAsk = (typeof DIRECTOR_ASKS)[number];
@@ -1438,7 +1451,18 @@ export const configFileSchema = z.strictObject({
     peakLift: z.number(),
     breakthroughLift: z.number().min(0),
     form: unitInterval,
-    championshipsFromYear: z.int(),
+    /** World championship finals (GDD v1.52): how often each kind, and each sport's scores. */
+    finals: z.strictObject({
+      weights: z.strictObject({
+        thriller: z.number().positive(),
+        tight: z.number().positive(),
+        rout: z.number().positive(),
+      }),
+      scores: z.record(
+        z.string(),
+        z.strictObject({ thriller: finalScore, tight: finalScore, rout: finalScore }),
+      ),
+    }),
     generationMaxAge: z.int().min(1),
     legend: z.strictObject({
       mvp: z.number().min(0),
@@ -1739,10 +1763,8 @@ export const configFileSchema = z.strictObject({
         investmentShare: unitInterval,
       }),
       "hold-the-money": askSchema.extend({ quarters: z.int().min(1) }),
-      "host-something": askSchema.extend({
-        exhibitionQuarters: z.int().min(1),
-        exhibitionLink: unitInterval,
-      }),
+      "host-something": askSchema,
+      exhibition: askSchema.extend({ quarters: z.int().min(1), link: unitInterval }),
       "community-drive": askSchema,
     }),
   }),
@@ -1759,6 +1781,8 @@ export const configFileSchema = z.strictObject({
       upkeepShare: z.number().min(0),
       conversionBoost: z.number().min(0),
       lossYears: z.number().min(0),
+      /** The youth card warns while cash is below this many years of upkeep (GDD v1.52). */
+      warnYears: z.number().min(0),
       skillLift: z.number().min(0),
     })
     .refine((y) => y.maxLevel.amateur <= y.maxLevel["semi-pro"], "caps must rise with the tier")

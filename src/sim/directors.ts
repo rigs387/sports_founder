@@ -21,6 +21,7 @@ import {
   PLAYER_INDEX,
   type World,
 } from "./types";
+import { pickHost } from "./world-championship";
 import { buildYouth, youthBlocker } from "./youth";
 
 // League directors (GDD v1.40, tech plan 2.26 step 1). A league in a focus country, other than
@@ -395,21 +396,21 @@ export function holdingMoney(state: Pick<GameState, "directors" | "quarter">, co
   );
 }
 
-/** Countries a flagship exhibition is airing in now (host-something). */
+/** Countries a flagship exhibition is airing in now (the exhibition ask). */
 export function exhibitionsNow(state: Pick<GameState, "directors" | "quarter">): string[] {
   return state.directors.exhibitions
     .filter((e) => e.endQuarter > state.quarter)
     .map((e) => e.countryId);
 }
 
-/** Whether the World Championship takes bids now and the country could join them. */
-function canBid(state: GameState, countryId: string): boolean {
+/** Whether the World Championship takes bids now and the country, not its last host, could host. */
+function canHost(state: GameState, countryId: string): boolean {
   const cup = state.worldChampionship;
   return (
     cup.founded !== null &&
     cup.hostId === null &&
     cup.bids.length > 0 &&
-    !cup.bids.includes(countryId)
+    cup.tournaments.at(-1)?.hostId !== countryId
   );
 }
 
@@ -446,10 +447,14 @@ function askFacts(
       return ready || payingOut ? { standoutId: null } : null;
     }
     case "host-something":
-      return canBid(state, director.countryId) ||
-        !exhibitionsNow(state).includes(director.countryId)
-        ? { standoutId: null }
-        : null;
+      return canHost(state, director.countryId) ? { standoutId: null } : null;
+    case "exhibition":
+      // Once for each director (GDD v1.52).
+      return state.landmarks.some(
+        (l) => l.kind === "directorAsk" && l.ask === ask && l.directorId === director.id,
+      )
+        ? null
+        : { standoutId: null };
     case "community-drive":
       return { standoutId: null };
   }
@@ -487,7 +492,7 @@ export function askBlocker(state: GameState, world: World, event: EventRecord): 
   if (!told?.ask || !director) return "director";
   if (told.ask === "keep-our-star")
     return state.standouts.players.some((p) => p.id === told.standoutId) ? null : "director";
-  if (told.ask === "community-drive" || told.ask === "host-something") return null;
+  if (told.ask === "community-drive" || told.ask === "exhibition") return null;
   return askFacts(state, world, director, told.ask) ? null : "director";
 }
 
@@ -539,14 +544,8 @@ export function grantAsk(state: GameState, world: World, event: EventRecord): Ga
         },
       };
     case "host-something":
-      if (canBid(state, countryId))
-        return {
-          ...state,
-          worldChampionship: {
-            ...state.worldChampionship,
-            bids: [...state.worldChampionship.bids, countryId],
-          },
-        };
+      return canHost(state, countryId) ? pickHost(state, countryId) : state;
+    case "exhibition":
       return {
         ...state,
         directors: {
@@ -555,7 +554,7 @@ export function grantAsk(state: GameState, world: World, event: EventRecord): Ga
             ...directors.exhibitions,
             {
               countryId,
-              endQuarter: state.quarter + config["host-something"].exhibitionQuarters,
+              endQuarter: state.quarter + config.exhibition.quarters,
             },
           ],
         },

@@ -2,6 +2,7 @@ import { QUARTERS_PER_YEAR, yearOfQuarter } from "./calendar";
 import { careerShare, drawName, finalSeasonChance } from "./flagship";
 import { landmarks } from "./records";
 import { drawChampionship } from "./reversal-starts";
+import { drawFinal } from "./rival-finals";
 import { createRngState, nextFloat, type Rng, restoreRng, saveRng } from "./rng";
 import { tournamentsStarting } from "./tournaments";
 import type {
@@ -9,6 +10,7 @@ import type {
   GameState,
   Landmark,
   ReversalChampionship,
+  RivalFinal,
   RivalStar,
   RivalStarsState,
   SportState,
@@ -24,7 +26,7 @@ import type {
 //   honors   a Player of the Year in every rival sport each year (skill × form), and the world
 //            championship's MVP: the champion country's best star, or a new one who breaks through
 //            there while the sport's least star fades away
-//   winners  editions from championshipsFromYear. Reversals draw theirs from reversals.start
+//   winners  every edition, with its final (rival-finals.ts). Reversals draw theirs from reversals.start
 //            (reversal-starts.ts) and are read here; the earlier ones are drawn on this stream, so
 //            reversals keep their rolls
 //   named    a "once-in-a-generation star" reversal is about one of them: the country's best if
@@ -222,7 +224,6 @@ function crown(
 ): void {
   const { world } = cast;
   const year = yearOfQuarter(quarter, world.config);
-  if (year < world.config.rivalStars.championshipsFromYear) return;
   for (const { sportId } of tournamentsStarting(quarter, world.config)) {
     const edition: ReversalChampionship | null =
       state.reversals.championships.find((e) => e.sportId === sportId && e.quarter === quarter) ??
@@ -240,6 +241,7 @@ function crown(
       championId: edition.championId,
       mvpId: mvp.id,
       breakthrough: best === undefined,
+      final: drawFinal(world, state.seed, edition, edition.underdogId === edition.championId),
     });
   }
 }
@@ -333,8 +335,11 @@ export function updateRivalStars(state: GameState, world: World, fromQuarter: nu
     ...state.standouts.players.map((player) => player.name),
   ]);
   const retired: Landmark[] = [];
-  for (let quarter = fromQuarter + 1; quarter <= state.quarter; quarter += 1) {
-    if (quarter % QUARTERS_PER_YEAR === 0) endYear(cast, yearOfQuarter(quarter - 1, world.config));
+  // The campaign's first quarter has championships too (GDD v1.52), but no year ends with it.
+  const first = fromQuarter === 0 ? 0 : fromQuarter + 1;
+  for (let quarter = first; quarter <= state.quarter; quarter += 1) {
+    if (quarter > 0 && quarter % QUARTERS_PER_YEAR === 0)
+      endYear(cast, yearOfQuarter(quarter - 1, world.config));
     crown(cast, state, quarter, running);
     for (const star of cast.legends.splice(0))
       retired.push(landmarks.rivalLegendRetired(state.turn, quarter, star));
@@ -409,7 +414,7 @@ export interface RivalChampionshipSnapshot {
   /** The year of the next edition that will name an MVP. */
   nextYear: number;
   /** Every edition on record, the latest first; the MVP plays for the champions. */
-  editions: { year: number; championId: string; mvp: string }[];
+  editions: { year: number; championId: string; mvp: string; final: RivalFinal | null }[];
 }
 
 /** One for each rival sport that has a world championship, in the sports' order. */
@@ -425,10 +430,11 @@ export function rivalChampionshipsSnapshot(
     if (!tournament) return [];
     const { firstYear, everyYears, startQuarterOfYear } = tournament;
     let nextYear = firstYear;
+    // The first quarter's editions are crowned as the first turn ends.
+    const lastCrowned = state.quarter === 0 ? -1 : state.quarter;
     while (
-      nextYear < config.rivalStars.championshipsFromYear ||
       (nextYear - config.calendar.startYear) * QUARTERS_PER_YEAR + startQuarterOfYear - 1 <=
-        state.quarter
+      lastCrowned
     )
       nextYear += everyYears;
     return [
@@ -441,6 +447,7 @@ export function rivalChampionshipsSnapshot(
             year: yearOfQuarter(edition.quarter, config),
             championId: edition.championId,
             mvp: names.get(edition.mvpId) ?? "",
+            final: edition.final ?? null,
           }))
           .reverse(),
       },

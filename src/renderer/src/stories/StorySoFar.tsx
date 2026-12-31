@@ -5,7 +5,7 @@ import { type StoryLine, useStoryWords } from "./words";
 import "./stories.css";
 
 // Personal stories on screen (GDD v1.49, tech plan 2.40 step 6): "The story so far" on every card
-// of a story, and the Almanac's Lives.
+// of a story, and the Almanac's People you knew.
 
 function Lines({ lines }: { lines: readonly StoryLine[] }) {
   return (
@@ -44,22 +44,26 @@ export function StorySoFar({ event }: { event: EventRecord }) {
   );
 }
 
-/** The Almanac's Lives: every finished story, newest first. */
+/**
+ * The Almanac's People you knew (GDD v1.52): every story as far as it has come, the running ones first,
+ * then the finished ones, newest first. Hidden until the first begins.
+ */
 export function Lives({ snapshot }: { snapshot: TurnSnapshot }) {
   const { t } = useTranslation();
-  const finished = snapshot.lifeStories.filter((story) => story.endedYear !== null).reverse();
+  const newest = [...snapshot.lifeStories].reverse();
+  const stories = [
+    ...newest.filter((story) => story.endedYear === null),
+    ...newest.filter((story) => story.endedYear !== null),
+  ];
+  if (stories.length === 0) return null;
   return (
     <section className="almanac-card" aria-labelledby="almanac-lives-heading">
       <h2 id="almanac-lives-heading">{t("stories.lives.heading")}</h2>
-      {finished.length === 0 ? (
-        <p className="almanac-empty">{t("stories.lives.empty")}</p>
-      ) : (
-        <ul className="lives" data-testid="almanac-lives">
-          {finished.map((story) => (
-            <Life key={story.id} story={story} snapshot={snapshot} />
-          ))}
-        </ul>
-      )}
+      <ul className="lives" data-testid="almanac-lives">
+        {stories.map((story) => (
+          <Life key={story.id} story={story} snapshot={snapshot} />
+        ))}
+      </ul>
     </section>
   );
 }
@@ -76,6 +80,9 @@ function Life({ story, snapshot }: { story: LifeStorySnapshot; snapshot: TurnSna
           country: names?.countries[story.countryId] ?? story.countryId,
         })}
       </small>
+      {story.endedYear === null && (
+        <small className="life-running">{t("stories.lives.running")}</small>
+      )}
       <Lines lines={words.lines(story, null)} />
     </li>
   );

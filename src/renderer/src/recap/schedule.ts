@@ -67,6 +67,6 @@ export function nextPlay(
   return { revision, quarter, plays: last.plays + 1, playing: now.marks > 0 };
 }
 
-/** The recap over, by itself or at a click: everything lands at once. */
+/** The recap over, by itself or at Escape: everything lands at once. */
 export const finished = (play: RecapPlay): RecapPlay =>
   play.playing ? { ...play, playing: false } : play;

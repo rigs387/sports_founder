@@ -1,5 +1,5 @@
 import { asksNow, decisionTabs, withoutChoice } from "../renderer/src/decisions/decisions";
-import { bigMoments } from "../renderer/src/news/news";
+import { asStories, bigMoments } from "../renderer/src/news/news";
 import {
   type Action,
   applyAction,
@@ -63,7 +63,9 @@ export function recordWindows(tally: WindowTally, ended: GameState, world: World
   const bank = (state: GameState, action: Action) =>
     checkAction(state, world, action) === null ? applyAction(state, world, action) : state;
   const arrived = bank(ended, { type: "collectMinorMoments" });
-  const stories = bigMoments(eventSnapshots(arrived, world)).length;
+  const cards = bigMoments(eventSnapshots(arrived, world));
+  // Cards of one kind are one story (GDD v1.52).
+  const stories = asStories(cards).length;
   const read = bank(arrived, { type: "collectMoments" });
   const events = eventSnapshots(read, world);
   const tabs = decisionTabs({ events, eventHistory: read.events.history, turn: read.turn }, []);
@@ -85,7 +87,7 @@ export function recordWindows(tally: WindowTally, ended: GameState, world: World
   tally.tabs += asks ? tabs.length : 0;
   tally.mostTabs = Math.max(tally.mostTabs, asks ? tabs.length : 0);
   tally.withoutChoice += noChoice;
-  tally.oneEach += stories + decisions + noChoice;
+  tally.oneEach += cards.length + decisions + noChoice;
   tally.marks += marks;
   tally.hiddenMarks += recap?.hidden ?? 0;
   tally.unmarkedTurns += marks === 0 ? 1 : 0;

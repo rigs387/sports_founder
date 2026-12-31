@@ -1,5 +1,5 @@
 import type { BrowserWindow } from "electron";
-import { COLLECT_NEWS } from "./smoke-news";
+import { CLEAR_TURN } from "./smoke-news";
 
 /**
  * The flagship screen (GDD v1.14): a main screen, not a dialog. Late in the smoke campaign the
@@ -124,7 +124,7 @@ async function advance(win: BrowserWindow) {
       `document.querySelector('[data-testid="game"]').dataset.turn`,
     ),
   );
-  await win.webContents.executeJavaScript(COLLECT_NEWS, true);
+  await win.webContents.executeJavaScript(CLEAR_TURN, true);
   await win.webContents.executeJavaScript(
     `document.querySelector('[data-testid="end-turn"]').click()`,
   );

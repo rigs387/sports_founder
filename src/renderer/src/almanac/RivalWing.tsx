@@ -4,6 +4,7 @@ import type { Names } from "../../../content";
 import type { TurnSnapshot } from "../../../sim";
 import { rivalLeagueRows } from "../rival-leagues/rows";
 import { inTrouble, useRivalLeagueWords } from "../rival-leagues/words";
+import { finalScore } from "../rival-stars/final-words";
 import { useRivalStarWords } from "../rival-stars/words";
 import { useRivalTraditionWords } from "../rival-traditions/words";
 import { SPORT_ORDER } from "../sports/palette";
@@ -152,7 +153,15 @@ export function RivalWing({ snapshot, names }: { snapshot: TurnSnapshot; names: 
                   <span className="roll-year">{edition.year}</span>
                   <span>
                     <strong>{edition.mvp}</strong>
-                    <small>{country(edition.championId)}</small>
+                    <small>
+                      {edition.final
+                        ? t("almanac.rivals.final", {
+                            champion: country(edition.championId),
+                            runnerUp: country(edition.final.runnerUpId),
+                            score: finalScore(t, sportId, edition.final),
+                          })
+                        : country(edition.championId)}
+                    </small>
                   </span>
                 </li>
               ))}

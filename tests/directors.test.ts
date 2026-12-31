@@ -158,6 +158,27 @@ describe("directors' asks", () => {
     };
   }
 
+  it("a showman asks to host only while bids are open, and for one exhibition (GDD v1.52)", () => {
+    const { state, world: only } = offseason("showman");
+    const asks = (s: GameState) =>
+      s.landmarks.flatMap((l) => (l.kind === "directorAsk" ? [l.ask] : []));
+    const first = syncDirectors(state, only, 1);
+    expect(asks(first)).toEqual(["exhibition"]);
+    // The next offseason the same director does not ask for another.
+    const later = { ...first, turn: state.turn + 4, quarter: state.quarter + 4 };
+    expect(asks(syncDirectors(later, only, 1)).filter((ask) => ask === "exhibition")).toHaveLength(
+      1,
+    );
+    const cup = {
+      ...state.worldChampionship,
+      founded: { name: "Cup", turn: 1, year: 2026 },
+      nextSeason: 5,
+      bids: ["brazil", "chile"],
+    };
+    const bidding = { ...state, worldChampionship: cup } as GameState;
+    expect(asks(syncDirectors(bidding, only, 1))).toEqual(["host-something"]);
+  });
+
   it("one ask an offseason, told by name; two declines and the director resigns", () => {
     const { state, world: only } = offseason();
     const asked = offerEvents(syncDirectors(state, only, 1), only, 1);
@@ -199,7 +220,7 @@ describe("directors' asks", () => {
     const { state } = offseason("showman");
     const director = directorIn(state, "argentina");
     const card = (
-      ask: "promotion-push" | "hold-the-money" | "host-something",
+      ask: "promotion-push" | "hold-the-money" | "host-something" | "exhibition",
       standoutId?: number,
     ) =>
       ({
@@ -217,9 +238,21 @@ describe("directors' asks", () => {
     // Hold the money: no promotion while it holds.
     const held = grantAsk(state, world, card("hold-the-money"));
     expect(leagueActions(held, world, index)?.promoteLeague.blocker?.kind).toBe("held");
-    // Host something, no bids open: a flagship exhibition airs there.
-    const hosted = grantAsk(state, world, card("host-something"));
-    expect(broadcastEffects(hosted, world).reach.get(index) ?? 0).toBeGreaterThan(
+    // Host something: settled at once while bids are open (GDD v1.52), nothing otherwise.
+    const cup = {
+      ...state.worldChampionship,
+      founded: { name: "Cup", turn: 1, year: 2026 },
+      nextSeason: 5,
+      bids: ["brazil", "chile"],
+    };
+    const bidding = { ...state, worldChampionship: cup } as GameState;
+    const host = grantAsk(bidding, world, card("host-something"));
+    expect(host.worldChampionship).toMatchObject({ hostId: "argentina", bids: [] });
+    expect(host.landmarks.at(-1)).toMatchObject({ kind: "championshipHost", picked: true });
+    expect(grantAsk(state, world, card("host-something"))).toBe(state);
+    // An exhibition airs the flagship there.
+    const shown = grantAsk(state, world, card("exhibition"));
+    expect(broadcastEffects(shown, world).reach.get(index) ?? 0).toBeGreaterThan(
       broadcastEffects(state, world).reach.get(index) ?? 0,
     );
     // Keep our star: the talent pull passes the kept standout by.

@@ -1,4 +1,4 @@
-import { offseasonOpen } from "./calendar";
+import { offseasonOpen, QUARTERS_PER_YEAR } from "./calendar";
 import type { Holdings } from "./growth";
 import { runningCostPerQuarter } from "./leagues";
 import { fieldLevels } from "./life-stories";
@@ -178,7 +178,7 @@ export function settleYouth(state: GameState, world: World): GameState {
     if (youth.level === 0 && !youth.building) return country;
     const countryId = country.countryId;
     const upkeep = youthUpkeep(world, index, league.tier, youth.level, state);
-    if (upkeep > 0 && league.cash < 4 * settings.lossYears * upkeep) {
+    if (upkeep > 0 && league.cash < QUARTERS_PER_YEAR * settings.lossYears * upkeep) {
       youth = { level: youth.level - 1, building: null, opened: youth.opened.slice(0, -1) };
       found.push(landmarks.youthLost(state.turn, state.quarter, countryId, youth.level, "upkeep"));
     }
@@ -219,6 +219,11 @@ export interface YouthRow {
   operated: boolean;
   terms: YouthTerms | null;
   blocker: YouthBlocker | null;
+  /**
+   * The top level is at risk (GDD v1.52): the league's cash, the cash it needs when an offseason closes
+   * to keep it, and whether it is short of that already.
+   */
+  risk: { cash: number; needed: number; short: boolean } | null;
 }
 
 /**
@@ -241,16 +246,23 @@ export function youthRows(state: GameState, world: World): YouthRow[] {
     const league = state.countries[index]?.league;
     if (!league) continue;
     const youth = league.youth;
+    const upkeep = youthUpkeep(world, index, league.tier, youth.level, state);
+    const yearly = QUARTERS_PER_YEAR * upkeep;
+    const needed = yearly * world.config.youth.lossYears;
     rows.push({
       countryId,
       level: youth.level,
       cap: youthCap(world, league.tier),
       building: youth.building,
-      upkeep: youthUpkeep(world, index, league.tier, youth.level, state),
+      upkeep,
       conversion: youthConversion(state, world, index) - 1,
       operated: youthOperated(state, countryId),
       terms: youthTerms(state, world, countryId),
       blocker: youthBlocker(state, world, countryId),
+      risk:
+        upkeep > 0 && league.cash < yearly * world.config.youth.warnYears
+          ? { cash: league.cash, needed, short: league.cash < needed }
+          : null,
     });
   }
   return rows;

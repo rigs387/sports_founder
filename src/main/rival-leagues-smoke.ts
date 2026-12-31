@@ -258,7 +258,7 @@ export async function verifyRivalLeagues(
     );
     if (!cups) throw new Error("No championship news in the journal");
     const cup = await story(cups);
-    if (!/ won the .+ was the MVP/.test(cup)) throw new Error(`The championship reads: ${cup}`);
+    if (!/was the MVP/.test(cup)) throw new Error(`The championship reads: ${cup}`);
     await screenshot("95c-rival-championship.png");
     await click('[data-testid="events-close"]');
 
@@ -372,7 +372,7 @@ export async function verifyRivalLeagues(
     await load("campaign-start.sfsave");
     await openWing();
     const firstDay = await readWing("soccer");
-    if (!/No legends yet/.test(firstDay.text) || !/named in 2030/.test(firstDay.text))
+    if (!/No legends yet/.test(firstDay.text) || !/named in 2026/.test(firstDay.text))
       throw new Error(`The first day's wing reads: ${firstDay.text}`);
     if (firstDay.lost > 0) throw new Error("A tradition is lost on the first day");
     await screenshot("98f-rival-wing-first-day.png");

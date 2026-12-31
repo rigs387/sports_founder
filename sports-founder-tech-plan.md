@@ -3100,7 +3100,7 @@ options in the game's look with real campaign data; settle the numbered question
 time, with a recommendation each; record the decisions in the GDD at once; write a build plan (2.44
 on); build and check it; mark the session here and on the dashboard. The next session starts after that.
 
-**Proposed against 2.37 (to confirm in session 1):** this queue comes before 2.37 items 7–12. It
+**Decided 2026-12-31:** this queue comes before 2.37 items 7–12. It
 changes money, the opening and the league system, so content, tuning and difficulty ratings done
 first would be redone. Overlaps are named in the sessions.
 
@@ -3110,12 +3110,12 @@ first would be redone. Overlaps are named in the sessions.
 
 | # | Session | Points | Status |
 |---|---|---|---|
-| 1 | Quick fixes | 5, 6, 16, 17, 18, 21, 23, 24 | To design |
+| 1 | Quick fixes | 5, 6, 16, 17, 18, 23, 24 | Done: built 2026-12-31 (GDD v1.52, build plan 2.44) |
 | 2 | What things cost | 15, 22 | To design |
 | 3 | The first five years | 3 (timing), 4, 7 | To design |
 | 4 | Founding the sport | 1 | To design |
 | 5 | The news page | 3 (look) | To design |
-| 6 | What an Elite league is | 2 | To design |
+| 6 | What an Elite league is | 2, 21 | To design |
 | 7 | Rivals that rise and fall | 19, 20 | To design |
 | 8 | The World Championship | 12 | To design |
 | 9 | Stars | 13 | To design |
@@ -3125,6 +3125,8 @@ first would be redone. Overlaps are named in the sessions.
 | 13 | Introductions and page layout | 14 | To design |
 
 #### Session 1: Quick fixes
+
+*Designed 2026-12-31 (GDD v1.52): every recommendation taken, except point 21, moved to session 6.*
 
 Eight small changes. Only the marked questions need the designer; one mockup page covers the wording,
 the button and the news grouping.
@@ -3230,6 +3232,16 @@ the button and the news grouping.
   most and lost to a better one. (2) How many, fixed or growing with the sport. (3) The tier names below.
   (4) What losing a place does. (5) What the flagship is, always one of them or not. (6) New goals for
   "100 Elite leagues" and tier 4's Professional leagues on three continents, if they no longer fit.
+- **From session 1: who wins championships (point 21).** The designer wants league strength to inform
+  national teams, and rejected China at a 40% title chance. Session 1's suggestion (league tier
+  and wealth level) does not work: on the save Papua New Guinea's rugby league is already Elite, so
+  its title chance only falls from 30% to 24%. Weighing hardcore fans by income per person
+  (√share × √(fans × income) × tier) gives 8%, with Australia 23%, South Africa 14%, France 13%, New
+  Zealand 12%; Latvia's hockey falls from 3% to 1% or less. In the player's own championship today China has 31%, the United
+  States 18%, Finland 16%, and teams outside the top 8 win 18%. Adding population or league income
+  as a bonus puts China past 50%; a handicap for countries under 20 million people with
+  `upsetScale` 10 gives China 40% and outsiders 11%. If Elite becomes a few places, tier may
+  separate the teams by itself: remeasure then. *Question 7:* how strong may one favorite be?
 - **Goes with.** The largest change here: revenue, costs, promotion, health, national teams, rival
   leagues and youth caps all read tiers. After session 2, as it moves the same money. **Check:** the
   2026 Elite lists read as true for every sport; pacing, collapse and the #1 contest rerun.
@@ -3304,6 +3316,20 @@ the button and the news grouping.
   rest folded with one line each. (3) Which other pages need the same. (4) A switch for returning players.
 - **Goes with.** 2.37 item 12 keeps the full pass over every screen. Last, so it lays out the final
   systems; features built in sessions 2–12 ship with a plain introduction meanwhile.
+
+### 2.44 Build Plan: Quick Fixes (GDD v1.52), all six steps built 2026-12-31
+
+1. **Next Turn waits.** Grey while the recap plays, Escape skips; it waits for every answerable decision,
+   and leads back to a window that was put away.
+2. **Youth losses told, levels as pips.** A `youthLost` card, a warning on the youth card, pips on
+   both cards.
+3. **A showman's two asks.** Hosting settles the host; the exhibition is an ask of its own.
+4. **People you knew.** Running stories in the Almanac's wing, hidden while there are none.
+5. **Championship finals.** Finalist, score and kind of final for every edition, and their headlines.
+6. **One story a kind.** Same-kind cards of a turn grouped on the news page, in brief and on the board.
+
+*Check:* tests for each, the smoke's affected steps with screenshots, and no fan number changed by 1, 2,
+4, 5 or 6.
 
 ---
 

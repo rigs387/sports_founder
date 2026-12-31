@@ -4,7 +4,8 @@ import { matchCrowd } from "./venues";
 
 // Venues as news (GDD v1.30). A level opening is a minor toast, and a big moment when it modernizes
 // the grounds; a record crowd is a minor toast naming the ground it is credited to. All are told
-// from the landmark recorded at the time and take no moment slot, as deal news does.
+// from the landmark recorded at the time and take no moment slot, as deal news does. A youth level that
+// closed (GDD v1.52) is told the same way, in its own country.
 
 /** Offers the venue moments the recent landmarks call for, oldest fact first. */
 export function offerVenueCards(
@@ -16,9 +17,20 @@ export function offerVenueCards(
   const pending = [...events.pending];
   let nextId = events.nextId;
   for (const landmark of recent) {
-    if (landmark.kind !== "venueOpened" && landmark.kind !== "recordCrowd") continue;
+    if (
+      landmark.kind !== "venueOpened" &&
+      landmark.kind !== "recordCrowd" &&
+      landmark.kind !== "youthLost"
+    )
+      continue;
     const told =
-      landmark.kind === "recordCrowd" ? "record" : landmark.modernized ? "modernized" : "opened";
+      landmark.kind === "youthLost"
+        ? "youth-lost"
+        : landmark.kind === "recordCrowd"
+          ? "record"
+          : landmark.modernized
+            ? "modernized"
+            : "opened";
     const card = world.events.cards.find((c) => c.venue === told);
     if (!card || state.ppTier < card.minTier) continue;
     const country = state.countries.find((c) => c.countryId === landmark.countryId);
@@ -56,7 +68,13 @@ export function offerVenueCards(
                     .length,
                 ),
               }
-            : { level: landmark.level, crowd: null, clubId: null, matchCrowd: null },
+            : {
+                level: landmark.level,
+                crowd: null,
+                clubId: null,
+                matchCrowd: null,
+                ...(landmark.kind === "youthLost" && { youthLost: landmark.reason }),
+              },
         hall: null,
         countermove: null,
         championship: null,

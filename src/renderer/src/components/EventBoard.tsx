@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { EventRecord } from "../../../sim";
+import { answerable, toAnswer } from "../decisions/decisions";
 import { RewardLine } from "../news/NewsPage";
+import { asStories } from "../news/news";
 import { useGameStore } from "../state/game-store";
 import { StorySoFar } from "../stories/StorySoFar";
 import { ActionFeedback } from "./ActionFeedback";
@@ -31,11 +33,14 @@ export function EventBoard() {
   const pending = snapshot.events;
   const history = [...snapshot.eventHistory].reverse();
   const decisions = pending.filter((event) => event.kind === "decision").length;
+  const asked = toAnswer(pending).length;
   // The turn's stories, read or not: on a turn without a news page this is where small news is.
   const stories =
     pending.length -
     decisions +
     history.filter((event) => event.turn === snapshot.turn && !event.resolution?.choiceId).length;
+  // The cards of one kind a turn brought are one ticket (GDD v1.52), open while one is read.
+  const listed = asStories<EventRecord>(tab === "pending" ? pending : history);
   const selected =
     pending.find((e) => e.id === selectedId) ?? history.find((e) => e.id === selectedId);
   const current = pending.find((e) => e.id === selectedId);
@@ -69,9 +74,7 @@ export function EventBoard() {
         <span>
           <strong>{t("events.launcher")}</strong>
           <small>
-            {t(decisions ? "events.defaultHint" : "events.storiesHint", {
-              count: decisions || stories,
-            })}
+            {t(asked ? "events.decisionsHint" : "events.storiesHint", { count: asked || stories })}
           </small>
         </span>
       </button>
@@ -126,30 +129,63 @@ export function EventBoard() {
                 {t("events.history")}
               </button>
             </fieldset>
-            {(tab === "pending" ? pending : history).map((event) => (
-              <button
-                type="button"
-                key={event.id}
-                className={`event-ticket${selectedId === event.id ? " selected" : ""}`}
-                aria-pressed={selectedId === event.id}
-                data-event-id={event.id}
-                data-event-template={event.templateId}
-                data-event-kind={"kind" in event ? event.kind : "history"}
-                onClick={() => chooseRecord(event)}
-              >
-                <small>{country(event.countryId)}</small>
-                <strong>{title(event)}</strong>
-                <span>
-                  {event.resolution
-                    ? t("events.recordedTurn", { turn: event.turn })
-                    : t(
-                        "kind" in event && event.kind === "moment"
-                          ? "events.moment"
-                          : "events.decision",
-                      )}
-                </span>
-              </button>
-            ))}
+            {listed.map((cards) => {
+              const story = text.together(cards);
+              const [event] = cards;
+              const opened = cards.some((card) => card.id === selectedId);
+              return story ? (
+                <div className="event-together" key={event.id} data-testid="event-together">
+                  <button
+                    type="button"
+                    className={`event-ticket${opened ? " selected" : ""}`}
+                    aria-expanded={opened}
+                    data-event-id={event.id}
+                    data-event-template={event.templateId}
+                    data-event-kind={"kind" in event ? event.kind : "history"}
+                    onClick={() => chooseRecord(event)}
+                  >
+                    <strong>{story}</strong>
+                    <span>{t("events.recordedTurn", { turn: event.turn })}</span>
+                  </button>
+                  {opened &&
+                    cards.map((card) => (
+                      <button
+                        type="button"
+                        key={card.id}
+                        className={`event-member${selectedId === card.id ? " selected" : ""}`}
+                        aria-pressed={selectedId === card.id}
+                        data-event-id={card.id}
+                        onClick={() => chooseRecord(card)}
+                      >
+                        {text.brief(card)}
+                      </button>
+                    ))}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  key={event.id}
+                  className={`event-ticket${selectedId === event.id ? " selected" : ""}`}
+                  aria-pressed={selectedId === event.id}
+                  data-event-id={event.id}
+                  data-event-template={event.templateId}
+                  data-event-kind={"kind" in event ? event.kind : "history"}
+                  onClick={() => chooseRecord(event)}
+                >
+                  <small>{country(event.countryId)}</small>
+                  <strong>{title(event)}</strong>
+                  <span>
+                    {event.resolution
+                      ? t("events.recordedTurn", { turn: event.turn })
+                      : t(
+                          "kind" in event && event.kind === "moment"
+                            ? "events.moment"
+                            : "events.decision",
+                        )}
+                  </span>
+                </button>
+              );
+            })}
             {(tab === "pending" ? pending : history).length === 0 && (
               <p className="event-empty">{t("events.empty")}</p>
             )}
@@ -314,14 +350,13 @@ export function EventBoard() {
                           </article>
                         ))}
                     </div>
-                    <p className="event-default">
-                      {(() => {
-                        const choice = text.choiceName(current, current.defaultChoice ?? "");
-                        return (
-                          text?.defaultNote(current, choice) ?? t("events.default", { choice })
-                        );
-                      })()}
-                    </p>
+                    {!answerable(current) && (
+                      <p className="event-default">
+                        {t("events.default", {
+                          choice: text.choiceName(current, current.defaultChoice ?? ""),
+                        })}
+                      </p>
+                    )}
                     {choice && (
                       <fieldset
                         className="event-confirm"

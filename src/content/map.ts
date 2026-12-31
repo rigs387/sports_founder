@@ -65,7 +65,7 @@ export const mapSettingsSchema = z.object({
       { message: "A new #1 must finish turning over before the recap ends" },
     ),
   /** The news page (GDD v1.51): how many small stories "In brief" lists. */
-  news: z.strictObject({ briefLines: z.int().positive() }),
+  news: z.strictObject({ briefLines: z.int().positive(), names: z.int().positive() }),
   camera: z
     .object({
       minZoom: z.number().positive(),

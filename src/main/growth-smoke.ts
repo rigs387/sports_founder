@@ -1,5 +1,5 @@
 import type { BrowserWindow } from "electron";
-import { COLLECT_NEWS, showDecision } from "./smoke-news";
+import { CLEAR_TURN, COLLECT_NEWS, showDecision } from "./smoke-news";
 
 /**
  * Exercise the Growth screen against the real worker (GDD v1.44): set the dials, play until a
@@ -83,7 +83,7 @@ export async function verifyGrowth(
   let turns = 0;
   while ((await waitingTrack()) === null && turns++ < 80) {
     const current = await state();
-    await win.webContents.executeJavaScript(COLLECT_NEWS, true);
+    await win.webContents.executeJavaScript(CLEAR_TURN, true);
     await assert(
       '!document.querySelector("[data-testid=end-turn]").disabled',
       "Campaign ended before the fork test.",

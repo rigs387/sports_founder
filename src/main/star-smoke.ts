@@ -1,5 +1,5 @@
 import type { BrowserWindow } from "electron";
-import { COLLECT_NEWS } from "./smoke-news";
+import { CLEAR_TURN } from "./smoke-news";
 
 /**
  * Flagship stars as cards (GDD v1.16): plays turns until a star card arrives (usually the
@@ -75,7 +75,7 @@ export async function verifyStarCards(
     }
     await click('[data-testid="events-close"]');
     const next = (await turn()) + 1;
-    await win.webContents.executeJavaScript(COLLECT_NEWS, true);
+    await win.webContents.executeJavaScript(CLEAR_TURN, true);
     await click('[data-testid="end-turn"]');
     // A click while the game is busy is ignored: click again once it is ready on the same turn.
     const deadline = Date.now() + 20_000;
@@ -86,7 +86,7 @@ export async function verifyStarCards(
       if (now.status === "ready" && now.turn >= next) break;
       if (now.status === "ready") {
         await new Promise((resolve) => setTimeout(resolve, 300));
-        await win.webContents.executeJavaScript(COLLECT_NEWS, true);
+        await win.webContents.executeJavaScript(CLEAR_TURN, true);
         await evaluate(
           `(() => { const g=document.querySelector('[data-testid="game"]'); const b=document.querySelector('[data-testid="end-turn"]'); if (g.dataset.status==='ready' && Number(g.dataset.turn) < ${next} && !b.disabled) b.click(); })()`,
         );

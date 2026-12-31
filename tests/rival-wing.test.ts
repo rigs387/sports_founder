@@ -54,10 +54,10 @@ describe("the Rival sports wing", () => {
 
   it("lists each championship's MVPs, the latest first, and names the year of the next", () => {
     const soccer = rivalWing(view, "soccer").championship;
-    expect(rivalWing(first, "soccer").championship?.nextYear).toBe(2030);
+    expect(rivalWing(first, "soccer").championship?.nextYear).toBe(2026);
     const years = soccer?.editions.map((edition) => edition.year) ?? [];
     expect(years).toEqual([...years].sort((a, b) => b - a));
-    expect(years.at(-1)).toBe(2030);
+    expect(years.at(-1)).toBe(2026);
     expect(soccer?.nextYear).toBe((years[0] ?? 0) + 4);
     // Before the first MVP, the year promised is the year it comes, in every sport.
     for (const { sportId, nextYear } of first.rivalChampionships)

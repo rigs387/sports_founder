@@ -8,7 +8,7 @@ import { mapSettings } from "../map/model";
 import { useOutletName } from "../press/outlet";
 import { useGameStore } from "../state/game-store";
 import { StorySoFar } from "../stories/StorySoFar";
-import { bigMoments, ownEffects, rewardsOf } from "./news";
+import { ownEffects, pageStories, rewardsOf } from "./news";
 import "./news.css";
 
 // One news page a turn (GDD v1.51 topic 3): the turn's big and headline moments on a news site's page
@@ -22,14 +22,16 @@ export function NewsPage({ onBurst }: { onBurst: (countryId: string) => void }) 
   const text = useEventText();
   const outletName = useOutletName(snapshot?.identity.sportName ?? "");
   if (!snapshot || !text) return null;
-  const [lead, ...rest] = bigMoments(snapshot.events);
-  if (!lead) return null;
-  const { identity } = snapshot;
-  const headline = lead.weight === "headline";
   const inBrief = snapshot.newsInBrief.flatMap(
     (id) => snapshot.eventHistory.find((event) => event.id === id) ?? [],
   );
-  const lines = inBrief.slice(0, mapSettings.news.briefLines);
+  const { stories, small } = pageStories(snapshot.events, inBrief);
+  const [leading, ...rest] = stories;
+  if (!leading) return null;
+  const [lead] = leading.cards;
+  const { identity } = snapshot;
+  const headline = lead.weight === "headline";
+  const lines = small.slice(0, mapSettings.news.briefLines);
   // Decisions with nothing to choose are news (GDD v1.51), new stars together.
   const noChoice = withoutChoice(snapshot.events);
   const newStars = noChoice.filter((event) => event.templateId === NEW_STAR);
@@ -90,29 +92,41 @@ export function NewsPage({ onBurst }: { onBurst: (countryId: string) => void }) 
               {headline && <b data-testid="news-breaking">{t("events.popup.breaking")}</b>}
               {section(lead)}
             </small>
-            <h2 id="news-lead">{text.title(lead)}</h2>
-            <StoryText event={lead} lines={text.factLines(lead)} />
+            <h2 id="news-lead">{text.together(everyCard(leading)) ?? text.title(lead)}</h2>
+            {everyCard(leading).length > 1 ? (
+              <StoryCards story={leading} />
+            ) : (
+              <StoryText event={lead} lines={text.factLines(lead)} />
+            )}
           </article>
           {rest.length > 0 && (
             <div className="news-more">
-              {rest.map((event) => (
-                <article
-                  key={event.id}
-                  className={`news-story family-${event.family}${event.facts.story ? " is-wide" : ""}`}
-                  data-testid="news-story"
-                  data-event-template={event.templateId}
-                  data-weight={event.weight}
-                  data-family={event.family}
-                >
-                  <small>{section(event)}</small>
-                  <h3>{text.title(event)}</h3>
-                  {/* The lead alone has room for its details; a Hall class still says who. */}
-                  <StoryText
-                    event={event}
-                    lines={event.facts.hall ? text.factLines(event, false) : []}
-                  />
-                </article>
-              ))}
+              {rest.map((story) => {
+                const [event] = story.cards;
+                const together = text.together(everyCard(story));
+                return (
+                  <article
+                    key={event.id}
+                    className={`news-story family-${event.family}${event.facts.story || together ? " is-wide" : ""}`}
+                    data-testid="news-story"
+                    data-event-template={event.templateId}
+                    data-weight={event.weight}
+                    data-family={event.family}
+                  >
+                    <small>{section(event)}</small>
+                    <h3>{together ?? text.title(event)}</h3>
+                    {/* The lead alone has room for its details; a Hall class still says who. */}
+                    {together ? (
+                      <StoryCards story={story} />
+                    ) : (
+                      <StoryText
+                        event={event}
+                        lines={event.facts.hall ? text.factLines(event, false) : []}
+                      />
+                    )}
+                  </article>
+                );
+              })}
             </div>
           )}
           {lines.length + noChoice.length > 0 && (
@@ -137,20 +151,24 @@ export function NewsPage({ onBurst }: { onBurst: (countryId: string) => void }) 
                       {t("news.noChoice", { title: text.title(event), why: why(event) })}
                     </li>
                   ))}
-                {lines.map((event) => (
-                  <li key={event.id} data-event-template={event.templateId}>
-                    {text.brief(event)}
+                {lines.map((cards) => (
+                  <li
+                    key={cards[0].id}
+                    data-event-template={cards[0].templateId}
+                    data-cards={cards.length}
+                  >
+                    {text.together(cards) ?? text.brief(cards[0])}
                   </li>
                 ))}
-                {inBrief.length > lines.length && (
-                  <li>{t("news.more", { count: inBrief.length - lines.length })}</li>
+                {small.length > lines.length && (
+                  <li>{t("news.more", { count: small.length - lines.length })}</li>
                 )}
               </ul>
             </section>
           )}
         </div>
         <footer>
-          <RewardLine waiting={[lead, ...rest]} banked={inBrief} />
+          <RewardLine waiting={stories.flatMap(({ cards }) => cards)} banked={inBrief} />
           <button
             type="button"
             className="action-button"
@@ -169,9 +187,36 @@ export function NewsPage({ onBurst }: { onBurst: (countryId: string) => void }) 
   );
 }
 
-function StoryText({ event, lines }: { event: EventSnapshot; lines: readonly string[] }) {
+type PageStory = ReturnType<typeof pageStories>["stories"][number];
+const everyCard = ({ cards, joined }: PageStory): [EventRecord, ...EventRecord[]] => [
+  ...cards,
+  ...joined,
+];
+
+/** A story of several cards of one kind (GDD v1.52): each under its own line. */
+function StoryCards({ story }: { story: PageStory }) {
   const text = useEventText();
-  const effects = ownEffects(event);
+  return (
+    <>
+      {everyCard(story).map((event) => (
+        <section key={event.id} className="news-card" data-testid="news-card">
+          <h4>{text?.brief(event)}</h4>
+          <StoryText event={event} lines={[]} />
+        </section>
+      ))}
+    </>
+  );
+}
+
+function StoryText({
+  event,
+  lines,
+}: {
+  event: EventRecord | EventSnapshot;
+  lines: readonly string[];
+}) {
+  const text = useEventText();
+  const effects = "effects" in event ? ownEffects(event) : [];
   return (
     <>
       <p>{text?.body(event)}</p>

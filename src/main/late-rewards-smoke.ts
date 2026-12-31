@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { BrowserWindow } from "electron";
 import type { FilePrompts } from "./save-files";
+import { DO_NOTHING } from "./smoke-news";
 
 /**
  * Late card rewards (GDD v1.39, tech plan 2.25 step 5). After the stoppage step this loads the
@@ -57,6 +58,7 @@ export async function verifyLateRewards(
         await delay(120);
         continue;
       }
+      await evaluate(DO_NOTHING);
       const next = (await turn()) + 1;
       await click('[data-testid="end-turn"]');
       await delay(120);

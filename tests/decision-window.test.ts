@@ -4,6 +4,7 @@ import {
   decisionTabs,
   starAnswers,
   starTotal,
+  toAnswer,
   withoutChoice,
 } from "../src/renderer/src/decisions/decisions";
 import type { EventRecord, EventSnapshot } from "../src/sim";
@@ -62,6 +63,11 @@ describe("the decision window", () => {
     // A slot is free: the star is a question again, even after the rest was left for later.
     expect(asksNow([star(1, 8), card(2, 8)], [2])).toBe(true);
     expect(asksNow([star(1, 8), card(2, 8)], [1, 2])).toBe(false);
+  });
+
+  it("asks for every decision that can be answered, set aside or not (GDD v1.52)", () => {
+    const events = [star(1, 8), card(2, 8), card(3, 8, { blocker: "money" })];
+    expect(toAnswer(events).map(({ id }) => id)).toEqual([1, 2]);
   });
 
   it("keeps a tab once shown, and this turn's own answers, not automatic or older ones", () => {

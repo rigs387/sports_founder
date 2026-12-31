@@ -162,11 +162,6 @@
   gap: 2px 14px;
   color: var(--ink);
 }
-.decision-body .event-popup-default {
-  margin: 12px 0 0;
-  font-size: 11px;
-  color: #526e82;
-}
 .decision-tabs {
   flex: none;
   display: flex;

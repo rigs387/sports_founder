@@ -1,8 +1,8 @@
 {
   "events": {
     "launcher": "Around the grounds",
-    "defaultHint_one": "1 choice defaults next turn",
-    "defaultHint_other": "{{count}} choices default next turn",
+    "decisionsHint_one": "1 decision to make",
+    "decisionsHint_other": "{{count}} decisions to make",
     "storiesHint_one": "1 story this turn",
     "storiesHint_other": "{{count}} stories this turn",
     "eyebrow": "The Clubhouse board",
@@ -41,10 +41,8 @@
     "seatMove": "The seat moves there at once. No cost, and no purist backlash.",
     "relocationStay": "The owners' losses fall on the league: {{loss, money}}. They will ask again after another bad season.",
     "review": "Review choice",
-    "default": "If left unresolved, Next Turn chooses “{{choice}}” for free, with no added effect.",
-    "defaultProposal": "If left unresolved, Next Turn chooses “{{choice}}”, and that counts as a missed clause on the deal.",
+    "default": "Nothing else can be chosen right now, so Next Turn settles it as “{{choice}}”.",
     "proposalDecline": "Counts as a missed clause on {{partner}}'s deal: miss again and {{partner}} walks.",
-    "defaultAsk": "If left unresolved, Next Turn chooses “{{choice}}”, and that counts as turning the director down.",
     "askDecline_one": "{{director}} is out of patience: turn this down and they resign, and the league loses standing.",
     "askDecline_other": "Uses up {{director}}'s patience: {{count}} asks turned down in a row and they resign.",
     "confirmHeading": "Confirm your decision",
@@ -65,8 +63,7 @@
     "popup": {
       "dateline": "{{country}} · {{date}}",
       "breaking": "Breaking",
-      "where": "{{kind}} · {{country}} · {{date}}",
-      "later": "Decide later"
+      "where": "{{kind}} · {{country}} · {{date}}"
     },
     "manualResolution": "Resolved on turn {{turn}}. {{cost, money}} spent; {{gained, number(maximumFractionDigits: 1)}} PP gained.",
     "autoResolution": "Settled automatically before advancing turn {{turn}}. {{gained, number(maximumFractionDigits: 1)}} PP collected; no decision cost.",
@@ -78,7 +75,7 @@
       "tradition": "A tradition grew {{value, number(style: percent; maximumFractionDigits: 1)}} stronger."
     },
     "active": "Local effects in play · {{count}}",
-    "footer": "Next Turn takes the neutral option on unanswered decisions. Effects stay local unless stated otherwise.",
+    "footer": "Next Turn waits until every decision is answered. Effects stay local unless stated otherwise.",
     "back": "Back to the world",
     "targets": {
       "casual": "casual",
@@ -249,10 +246,18 @@
         }
       },
       "director-host": {
-        "title": "Bring the game here",
-        "body": "{{director}} wants {{country}} on the big stage: a bid for the World Championship if bids are open, otherwise a flagship exhibition there that puts the league on its screens for a year.",
+        "title": "Give us the World Championship",
+        "body": "{{director}} wants the next World Championship for {{country}}. Say yes and it is settled now: {{country}} hosts, and the other bids are turned down.",
         "choices": {
-          "grant": "Make it happen",
+          "grant": "{{country}} hosts",
+          "decline": "Not this time"
+        }
+      },
+      "director-exhibition": {
+        "title": "Send us the flagship for a night",
+        "body": "{{director}} wants the best clubs of the flagship league to play an exhibition in {{country}}. For a year, more people there would watch the flagship.",
+        "choices": {
+          "grant": "Send them",
           "decline": "Not this year"
         }
       },
@@ -429,6 +434,7 @@
       },
       "star-retired": {
         "title": "A star retires",
+        "brief": "{{player}} of {{club}} retires",
         "body_one": "{{player}} has played their last {{matchOne}} for {{club}}. They retire with {{count, number}} {{scoreNoun}} in {{matches, number}} {{matchNoun}} over {{seasons, number}} {{seasonsNoun}}.",
         "body_other": "{{player}} has played their last {{matchOne}} for {{club}}. They retire with {{count, number}} {{scoreNoun}} in {{matches, number}} {{matchNoun}} over {{seasons, number}} {{seasonsNoun}}."
       },
@@ -479,11 +485,15 @@
       "rival-championship": {
         "title": "The world tunes in to {{rival}}",
         "body_champion": "{{champion}} won {{tournament}}, and {{star}} was the MVP. For a year {{rival}} pulls new fans in every country, even in {{country}}, before the excitement fades.",
+        "body_final": "{{star}} was the MVP. For a year {{sportName}} pulls new fans in every country, {{country}} included, before the excitement fades.",
+        "body_home": "{{champion}} did it at home, and {{star}} was the MVP. For a year {{sportName}} pulls new fans in every country, {{country}} included, before the excitement fades.",
         "body": "This year belongs to {{tournament}}. For a year {{rival}} pulls new fans in every country, even in {{country}}, before the excitement fades."
       },
       "rival-championship-minor": {
         "title": "{{rival}} crowns a world champion",
         "body_champion": "{{champion}} won {{tournament}}, and {{star}} was the MVP. It is not the sport's biggest stage, but for a year it pulls a few new fans to {{rival}} in every country, {{country}} included.",
+        "body_final": "{{star}} was the MVP. It is not the sport's biggest stage, but for a year it pulls a few new fans to {{sportName}} in every country, {{country}} included.",
+        "body_home": "{{champion}} did it at home, and {{star}} was the MVP. It is not the sport's biggest stage, but for a year it pulls a few new fans to {{sportName}} in every country, {{country}} included.",
         "body": "The world is watching {{tournament}}. It is not the sport's biggest stage, but for a year it pulls a few new fans to {{rival}} in every country, {{country}} included."
       },
       "sport-passed": {
@@ -636,6 +646,11 @@
         "title": "The venue reaches level {{level}}",
         "body": "The new stands in {{country}} are open. More hardcore fans have a seat, and the gate grows with them.",
         "brief": "The venue in {{country}} reaches level {{level}}"
+      },
+      "youth-lost": {
+        "title": "The youth program in {{country}} loses level {{lost}}",
+        "body_upkeep": "The league could not cover a year of upkeep, so level {{lost}} has closed. Players who already came through are unaffected. It can be funded again once the league can pay for it.",
+        "body_tier": "The league dropped a tier, and a league at its new tier can't run a level {{lost}} program. Players who already came through are unaffected."
       },
       "venue-modernized": {
         "title": "Level {{level}}, and the old grounds are gone",
@@ -898,7 +913,6 @@
       "letRun": "It grows for {{years}} years, then you can step in late, at {{cost}} times the price.",
       "letRunLate_one": "It will fade by itself within a year. Some fans will not come back.",
       "letRunLate_other": "It will fade by itself in about {{count}} years. Some fans will not come back.",
-      "defaultRun": "If left unresolved, Next Turn chooses “{{choice}}”: nobody steps in.",
       "focusKept": "Your focus slot in {{country}} is committed for {{years}} years.",
       "focusEmpty": "Your empty focus slot goes to {{country}} for {{years}} years.",
       "focusMoved": "The focus slot in {{from}} moves to {{country}} for {{years}} years. {{from}} loses its focus boost.",
@@ -927,8 +941,7 @@
         "attentionLate": "Wins back about half.",
         "moneyLate": "Wins back a little."
       },
-      "letGo": "You get back whatever is still committed. The losses resume, and some fans in {{country}} will not come back.",
-      "defaultLetGo": "If left unresolved, Next Turn chooses “{{choice}}”: nothing more is committed."
+      "letGo": "You get back whatever is still committed. The losses resume, and some fans in {{country}} will not come back."
     },
     "unread": "On this turn's news page. Its reward is banked when you continue from there."
   },
@@ -1847,6 +1860,8 @@
     "row": "{{country}}",
     "rowSeat": "{{country}} (the seat)",
     "level": "Level {{level}} of {{cap}}.",
+    "risk": "Level {{level}} is getting hard to pay for: the league holds {{cash, money}}. With less than {{needed, money}}, a year of upkeep, when an offseason ends, the level closes.",
+    "short": "Level {{level}} closes when an offseason ends unless the league holds {{needed, money}}, a year of upkeep. It has {{cash, money}}.",
     "running": "Upkeep {{upkeep, money}} a quarter; hardcore conversion +{{lift, number(style: percent; maximumFractionDigits: 1)}}.",
     "building": "Level {{level}} is being set up. It opens before {{seasonNoun}} {{season}}.",
     "kept": "No longer in focus: the program keeps running and its upkeep is paid, but it can't grow.",
@@ -2849,6 +2864,7 @@
       "lost": "{{country}} · {{from}} to {{to}}, {{reason}}",
       "lostUntil": "{{country}} · until {{to}}, {{reason}}",
       "mvps": "World championship MVPs",
+      "final": "{{champion}} beat {{runnerUp}} {{score}}",
       "noMvps": "The first MVP will be named in {{year}}.",
       "noChampionship": "This sport has no world championship.",
       "leagues": "Leagues",
@@ -3327,8 +3343,8 @@
   "stories": {
     "soFar": "The story so far",
     "lives": {
-      "heading": "Lives",
-      "empty": "No story has finished yet. People you have worked with, passed over or raised come back years later, and their stories are kept here once they end."
+      "heading": "People you knew",
+      "running": "Still going."
     },
     "effects": {
       "softens": "Until {{until}}, every {{rival}} campaign and surge against you in {{country}} is {{share, number(style: percent)}} weaker.",
@@ -3448,8 +3464,7 @@
       "ice-hockey": "ice hockey",
       "rugby": "rugby",
       "combat-sports": "combat sports"
-    },
-    "default": "If left unresolved, Next Turn chooses “{{choice}}”."
+    }
   },
   "stands": {
     "heading": "From the stands",
@@ -3798,6 +3813,33 @@
       }
     }
   },
+  "finals": {
+    "score": "{{won}}–{{lost}}",
+    "byRuns_one": "by {{count}} run",
+    "byRuns_other": "by {{count}} runs",
+    "headlines": {
+      "thriller": [
+        "{{champion}} beat {{runnerUp}} {{score}} in a thriller to win {{tournament}}",
+        "{{champion}} edged {{runnerUp}} {{score}} in a {{sportName}} final nobody wanted to end",
+        "Down to the last moments: {{champion}} beat {{runnerUp}} {{score}} for the {{sportName}} world title"
+      ],
+      "tight": [
+        "{{champion}} held off {{runnerUp}} {{score}} to win {{tournament}}",
+        "World champions: {{champion}} beat {{runnerUp}} {{score}} in the {{sportName}} final",
+        "The {{sportName}} crown goes to {{champion}}, {{score}} over {{runnerUp}}"
+      ],
+      "rout": [
+        "{{champion}} crushed {{runnerUp}} {{score}} to win {{tournament}}",
+        "No contest: {{champion}} beat {{runnerUp}} {{score}} in the {{sportName}} final",
+        "{{champion}} ran away with the {{sportName}} world title, beating {{runnerUp}} {{score}}"
+      ],
+      "upset": [
+        "Nobody picked {{champion}}, who beat {{runnerUp}} {{score}} for the {{sportName}} world title",
+        "{{champion}} stunned {{runnerUp}} {{score}} to win {{tournament}}",
+        "The biggest upset came last: {{champion}} beat {{runnerUp}} {{score}} in the {{sportName}} final"
+      ]
+    }
+  },
   "news": {
     "inBrief": "In brief",
     "noChoice": "{{title}}. {{why}}",
@@ -3805,6 +3847,34 @@
     "noChoiceStars_other": "New stars: {{names}}. {{why}}",
     "more_one": "{{count}} more story on the board",
     "more_other": "{{count}} more stories on the board",
+    "moreNames": "{{count, number}} more",
+    "together": {
+      "first-following": "{{sport}} wins a following in {{count}} new countries: {{names}}",
+      "league-arrival": "Leagues form in {{count}} countries: {{names}}",
+      "moving-up": "{{count}} leagues step up a tier: {{names}}",
+      "rival-reclaim": "Rivals went after your fans {{count}} times: {{names}}",
+      "rival-championship": "{{count}} sports crown world champions: {{names}}",
+      "rival-new-leader": "{{count}} countries have a new favorite sport: {{names}}",
+      "rival-breaks-in": "Rival sports break into {{count}} new markets: {{names}}",
+      "rival-league-collapsed": "{{count}} rival leagues collapse: {{names}}",
+      "rival-league-troubled": "{{count}} rival leagues struggle: {{names}}",
+      "rival-league-returned": "{{count}} rival leagues climb back: {{names}}",
+      "rival-legend-retired": "{{count}} legends of rival sports retire: {{names}}",
+      "rival-tradition-lost": "Rival sports lose {{count}} traditions: {{names}}",
+      "rival-countermove": "Rivals hit back {{count}} times: {{names}}",
+      "tradition-born": "{{count}} traditions are born: {{names}}",
+      "tradition-lost": "{{count}} traditions are lost: {{names}}",
+      "national-name-born": "{{count}} countries have their own name for the sport: {{names}}",
+      "national-name-lost": "{{count}} countries let go of their name for the sport: {{names}}",
+      "chant-spread": "{{count}} chants are sung in new places: {{names}}",
+      "youth-lost": "{{count}} youth programs lose a level: {{names}}",
+      "deal-ended": "{{count}} deals have run their term: {{names}}",
+      "talent-arrived": "{{count}} stars from abroad join the flagship: {{names}}",
+      "star-final-season": "{{count}} stars will retire after next {{seasonNoun}}: {{names}}",
+      "star-retired": "{{count}} stars retire: {{names}}",
+      "star-moved": "{{count}} stars change clubs: {{names}}",
+      "level-opened": "{{count}} growth levels open: {{names}}"
+    },
     "continue": "Continue",
     "closeStory": "Close the story",
     "openCountry": "Open {{country}}",
@@ -3825,8 +3895,12 @@
     "answered": "Answered",
     "trouble": "Trouble",
     "progress": "{{done}} of {{count}} answered",
-    "leaveNote": "Unanswered ones take the free choice on Next Turn.",
-    "leave": "Leave the rest",
+    "leaveNote_one": "Next Turn waits for {{count}} answer.",
+    "leaveNote_other": "Next Turn waits for {{count}} answers.",
+    "leave": "Look at the map",
+    "waiting_one": "{{count}} decision left",
+    "waiting_other": "{{count}} decisions left",
+    "first": "Next Turn waits until every decision is answered. Doing nothing is an answer too.",
     "chose": "You chose “{{choice}}”.",
     "chosePaid": "You chose “{{choice}}” for {{cost, money}}.",
     "purses": {

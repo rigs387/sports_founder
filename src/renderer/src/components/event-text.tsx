@@ -6,7 +6,10 @@ import { cursedSeasons, useTraditionWords } from "../culture/traditions";
 import { useDealPartnerName } from "../deals/partners";
 import { Effects } from "../growth/GrowthScreen";
 import { PLAIN_TERMS, useTermVars } from "../identity/terms";
+import { mapSettings } from "../map/model";
+import { TOGETHER } from "../news/news";
 import { variantOf } from "../press/outlet";
+import { finalScore } from "../rival-stars/final-words";
 import { useRivalStarWords } from "../rival-stars/words";
 import { useRivalTraditionWords } from "../rival-traditions/words";
 import { useGameStore } from "../state/game-store";
@@ -318,6 +321,8 @@ export function useEventText() {
       crowd: venue.matchCrowd ?? venue.crowd ?? 0,
       ground,
       club: club(venue.clubId ?? undefined),
+      // A youth level closed (GDD v1.52): `level` is what is left.
+      ...(venue.youthLost && { lost: venue.level + 1, context: venue.youthLost }),
     };
   };
   // A relocation ask (GDD v1.41) names the club, both towns and the bad seasons.
@@ -534,10 +539,23 @@ export function useEventText() {
       ...lost,
     };
   };
-  // A rival's world championship has a winner and an MVP from 2030 (GDD v1.50 topic 3).
+  // A rival's world championship has a winner and an MVP (GDD v1.50 topic 3), and a final (v1.52).
   const championVars = (event: EventRecord) => {
     const won = event.facts.rivalChampion;
-    return won ? { champion: country(won.countryId), star: won.mvp, context: "champion" } : {};
+    if (!won) return {};
+    const sportId = event.facts.rivalId ?? "";
+    return {
+      champion: country(won.countryId),
+      star: won.mvp,
+      tournament: names?.tournaments[sportId] ?? "",
+      context: "champion",
+      ...(won.final && {
+        runnerUp: country(won.final.runnerUpId),
+        score: finalScore(t, sportId, won.final),
+        sportName: t(`stories.sports.${sportId}`),
+        context: won.final.home ? "home" : "final",
+      }),
+    };
   };
   // A reversal's cards (GDD v1.49) recall the story that began it, the answer given and the
   // countries it reached.
@@ -582,6 +600,13 @@ export function useEventText() {
       ...reversalVars(event),
     };
     if (event.facts.reversal?.chapter === "late") return t("events.reversal.lateTitle", vars);
+    // A championship's headline tells its final, in the words for that kind of final.
+    const final = event.facts.rivalChampion?.final;
+    if (final) {
+      const words = t(`finals.headlines.${final.kind}`, { ...vars, returnObjects: true });
+      const list = Array.isArray(words) ? words : [];
+      return list[variantOf(event.id, list.length)] ?? "";
+    }
     const base = `events.cards.${event.templateId}`;
     const context = (vars as { context?: string }).context;
     if (context && i18n.exists(`${base}.title_${context}`)) return t(`${base}.title`, vars);
@@ -622,6 +647,35 @@ export function useEventText() {
   const brief = (event: EventRecord) => {
     const key = `events.cards.${event.templateId}.brief`;
     return i18n.exists(key) ? t(key, bodyVars(event)) : title(event);
+  };
+  /**
+   * Cards of one kind as one story (GDD v1.52): how many, and who or where, the biggest countries
+   * first. One card alone keeps its own words.
+   */
+  const together = (events: readonly [EventRecord, ...EventRecord[]]) => {
+    const [first] = events;
+    const kind = TOGETHER[first.templateId];
+    if (!kind || events.length === 1) return null;
+    const people = (event: EventRecord) =>
+      snapshot.countries.find((c) => c.countryId === event.countryId)?.population ?? 0;
+    const inOrder =
+      kind.by === "country" ? [...events].sort((a, b) => people(b) - people(a)) : events;
+    const all = [
+      ...new Set(
+        inOrder.map((event) => String((bodyVars(event) as Record<string, unknown>)[kind.by] ?? "")),
+      ),
+    ];
+    const { names: shown } = mapSettings.news;
+    // Never "and 1 more": the name takes no more room.
+    const named = all.length > shown + 1 ? all.slice(0, shown) : all;
+    const more =
+      named.length < all.length ? [t("news.moreNames", { count: all.length - named.length })] : [];
+    return t(`news.together.${kind.as}`, {
+      ...termVars({}),
+      count: events.length,
+      sport: snapshot.identity.sportName,
+      names: new Intl.ListFormat(i18n.language).format([...named, ...more]),
+    });
   };
   /** A Hall of Fame class's inductees, one line each, from the facts recorded at induction. */
   const hallLines = (event: EventRecord) => {
@@ -824,21 +878,6 @@ export function useEventText() {
       choice: league ? country(league) : side ? t(`growth.nodes.${side.nodeId}`) : "",
     });
   };
-  const defaultNote = (event: EventRecord, choice: string) =>
-    t(
-      event.facts.story
-        ? "stories.default"
-        : event.facts.reversal
-          ? event.facts.reversal.chapter === "holding"
-            ? "events.reversal.defaultLetGo"
-            : "events.reversal.defaultRun"
-          : event.facts.proposal
-            ? "events.defaultProposal"
-            : askNote(event)
-              ? "events.defaultAsk"
-              : "events.default",
-      { choice },
-    );
   /**
    * A decision's name on its tab (GDD v1.51): the card's own short one, a life story's person, or its
    * country. Several new stars share a tab.
@@ -861,12 +900,12 @@ export function useEventText() {
     starLine,
     body,
     brief,
+    together,
     factLines,
     dateOf,
     termVars,
     noChange,
     answerPrice,
-    defaultNote,
     choiceName,
   };
 }

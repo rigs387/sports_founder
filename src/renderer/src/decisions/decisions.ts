@@ -19,9 +19,12 @@ const pending = (events: readonly EventSnapshot[]) =>
 export const withoutChoice = (events: readonly EventSnapshot[]) =>
   pending(events).filter((event) => !answerable(event));
 
-/** Whether the window opens: something can be answered that the player has not left for later. */
+/** Decisions Next Turn waits for (GDD v1.52): each needs an answer, if only to do nothing. */
+export const toAnswer = (events: readonly EventSnapshot[]) => pending(events).filter(answerable);
+
+/** Whether the window opens: something can be answered that the player has not put away. */
 export const asksNow = (events: readonly EventSnapshot[], left: readonly number[]) =>
-  pending(events).some((event) => answerable(event) && !left.includes(event.id));
+  toAnswer(events).some((event) => !left.includes(event.id));
 
 export interface DecisionTab {
   key: string;

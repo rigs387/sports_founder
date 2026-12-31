@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type { Action, TurnSnapshot } from "../../../sim";
+import { LevelPips } from "../components/LevelPips";
 import { useTraditionWords } from "../culture/traditions";
 import { useTermVars } from "../identity/terms";
 import "./venues.css";
@@ -61,6 +62,7 @@ export function VenueCard({
     >
       <h2 id="venue-heading">{t("venue.heading")}</h2>
       <p>
+        <LevelPips level={venue.level} building={venue.building?.level} />
         <strong>{t("venue.level", { level: venue.level })}</strong>{" "}
         {t("venue.capacity", { ...nouns, ground: venue.groundSize })}
       </p>

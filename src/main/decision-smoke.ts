@@ -159,14 +159,22 @@ export async function verifyDecisions(
     );
     await screenshot("90-decisions-answered.png");
 
-    // Leaving the rest closes the window, and it stays closed after looking elsewhere.
+    // Next Turn waits for every answer (GDD v1.52). Looking at the map puts the window away, and it
+    // stays away after looking elsewhere, until Next Turn brings it back.
+    const NEXT = `document.querySelector('[data-testid="end-turn"]')`;
+    check(await evaluate<boolean>(`${NEXT}.disabled`), "Next Turn must wait for the open window");
     await click('[data-testid="event-popup-later"]');
     await wait(`!document.querySelector('${POPUP}')`);
     await click(".game-nav [data-view=leagues]");
     await delay(200);
     await click(".game-nav [data-view=world]");
     await delay(300);
-    check(!(await exists(POPUP)), "Decisions left for later must stay left");
+    check(!(await exists(POPUP)), "Decisions put away must stay away");
+    const waits = await evaluate<string>(`${NEXT}.textContent`);
+    check(/^\d+ decisions? left/.test(waits), `Next Turn must count what is left: ${waits}`);
+    await screenshot("90b-decisions-put-away.png");
+    await evaluate(`${NEXT}.click()`);
+    await wait(`!!document.querySelector('${POPUP}')`);
     check((await evaluate<string>(`${GAME}.turn`)) === turn, "Answering must not advance time");
     return { news, tabs: seen, total, answered };
   } finally {

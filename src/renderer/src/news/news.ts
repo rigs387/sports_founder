@@ -15,6 +15,72 @@ export function bigMoments(events: readonly EventSnapshot[]): EventSnapshot[] {
     .sort((a, b) => rank(a) - rank(b) || a.quarter - b.quarter || a.id - b.id);
 }
 
+/** Every word a card's names can be read from (its text variables). */
+type NamedBy = "country" | "rival" | "name" | "tradition" | "star" | "player" | "partner" | "node";
+
+/**
+ * Cards told as one story when a turn brings several (GDD v1.52): the words that tell them
+ * (`news.together.<as>`) and what the story names. A card that is not here always stands alone.
+ */
+export const TOGETHER: Readonly<Record<string, { as: string; by: NamedBy }>> = {
+  "first-following": { as: "first-following", by: "country" },
+  "league-arrival": { as: "league-arrival", by: "country" },
+  "moving-up": { as: "moving-up", by: "country" },
+  "rival-reclaim": { as: "rival-reclaim", by: "country" },
+  "rival-championship": { as: "rival-championship", by: "rival" },
+  "rival-championship-minor": { as: "rival-championship", by: "rival" },
+  "rival-new-leader": { as: "rival-new-leader", by: "country" },
+  "rival-breaks-in": { as: "rival-breaks-in", by: "country" },
+  "rival-league-collapsed": { as: "rival-league-collapsed", by: "country" },
+  "rival-league-troubled": { as: "rival-league-troubled", by: "country" },
+  "rival-league-returned": { as: "rival-league-returned", by: "country" },
+  "rival-legend-retired": { as: "rival-legend-retired", by: "star" },
+  "rival-tradition-lost": { as: "rival-tradition-lost", by: "tradition" },
+  "rival-countermove": { as: "rival-countermove", by: "country" },
+  "tradition-born": { as: "tradition-born", by: "name" },
+  "tradition-lost": { as: "tradition-lost", by: "name" },
+  "national-name-born": { as: "national-name-born", by: "country" },
+  "national-name-lost": { as: "national-name-lost", by: "country" },
+  "chant-spread": { as: "chant-spread", by: "name" },
+  "youth-lost": { as: "youth-lost", by: "country" },
+  "deal-ended": { as: "deal-ended", by: "partner" },
+  "talent-arrived": { as: "talent-arrived", by: "player" },
+  "star-final-season": { as: "star-final-season", by: "player" },
+  "star-retired": { as: "star-retired", by: "player" },
+  "star-moved": { as: "star-moved", by: "player" },
+  "level-opened": { as: "level-opened", by: "node" },
+};
+
+type Card = Pick<EventRecord, "id" | "templateId" | "turn">;
+
+/** The turn's cards as stories: those of one kind together, where the first of them stood. */
+export function asStories<T extends Card>(events: readonly T[]): [T, ...T[]][] {
+  const stories = new Map<string, [T, ...T[]]>();
+  for (const event of events) {
+    const kind = TOGETHER[event.templateId]?.as;
+    const key = kind ? `${kind} ${event.turn}` : `card ${event.id}`;
+    const story = stories.get(key);
+    if (story) story.push(event);
+    else stories.set(key, [event]);
+  }
+  return [...stories.values()];
+}
+
+/** The page's stories and its small news: small cards of a kind the page tells join that story. */
+export function pageStories(events: readonly EventSnapshot[], small: readonly EventRecord[]) {
+  const big = asStories(bigMoments(events));
+  const kindOf = (event: EventRecord) => TOGETHER[event.templateId]?.as;
+  const told = new Set(big.flatMap(([first]) => kindOf(first) ?? []));
+  const joins = (event: EventRecord) => told.has(kindOf(event) ?? "");
+  return {
+    stories: big.map((cards) => ({
+      cards,
+      joined: small.filter((event) => joins(event) && kindOf(event) === kindOf(cards[0])),
+    })),
+    small: asStories(small.filter((event) => !joins(event))),
+  };
+}
+
 type Told = Pick<TurnSnapshot, "events" | "eventHistory">;
 
 /** A story by its id, waiting or on record; null once the record has let it go. */

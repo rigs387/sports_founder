@@ -1,5 +1,5 @@
 import type { BrowserWindow } from "electron";
-import { COLLECT_NEWS } from "./smoke-news";
+import { CLEAR_TURN } from "./smoke-news";
 
 /**
  * Venues (GDD v1.30, tech plan 2.17 step 4). Plays on to an open offseason, reviews and builds the
@@ -36,7 +36,7 @@ export async function verifyVenue(win: BrowserWindow, screenshot: (name: string)
       Number(
         await evaluate<string>(`document.querySelector('[data-testid="game"]').dataset.turn`),
       ) + 1;
-    await win.webContents.executeJavaScript(COLLECT_NEWS, true);
+    await win.webContents.executeJavaScript(CLEAR_TURN, true);
     // A click is lost while the game is busy.
     await wait(`!document.querySelector('[data-testid="end-turn"]').disabled`);
     await click('[data-testid="end-turn"]');

@@ -2,13 +2,13 @@ import { join } from "node:path";
 import type { BrowserWindow } from "electron";
 import { setMotion } from "./motion-smoke";
 import type { FilePrompts } from "./save-files";
-import { COLLECT_NEWS } from "./smoke-news";
+import { CLEAR_TURN, COLLECT_NEWS } from "./smoke-news";
 
 /**
  * The turn recap (GDD v1.51, build plan 2.42 step 2) on campaigns saved one turn before a busy, a
  * quiet and a late turn (scripts/smoke.ts), with motion on. Windows and the offseason screen wait for
- * the busy turn's marks; it ends by itself, at a key, at a click, and at Next Turn without ending
- * another turn; the quiet turn waits for nobody; reduced motion shows the end at once; marks survive a
+ * the busy turn's marks; it ends by itself or at Escape, never at a click or another key, and Next
+ * Turn is off meanwhile (GDD v1.52); the quiet turn waits for nobody; reduced motion shows the end at once; marks survive a
  * load, answer the pointer and show on every lens. `SF_SMOKE_ONLY=recap` runs only this step, and
  * shows the window to measure the frame rate.
  */
@@ -77,7 +77,7 @@ export async function verifyRecap(
   };
   /** Ends the turn as the player does, once nothing is unread. */
   const next = async (state: "playing" | "done") => {
-    await evaluate(COLLECT_NEWS);
+    await evaluate(CLEAR_TURN);
     await clear();
     const from = await turn();
     await click('[data-testid="end-turn"]');
@@ -166,48 +166,34 @@ export async function verifyRecap(
     await delay(400);
     check(narrowFits, "The bottom bar spills in the narrow window");
 
-    // Finishing early: Next Turn (without ending another turn), a key, and a click.
-    const lags: Record<string, number> = {};
-    for (const way of ["next", "key", "click"] as const) {
-      await load("recap-busy.sfsave");
-      await next("playing");
-      const at = await turn();
-      if (way === "next") await click('[data-testid="end-turn"]');
-      if (way === "key") {
-        win.webContents.sendInputEvent({ type: "keyDown", keyCode: "A" });
-        win.webContents.sendInputEvent({ type: "keyUp", keyCode: "A" });
-      }
-      if (way === "click") {
-        const where = { x: 60, y: 420, button: "left", clickCount: 1 } as const;
-        win.webContents.sendInputEvent({ type: "mouseDown", ...where });
-        win.webContents.sendInputEvent({ type: "mouseUp", ...where });
-      }
-      await delay(150);
-      check((await evaluate<string>(`${GAME}.recap`)) === "done", `The ${way} did not finish it`);
-      check((await turn()) === at, `The ${way} ended another turn`);
-      // The map draws in its own React root, a moment after the page.
-      const lag = await evaluate<number>(`new Promise((resolve) => { const from = performance.now();
-        const look = () => ${allLanded} || performance.now() - from > 3000 ? resolve(performance.now() - from) : setTimeout(look, 5); look(); })`);
-      check(lag < 1000, `The ${way} left marks in the air`);
-      lags[way] = Math.round(lag);
-      check(await evaluate<boolean>(`!!${WINDOW}`), `No window opened after the ${way}`);
-    }
-    // A second press goes on, once the news is read.
-    await next("playing");
-    await click('[data-testid="end-turn"]');
-
-    // Enter on the button itself: one press finishes, and does not end the turn too.
+    // Only Escape finishes it early (GDD v1.52): Next Turn is off, and no click or other key skips.
     await load("recap-busy.sfsave");
     await next("playing");
-    const held = await turn();
-    await evaluate(`document.querySelector('[data-testid="end-turn"]').focus()`);
-    for (const type of ["keyDown", "char", "keyUp"] as const)
-      win.webContents.sendInputEvent({ type, keyCode: "Enter" });
-    await delay(200);
+    const at = await turn();
     check(
-      (await evaluate<string>(`${GAME}.recap`)) === "done" && (await turn()) === held,
-      "Enter on Next Turn must only finish the recap",
+      await evaluate<boolean>(`document.querySelector('[data-testid="end-turn"]').disabled`),
+      "Next Turn must be off while the recap plays",
     );
+    await click('[data-testid="end-turn"]');
+    const where = { x: 60, y: 420, button: "left", clickCount: 1 } as const;
+    win.webContents.sendInputEvent({ type: "mouseDown", ...where });
+    win.webContents.sendInputEvent({ type: "mouseUp", ...where });
+    const press = (keyCode: string) => {
+      win.webContents.sendInputEvent({ type: "keyDown", keyCode });
+      win.webContents.sendInputEvent({ type: "keyUp", keyCode });
+    };
+    press("A");
+    await delay(150);
+    check((await evaluate<string>(`${GAME}.recap`)) === "playing", "Only Escape may skip it");
+    press("Escape");
+    await delay(150);
+    check((await evaluate<string>(`${GAME}.recap`)) === "done", "Escape did not finish it");
+    check((await turn()) === at, "Escape ended another turn");
+    // The map draws in its own React root, a moment after the page.
+    const lag = await evaluate<number>(`new Promise((resolve) => { const from = performance.now();
+      const look = () => ${allLanded} || performance.now() - from > 3000 ? resolve(performance.now() - from) : setTimeout(look, 5); look(); })`);
+    check(lag < 1000, "Escape left marks in the air");
+    check(await evaluate<boolean>(`!!${WINDOW}`), "No window opened after Escape");
 
     // A quiet turn: its windows open at once.
     await load("recap-quiet.sfsave");
@@ -221,7 +207,7 @@ export async function verifyRecap(
 
     // From another screen the end state is simply there on the way back.
     await load("recap-late.sfsave");
-    await evaluate(COLLECT_NEWS);
+    await evaluate(CLEAR_TURN);
     await clear();
     await click(".game-nav [data-view=growth]");
     await delay();
@@ -315,7 +301,7 @@ export async function verifyRecap(
       said,
       fading,
       midway,
-      lags,
+      lag: Math.round(lag),
       seconds,
       barHeight,
       quiet,

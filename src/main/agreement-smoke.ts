@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { BrowserWindow } from "electron";
 import type { FilePrompts } from "./save-files";
-import { COLLECT_NEWS } from "./smoke-news";
+import { CLEAR_TURN } from "./smoke-news";
 
 /**
  * The players' agreement (GDD v1.39, tech plan 2.25 step 2). The young smoke campaign's seat is
@@ -73,7 +73,7 @@ export async function verifyAgreement(
           await evaluate<string>(`document.querySelector('[data-testid="game"]').dataset.turn`),
         ) + 1;
       await click(".game-nav [data-view=world]");
-      await evaluate(COLLECT_NEWS);
+      await evaluate(CLEAR_TURN);
       await click('[data-testid="end-turn"]');
       await wait(
         `(() => { const g=document.querySelector('[data-testid="game"]'); return g.dataset.status === 'ready' && Number(g.dataset.turn) === ${next}; })()`,

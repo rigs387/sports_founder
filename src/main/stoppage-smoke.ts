@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { BrowserWindow } from "electron";
 import type { FilePrompts } from "./save-files";
-import { COLLECT_NEWS } from "./smoke-news";
+import { CLEAR_TURN, COLLECT_NEWS } from "./smoke-news";
 
 /**
  * The stoppage (GDD v1.39, tech plan 2.25 step 4). After the agreement step this loads the
@@ -41,7 +41,7 @@ export async function verifyStoppage(
   const endTurn = async () => {
     const next = (await turn()) + 1;
     await click(".game-nav [data-view=world]");
-    await evaluate(COLLECT_NEWS);
+    await evaluate(CLEAR_TURN);
     await click('[data-testid="end-turn"]');
     await wait(
       `(() => { const g=document.querySelector('[data-testid="game"]'); return g.dataset.status === 'ready' && Number(g.dataset.turn) === ${next}; })()`,
@@ -110,7 +110,7 @@ export async function verifyStoppage(
     // End Turn: the season is lost. Its headline waits among the turn's news.
     const lostTurn = (await turn()) + 1;
     await click(".game-nav [data-view=world]");
-    await evaluate(COLLECT_NEWS);
+    await evaluate(CLEAR_TURN);
     await click('[data-testid="end-turn"]');
     await wait(
       `(() => { const g=document.querySelector('[data-testid="game"]'); return g.dataset.status === 'ready' && Number(g.dataset.turn) === ${lostTurn}; })()`,

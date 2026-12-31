@@ -1,6 +1,6 @@
 import type { BrowserWindow } from "electron";
 import type { LeagueActionKind } from "../sim";
-import { COLLECT_NEWS } from "./smoke-news";
+import { CLEAR_TURN } from "./smoke-news";
 
 /**
  * Grow the existing focused Tonga market naturally, then exercise all three league actions. Tonga
@@ -54,7 +54,7 @@ export async function verifyLeagues(
   const advance = async () => {
     const before = await state();
     await close();
-    await win.webContents.executeJavaScript(COLLECT_NEWS, true);
+    await win.webContents.executeJavaScript(CLEAR_TURN, true);
     await assert(
       '!document.querySelector("[data-testid=end-turn]").disabled',
       "Campaign ended before league smoke finished",

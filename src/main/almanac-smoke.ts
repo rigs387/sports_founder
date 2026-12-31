@@ -1,4 +1,5 @@
 import type { BrowserWindow } from "electron";
+import { DO_NOTHING } from "./smoke-news";
 
 /**
  * The Hall of Fame and the Almanac (GDD v1.31, tech plan 2.18 step 5). Runs last, after many
@@ -68,6 +69,7 @@ export async function verifyAlmanac(
         await evaluate<string>(`document.querySelector('[data-testid="game"]').dataset.turn`),
       ) + 1;
     await collect();
+    await evaluate(DO_NOTHING);
     await click('[data-testid="end-turn"]');
     await wait(
       `(() => { const g=document.querySelector('[data-testid="game"]'); return g.dataset.status === 'ready' && Number(g.dataset.turn) === ${next}; })()`,

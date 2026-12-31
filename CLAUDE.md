@@ -254,7 +254,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   league and focus leagues buy the next level (`buildYouth`, offseason, league cash); config
   `youth.maxLevel` caps it by tier. `settleYouth` runs at the end of `closeOffseason`: a
   league with cash under `lossYears` of youth upkeep loses its top level and build, a tier
-  drop trims to the cap, then due levels open (`youthOpened`/`youthLost` landmarks). Upkeep
+  drop trims to the cap, then due levels open (`youthOpened`/`youthLost` landmarks). A lost level is the big `youth-lost` card (told by `venue-cards.ts`) and `YouthRow.risk` warns below `youth.warnYears` of upkeep (GDD v1.52); `LevelPips` shows levels on the youth and venue cards. Upkeep
   is the costs' `youth` line, focus or not; `youthConversion` lifts hardcore conversion
   (`quarter.ts`). A granted `community-drive` ask sets up the next level free in place of its
   conversion year where `youthBlocker(..., free)` allows (`applyEffects`, `grantAsk`).
@@ -332,7 +332,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   (`highlighted`) without changing the player's selection. A decision whose every choice but the
   default is blocked has no tab: it is a line in the news page's "In brief" and stays on the board
   (the journal), and gets its tab when a choice opens. `useLeftDecisions` (App.tsx) remembers what
-  "Leave the rest" set aside; Next Turn gives those their free default. Card words come from
+  "Look at the map" set aside. Next Turn waits for every answerable decision (`toAnswer`, GDD v1.52) and brings the window back (`bringBack`); "do nothing" is an answer. Smoke steps answer with `DO_NOTHING` and end turns after `CLEAR_TURN` (`smoke-news.ts`). Card words come from
   `event-text.tsx`, shared with the board. Smoke: `src/main/decision-smoke.ts`
   (`SF_SMOKE_ONLY=decisions`); a step that needs one card opens its tab with `showDecision`
   (`smoke-news.ts`). Every run prints Windows and Marks lines (`src/runner/window-facts.ts`): it
@@ -348,8 +348,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   turn or checking that Next Turn is enabled.
 - The news page (GDD v1.51, build plan 2.42 step 3) is `src/renderer/src/news/`: `news.ts` (pure:
   `bigMoments` in the page's order, `rewardsOf`, `storyOf`), `NewsPage.tsx` (the lead with its
-  details, the rest in brief text, "In brief", the rewards added up; Continue is the one
-  `collectMoments` action) and `MarkStory.tsx` (the story a gold mark opens). "In brief" is
+  details, the rest in brief text, "In brief", the rewards added up; Continue is the one `collectMoments` action; cards of one kind in a turn are one story (GDD v1.52): the kinds are `TOGETHER` in `news.ts`, their words `news.together`, also on the board; smoke `src/main/grouped-smoke.ts`, `SF_SMOKE_ONLY=grouped`) and `MarkStory.tsx` (the story a gold mark opens). "In brief" is
   `TurnSnapshot.newsInBrief` (`briefIds` in `events.ts`): this turn's minor moments no mark tells, at
   most `news.briefLines` (`content/map.yaml`) before "N more on the board". A minor card whose title
   does not say enough alone has a `brief` string beside its title. A turn with only small news
@@ -481,7 +480,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   Asks (GDD v1.41, step 2): one an offseason, chosen at End Turn's end from config
   `directors.asks` by priority, trait and the league's facts; a `directorAsk` landmark and the
   card whose `ask` matches (no slot). Granting is the `directorAsk` effect (`grantAsk`); the
-  answer is read back from the journal next sync (`openAsk`, `settlePatience`): declining,
+  answer is read back from the journal next sync (`openAsk`, `settlePatience`). `host-something` is asked only while championship bids are open and granting it picks the host; `exhibition` is its own ask, once a director (GDD v1.52). Declining,
   the default, uses patience, and at `directors.patience` the director resigns. Their effects
   live in `DirectorsState` (`kept`, `holds`, `exhibitions`), read by `bestAbroad`,
   `quarter.ts`, the `held` promotion blocker and `followedReach`. Cards say what declining
@@ -657,7 +656,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `one-of-yours`, which is never drawn and takes no place (`drawnReversal`). Cards:
   `story-<kind>`, `story-return`, `story-end` (trigger `lifeStory`, no slot); their words are
   `stories.*` in the locale file through `useStoryWords` (`src/renderer/src/stories/`), which
-  also has "The story so far" and the Almanac's Lives. Every run prints a Personal stories line;
+  also has "The story so far" and the Almanac's People you knew (GDD v1.52: running stories first, hidden while there are none). Every run prints a Personal stories line;
   `--no-reversals` switches stories off too. Smoke: `src/main/story-smoke.ts`
   (`SF_SMOKE_ONLY=stories`).
 - Fan stories (GDD v1.49, tech plan 2.40 step 7) are `src/sim/fan-voices.ts` and
@@ -693,7 +692,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `GameState.rivalStars` (own random stream, `active`, `past`, `championships`), config
   `rivalStars`. Presentation only: no rule may read them (a test plays a campaign with two casts).
   `updateRivalStars` runs in `endTurn` after `updateFanVoices`: at a year's end each sport's Player
-  of the Year, retirements, aging and new stars; at a championship from 2030 its winner and MVP
+  of the Year, retirements, aging and new stars; at a championship its winner, its MVP and its final (`src/sim/rival-finals.ts`, GDD v1.52: runner-up, kind and score on a stream of its own, config `rivalStars.finals`; headlines `finals.headlines` in the locale file)
   (the edition reversals drew, else `drawChampionship` on this stream); then a star for each
   running `generational-star` reversal (`reversalStar`), made the best in the sport because its
   card says so. A legend (`isLegend`, honor points) leaves a `rivalLegendRetired` landmark, told as
@@ -732,7 +731,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `playing`, and anything that opens over the map by itself must wait for that: event windows,
   the fan bubble, the offseason and World Championship pages. It plays only for a turn that
   ends on the world map with marks and without reduced motion (`nextPlay` in `schedule.ts`, pure);
-  any click or key finishes it, and Next Turn finishes it without ending a turn. Timing is `recap` in
+  only Escape skips it, clicks do nothing and Next Turn is grey meanwhile (GDD v1.52). Timing is `recap` in
   `content/map.yaml`. `map/recap-marks.ts` draws the marks and `layout.ts` places them (lifted on a
   stem where a country has another marker: a new marker in `WorldMap.tsx` joins the `busy` test
   there); only the fandom lens fades its land. A mark whose `eventId` is still on record

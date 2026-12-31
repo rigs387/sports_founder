@@ -38,9 +38,11 @@ export async function verifyChampionshipCard(
     };
   })()`);
   if (
-    !card.title.includes("Soccer") ||
-    !card.body.includes("world championship") ||
-    card.body.includes("{{")
+    // The headline tells the final (GDD v1.52).
+    !/soccer/i.test(card.title) ||
+    !/\d–\d/.test(card.title) ||
+    !card.body.includes("MVP") ||
+    /\{\{|undefined/.test(card.title + card.body)
   )
     throw new Error(`The championship card is missing its names: ${JSON.stringify(card)}`);
   await screenshot("02b-championship-card.png");
@@ -48,7 +50,7 @@ export async function verifyChampionshipCard(
   await wait(`!!document.querySelector('${minorTicket}')`);
   await click(minorTicket);
   await wait(
-    `document.querySelector('[data-testid="event-story"] h3')?.textContent.includes("world champion")`,
+    `/baseball|ice hockey/i.test(document.querySelector('[data-testid="event-story"] h3')?.textContent)`,
   );
   const minor = await evaluate<{ title: string; body: string }>(`(() => {
     const story = document.querySelector('[data-testid="event-story"]');
@@ -57,7 +59,7 @@ export async function verifyChampionshipCard(
       body: story.querySelector('.event-story-card p').textContent,
     };
   })()`);
-  if (!minor.body.includes("world championship") || minor.body.includes("{{"))
+  if (!minor.body.includes("MVP") || /\{\{|undefined/.test(minor.title + minor.body))
     throw new Error(`The minor championship card is missing its names: ${JSON.stringify(minor)}`);
   await screenshot("02c-championship-minor.png");
   await click('[data-testid="events-close"]');

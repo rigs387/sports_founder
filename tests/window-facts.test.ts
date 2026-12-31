@@ -25,7 +25,10 @@ describe("the runner's window count", () => {
     expect(tally.newsPages).toBeGreaterThan(0);
     expect(tally.decisionWindows).toBeGreaterThan(0);
     expect(tally.mostWindows).toBeLessThanOrEqual(2);
-    expect(tally.oneEach).toBe(tally.stories + tally.decisions + tally.withoutChoice);
+    // Cards of one kind share a story (GDD v1.52), so one window a card would be at least this many.
+    expect(tally.oneEach).toBeGreaterThanOrEqual(
+      tally.stories + tally.decisions + tally.withoutChoice,
+    );
     const [windows] = windowsLines([tally]);
     expect(windows).toContain(`Windows: ${tally.newsPages + tally.decisionWindows} in 24 turns`);
   });

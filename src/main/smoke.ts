@@ -13,6 +13,7 @@ import { verifyDirectors } from "./directors-smoke";
 import { verifyEvents } from "./event-smoke";
 import { verifyFans } from "./fan-smoke";
 import { verifyFlagship } from "./flagship-smoke";
+import { verifyGrouped } from "./grouped-smoke";
 import { verifyRulebook } from "./identity-smoke";
 import { verifyLateRewards } from "./late-rewards-smoke";
 import { verifyLeagues } from "./league-smoke";
@@ -30,7 +31,7 @@ import type { FilePrompts } from "./save-files";
 import { verifySaves } from "./save-smoke";
 import { verifySeasonCards } from "./season-smoke";
 import { verifySetup } from "./setup-smoke";
-import { COLLECT_NEWS } from "./smoke-news";
+import { CLEAR_TURN } from "./smoke-news";
 import { verifySpendLevels } from "./spend-smoke";
 import { verifyStandings } from "./standings-smoke";
 import { verifyStarCards } from "./star-smoke";
@@ -111,7 +112,7 @@ async function verifyCloseKeepsAutosave(win: BrowserWindow, outDir: string, prom
   const turn = () =>
     evaluate<number>(`Number(document.querySelector('[data-testid="game"]').dataset.turn)`);
   await setMotion(win, "reduce");
-  await evaluate(COLLECT_NEWS);
+  await evaluate(CLEAR_TURN);
   const before = await turn();
   const newest = join(outDir, "saves", "autosave-1.sfsave");
   rmSync(newest, { force: true });
@@ -208,6 +209,12 @@ async function run(
     if (errors.length) throw new Error(JSON.stringify(errors));
     return;
   }
+  if (process.env.SF_SMOKE_ONLY === "grouped") {
+    const only = await verifyGrouped(win, outDir, filePrompts, screenshot);
+    console.log(`[smoke] ${JSON.stringify(only)}`);
+    if (errors.length) throw new Error(JSON.stringify(errors));
+    return;
+  }
   if (process.env.SF_SMOKE_ONLY === "fans") {
     const only = await verifyFans(win, outDir, filePrompts, screenshot);
     console.log(`[smoke] ${JSON.stringify(only)}`);
@@ -234,7 +241,7 @@ async function run(
   let current = before;
   for (let i = 0; i < TURNS_TO_PLAY; i += 1) {
     const expectedTurn = current.turn + 1;
-    await win.webContents.executeJavaScript(COLLECT_NEWS, true);
+    await win.webContents.executeJavaScript(CLEAR_TURN, true);
     await win.webContents.executeJavaScript(
       `document.querySelector('[data-testid="end-turn"]').click()`,
     );
@@ -284,6 +291,8 @@ async function run(
   const stories = await verifyStories(win, outDir, filePrompts, screenshot);
   // Fan stories (GDD v1.49): a regular speaks on the map and on the country card.
   const fans = await verifyFans(win, outDir, filePrompts, screenshot);
+  // Cards of one kind as one story, and a youth level lost and at risk (GDD v1.52).
+  const grouped = await verifyGrouped(win, outDir, filePrompts, screenshot);
   // Rival news, direction and fights between rivals (GDD v1.47 topic 5) on the late-game save.
   const rivalNews = await verifyRivalNews(win, outDir, filePrompts, screenshot);
   const rivalLeagues = await verifyRivalLeagues(win, outDir, filePrompts, screenshot);
@@ -297,6 +306,7 @@ async function run(
     passed,
     stories,
     fans,
+    grouped,
     turnsPlayed: TURNS_TO_PLAY,
     before,
     after: current,

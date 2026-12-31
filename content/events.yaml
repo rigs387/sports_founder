@@ -867,6 +867,24 @@ cards:
     effects: []
     choices: []
     defaultChoice: null
+  - id: youth-lost
+    kind: moment
+    weight: big
+    tone: pressure
+    priority: 200
+    trigger: venue
+    venue: youth-lost
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
   - id: venue-modernized
     kind: moment
     weight: big
@@ -1298,6 +1316,25 @@ cards:
     priority: 90
     trigger: directorAsk
     ask: hold-the-money
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: decline
+    choices:
+      - { id: grant, quarters: 0, effects: [{ type: directorAsk }] }
+      - { id: decline, quarters: 0, effects: [] }
+  - id: director-exhibition
+    kind: decision
+    tone: positive
+    priority: 90
+    trigger: directorAsk
+    ask: exhibition
     minQuarter: 0
     minFans: 0
     minHardcore: 0

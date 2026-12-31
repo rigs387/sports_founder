@@ -20,7 +20,7 @@ import {
   timedCountermoveSchema,
   traditionTypeSchema,
 } from "../content";
-import { eventStateSchema, LEGACY_GOAL_IDS } from "./events-state";
+import { eventStateSchema, LEGACY_GOAL_IDS, rivalFinalSchema } from "./events-state";
 import { newFanVoices } from "./fan-voices";
 import { invariantsOf } from "./invariants";
 import { newLifeStories } from "./life-stories";
@@ -1291,6 +1291,7 @@ const gameStateSchema = z.strictObject({
           championId: z.string().min(1),
           mvpId: z.int().min(1),
           breakthrough: z.boolean(),
+          final: rivalFinalSchema.optional(),
         }),
       ),
     })

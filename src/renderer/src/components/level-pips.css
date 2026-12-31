@@ -1,0 +1,21 @@
+/* Levels as pips (GDD v1.52): filled, dashed or hollow, so color never says it alone. */
+.level-pips {
+  display: inline-flex;
+  gap: 4px;
+  margin-right: 8px;
+  vertical-align: -1px;
+}
+.level-pips i {
+  width: 24px;
+  height: 12px;
+  background: #fff;
+  border: 2px solid var(--heat-5);
+  border-radius: 4px;
+}
+.level-pips .is-open {
+  background: var(--heat-5);
+}
+.level-pips .is-building {
+  border-style: dashed;
+  background: #dff1e4;
+}

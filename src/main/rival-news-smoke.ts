@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { BrowserWindow } from "electron";
 import type { FilePrompts } from "./save-files";
-import { COLLECT_NEWS } from "./smoke-news";
+import { CLEAR_TURN, COLLECT_NEWS } from "./smoke-news";
 
 /**
  * Rival news on screen (GDD v1.47 topic 5, build plan 2.38 step 5). The young smoke campaign has
@@ -165,7 +165,7 @@ export async function verifyRivalNews(
           await evaluate<string>(`document.querySelector('[data-testid="game"]').dataset.turn`),
         ) + 1;
       await click(".game-nav [data-view=world]");
-      await evaluate(COLLECT_NEWS);
+      await evaluate(CLEAR_TURN);
       await click('[data-testid="end-turn"]');
       await wait(
         `(() => { const g=document.querySelector('[data-testid="game"]'); return g.dataset.status === 'ready' && Number(g.dataset.turn) === ${next}; })()`,

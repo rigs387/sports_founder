@@ -37,6 +37,9 @@ function championOf(state: GameState, sportId: string, quarter: number) {
   return {
     countryId: edition.championId,
     mvp: mvp.name,
+    ...(edition.final && {
+      final: { ...edition.final, home: edition.hostId === edition.championId },
+    }),
     ...(born && { born: { moment: born.moment, name: born.name } }),
   };
 }

@@ -92,6 +92,11 @@
 .news-lead p {
   font-size: 14.5px;
 }
+.news-card h4 {
+  margin: 10px 0 2px;
+  font-size: 15px;
+  font-weight: 800;
+}
 .news-more {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));

@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { bigMoments, hasStory, ownEffects, rewardsOf } from "../src/renderer/src/news/news";
+import en from "../src/renderer/src/i18n/locales/en.json";
+import {
+  asStories,
+  bigMoments,
+  hasStory,
+  ownEffects,
+  pageStories,
+  rewardsOf,
+  TOGETHER,
+} from "../src/renderer/src/news/news";
 import { createSimWorkerApi } from "../src/renderer/src/worker/api";
 import {
   applyAction,
@@ -38,6 +47,34 @@ describe("the news page", () => {
       story(5, 6, null),
     ];
     expect(bigMoments(events).map(({ id }) => id)).toEqual([4, 3, 1]);
+  });
+
+  it("tells cards of one kind in one turn as one story (GDD v1.52)", () => {
+    const card = (id: number, templateId: string, turn = 9, weight = "minor") =>
+      ({ ...story(id, 8, weight as "minor"), templateId, turn }) as EventSnapshot;
+    const ids = (stories: { id: number }[][]) => stories.map((cards) => cards.map((c) => c.id));
+    const small = [
+      card(1, "first-following"),
+      card(2, "star-moved"),
+      card(3, "first-following"),
+      card(4, "first-award"),
+      card(5, "first-award"),
+      card(6, "first-following", 8),
+    ];
+    // Another turn's cards, and kinds with nothing to say together, stay apart.
+    expect(ids(asStories(small))).toEqual([[1, 3], [2], [4], [5], [6]]);
+    // A half championship joins the big one's story instead of the small news.
+    const minor = card(7, "rival-championship-minor");
+    const big = card(8, "rival-championship", 9, "big");
+    const page = pageStories([big], [...small, minor]);
+    expect(page.stories.map((s) => [s.cards.length, s.joined.length])).toEqual([[1, 1]]);
+    expect(ids(page.small)).not.toContainEqual([7]);
+    // Every kind told together is a real card with words that count and name.
+    const words: Record<string, string> = en.news.together;
+    for (const [id, { as }] of Object.entries(TOGETHER)) {
+      expect(world.events.cards.find((c) => c.id === id)?.kind).toBe("moment");
+      expect(words[as]).toMatch(/\{\{count\}\}.*\{\{names\}\}/);
+    }
   });
 
   it("adds up what stories pay, a tradition once, and leaves other effects with their story", () => {

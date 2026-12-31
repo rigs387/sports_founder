@@ -12,6 +12,7 @@ import { EventLayer, useLeftDecisions } from "./components/EventPopup";
 import { FocusControls } from "./components/FocusControls";
 import { LeagueControls } from "./components/LeagueControls";
 import { SaveLoadControls } from "./components/SaveLoadControls";
+import { toAnswer } from "./decisions/decisions";
 import { FanBubble, FanOnCard, useFanBubble } from "./fans/FanVoice";
 import { FlagshipScreen } from "./flagship/FlagshipScreen";
 import { BackedStars } from "./flagship/StarsPanel";
@@ -90,6 +91,7 @@ export function App() {
     [snapshot, lens, leaguesOf],
   );
   const news = snapshot ? bigMoments(snapshot.events).length : 0;
+  const decisions = snapshot && !snapshot.outcome ? toAnswer(snapshot.events).length : 0;
   const fullPage =
     overview === "growth" ||
     overview === "flagship" ||
@@ -891,30 +893,47 @@ export function App() {
         </div>
         <EventBoard key={campaignRevision} />
         {/* The news cannot be skipped (GDD v1.26, v1.51): Next Turn waits until it has been read,
-            and away from the map it leads back to it. While the recap plays it finishes it. */}
+            then until every decision is answered (v1.52). Away from the map, or with the decision
+            window put away, it leads back to them. It is off while the recap plays. */}
         <button
           type="button"
           className="advance-turn"
           data-testid="end-turn"
           data-news={news}
-          title={news > 0 ? t("events.newsFirst", { count: news }) : undefined}
+          data-decisions={decisions}
+          title={
+            news > 0
+              ? t("events.newsFirst", { count: news })
+              : decisions > 0
+                ? t("decisions.first")
+                : undefined
+          }
           disabled={
             status !== "ready" ||
-            (!recap.playing && (!!snapshot.outcome || (news > 0 && overview === null)))
+            recap.playing ||
+            !!snapshot.outcome ||
+            (overview === null && (news > 0 || left.asks))
           }
           onClick={() => {
-            if (recap.playing) recap.finish();
-            else if (news > 0) setOverview(null);
-            else void endTurn();
+            if (news > 0) setOverview(null);
+            else if (decisions > 0) {
+              left.bringBack();
+              setOverview(null);
+            } else void endTurn();
           }}
         >
           <span>
             {t(
               status === "simulating"
                 ? "status.simulating"
-                : news > 0 && !recap.playing
-                  ? "map.readNews"
-                  : "map.nextTurn",
+                : recap.playing
+                  ? "map.nextTurn"
+                  : news > 0
+                    ? "map.readNews"
+                    : decisions > 0
+                      ? "decisions.waiting"
+                      : "map.nextTurn",
+              { count: decisions },
             )}
           </span>
           <b aria-hidden="true">&#8594;</b>

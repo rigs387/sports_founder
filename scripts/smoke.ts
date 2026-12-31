@@ -18,6 +18,7 @@ import {
   type ReversalAnswer,
   seatStars,
   serializeSave,
+  snapshot,
   startReversal,
   type World,
 } from "../src/sim";
@@ -94,6 +95,7 @@ const MID_GAME_TURN = 40;
   writeFileSync(join(outDir, "spend-drive.sfsave"), serializeSave(stageDrive(chosen, world)));
   writeFileSync(join(outDir, "decisions.sfsave"), serializeSave(stageDecisions(chosen, world)));
   writeFileSync(join(outDir, "reversal.sfsave"), serializeSave(stageReversals(chosen, world)));
+  writeFileSync(join(outDir, "grouped.sfsave"), serializeSave(stageGrouped(chosen, world)));
   writeFileSync(join(outDir, "stories.sfsave"), serializeSave(stageStories(chosen, world)));
   writeFileSync(
     join(outDir, "rival-leagues.sfsave"),
@@ -115,6 +117,88 @@ const MID_GAME_TURN = 40;
       },
     }),
   );
+}
+
+/**
+ * A turn with several cards of a kind (GDD v1.52): two retirements, six followings, and a youth level
+ * lost at the flagship, whose league can hardly pay for the next.
+ */
+function stageGrouped(late: GameState, world: World): GameState {
+  const template = stageDrive(late, world).events.pending.at(-1);
+  const stars = seatStars(late.flagship).slice(0, 2);
+  const seat = late.flagship.countryId;
+  const league = late.countries.find((c) => c.countryId === seat)?.league;
+  if (!template || !league || stars.length < 2) throw new Error("Nothing to stage grouped news on");
+  const base = { ...template, facts: { ...template.facts, director: undefined } };
+  const retired = stars.map((star) => ({
+    ...base,
+    templateId: "star-retired",
+    countryId: seat,
+    facts: {
+      ...base.facts,
+      star: {
+        playerId: star.id,
+        clubId: star.clubId,
+        otherClubId: null,
+        candidateId: null,
+        season: star.career.at(-1)?.season ?? 1,
+        scores: 40,
+        matches: 80,
+        clubScores: 100,
+        seasons: star.career.length,
+      },
+    },
+  }));
+  const lost = {
+    ...base,
+    templateId: "youth-lost",
+    countryId: seat,
+    facts: {
+      ...base.facts,
+      venue: {
+        level: 2,
+        crowd: null,
+        clubId: null,
+        matchCrowd: null,
+        youthLost: "upkeep" as const,
+      },
+    },
+  };
+  const followings = ["peru", "india", "chile", "egypt", "japan", "brazil"].map((countryId) => ({
+    ...base,
+    templateId: "first-following",
+    countryId,
+    resolution: {
+      choiceId: null,
+      automatic: false,
+      turn: late.turn,
+      quarter: late.quarter,
+      cost: 0,
+      ppGained: 5,
+      reward: null,
+    },
+  }));
+  const numbered = [...followings, ...retired, lost].map((event, i) => ({
+    ...event,
+    id: late.events.nextId + i,
+  }));
+  const youth = { level: 2, building: null, opened: [1, 1] };
+  const countries = (cash: number) =>
+    late.countries.map((c) =>
+      c.countryId === seat && c.league ? { ...c, league: { ...c.league, cash, youth } } : c,
+    );
+  // Its youth card says what it needs; hold a little more than that.
+  const needed = snapshot({ ...late, countries: countries(0) }, world).youth[0]?.risk?.needed ?? 0;
+  return {
+    ...late,
+    countries: countries(needed * 1.4),
+    events: {
+      ...late.events,
+      nextId: late.events.nextId + numbered.length,
+      history: [...late.events.history, ...numbered.slice(0, followings.length)],
+      pending: numbered.slice(followings.length),
+    },
+  };
 }
 
 /** Campaigns one End Turn away from a turn recap worth looking at (GDD v1.51). */

@@ -11,6 +11,7 @@ import {
   grantAsk,
   type LeagueTierId,
   leagueCosts,
+  offerEvents,
   runningCostPerQuarter,
   serializeSave,
   snapshot,
@@ -117,6 +118,43 @@ describe("youth programs", () => {
     expect(closed.landmarks.some((l) => l.kind === "youthLost" && l.reason === "upkeep")).toBe(
       true,
     );
+  });
+
+  it("warns before a level is lost, and a big story tells it when it happens (GDD v1.52)", () => {
+    const base = offseason();
+    const at = (years: number): GameState => {
+      const yearly =
+        4 *
+        world.config.youth.upkeepShare *
+        2 *
+        runningCostPerQuarter(world, seat, "professional", base.growthNodes);
+      return {
+        ...base,
+        countries: base.countries.map((c, i) =>
+          i === seat && c.league
+            ? {
+                ...c,
+                league: {
+                  ...c.league,
+                  cash: yearly * years,
+                  youth: { level: 2, building: null, opened: [1, 1] },
+                },
+              }
+            : c,
+        ),
+      };
+    };
+    const { lossYears, warnYears } = world.config.youth;
+    const risk = (years: number) => snapshot(at(years), world).youth[0]?.risk;
+    expect(risk(warnYears * 1.01)).toBeNull();
+    expect(risk(lossYears * 1.01)?.short).toBe(false);
+    expect(risk(lossYears * 0.99)?.short).toBe(true);
+    const lost = closeOffseason(at(0), world);
+    const told = offerEvents(lost, world, 1).events.pending.find(
+      (e) => e.templateId === "youth-lost",
+    );
+    expect(told?.countryId).toBe("brazil");
+    expect(told?.facts.venue).toMatchObject({ level: 1, youthLost: "upkeep" });
   });
 
   it("only the seat and focus countries can build; a kept program shows read-only", () => {

@@ -11,7 +11,7 @@ import "../components/event-popup.css";
 
 // One decision window a turn (GDD v1.51 topic 3): a tab for each decision, answered in any order, so
 // the player sees everything that asks for money before spending. Trouble is marked, several new stars
-// share a tab, and the map outlines the open tab's country. What is left takes its free choice.
+// share a tab, and the map outlines the open tab's country. Next Turn waits for every answer (v1.52).
 
 /** The money in a purse now: the federation fund, or the flagship league's cash. */
 export const purseOf = (snapshot: TurnSnapshot, payer: EventSnapshot["payer"]) =>
@@ -26,7 +26,7 @@ export function DecisionWindow({
   onHighlight,
 }: {
   snapshot: TurnSnapshot;
-  /** Leaves these decisions for later. */
+  /** Puts the window away with these unanswered. */
   onLeave: (ids: number[]) => void;
   onHighlight: (countryId: string | null) => void;
 }) {
@@ -159,7 +159,9 @@ export function DecisionWindow({
               ))}
             </span>
           )}
-          {tabs.length > 1 && t("decisions.leaveNote")}
+          {t("decisions.leaveNote", {
+            count: tabs.filter((tab) => tab.open.length > 0).length,
+          })}
         </small>
         <button
           type="button"
@@ -168,7 +170,7 @@ export function DecisionWindow({
           disabled={sending !== null}
           onClick={() => onLeave(waiting.map(({ id }) => id))}
         >
-          {t(tabs.length > 1 ? "decisions.leave" : "events.popup.later")}
+          {t("decisions.leave")}
         </button>
       </footer>
     </section>

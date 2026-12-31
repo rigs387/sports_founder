@@ -149,6 +149,23 @@
   color: var(--muted);
   font-size: 10px;
 }
+.event-member {
+  display: block;
+  width: calc(100% - 14px);
+  margin: 0 0 6px 14px;
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--ink);
+  background: #f8fcfd;
+  border: 1px solid #aec4d4;
+  border-radius: 6px;
+}
+.event-member.selected {
+  font-weight: 700;
+  background: #fff;
+  border-color: #2e67d2;
+}
 .event-inbox-note {
   color: #506c81;
   font-size: 11px;

@@ -3,14 +3,9 @@ import type { TurnSnapshot } from "../../../sim";
 import { mapSettings } from "../map/model";
 import { finished, nextPlay, type RecapPlay } from "./schedule";
 
-/** The button that ends the turn: its own press finishes the recap (App.tsx). */
-const NEXT_TURN = '[data-testid="end-turn"]';
-/** Keys that move the focus or do nothing alone. */
-const QUIET_KEYS = ["Tab", "Shift", "Control", "Alt", "Meta"];
-
 /**
- * Plays the turn recap (GDD v1.51 topic 2): `playing` holds event windows and toasts back. It ends by
- * itself, or at once at any click or key. Next Turn finishes it too, without ending another turn.
+ * Plays the turn recap (GDD v1.51 topic 2): `playing` holds event windows and Next Turn back. It ends
+ * by itself, or at once at Escape (GDD v1.52); no click skips it.
  */
 export function useRecap(snapshot: TurnSnapshot | null, revision: number, onMap: boolean) {
   const [last, setPlay] = useState<RecapPlay>({
@@ -34,24 +29,14 @@ export function useRecap(snapshot: TurnSnapshot | null, revision: number, onMap:
   useEffect(() => {
     if (!playing) return;
     const timer = setTimeout(finish, mapSettings.recap.seconds * 1000);
-    const onNext = (event: Event) =>
-      event.target instanceof Element && event.target.closest(NEXT_TURN) !== null;
-    const onClick = (event: MouseEvent) => {
-      if (!onNext(event)) finish();
-    };
     const onKey = (event: KeyboardEvent) => {
-      if (QUIET_KEYS.includes(event.key)) return;
-      // Enter or Space on Next Turn is a press of the button, which arrives as a click.
-      if (onNext(event) && (event.key === "Enter" || event.key === " ")) return;
-      finish();
+      if (event.key === "Escape") finish();
     };
-    document.addEventListener("click", onClick, true);
     document.addEventListener("keydown", onKey, true);
     return () => {
       clearTimeout(timer);
-      document.removeEventListener("click", onClick, true);
       document.removeEventListener("keydown", onKey, true);
     };
   }, [playing, plays, finish]);
-  return { playing, plays, finish };
+  return { playing, plays };
 }

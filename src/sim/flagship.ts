@@ -525,7 +525,7 @@ function followedReach(
   // A flagship exhibition (GDD v1.41) airs where a director hosted it.
   if (exhibitions.length > 0) {
     const shown = new Map(reach);
-    const lift = world.config.directors.asks["host-something"].exhibitionLink;
+    const lift = world.config.directors.asks.exhibition.link;
     for (const countryId of exhibitions) {
       const at = indexOf(world, countryId);
       if (countryId !== flagship.countryId) shown.set(at, Math.min(1, (shown.get(at) ?? 0) + lift));

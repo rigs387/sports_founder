@@ -10,8 +10,9 @@ import { useGameStore } from "../state/game-store";
 // decisions, in one window. The news cannot be skipped. The board stays as the journal.
 
 /**
- * The decisions the player left for later this turn, kept while they look at other screens: the window
- * opens again only for one it has not asked about, such as a star once a backing slot is free.
+ * The decisions put away to look at the map, kept while the player looks at other screens: the window
+ * opens again for one it has not asked about, such as a star once a backing slot is free, and when
+ * Next Turn, which waits for every answer (GDD v1.52), brings it back.
  */
 export function useLeftDecisions(snapshot: TurnSnapshot | null, revision: number) {
   const [left, setLeft] = useState<{ revision: number; ids: number[] }>({ revision, ids: [] });
@@ -20,6 +21,7 @@ export function useLeftDecisions(snapshot: TurnSnapshot | null, revision: number
     ids,
     asks: !!snapshot && !snapshot.outcome && asksNow(snapshot.events, ids),
     leave: (more: number[]) => setLeft({ revision, ids: [...ids, ...more] }),
+    bringBack: () => setLeft({ revision, ids: [] }),
   };
 }
 

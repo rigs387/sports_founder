@@ -95,8 +95,11 @@ export const TRADITION_CARDS = ["born", "lost", "spread"] as const;
 /** The deal facts a deal card tells (GDD v1.28): a breach, or a deal that ran its term. */
 export const DEAL_CARDS = ["broken", "ended", "walked"] as const;
 export type DealCard = (typeof DEAL_CARDS)[number];
-/** The venue facts a card can tell (GDD v1.30): a level opening, a modernizing one, a record. */
-export const VENUE_CARDS = ["opened", "modernized", "record"] as const;
+/**
+ * The venue facts a card can tell (GDD v1.30): a level opening, a modernizing one, a record, or a
+ * youth level closing (GDD v1.52).
+ */
+export const VENUE_CARDS = ["opened", "modernized", "record", "youth-lost"] as const;
 export type VenueCard = (typeof VENUE_CARDS)[number];
 export type TraditionCard = (typeof TRADITION_CARDS)[number];
 /** The tradition cards the simulation picks by id, and the fact each tells (GDD v1.35). */

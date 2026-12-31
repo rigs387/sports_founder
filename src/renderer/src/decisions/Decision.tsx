@@ -76,6 +76,7 @@ export function Decision({
                   data-testid="event-popup-choice"
                   data-choice={option.id}
                   data-cost={option.cost}
+                  data-default={option.id === event.defaultChoice}
                   aria-pressed={confirming === option.id}
                   disabled={busy || !!option.blocker}
                   onClick={() =>
@@ -141,11 +142,6 @@ export function Decision({
             </button>
           </div>
         </fieldset>
-      )}
-      {event.defaultChoice && (
-        <p className="event-popup-default">
-          {text.defaultNote(event, choiceName(event.defaultChoice))}
-        </p>
       )}
     </div>
   );

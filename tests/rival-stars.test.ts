@@ -61,7 +61,7 @@ describe("rival stars", () => {
     }
   });
 
-  it("win one Player of the Year a sport a year, and MVPs only with the champions, from 2030", () => {
+  it("win one Player of the Year a sport a year, and MVPs only with the champions, from the first quarter", () => {
     for (const sportId of Object.keys(settings.places)) {
       const years = stars(century)
         .filter((s) => s.sportId === sportId)
@@ -70,7 +70,27 @@ describe("rival stars", () => {
       expect(years).toEqual(Array.from({ length: 100 }, (_, i) => 2026 + i));
     }
     const { championships } = century.rivalStars;
-    expect(Math.min(...championships.map((e) => 2026 + Math.floor(e.quarter / 4)))).toBe(2030);
+    expect(Math.min(...championships.map((e) => e.quarter))).toBe(0);
+    // Every edition has a final in its sport's own scale (GDD v1.52), an outsider's told as an upset.
+    for (const { sportId, championId, final } of championships) {
+      if (!final) throw new Error(`${sportId} has an edition without a final`);
+      expect(final.runnerUpId).not.toBe(championId);
+      const scale = settings.finals.scores[sportId];
+      const played =
+        final.kind === "upset" ? [scale?.thriller, scale?.tight] : [scale?.[final.kind]];
+      const [won, lost] = final.score;
+      expect(
+        played.some(
+          (s) =>
+            s &&
+            lost >= s.loser[0] &&
+            lost <= s.loser[1] &&
+            won - lost >= s.margin[0] &&
+            won - lost <= s.margin[1],
+        ),
+      ).toBe(true);
+    }
+    expect(new Set(championships.map((e) => e.final?.kind)).size).toBe(4);
     for (const edition of championships) {
       const mvp = stars(century).find((s) => s.id === edition.mvpId);
       expect(mvp).toMatchObject({ sportId: edition.sportId, countryId: edition.championId });
@@ -174,6 +194,7 @@ describe("rival stars", () => {
       1,
     ).pending[0];
     expect(told?.facts.rivalChampion?.countryId).toBe(edition.championId);
+    expect(told?.facts.rivalChampion?.final?.score).toEqual(edition.final?.score);
     expect(JSON.stringify(eventRecordSchema.parse(told))).toBe(JSON.stringify(told));
   });
 

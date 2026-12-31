@@ -380,6 +380,7 @@ describe("venue news (tech plan 2.17 step 4)", () => {
       .map((c) => [c.venue, c.weight]);
     expect(weights).toEqual([
       ["opened", "minor"],
+      ["youth-lost", "big"],
       ["modernized", "big"],
       ["record", "minor"],
     ]);

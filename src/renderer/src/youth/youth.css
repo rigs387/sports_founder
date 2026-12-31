@@ -18,3 +18,7 @@
   font-weight: 700;
   color: var(--second);
 }
+.youth-risk {
+  font-weight: 700;
+  color: var(--warning);
+}

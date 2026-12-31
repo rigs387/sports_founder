@@ -3,6 +3,7 @@ import {
   DIRECTOR_ASKS,
   dealDemandSchema,
   dealSlotSchema,
+  FINAL_KINDS,
   healthLevelSchema,
   LIFE_STORY_KINDS,
   leagueTierSchema,
@@ -92,14 +93,18 @@ export const dealFactsSchema = z.strictObject({
   penalty: z.number().nonnegative(),
 });
 
-/** The venue fact a venue card tells (GDD v1.30): the level opened, or a record crowd. */
+/**
+ * The venue fact a venue card tells (GDD v1.30): the level opened, a record crowd, or the youth level
+ * left after one closed, and why (GDD v1.52).
+ */
 export const venueFactsSchema = z.strictObject({
-  level: z.int().min(1).max(5),
+  level: z.int().min(0).max(5),
   /** A record crowd and the ground it is credited to; null for a level opening. */
   crowd: z.int().nonnegative().nullable(),
   clubId: z.int().positive().nullable(),
   /** The record's crowd a game as the screen shows it (GDD v1.34); null before. */
   matchCrowd: z.int().nonnegative().nullable().default(null),
+  youthLost: z.enum(["upkeep", "tier"]).optional(),
 });
 
 /** The Hall of Fame class a class card tells (GDD v1.31): its season and inductees' ids. */
@@ -117,6 +122,13 @@ export const hallFactsSchema = z.strictObject({
  */
 export const LATE_REWARD_KINDS = ["seatCash", "leagueCash", "tradition"] as const;
 export type LateRewardKind = (typeof LATE_REWARD_KINDS)[number];
+
+/** A rival world championship's final (GDD v1.52): the champions' score first. */
+export const rivalFinalSchema = z.strictObject({
+  runnerUpId: z.string().min(1),
+  kind: z.enum(FINAL_KINDS),
+  score: z.tuple([z.int().nonnegative(), z.int().nonnegative()]),
+});
 
 /** A rival tradition as a card names it. */
 const rivalTraditionFactSchema = z.strictObject({
@@ -198,11 +210,13 @@ export const eventRecordSchema = z.strictObject({
         lostTo: z.enum(["collapse", "fans"]).optional(),
       })
       .optional(),
-    /** Who won a rival's world championship and its MVP (GDD v1.50 topic 3); none before 2030. */
+    /** Who won a rival's world championship and its MVP (GDD v1.50 topic 3); absent in older records. */
     rivalChampion: z
       .strictObject({
         countryId: z.string().min(1),
         mvp: z.string().min(1),
+        /** The final (GDD v1.52), and whether the champions hosted; absent in older records. */
+        final: rivalFinalSchema.extend({ home: z.boolean() }).optional(),
         /** The famous ground a win at home made (GDD v1.50 topic 4). */
         born: rivalTraditionFactSchema.optional(),
       })
