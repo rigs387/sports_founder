@@ -3120,7 +3120,7 @@ first would be redone. Overlaps are named in the sessions.
 | 8 | The World Championship | 12 | Built 2027-01-01 (GDD v1.58, build plan 2.50) |
 | 9 | Stars | 13 | Built 2027-01-01 (GDD v1.59, build plan 2.51) |
 | 10 | Traditions with a story | 8 | Built 2027-01-01 (GDD v1.60, build plan 2.52) |
-| 11 | People: fans, family, lives | 9, 10 | To design |
+| 11 | People: fans, family, lives | 9, 10 | Built 2027-01-01 (GDD v1.61, build plan 2.53) |
 | 12 | The Your Sport page | 11 | To design |
 | 13 | Introductions and page layout | 14 | To design |
 
@@ -3501,6 +3501,20 @@ loading. The #1 contest rose to 21 of 24 (15 of 24 before); four runs with nearb
 Protection was split 60/20/20 after 40/30/30 left the world less sheltered than before; decay went from 5% to 4% a year and naming rights
 wear a ground half as much, since a ground lived under ten years. Bots answer by what a card says; none waits or builds around a ground, so those
 two answers are covered by tests and the smoke only.
+
+### 2.53 Build Plan: Fans, Family and Lives (GDD v1.61)
+
+1. **Fan news.** `src/sim/fan-news.ts`: what a landmark means to a regular (city, country, world), held for a year, and up to four kept as memories.
+2. **Goodbyes.** A `regularLeft` landmark, two cards, and a successor with a tie to the one who left.
+3. **The family.** Who speaks and what they care about come from the seed; going against them is read from the landmarks, never saved. The child's story starts close or distant.
+4. **A fan's request.** A fourth kind in `lifeStories`.
+5. **The screen.** The family's line at each decision, its card on Your Sport, People in the Almanac, one `Portrait` placeholder.
+6. **Words,** about 200 lines. **Measure** against 5ad9d1e, then tests, smoke and docs.
+
+**Built 2027-01-01.** All six steps. Save format 45. New: `src/sim/fan-news.ts`, `src/sim/fan-cards.ts`,
+`src/renderer/src/people/`, `src/renderer/src/fans/words.ts`, `src/main/people-smoke.ts`, `tests/people.test.ts`.
+28 builder campaigns against 5ad9d1e: median fans at turns 100–300 unchanged (0.1% at most); #1 lost at least once in
+20 of the 23 that reached it (21 of 24 before), so the contest still needs its own retune (target 35–65%).
 
 ---
 

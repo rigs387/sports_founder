@@ -1798,12 +1798,48 @@ cards:
           - { type: clubMove }
           - { type: conversion, target: casual, factor: 1.15, quarters: 4 }
       - { id: stay, quarters: 0, effects: [] }
-  # The founding family's torch passes (GDD v1.40): flavor only, a minor moment from the
-  # familyHandoff landmark that names the head stepping down and the heir.
-  - id: family-handoff
+  # A regular's goodbye (GDD v1.61), from the regularLeft landmark: a story for one known for decades
+  # somewhere the player looks after, a line in brief for any other.
+  - id: fan-farewell
+    kind: moment
+    weight: big
+    tone: positive
+    priority: 60
+    trigger: regularLeft
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: null
+    choices: []
+  - id: fan-goodbye
     kind: moment
     weight: minor
     noSlot: true
+    tone: positive
+    priority: 20
+    trigger: regularLeft
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: null
+    choices: []
+  # The founding family's torch passes (GDD v1.40): flavor only, a big moment (GDD v1.61) from the
+  # familyHandoff landmark that names the head stepping down and the heir.
+  - id: family-handoff
+    kind: moment
+    weight: big
     tone: positive
     priority: 80
     trigger: familyHandoff
@@ -2581,6 +2617,25 @@ cards:
     priority: 87
     trigger: lifeStory
     lifeStory: heir
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-go
+    choices:
+      - { id: keep, quarters: 0, effects: [{ type: keepClose }] }
+      - { id: let-go, quarters: 0, effects: [] }
+  - id: story-fan
+    kind: decision
+    tone: positive
+    priority: 87
+    trigger: lifeStory
+    lifeStory: fan
     minQuarter: 0
     minFans: 0
     minHardcore: 0

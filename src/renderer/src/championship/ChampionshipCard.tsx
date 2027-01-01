@@ -7,6 +7,7 @@ import type {
   SponsorKind,
   TurnSnapshot,
 } from "../../../sim";
+import { FamilySays } from "../people/Family";
 import { ChampionshipDealsPicker } from "./ChampionshipDealsPicker";
 import "./championship.css";
 import "./tournament.css";
@@ -344,6 +345,7 @@ export function ChampionshipCard({
               {championship.canCallOff &&
                 (callingOff ? (
                   <div className="flagship-review" data-testid="championship-call-off-review">
+                    <FamilySays snapshot={snapshot} topic="championship" />
                     <p>
                       {t("championship.callOffReview", { share: championship.callOffCasualLoss })}
                     </p>

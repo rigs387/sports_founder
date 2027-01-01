@@ -5,6 +5,8 @@ import { Effect, useEventText } from "../components/event-text";
 import { SpendLevels } from "../components/SpendLevels";
 import { RaceTable } from "../flagship/RaceTable";
 import { StarPair } from "../flagship/SeasonBars";
+import { FamilySays } from "../people/Family";
+import { useGameStore } from "../state/game-store";
 import { StorySoFar } from "../stories/StorySoFar";
 
 /** One decision: its story, its choices with everything they do, and a review before money is spent. */
@@ -19,6 +21,7 @@ export function Decision({
 }) {
   const { t } = useTranslation();
   const text = useEventText();
+  const { snapshot } = useGameStore();
   const [confirming, setConfirming] = useState<string | null>(null);
   if (!text) return null;
   const choice = event.choices.find((option) => option.id === confirming);
@@ -33,6 +36,10 @@ export function Decision({
       <RaceTable event={event} />
       <StorySoFar event={event} />
       <StarPair event={event} />
+      {snapshot && event.facts.tradition?.story?.ask === "ground" && (
+        <FamilySays snapshot={snapshot} topic="grounds" />
+      )}
+      {snapshot && event.facts.relocation && <FamilySays snapshot={snapshot} topic="grounds" />}
       {event.arrivalEffects.length > 0 && (
         <div className="event-popup-arrived">
           <strong>{t("events.arrived")}</strong>

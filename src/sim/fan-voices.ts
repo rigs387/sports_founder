@@ -1,11 +1,14 @@
-import type { FanMood } from "../content";
+import type { FanMood, FanTie } from "../content";
+import { FAN_TIES } from "../content";
 import { QUARTERS_PER_YEAR, yearOfQuarter } from "./calendar";
 import { feminineName } from "./family";
+import { fanNews, nearness, reaches, remember } from "./fan-news";
 import { drawPlace, namePool } from "./flagship";
+import { landmarks } from "./records";
 import { reversalStrength } from "./reversals";
 import { createRngState, nextFloat, type Rng, restoreRng, saveRng } from "./rng";
 import { countryDirections, countryStandings } from "./standings";
-import type { FanRegular, FanVoicesState, GameState, World } from "./types";
+import type { FanNews, FanRegular, FanVoicesState, GameState, Landmark, World } from "./types";
 import { PLAYER_INDEX } from "./types";
 
 // Fan stories (GDD v1.49, tech plan 2.40 step 7): one invented regular speaks for a market, for
@@ -13,7 +16,8 @@ import { PLAYER_INDEX } from "./types";
 // choice, no reward, no effect. Only markets worth hearing from have one: a league, and either
 // `fanVoices.minPopulation` people or a place in the player's attention (the birthplace, the
 // seat, a focus country), so two hundred small leagues never repeat the same jokes. The mood is
-// read live from the facts; the state keeps the person, when the market was last looked after and
+// read live from the facts. Since GDD v1.61 they first tell what just happened (fan-news.ts), they
+// remember what was near, and someone they know takes over when they leave. The state keeps the person, when the market was last looked after and
 // the last bubble. Every number is config (`fanVoices`).
 
 /** Distinguishes the fans' random stream from every other. */
@@ -129,7 +133,37 @@ function meet(
     mood: "steady",
     moodQuarter: state.quarter,
     bubbleQuarter: null,
+    news: null,
+    memories: [],
+    before: null,
   };
+}
+
+/** Whoever takes over from a regular (GDD v1.61): someone they know, in the same job and town. */
+function succeed(
+  state: GameState,
+  world: World,
+  rng: Rng,
+  before: FanRegular,
+  regulars: readonly FanRegular[],
+): FanRegular {
+  const next = meet(state, world, rng, before.countryId, regulars);
+  const tie = FAN_TIES[Math.floor(nextFloat(rng) * FAN_TIES.length)] as FanTie;
+  return {
+    ...next,
+    job: before.job,
+    place: before.place,
+    // What was neglected still is.
+    tendedQuarter: before.tendedQuarter,
+    before: { name: before.name, tie },
+  };
+}
+
+/** Whether a regular mentions what the whole sport talks about this year: a fixed share of them. */
+function hears(state: GameState, world: World, index: number): boolean {
+  const year = Math.floor(state.quarter / QUARTERS_PER_YEAR);
+  const mixed = Math.imul(index + 1, 0x9e37_79b1) ^ Math.imul(year + state.seed, 0x85eb_ca6b);
+  return ((mixed ^ (mixed >>> 15)) >>> 0) % 100 < world.config.fanVoices.hearsShare * 100;
 }
 
 export function ageOf(regular: FanRegular, quarter: number): number {
@@ -151,15 +185,42 @@ export function updateFanVoices(state: GameState, world: World): GameState {
     if (!landmark || landmark.turn < state.turn) break;
     if (landmark.kind === "leaguePromoted") promoted.add(landmark.countryId);
   }
+  const heard = fanNews(state, state.landmarks.slice(state.events.landmarkCursor));
+  const left: Landmark[] = [];
   const changed: { countryId: string; fans: number }[] = [];
+  /** A regular with something new to say may be heard on the map, if they have been quiet long enough. */
+  const spoke = (regular: FanRegular, index: number) => {
+    const { bubbleQuarter, countryId } = regular;
+    if (
+      bubbleQuarter !== null &&
+      state.quarter - bubbleQuarter < settings.bubble.countryGapQuarters
+    )
+      return;
+    const fans = state.countries[index]?.fans[PLAYER_INDEX];
+    changed.push({ countryId, fans: (fans?.casual ?? 0) + (fans?.hardcore ?? 0) });
+  };
   world.countries.forEach((country, index) => {
     if (!hasVoice(state, world, index)) return;
     let at = regulars.findIndex((regular) => regular.countryId === country.id);
     const known = regulars[at];
     const met = !known || ageOf(known, state.quarter) >= settings.leaveAge;
-    let regular = met ? meet(state, world, rng, country.id, regulars) : known;
-    // Someone new speaks for the same market: what was neglected still is.
-    if (known && met) regular = { ...regular, tendedQuarter: known.tendedQuarter };
+    let regular = !met
+      ? known
+      : known
+        ? succeed(state, world, rng, known, regulars)
+        : meet(state, world, rng, country.id, regulars);
+    if (known && regular.before && met)
+      left.push(
+        landmarks.regularLeft(state.turn, state.quarter, country.id, {
+          name: known.name,
+          job: known.job,
+          place: known.place,
+          years: Math.floor((state.quarter - known.metQuarter) / QUARTERS_PER_YEAR),
+          next: regular.name,
+          tie: regular.before.tie,
+          near: attended(state, country.id),
+        }),
+      );
     if (at < 0) at = regulars.length;
     const tended =
       attended(state, country.id) ||
@@ -167,15 +228,20 @@ export function updateFanVoices(state: GameState, world: World): GameState {
       state.countries[index]?.league?.youth.building !== null;
     if (tended) regular = { ...regular, tendedQuarter: state.quarter };
     const { mood } = readMarket(state, world, index, regular.tendedQuarter);
-    if (mood !== regular.mood) {
-      const heardAt = known?.bubbleQuarter ?? null;
-      const quiet =
-        heardAt === null || state.quarter - heardAt >= settings.bubble.countryGapQuarters;
-      // Meeting someone is not news, and neither is nothing happening.
-      if (!met && mood !== "steady" && quiet) {
-        const fans = state.countries[index]?.fans[PLAYER_INDEX];
-        changed.push({ countryId: country.id, fans: (fans?.casual ?? 0) + (fans?.hardcore ?? 0) });
+    const news = reaches(heard, regular, hears(state, world, index));
+    const old = regular.news;
+    const spent = old !== null && state.quarter - old.quarter >= settings.newsQuarters;
+    if (news && (old === null || spent || nearness(news) >= nearness(old))) {
+      regular = { ...regular, news };
+      // What was near stays with them, and may be worth a word on the map.
+      if (nearness(news) > 1) {
+        regular = { ...regular, memories: remember(regular.memories, news, settings.memories) };
+        if (!met) spoke(regular, index);
       }
+    } else if (spent) regular = { ...regular, news: null };
+    if (mood !== regular.mood) {
+      // Meeting someone is not news, and neither is nothing happening.
+      if (!met && mood !== "steady") spoke(regular, index);
       regular = { ...regular, mood, moodQuarter: state.quarter };
     }
     regulars[at] = regular;
@@ -191,7 +257,11 @@ export function updateFanVoices(state: GameState, world: World): GameState {
       if (regular) regulars[at] = { ...regular, bubbleQuarter: state.quarter };
     }
   }
-  return { ...state, fanVoices: { rng: saveRng(rng), regulars, bubble } };
+  return {
+    ...state,
+    landmarks: left.length > 0 ? [...state.landmarks, ...left] : state.landmarks,
+    fanVoices: { rng: saveRng(rng), regulars, bubble },
+  };
 }
 
 /** A regular as the UI shows them. The words are the locale file's: `stands.lines.<job>.<mood>`. */
@@ -202,18 +272,36 @@ export interface FanVoiceSnapshot extends FanReading {
   place: string;
   age: number;
   sinceYear: number;
-  /** Which of the job's lines for this mood; it changes when the mood does. */
+  /** What they tell (GDD v1.61): news, a memory, their first year here, or how things are. */
+  says: "news" | "memory" | "first" | "mood";
+  /** The news or the memory told, and the year it happened. */
+  told: (FanNews & { year: number }) | null;
+  /** Something new of their own: their first year here, or news from their city or country. */
+  ownNews: boolean;
+  /** Which of the lines for it: another each year. */
   line: number;
+  memories: (FanNews & { year: number })[];
+  before: FanRegular["before"];
   /** Speaks on the map this turn. */
   bubble: boolean;
 }
 
 export function fanVoicesSnapshot(state: GameState, world: World): FanVoiceSnapshot[] {
   const { regulars, bubble } = state.fanVoices;
-  const { linesPerMood } = world.config.fanVoices;
+  const { newsQuarters, memoryEvery, memoryQuarters } = world.config.fanVoices;
+  const years = Math.floor(state.quarter / QUARTERS_PER_YEAR);
+  const dated = (news: FanNews) => ({ ...news, year: yearOfQuarter(news.quarter, world.config) });
   return regulars.flatMap((regular) => {
     const index = world.countries.findIndex((country) => country.id === regular.countryId);
     if (!hasVoice(state, world, index)) return [];
+    const { news, before } = regular;
+    const old = regular.memories.filter((m) => state.quarter - m.quarter >= memoryQuarters);
+    const turn = index + years;
+    const memory =
+      turn % memoryEvery === 0 ? old[Math.floor(turn / memoryEvery) % old.length] : undefined;
+    const fresh = before !== null && state.quarter - regular.metQuarter < newsQuarters;
+    const says = fresh ? "first" : news ? "news" : memory ? "memory" : "mood";
+    const told = says === "news" ? news : says === "memory" ? memory : undefined;
     return {
       ...readMarket(state, world, index, regular.tendedQuarter),
       countryId: regular.countryId,
@@ -222,7 +310,12 @@ export function fanVoicesSnapshot(state: GameState, world: World): FanVoiceSnaps
       place: regular.place,
       age: ageOf(regular, state.quarter),
       sinceYear: yearOfQuarter(regular.metQuarter, world.config),
-      line: (index + regular.moodQuarter) % linesPerMood,
+      says,
+      told: told ? dated(told) : null,
+      ownNews: says === "first" || (says === "news" && news !== null && nearness(news) > 1),
+      line: turn,
+      memories: regular.memories.map(dated),
+      before,
       bubble: bubble?.countryId === regular.countryId && bubble.quarter === state.quarter,
     };
   });

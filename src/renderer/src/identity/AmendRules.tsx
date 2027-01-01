@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type { Action, AxisId, TurnSnapshot } from "../../../sim";
 import { useTraditionWords } from "../culture/traditions";
+import { FamilySays } from "../people/Family";
 import { useTermVars } from "./terms";
 
 // Rules evolution, first build (GDD v1.20): amend one rule trait a year in the offseason,
@@ -152,6 +153,7 @@ export function AmendRules({ snapshot, names, busy, onAction, readOnly = false }
             </p>
           )}
           <p>{t("rules.reviewTiming", nouns)}</p>
+          <FamilySays snapshot={snapshot} topic="rules" />
           <h5>{t("rules.hintsHeading")}</h5>
           <ul className="amend-hints">
             {rules.previewMarkets.map((id, i) => {

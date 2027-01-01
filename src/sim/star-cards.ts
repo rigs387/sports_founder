@@ -278,6 +278,9 @@ export function takesNoSlot(card: EventTemplate | undefined): boolean {
     // A reversal's chapters come once (GDD v1.49).
     card?.trigger === "reversal" ||
     card?.trigger === "lifeStory" ||
+    card?.trigger === "regularLeft" ||
+    // The torch passes once a generation (GDD v1.61).
+    card?.trigger === "familyHandoff" ||
     // So do a rival sport's boom and slump (GDD v1.57).
     card?.trigger === "swing" ||
     card?.trigger === "growthLevel" ||

@@ -11,6 +11,7 @@ import { EliteCard } from "../elite/EliteCard";
 import { EliteStatus } from "../elite/EliteStatus";
 import { Emblem } from "../identity/Emblem";
 import { useTermVars } from "../identity/terms";
+import { FamilySays } from "../people/Family";
 import { TicketsCard } from "../tickets/TicketsCard";
 import { VenueCard } from "../venues/VenueCard";
 import { YouthCard } from "../youth/YouthCard";
@@ -514,6 +515,9 @@ export function Seat({
           {!open && <p className="flagship-empty">{t("flagship.seat.closed")}</p>}
           {reviewing && valid ? (
             <div className="flagship-review" data-testid="flagship-review">
+              {target !== snapshot.anchorCountryId && (
+                <FamilySays snapshot={snapshot} topic="home" />
+              )}
               <p>
                 {t("flagship.seat.cost", {
                   ...nouns,

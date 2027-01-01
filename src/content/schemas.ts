@@ -748,7 +748,7 @@ export const SLUMP_CAUSES = [
 ] as const;
 export type SwingCause = (typeof BOOM_CAUSES)[number] | (typeof SLUMP_CAUSES)[number];
 /** Whose personal story it is (GDD v1.49, src/sim/story-turns.ts). */
-export const LIFE_STORY_KINDS = ["director", "late-bloomer", "heir"] as const;
+export const LIFE_STORY_KINDS = ["director", "late-bloomer", "heir", "fan"] as const;
 export type LifeStoryKind = (typeof LIFE_STORY_KINDS)[number];
 /** The running stories about the flagship's stars (GDD v1.59, src/sim/star-stories.ts). */
 export const STAR_STORY_KINDS = ["rivalry", "contract", "record", "decline"] as const;
@@ -817,6 +817,47 @@ export const FAN_MOODS = [
   "steady",
 ] as const;
 export type FanMood = (typeof FAN_MOODS)[number];
+/** What just happened, as a regular tells it (GDD v1.61, src/sim/fan-news.ts). */
+export const FAN_TOPICS = [
+  "club-champion",
+  "star-came",
+  "star-went",
+  "star-retired",
+  "club-came",
+  "club-went",
+  "league-new",
+  "league-up",
+  "league-gone",
+  "rival-first",
+  "rival-league-down",
+  "elite-won",
+  "elite-lost",
+  "player-joined",
+  "hosts",
+  "world-champions",
+  "prices-up",
+  "season-lost",
+  "champion",
+  "rule-changed",
+  "world-title",
+  "number-one",
+  "number-one-lost",
+  "seat-moved",
+] as const;
+export type FanTopic = (typeof FAN_TOPICS)[number];
+/** How a regular knew the one before (GDD v1.61). */
+export const FAN_TIES = ["relative", "apprentice", "competitor"] as const;
+export type FanTie = (typeof FAN_TIES)[number];
+/** What someone in the founding family can care about (GDD v1.61, src/sim/family.ts). */
+export const FAMILY_TOPICS = [
+  "rules",
+  "grounds",
+  "home",
+  "prices",
+  "players",
+  "championship",
+] as const;
+export type FamilyTopic = (typeof FAMILY_TOPICS)[number];
 export type ReversalCause = (typeof REVERSAL_CAUSES)[number];
 export const REVERSAL_GROUPS = ["rivalTriumph", "ownSuccess", "widerWorld"] as const;
 export type ReversalGroup = (typeof REVERSAL_GROUPS)[number];
@@ -1591,6 +1632,20 @@ export const configFileSchema = z.strictObject({
       openingDayGate: unitInterval,
       casualConversion: z.number().min(1),
       quarters: z.int().min(1),
+      childSpreadQuarters: z.int().min(0),
+      distantAfter: z.int().min(1),
+      againQuarters: z.int().min(1),
+      againDays: z.int().min(1),
+    }),
+    fan: z.strictObject({
+      knownQuarters: z.int().min(0),
+      /** Up to this many quarters later, by the seed and the country. */
+      spreadQuarters: z.number().int().nonnegative(),
+      gapQuarters: z.int().min(0),
+      price: z.number().min(0),
+      casualConversion: z.number().min(1),
+      quarters: z.int().min(1),
+      strengthen: z.number().min(1),
     }),
   }),
   /** Opening day and the title race (GDD v1.54, src/sim/race.ts): see content/config.yaml. */
@@ -1627,6 +1682,12 @@ export const configFileSchema = z.strictObject({
       countryGapQuarters: z.int().min(1),
     }),
     linesPerMood: z.int().min(1),
+    newsQuarters: z.int().min(1),
+    hearsShare: unitInterval,
+    memories: z.int().min(2),
+    memoryQuarters: z.int().min(1),
+    memoryEvery: z.int().min(2),
+    farewellYears: z.int().min(0),
     jobs: z.array(id).min(1),
   }),
   /** Elite places (GDD v1.56, src/sim/elite.ts): see content/config.yaml. */
@@ -2183,7 +2244,11 @@ export const configFileSchema = z.strictObject({
   }),
   /** Sport identity (GDD v1.18): limits on the names the player types, after trimming. */
   /** The founding family (GDD v1.40): flavor only. The torch passes every generationYears. */
-  family: z.strictObject({ generationYears: z.int().min(1) }),
+  family: z.strictObject({
+    generationYears: z.int().min(1),
+    /** How many of FAMILY_TOPICS the relative who speaks cares about. */
+    cares: z.int().min(1).max(FAMILY_TOPICS.length),
+  }),
   identity: z.strictObject({
     nameMinLength: z.int().min(1),
     sportNameMaxLength: z.int().min(1),

@@ -139,6 +139,11 @@ const MID_GAME_TURN = 40;
     const name = `tradition-stories-${endings ? "told" : "asked"}.sfsave`;
     writeFileSync(join(outDir, name), serializeSave(stageTraditionStories(chosen, world, endings)));
   }
+  // The next offseason, with this year's decisions still open (GDD v1.61).
+  let asking = chosen;
+  while (!offseasonOpen(asking)) asking = endTurn(asking, world);
+  writeFileSync(join(outDir, "family-says.sfsave"), serializeSave(asking));
+  writeFileSync(join(outDir, "people.sfsave"), serializeSave(stagePeople(chosen, world)));
   writeFileSync(join(outDir, "stories.sfsave"), serializeSave(stageStories(chosen, world)));
   writeFileSync(
     join(outDir, "rival-leagues.sfsave"),
@@ -902,6 +907,113 @@ function stageReversals(state: GameState, world: World): GameState {
 }
 
 /**
+ * Fans, family and lives (GDD v1.61): the late-game campaign with an old friend leaving the home
+ * stands, a distant child of the family asked a second time, a fan who asks for something, and a
+ * player who went against the family.
+ */
+function stagePeople(state: GameState, world: World): GameState {
+  const now = state.quarter;
+  const anchor = state.anchorCountryId;
+  const { heads } = state.identity.family;
+  const head = heads.length - 1;
+  const { leaveAge } = world.config.fanVoices;
+  const heir: LifeStory = {
+    id: 1,
+    kind: "heir",
+    name: "Ama Adebayo",
+    countryId: anchor,
+    sportId: "soccer",
+    subjectId: head,
+    beganQuarter: now - 40,
+    decidedQuarter: now - 12,
+    choice: null,
+    returnDue: now + 12,
+    returnedQuarter: null,
+    endDue: null,
+    endedQuarter: null,
+    effect: null,
+    effectUntil: null,
+    push: null,
+    openingSeason: null,
+    openingDays: 0,
+    again: { quarter: now, asked: false },
+    facts: {
+      distant: true,
+      job: null,
+      known: null,
+      hardcoreFrom: null,
+      hardcoreTo: null,
+      age: 14,
+      seasons: null,
+      scores: null,
+      parent: "Daniel Adebayo",
+      place: null,
+      child: { given: "Ama", daughter: true },
+    },
+  };
+  const old = { turn: state.turn - 8, quarter: now - 8 };
+  const last = { turn: state.turn - 4, quarter: now - 4 };
+  return endTurn(
+    {
+      ...state,
+      identity: {
+        ...state.identity,
+        family: {
+          ...state.identity.family,
+          heads: heads.map((h, i) => (i === head ? { ...h, tookOver: now - 40 } : h)),
+        },
+      },
+      landmarks: [
+        ...state.landmarks,
+        { kind: "ruleAmended", ...old, axis: "contact", from: "none", to: "full", demoted: 10 },
+        {
+          kind: "ticketsSet",
+          ...old,
+          countryId: anchor,
+          from: "standard",
+          to: "premium",
+          demoted: 10,
+        },
+        {
+          kind: "championshipCalledOff",
+          ...last,
+          countryId: state.flagship.countryId,
+          season: state.flagship.season,
+        },
+        {
+          kind: "clubMoved",
+          ...last,
+          countryId: anchor,
+          clubId: state.flagship.clubs[0]?.id ?? 1,
+          from: "Jos",
+          to: "Kano",
+        },
+      ],
+      directors: {
+        ...state.directors,
+        // None let go for a focus, so no director's story takes the fan's place.
+        past: state.directors.past.map((term) =>
+          term.reason === "focus" ? { ...term, reason: "replaced" as const } : term,
+        ),
+      },
+      lifeStories: { ...state.lifeStories, nextId: 2, running: [heir], finished: [] },
+      fanVoices: {
+        ...state.fanVoices,
+        regulars: state.fanVoices.regulars.map((regular, i) =>
+          regular.countryId === anchor
+            ? { ...regular, ageWhenMet: leaveAge - 40, metQuarter: now - 160 }
+            : // The ones known longest, still young enough to ask.
+              i < 20
+              ? { ...regular, ageWhenMet: 30, metQuarter: now - 100 }
+              : regular,
+        ),
+      },
+    },
+    world,
+  );
+}
+
+/**
  * Personal stories (GDD v1.49): the late-game campaign with no reversal running, a star passed over
  * who comes back this turn, a director let go this turn, and the heir's child's life finished.
  */
@@ -927,7 +1039,12 @@ function stageStories(state: GameState, world: World): GameState {
     effectUntil: null,
     push: null,
     openingSeason: null,
+    openingDays: 0,
+    again: null,
     facts: {
+      distant: false,
+      job: null,
+      known: null,
       hardcoreFrom: null,
       hardcoreTo: null,
       age: 14,

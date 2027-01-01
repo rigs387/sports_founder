@@ -1,5 +1,5 @@
 import type { DirectorAsk, StarOutcome, TicketStance, TraditionOutcome } from "../content";
-import type { SwingFacts } from "./events-state";
+import type { Farewell, SwingFacts } from "./events-state";
 import type {
   AgreementTerms,
   AxisId,
@@ -14,6 +14,7 @@ import type {
   LifeStory,
   Reversal,
   ReversalMark,
+  StoryChapterId,
   TimedCountermoveKind,
   TraditionLossReason,
   TraditionType,
@@ -210,7 +211,7 @@ export const landmarks = {
     turn: number,
     quarter: number,
     story: LifeStory,
-    chapter: "decision" | "return" | "end",
+    chapter: StoryChapterId,
   ): Landmark => ({
     kind: "lifeStory",
     turn,
@@ -426,6 +427,12 @@ export const landmarks = {
     axis: AxisId,
     to: string,
   ): Landmark => ({ kind: "ruleProposed", turn, quarter, countryId, dealId, partnerId, axis, to }),
+  regularLeft: (
+    turn: number,
+    quarter: number,
+    countryId: string,
+    farewell: Farewell,
+  ): Landmark => ({ kind: "regularLeft", turn, quarter, countryId, farewell }),
   familyHandoff: (
     turn: number,
     quarter: number,

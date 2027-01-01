@@ -7,7 +7,7 @@ import { useGameStore } from "../state/game-store";
 // "The story so far", and the Almanac's Lives. Everything is built from the recorded story, so a
 // card in the journal tells the same story as the Almanac.
 
-export type StoryChapter = "decision" | "return" | "end";
+export type StoryChapter = "decision" | "again" | "return" | "end";
 
 /** A dated line of a story; `choice` is what the player did, said after it. */
 export interface StoryLine {
@@ -17,11 +17,12 @@ export interface StoryLine {
 }
 
 export function useStoryWords(snapshot: TurnSnapshot | null) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { names } = useGameStore();
   const termVars = useTermVars(snapshot?.identity.terms ?? PLAIN_TERMS);
   const vars = (story: LifeStorySnapshot) => {
-    const { hardcoreFrom, hardcoreTo, age, seasons, scores, parent, place } = story.facts;
+    const { hardcoreFrom, hardcoreTo, age, seasons, scores, parent, place, job, known } =
+      story.facts;
     const voice = names?.voices[story.sportId] ?? "";
     return {
       ...termVars({ score: scores ?? 0 }),
@@ -40,26 +41,43 @@ export function useStoryWords(snapshot: TurnSnapshot | null) {
       scores: scores ?? 0,
       parent: parent ?? "",
       place: place ?? "",
+      job: job ? t(`stands.jobs.${job}`) : "",
+      known: known ?? 0,
       cost: story.keepingCostPerYear,
       share: story.share,
       until: story.effectUntilYear ?? 0,
     };
   };
   /** A chapter's words: `_kept` or `_passed` once the choice is made. */
-  const say = (story: LifeStorySnapshot, key: string) =>
-    t(`stories.${story.kind}.${key}`, vars(story));
+  const say = (story: LifeStorySnapshot, key: string) => {
+    // The family's child starts close or distant (GDD v1.61), and some words tell which.
+    const [first = "", part] = key.split(".");
+    const own = `${first}_${story.facts.distant ? "distant" : "close"}${part ? `.${part}` : ""}`;
+    const base = `stories.${story.kind}`;
+    return t(i18n.exists(`${base}.${own}`) ? `${base}.${own}` : `${base}.${key}`, vars(story));
+  };
   const chose = (story: LifeStorySnapshot) => (story.choice === "kept" ? "kept" : "passed");
   const key = (story: LifeStorySnapshot, chapter: StoryChapter) =>
-    chapter === "decision" ? "decision" : `${chapter}_${chose(story)}`;
+    chapter === "again"
+      ? "again"
+      : chapter === "decision"
+        ? // A fan asks for what their job needs.
+          story.kind === "fan"
+          ? `ask.${story.facts.job}`
+          : "decision"
+        : `${chapter}_${chose(story)}`;
+  /** Asked a second time, what it does and takes is more. */
+  const now = (story: LifeStorySnapshot, what: string) =>
+    say(story, story.turnedDown && story.choice === null ? `again_${what}` : what);
   return {
     title: (story: LifeStorySnapshot, chapter: StoryChapter) =>
       say(story, `${key(story, chapter)}.title`),
     body: (story: LifeStorySnapshot, chapter: StoryChapter) =>
       say(story, `${key(story, chapter)}.body`),
     /** What keeping the person close does, and what it takes in place of money. */
-    keep: (story: LifeStorySnapshot) => say(story, "keep"),
-    price: (story: LifeStorySnapshot) => say(story, "price"),
-    letGo: (story: LifeStorySnapshot) => say(story, "letGo"),
+    keep: (story: LifeStorySnapshot) => now(story, "keep"),
+    price: (story: LifeStorySnapshot) => now(story, "price"),
+    letGo: (story: LifeStorySnapshot) => now(story, "letGo"),
     /** What the return does in the country, or null before it. */
     effect: (story: LifeStorySnapshot): string | null => {
       if (story.effect === null) return null;
@@ -69,6 +87,8 @@ export function useStoryWords(snapshot: TurnSnapshot | null) {
     lines: (story: LifeStorySnapshot, before: StoryChapter | null): StoryLine[] => {
       const lines: StoryLine[] = [{ year: story.beganYear, text: say(story, "began") }];
       if (before === "decision") return lines;
+      if (before === "again")
+        return [...lines, { year: story.decidedYear, text: say(story, "turnedDown") }];
       lines.push({
         year: story.decidedYear,
         text: say(story, "decided"),

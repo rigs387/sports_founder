@@ -189,6 +189,8 @@ export const ELITE_CARDS = [
   "elite-notice-abroad",
   "elite-lost",
 ] as const;
+/** A regular's goodbye (GDD v1.61), picked by id: `fan-cards.ts`. */
+export const FAREWELL_CARDS = ["fan-farewell", "fan-goodbye"] as const;
 /** A rival sport's boom or slump (GDD v1.57), picked by id: `swing-cards.ts`. */
 export const SWING_CARDS = [
   "swing-boom",
@@ -335,6 +337,8 @@ const template = z
       "relocation",
       /** The founding family's torch passed (GDD v1.40), told from the landmark. */
       "familyHandoff",
+      /** A regular in the stands left and someone took over (GDD v1.61), told from the landmark. */
+      "regularLeft",
       /** A growth track reached a fork (GDD v1.44): a side, or later, offered each turn. */
       "growthFork",
       /** Investment opened a growth level (GDD v1.44): a toast, told from the landmark. */
@@ -482,6 +486,12 @@ const template = z
         issue("A boom or slump is a big moment, its height a minor one, going after it a decision");
       if (card.scope !== "campaign" || card.anchorOnly || card.cooldownQuarters !== null)
         issue("Boom and slump cards follow recorded facts: campaign scope, no cooldown");
+    }
+    if (card.trigger === "regularLeft") {
+      if (!(FAREWELL_CARDS as readonly string[]).includes(card.id))
+        issue(`A regular's goodbye is picked by id: one of ${FAREWELL_CARDS.join(", ")}`);
+      if (card.weight !== (card.id === "fan-farewell" ? "big" : "minor") || card.effects.length)
+        issue("A regular's goodbye is a moment with no effects");
     }
     raceIssues(card).forEach(issue);
     reversalIssues(card).forEach(issue);

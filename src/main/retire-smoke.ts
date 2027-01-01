@@ -105,7 +105,7 @@ export async function verifyRetirement(
     if (familyPlaques === 0) throw new Error("The late-game Almanac has no Family wing plaque.");
     checkText("The Family wing", await text('[data-testid="hall-family"]'));
     await evaluate(
-      `document.getElementById("almanac-family-heading").scrollIntoView({ block: "start" })`,
+      `document.getElementById("people-family-heading").scrollIntoView({ block: "start" })`,
     );
     await delay(200);
     await screenshot("60c-late-family.png");

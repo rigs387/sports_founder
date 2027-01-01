@@ -71,10 +71,26 @@ export function openingDayGate(
   world: World,
   season: number,
 ): number {
-  return allStories(state).some((s) => s.openingSeason === season)
+  return allStories(state).some(
+    (s) =>
+      s.openingSeason !== null &&
+      season >= s.openingSeason &&
+      season < s.openingSeason + s.openingDays,
+  )
     ? 1 - world.config.lifeStories.heir.openingDayGate
     : 1;
 }
+
+const isAtWork = (
+  s: LifeStory,
+  quarter: number,
+  countryId: string,
+  effect: LifeStoryEffect,
+): boolean =>
+  s.effect === effect &&
+  s.countryId === countryId &&
+  s.effectUntil !== null &&
+  quarter < s.effectUntil;
 
 /** Whether a story's lasting effect of this kind is at work in a country now. */
 function atWork(
@@ -82,13 +98,7 @@ function atWork(
   countryId: string,
   effect: LifeStoryEffect,
 ): boolean {
-  return allStories(state).some(
-    (s) =>
-      s.effect === effect &&
-      s.countryId === countryId &&
-      s.effectUntil !== null &&
-      state.quarter < s.effectUntil,
-  );
+  return allStories(state).some((s) => isAtWork(s, state.quarter, countryId, effect));
 }
 
 /**
@@ -122,13 +132,20 @@ export function fieldLevels(
   return atWork(state, countryId, "youth") ? world.config.lifeStories.lateBloomer.fieldLevels : 0;
 }
 
-/** On the player's casual conversion in a country: an heir who grew up in the job. */
+/** On the player's casual conversion in a country: an heir who grew up in the job, or a fan helped. */
 export function storyCasual(
   state: Pick<GameState, "lifeStories" | "quarter">,
   world: World,
   countryId: string,
 ): number {
-  return atWork(state, countryId, "fans") ? world.config.lifeStories.heir.casualConversion : 1;
+  const { heir, fan } = world.config.lifeStories;
+  return allStories(state).reduce(
+    (most, s) =>
+      isAtWork(s, state.quarter, countryId, "fans")
+        ? Math.max(most, (s.kind === "fan" ? fan : heir).casualConversion)
+        : most,
+    1,
+  );
 }
 
 /** A story as the UI tells it: its chapters' years, its facts, the choice and what came of it. */
@@ -140,6 +157,8 @@ export interface LifeStorySnapshot {
   /** The rival sport in it. */
   sportId: string;
   choice: LifeStory["choice"];
+  /** Turned the first offer down (GDD v1.61). */
+  turnedDown: boolean;
   beganYear: number;
   decidedYear: number;
   returnedYear: number | null;
@@ -168,6 +187,7 @@ export function lifeStoriesSnapshot(state: GameState, world: World): LifeStorySn
       countryId: story.countryId,
       sportId: story.sportId,
       choice: story.choice,
+      turnedDown: story.again !== null,
       beganYear: year(story.beganQuarter),
       decidedYear: year(story.decidedQuarter),
       returnedYear: orNull(story.returnedQuarter),

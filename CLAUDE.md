@@ -267,11 +267,11 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   replacements born there (`newPlayer` via `staffClubs`/`fitClubs`, given `youthLevels`);
   players already playing never change. The runner prints a Homegrown line.
 - The founding family (GDD v1.40, tech plan 2.30) is `src/sim/family.ts` and
-  `SportIdentity.family`: flavor only, except the heir's personal story (GDD v1.49). The founder and family name come
+  `SportIdentity.family`: flavor only, except the heir's personal story (GDD v1.49, v1.61). The founder and family name come
   from setup (`founderName`, `familyName`); `updateFamily` (End Turn's end, in the offseason,
   every `family.generationYears`) draws an heir on the family's own stream, a daughter or a son
   (name pools' `women` and `feminine` rules, `headName`), with a `familyHandoff` landmark and
-  the minor `family-handoff` card; retiring is `stepDown`. `TurnSnapshot.family` feeds the
+  the big `family-handoff` card (no slot); retiring is `stepDown`. `TurnSnapshot.family` feeds the
   Almanac's Family wing, the season in review's signature and the retrospective.
 - Club relocation (GDD v1.41, tech plan 2.33) is `src/sim/relocation.ts` and
   `FlagshipState.relocation`: a seat club in the bottom two of the last
@@ -690,7 +690,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
 - Personal stories (GDD v1.49, tech plan 2.40 step 6) are `src/sim/life-stories.ts` (state readers
   and effects) and `src/sim/story-turns.ts` (`updateLifeStories` in `endTurn` after
   `updateFamily`; `offerStoryCards`), state `GameState.lifeStories` (own random stream,
-  `running`, `finished`), config `lifeStories`. Kinds: `director` (a `directors.past` term that
+  `running`, `finished`), config `lifeStories`. Kinds: `fan` (GDD v1.61), `director` (a `directors.past` term that
   ended for `focus`), `late-bloomer` (replaces that star's `star-backable` card), `heir`. The
   choice is the `keepClose` effect; unanswered or free is `passed`, set at the next End Turn.
   Effects are read where they bite: `rivalPush` (a rival's countermoves against the player and its
@@ -703,13 +703,23 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   also has "The story so far" and the Almanac's People you knew (GDD v1.52: running stories first, hidden while there are none). Every run prints a Personal stories line;
   `--no-reversals` switches stories off too. Smoke: `src/main/story-smoke.ts`
   (`SF_SMOKE_ONLY=stories`).
+- Fans, family and lives (GDD v1.61, build plan 2.53). `src/sim/fan-news.ts` turns a turn's landmarks into news by nearness
+  (city, country, everywhere); `updateFanVoices` keeps a regular's `news` for `newsQuarters` and near ones as `memories`; at
+  `leaveAge` `succeed` hands the job to someone they know and records `regularLeft`, told by `src/sim/fan-cards.ts`
+  (`fan-farewell` or the minor `fan-goodbye`, no slot). What is said is decided in `fanVoicesSnapshot` (`says`), its words in
+  `src/renderer/src/fans/words.ts` (`stands.news`, `.memory`, `.first`): a new topic goes in `FAN_TOPICS`, `NEARNESS`, `fanNews`
+  and the words. The family's relative (`familyElder`, `familyGrievances`, `childIsDistant` in `family.ts`) comes from the seed and
+  the landmarks: nothing of it is saved. `FamilySays` (`src/renderer/src/people/Family.tsx`) stands in each review panel; a
+  distant heir's first yes sets `LifeStory.again` (chapter `again`). The `fan` life story is paid by the fund (`keepPrice`). Every
+  person's picture is `Portrait.tsx`, a neutral placeholder: never draw faces in code (GDD parking lot, "Portraits"). The
+  Almanac's People is `People.tsx`. Smoke: `src/main/people-smoke.ts` (`SF_SMOKE_ONLY=people`).
 - Fan stories (GDD v1.49, tech plan 2.40 step 7) are `src/sim/fan-voices.ts` and
   `GameState.fanVoices` (own random stream, `regulars`, the last `bubble`), config `fanVoices`.
-  Presentation only: no rule may read them (a test plays a campaign with and without). `hasVoice`:
+  What they say is presentation only: no rule may read it, except the one request (the `fan` life story, GDD v1.61; a test plays a campaign with and without). `hasVoice`:
   a league, and `minPopulation` people or the birthplace, seat or a focus slot. `readMarket` gives
   the mood live, in order: slipping, challenged, top, growing, neglected, steady.
   `updateFanVoices` runs in `endTurn` after `updateLifeStories`. Words are `stands.lines.<job>.<mood>`
-  in the locale file (`linesPerMood` each, checked by a test); a line uses only `{{rival}}` and
+  in the locale file (`linesPerMood` each, another each year, checked by a test); a line uses only `{{rival}}` and
   `{{Voice}}`, past tense after the voice. The UI is `src/renderer/src/fans/FanVoice.tsx`: the card's
   section and the bubble, a child of `WorldMap` placed by the scene's `--pin-x`/`--pin-y`
   (`pinned`). Smoke: `src/main/fan-smoke.ts` (`SF_SMOKE_ONLY=fans`).
@@ -929,7 +939,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   decisions with their content-defined free, no-effect default before simulating quarters.
   New cards are offered after the turn from real audience, league and rival facts. Choices and
   collections go through `applyAction`; temporary effects are local and expire by quarter.
-- Save format 44 (GDD v1.60: traditions' stories; 43 was GDD v1.59, 42 was GDD v1.58, 41 was GDD v1.57, 40 was GDD v1.56) has no migrations: while only the designer plays, always
+- Save format 45 (GDD v1.61: fans' news and memories; 44 was GDD v1.60, 43 was GDD v1.59, 42 was GDD v1.58, 41 was GDD v1.57, 40 was GDD v1.56) has no migrations: while only the designer plays, always
   from a new save, older saves are refused. History: format 39 (GDD v1.53, the budget); format 38; format 37 (GDD v1.45, tech plan 2.36 step 3: the six new rivals) has no migration, and
   the chain from formats 1–36 was removed with its tests: a world of eight rivals cannot be read
   into a campaign begun with two, so every older save is refused with the usual "no migration"

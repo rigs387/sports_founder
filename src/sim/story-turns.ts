@@ -1,7 +1,9 @@
 import type { LifeStoryKind } from "../content";
 import { QUARTERS_PER_YEAR } from "./calendar";
 import type { EventRecord, EventState } from "./events-state";
-import { drawChild, familyMemberName, headName } from "./family";
+import { childFrom, childIsDistant, drawChild, familyMemberName, headName } from "./family";
+import { ageOf, hasVoice } from "./fan-voices";
+import { marketPrice } from "./federation";
 import { backingPrice, backStarBlocker, newBacking } from "./flagship";
 import { allStories } from "./life-stories";
 import { landmarks } from "./records";
@@ -9,23 +11,27 @@ import { nextSeason } from "./reversal-answers";
 import { fansOf, startReversal } from "./reversals";
 import { nextFloat, type Rng, restoreRng, saveRng } from "./rng";
 import {
+  type FanRegular,
   type GameState,
   type Landmark,
   type LifeStory,
   type LifeStoryFacts,
   PLAYER_INDEX,
+  type StoryChapterId,
   type World,
 } from "./types";
 
 // The turns of personal stories (GDD v1.49, tech plan 2.40 step 6), once at End Turn's end: those
 // running come back and end, and a new one starts where a recorded fact makes one, while a place is
-// free. Three kinds: a league director let go because the focus moved, a flagship player who became
-// a star late, and the child of the founder's heir. The choice is the card's (events.yaml, trigger
+// free. Four kinds: a league director let go because the focus moved, a flagship player who became
+// a star late, the child of the founder's heir, and a regular in the
+// stands known for decades (GDD v1.61). The choice is the card's (events.yaml, trigger
 // `lifeStory`); letting go is its free default. All draws are on the stories' own random stream.
 
-type Chapter = "decision" | "return" | "end";
-
 const NO_FACTS: LifeStoryFacts = {
+  distant: false,
+  job: null,
+  known: null,
   hardcoreFrom: null,
   hardcoreTo: null,
   age: null,
@@ -72,8 +78,8 @@ function heirStart(state: GameState, world: World, rng: Rng): StoryStart | null 
   // The founder's own child is the first heir; the first story is about that heir's.
   if (!head || parent === 0 || head.handedOver !== null) return null;
   const since = state.quarter - head.tookOver;
-  if (since < heir.childAfterQuarters || since >= heir.childAfterQuarters + heir.windowQuarters)
-    return null;
+  const from = childFrom(state, world);
+  if (since < from || since >= from + heir.windowQuarters) return null;
   const countryId = state.anchorCountryId;
   const sportId = rivalThere(state, world, countryId);
   if (!sportId) return null;
@@ -87,6 +93,7 @@ function heirStart(state: GameState, world: World, rng: Rng): StoryStart | null 
     beganQuarter: head.tookOver,
     facts: {
       ...NO_FACTS,
+      distant: childIsDistant(state, world),
       age: heir.childAge,
       parent: headName(world, countryId, family, parent),
       child,
@@ -178,12 +185,57 @@ function directorStart(state: GameState, world: World): StoryStart | null {
   return null;
 }
 
+/** A regular known for decades who asks for something: the one known longest, in a country not told. */
+function fanStart(state: GameState, world: World): StoryStart | null {
+  const { knownQuarters, spreadQuarters, gapQuarters } = world.config.lifeStories.fan;
+  const { leaveAge } = world.config.fanVoices;
+  const told = allStories(state).filter((s) => s.kind === "fan");
+  if (told.some((s) => state.quarter - s.decidedQuarter < gapQuarters)) return null;
+  const later = ({ countryId, metQuarter }: FanRegular): number => {
+    const index = world.countries.findIndex((country) => country.id === countryId);
+    const mixed =
+      Math.imul(index + 1, 0x9e37_79b1) ^ Math.imul(metQuarter + state.seed, 0x85eb_ca6b);
+    return ((mixed ^ (mixed >>> 15)) >>> 0) % (spreadQuarters + 1);
+  };
+  const regulars = state.fanVoices.regulars
+    .filter(
+      (regular) =>
+        state.quarter - regular.metQuarter >= knownQuarters + later(regular) &&
+        ageOf(regular, state.quarter) < leaveAge &&
+        !told.some((s) => s.countryId === regular.countryId),
+    )
+    .sort((a, b) => a.metQuarter - b.metQuarter);
+  for (const regular of regulars) {
+    const { countryId } = regular;
+    const index = world.countries.findIndex((country) => country.id === countryId);
+    if (!hasVoice(state, world, index)) continue;
+    const sportId = rivalThere(state, world, countryId);
+    if (!sportId) continue;
+    return {
+      kind: "fan",
+      name: regular.name,
+      countryId,
+      sportId,
+      subjectId: index,
+      beganQuarter: regular.metQuarter,
+      facts: {
+        ...NO_FACTS,
+        job: regular.job,
+        known: Math.floor((state.quarter - regular.metQuarter) / QUARTERS_PER_YEAR),
+        age: ageOf(regular, state.quarter),
+        place: regular.place,
+      },
+    };
+  }
+  return null;
+}
+
 /** Quarters drawn from a range, both ends included. */
 function drawQuarters(rng: Rng, range: { min: number; max: number }): number {
   return range.min + Math.floor(nextFloat(rng) * (range.max - range.min + 1));
 }
 
-function tell(state: GameState, story: LifeStory, chapter: Chapter): GameState {
+function tell(state: GameState, story: LifeStory, chapter: StoryChapterId): GameState {
   const told = landmarks.lifeStory(state.turn, state.quarter, story, chapter);
   return { ...state, landmarks: [...state.landmarks, told] };
 }
@@ -215,6 +267,8 @@ export function beginStory(state: GameState, world: World, rng: Rng, start: Stor
     effectUntil: null,
     push: null,
     openingSeason: null,
+    openingDays: 0,
+    again: null,
     facts: start.facts,
   };
   const running = [...lifeStories.running, story];
@@ -228,7 +282,7 @@ function outcomeOf(
   world: World,
   story: LifeStory,
 ): Pick<LifeStory, "effect" | "effectUntil" | "push"> {
-  const { director, lateBloomer, heir, worsen, pushQuarters } = world.config.lifeStories;
+  const { director, lateBloomer, heir, fan, worsen, pushQuarters } = world.config.lifeStories;
   const push = (effect: "softens" | "strengthens", factor: number) => ({
     effect,
     effectUntil: state.quarter + pushQuarters,
@@ -242,9 +296,11 @@ function outcomeOf(
   if (story.choice === "kept") {
     if (story.kind === "director") return push("softens", director.soften);
     if (story.kind === "heir") return lasting("fans", heir.quarters);
+    if (story.kind === "fan") return lasting("fans", fan.quarters);
     return lasting("youth", lateBloomer.fieldQuarters);
   }
   if (story.kind === "late-bloomer") return push("strengthens", lateBloomer.strengthen);
+  if (story.kind === "fan") return push("strengthens", fan.strengthen);
   // A director or a child who left starts a surge, or feeds the one already running.
   const running = state.reversals.running.some(
     (r) => r.countryId === story.countryId && r.sportId === story.sportId,
@@ -277,6 +333,12 @@ function advanceStory(state: GameState, world: World, rng: Rng, before: LifeStor
     before.kind === "late-bloomer"
       ? state.flagship.players.find((p) => p.id === before.subjectId)
       : undefined;
+  // A distant child thinks it over for a while, then is asked once more (GDD v1.61).
+  if (before.choice === null && before.again && !before.again.asked) {
+    if (state.quarter < before.again.quarter) return state;
+    const asked = { ...before, again: { ...before.again, asked: true } };
+    return tell(withStory(state, asked), asked, "again");
+  }
   let story = before;
   // The card is settled by now, so no choice means letting go. A star passed over may be backed
   // later all the same.
@@ -312,12 +374,19 @@ function findStart(state: GameState, world: World, rng: Rng): StoryStart | null 
   )
     return null;
   const recent = state.landmarks.slice(state.events.landmarkCursor);
-  const kinds = [
-    () => heirStart(state, world, rng),
-    () => lateBloomerStart(state, world, recent),
-    () => directorStart(state, world),
+  // The rarest first, but never the same kind twice in a row while another is ready (GDD v1.61).
+  const readers: readonly [LifeStoryKind, () => StoryStart | null][] = [
+    ["heir", () => heirStart(state, world, rng)],
+    ["late-bloomer", () => lateBloomerStart(state, world, recent)],
+    ["director", () => directorStart(state, world)],
+    ["fan", () => fanStart(state, world)],
   ];
-  for (const read of kinds) {
+  const before = told.find((s) => s.decidedQuarter === last)?.kind;
+  const kinds = [
+    ...readers.filter(([kind]) => kind !== before),
+    ...readers.filter(([kind]) => kind === before),
+  ];
+  for (const [, read] of kinds) {
     const start = read();
     // Nobody is told twice, and two stories never share a country or a kind.
     if (
@@ -359,19 +428,23 @@ export function keepBlocker(
   if (!story) return "missing";
   if (story.kind === "director")
     return state.countries.find((c) => c.countryId === story.countryId)?.league ? null : "league";
-  if (story.kind === "heir") return null;
+  if (story.kind === "heir" || story.kind === "fan") return null;
   const blocker = backStarBlocker(state, world, story.subjectId);
   if (blocker === null || blocker === "money") return null;
   return blocker === "slots" ? "slots" : "star";
 }
 
-/** What keeping the person close costs now: a star's backing; the others are paid as they go. */
+/** What keeping the person close costs now: a star's backing, a fan's request; the others are paid as they go. */
 export function keepPrice(
   state: GameState,
   world: World,
   event: Pick<EventRecord, "facts">,
 ): number {
-  return event.facts.story?.kind === "late-bloomer" ? backingPrice(state, world) : 0;
+  const story = toldStory(state, event);
+  if (story?.kind === "late-bloomer") return backingPrice(state, world);
+  if (story?.kind !== "fan") return 0;
+  const index = world.countries.findIndex((country) => country.id === story.countryId);
+  return marketPrice(state, world, index, world.config.lifeStories.fan.price);
 }
 
 /** Keeps the person close (its price is paid as the choice's cost). */
@@ -382,8 +455,16 @@ export function keepClose(
 ): GameState {
   const story = toldStory(state, event);
   if (!story) return state;
+  const { againQuarters, againDays } = world.config.lifeStories.heir;
+  // A distant child turns the first offer down (GDD v1.61).
+  if (story.facts.distant && story.again === null)
+    return withStory(state, {
+      ...story,
+      again: { quarter: state.quarter + againQuarters, asked: false },
+    });
   const openingSeason = story.kind === "heir" ? nextSeason(state) : null;
-  const next = withStory(state, { ...story, choice: "kept", openingSeason });
+  const openingDays = openingSeason === null ? 0 : story.again ? againDays : 1;
+  const next = withStory(state, { ...story, choice: "kept", openingSeason, openingDays });
   if (story.kind !== "late-bloomer") return next;
   // The posters are a backing like any other (GDD v1.16).
   const { season } = next.flagship;
@@ -414,7 +495,8 @@ export function offerStoryCards(
     if (landmark.kind !== "lifeStory") continue;
     const story = allStories(state).find((s) => s.id === landmark.storyId);
     if (!story) continue;
-    const tells = landmark.chapter === "decision" ? story.kind : landmark.chapter;
+    const tells =
+      landmark.chapter === "return" || landmark.chapter === "end" ? landmark.chapter : story.kind;
     const card = world.events.cards.find((c) => c.lifeStory === tells);
     const country = state.countries.find((c) => c.countryId === story.countryId);
     const fans = country?.fans[PLAYER_INDEX];

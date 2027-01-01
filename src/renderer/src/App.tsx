@@ -438,6 +438,7 @@ export function App() {
             {fan.voice && !recap.playing && (
               <FanBubble
                 voice={fan.voice}
+                snapshot={snapshot}
                 names={names}
                 onOpen={() => selectCountry(fan.voice?.countryId ?? null)}
                 onClose={fan.close}

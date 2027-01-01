@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Action, AgreementTerms, MinWage, TurnSnapshot } from "../../../sim";
 import { useTermVars } from "../identity/terms";
+import { FamilySays } from "../people/Family";
 import "./agreement.css";
 
 const MIN_WAGES: readonly MinWage[] = ["low", "standard", "high"];
@@ -172,6 +173,7 @@ export function AgreementCard({
               <p className={read.chance > 0 ? "warning" : undefined}>
                 {t(`agreement.reviewRead.${read.read}`, { ...nouns, chance: read.chance, season })}
               </p>
+              {read.chance > 0 && <FamilySays snapshot={snapshot} topic="players" />}
               <div>
                 <button
                   type="button"

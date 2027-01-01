@@ -368,11 +368,14 @@ function effectValue(
     // surge they could bring there against what keeping them takes from a league.
     case "keepClose": {
       const kind = event?.facts.story?.kind;
-      const { returnQuarters, endQuarters, heir } = world.config.lifeStories;
+      const { returnQuarters, endQuarters, heir, fan } = world.config.lifeStories;
       if (kind === "late-bloomer") {
         const { casualConversion, mediaReach, influenceSeasons } = world.config.flagship.backing;
         return influenceSeasons * (casualConversion * weights.casual + mediaReach * weights.media);
       }
+      // A fan's request: casual fans won faster, or the rival's pushes made stronger.
+      if (kind === "fan")
+        return (fan.casualConversion - 1 + (fan.strengthen - 1) / 10) * weights.casual;
       const { low, high } = world.config.reversals.risk.start;
       const surge = ((low + high) / 2) * weights.casual;
       if (kind === "heir") return surge - heir.openingDayGate * weights.league;

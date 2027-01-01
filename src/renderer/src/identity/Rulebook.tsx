@@ -3,6 +3,7 @@ import type { Names } from "../../../content";
 import type { Action, TurnSnapshot } from "../../../sim";
 import { TraditionsSection } from "../culture/traditions";
 import { useDealPartnerName } from "../deals/partners";
+import { FamilyCard } from "../people/Family";
 import { AmendRules } from "./AmendRules";
 import { Emblem } from "./Emblem";
 import { FieldDiagram } from "./FieldDiagram";
@@ -120,6 +121,7 @@ export function Rulebook({
           />
         </div>
       </div>
+      <FamilyCard snapshot={snapshot} />
       <AmendRules snapshot={snapshot} names={names} busy={busy} onAction={onAction} readOnly />
       <RuleDemands snapshot={snapshot} names={names} />
       <TraditionsSection snapshot={snapshot} />

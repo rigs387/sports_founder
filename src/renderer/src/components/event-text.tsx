@@ -380,6 +380,13 @@ export function useEventText() {
     const level = event.facts.growth?.nodeId;
     if (level) return { node: t(`growth.nodes.${level}`) };
     if (event.facts.growth) return growthText(event);
+    const left = event.facts.farewell;
+    if (left)
+      return {
+        ...left,
+        job: t(`stands.jobs.${left.job}`),
+        tie: t(`events.farewellTies.${left.tie}`, { name: left.name, next: left.next }),
+      };
     if (event.templateId !== "family-handoff") return venueText(event);
     const at = snapshot.family.findIndex((head) => head.tookOver === event.quarter);
     return { from: snapshot.family[at - 1]?.name ?? "", to: snapshot.family[at]?.name ?? "" };
@@ -1157,7 +1164,8 @@ export function useEventText() {
   const answerPrice = (event: EventSnapshot, choiceId: string): string | null => {
     // A late bloomer's posters have a price; the others are paid as they go (GDD v1.49).
     const told = lifeStory(event);
-    if (told && choiceId === "keep" && told.kind !== "late-bloomer") return storyWords.price(told);
+    if (told && choiceId === "keep" && told.kind !== "late-bloomer" && told.kind !== "fan")
+      return storyWords.price(told);
     // A star's raise is paid as a wage (GDD v1.59).
     const offer = event.facts.star?.story;
     if (offer?.kind === "contract" && (choiceId === "pay" || choiceId === "half"))
@@ -1220,6 +1228,7 @@ export function useEventText() {
     const side = forkSides(event)[rank];
     const offer = founderOffer(event, choiceId);
     const race = event.facts.race ? raceVars(event) : {};
+    const told = lifeStory(event);
     if (event.facts.star?.story)
       return t(`events.cards.${event.templateId}.choices.${choiceId}`, {
         ...bodyVars(event),
@@ -1234,6 +1243,7 @@ export function useEventText() {
       ...storyVars(event),
       ...race,
       ...(offer && offerVars(offer)),
+      ...(told && { name: told.name }),
       context: undefined,
       choice: league ? country(league) : side ? t(`growth.nodes.${side.nodeId}`) : "",
     });

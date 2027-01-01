@@ -6,6 +6,8 @@ import type {
   DirectorAsk,
   EscalationLevel,
   FanMood,
+  FanTie,
+  FanTopic,
   FinalKind,
   Genome,
   GrowthCategory,
@@ -25,7 +27,7 @@ import type {
   TraditionOutcome,
   TraditionType,
 } from "../content";
-import type { EventState, FounderOffer, SwingFacts } from "./events-state";
+import type { EventState, Farewell, FounderOffer, SwingFacts } from "./events-state";
 
 export type {
   AxisId,
@@ -667,7 +669,7 @@ export type Landmark =
       quarter: number;
       countryId: string;
       storyId: number;
-      chapter: "decision" | "return" | "end";
+      chapter: StoryChapterId;
     }
   /** It reached a neighbor, `countryId`. */
   | {
@@ -807,6 +809,14 @@ export type Landmark =
     }
   | {
       /** The founding family's torch passed (GDD v1.40): `generation` is the new head's index. */
+      /** A regular in the stands left at the age they do, and someone they know took over (GDD v1.61). */
+      kind: "regularLeft";
+      turn: number;
+      quarter: number;
+      countryId: string;
+      farewell: Farewell;
+    }
+  | {
       kind: "familyHandoff";
       turn: number;
       quarter: number;
@@ -1600,6 +1610,22 @@ export interface FanRegular {
   moodQuarter: number;
   /** The last time they spoke on the map. */
   bubbleQuarter: number | null;
+  /** The last thing that happened worth talking about, and what they remember (GDD v1.61). */
+  news: FanNews | null;
+  memories: readonly FanNews[];
+  /** Who stood here before, if the player knew them. */
+  before: { name: string; tie: FanTie } | null;
+}
+
+/** Something that happened, as a regular tells it (GDD v1.61, src/sim/fan-news.ts). */
+export interface FanNews {
+  topic: FanTopic;
+  quarter: number;
+  /** What it is about, where the topic needs it. */
+  clubId: number | null;
+  name: string | null;
+  sportId: string | null;
+  countryId: string | null;
 }
 
 /** The founder's moves (GDD v1.54). */
@@ -1677,6 +1703,11 @@ export type LifeStoryEffect = "softens" | "strengthens" | "starts" | "youth" | "
 
 /** The recorded facts a story is told with; null where they do not apply. */
 export interface LifeStoryFacts {
+  /** A child of the family who grew up hearing the player went against them (GDD v1.61). */
+  distant: boolean;
+  /** A regular's job and the years the player has known them (GDD v1.61). */
+  job: string | null;
+  known: number | null;
   /** The player's hardcore fans when a director arrived and left. */
   hardcoreFrom: number | null;
   hardcoreTo: number | null;
@@ -1692,6 +1723,9 @@ export interface LifeStoryFacts {
   /** A child of the family, who may be its next head. */
   child: { given: string; daughter: boolean } | null;
 }
+
+/** A story's chapters; "again" asks a distant child a second time (GDD v1.61). */
+export type StoryChapterId = "decision" | "again" | "return" | "end";
 
 export interface LifeStory {
   id: number;
@@ -1717,8 +1751,11 @@ export interface LifeStory {
   effectUntil: number | null;
   /** On the rival's countermoves and surges in the country until then, softened or strengthened. */
   push: number | null;
-  /** The flagship season whose opening day the child runs. */
+  /** The flagship season whose opening day the child runs, and how many in a row. */
   openingSeason: number | null;
+  openingDays: number;
+  /** A distant child turned the first offer down: when they are asked again, and whether they were. */
+  again: { quarter: number; asked: boolean } | null;
   facts: LifeStoryFacts;
 }
 

@@ -1,0 +1,124 @@
+/* Fans, family and lives (GDD v1.61). One frame for every person's picture, empty for now. */
+.portrait {
+  flex: none;
+  background: #e6eef8;
+  border: 1.5px solid #9db4d1;
+  border-radius: 6px;
+  fill: #b3c5dc;
+}
+.person {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-width: 0;
+}
+.person > div {
+  flex: 1;
+  min-width: 0;
+}
+.family-card {
+  padding: 14px 16px;
+  background: #fffaf0;
+  border: 1px solid #e3cf9d;
+  border-radius: 10px;
+}
+.family-card h4,
+.family-card p {
+  margin: 0 0 4px;
+}
+.family-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px 20px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.family-people b,
+.family-people small {
+  display: block;
+}
+.family-people small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.family-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+.family-says {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  background: #fffaf0;
+  border: 1px solid #e3cf9d;
+  border-radius: 8px;
+  text-align: left;
+}
+.family-says p {
+  margin: 0 0 4px;
+  line-height: 1.45;
+}
+.family-says small {
+  display: block;
+  font-size: 12px;
+  color: #5c6b78;
+}
+.people-part + .people-part {
+  margin-top: 20px;
+}
+.almanac-card .people-part > h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  color: var(--ink);
+}
+.stands {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.stands > li {
+  padding: 12px;
+  background: #eefafb;
+  border: 1px solid #c4dfe3;
+  border-radius: 8px;
+}
+.almanac-card .stands p {
+  margin: 0 0 4px;
+}
+.stands small,
+.stands .fan-who {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.stands .stands-country,
+.stands-more {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: #1d55b8;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fan-memories {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.people-part .family-card + * {
+  margin-top: 14px;
+}

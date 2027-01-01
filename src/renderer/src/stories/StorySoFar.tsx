@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { EventRecord, LifeStorySnapshot, TurnSnapshot } from "../../../sim";
+import { Portrait } from "../people/Portrait";
 import { useGameStore } from "../state/game-store";
 import { type StoryLine, useStoryWords } from "./words";
 import "./stories.css";
@@ -57,8 +58,8 @@ export function Lives({ snapshot }: { snapshot: TurnSnapshot }) {
   ];
   if (stories.length === 0) return null;
   return (
-    <section className="almanac-card" aria-labelledby="almanac-lives-heading">
-      <h2 id="almanac-lives-heading">{t("stories.lives.heading")}</h2>
+    <section className="people-part" aria-labelledby="almanac-lives-heading">
+      <h3 id="almanac-lives-heading">{t("stories.lives.heading")}</h3>
       <ul className="lives" data-testid="almanac-lives">
         {stories.map((story) => (
           <Life key={story.id} story={story} snapshot={snapshot} />
@@ -73,17 +74,21 @@ function Life({ story, snapshot }: { story: LifeStorySnapshot; snapshot: TurnSna
   const { names } = useGameStore();
   const words = useStoryWords(snapshot);
   return (
-    <li>
-      <h3>{story.name}</h3>
-      <small>
-        {t(`stories.${story.kind}.role`, {
-          country: names?.countries[story.countryId] ?? story.countryId,
-        })}
-      </small>
-      {story.endedYear === null && (
-        <small className="life-running">{t("stories.lives.running")}</small>
-      )}
-      <Lines lines={words.lines(story, null)} />
+    <li className="person">
+      <Portrait who={`life:${story.id}`} age={story.facts.age} size={48} />
+      <div>
+        <h3>{story.name}</h3>
+        <small>
+          {t(`stories.${story.kind}.role`, {
+            place: story.facts.place ?? "",
+            country: names?.countries[story.countryId] ?? story.countryId,
+          })}
+        </small>
+        {story.endedYear === null && (
+          <small className="life-running">{t("stories.lives.running")}</small>
+        )}
+        <Lines lines={words.lines(story, null)} />
+      </div>
     </li>
   );
 }

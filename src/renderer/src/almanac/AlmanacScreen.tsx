@@ -11,7 +11,7 @@ import { useAwardWords } from "../awards/words";
 import { TraditionFacts } from "../culture/traditions";
 import { Emblem } from "../identity/Emblem";
 import { useTermVars } from "../identity/terms";
-import { Lives } from "../stories/StorySoFar";
+import { People } from "../people/People";
 import { RivalWing } from "./RivalWing";
 import "./almanac.css";
 
@@ -42,9 +42,8 @@ export function AlmanacScreen({ snapshot, names, active, onCountry }: Props) {
     snapshot.flagship.players.find((p) => p.id === id)?.name ?? "";
   const players = [...hall.inductees].reverse();
   const builders = [...hall.builders].reverse();
-  // The Family wing (GDD v1.40): heads who handed over, newest first; the current head apart.
+  // The Family wing (GDD v1.40): heads who handed over, newest first.
   const family = snapshot.family.filter((head) => head.inducted).reverse();
-  const leading = snapshot.family.find((head) => !head.inducted);
   const { champions, scorers, crowd, mostAwards } = hall.records;
   // Seasons lost to a stoppage (GDD v1.39) keep their place in the roll, newest first.
   const roll = [
@@ -81,6 +80,14 @@ export function AlmanacScreen({ snapshot, names, active, onCountry }: Props) {
           })}
         </p>
         {/* A long Hall of Fame pushes the rivals' wing far down the page. */}
+        <button
+          type="button"
+          className="almanac-jump"
+          data-testid="almanac-to-people"
+          onClick={() => document.getElementById("almanac-people-heading")?.scrollIntoView()}
+        >
+          {t("people.jump")}
+        </button>
         <button
           type="button"
           className="almanac-jump"
@@ -129,24 +136,22 @@ export function AlmanacScreen({ snapshot, names, active, onCountry }: Props) {
               </ul>
             )}
           </section>
-          <section className="almanac-card" aria-labelledby="almanac-family-heading">
-            <h2 id="almanac-family-heading">{t("almanac.family.heading")}</h2>
-            {leading && (
-              <p data-testid="family-leading">
-                {t("almanac.family.leading", { name: leading.name, year: leading.fromYear })}
-              </p>
-            )}
-            {family.length === 0 ? (
-              <p className="almanac-empty">{t("almanac.family.empty")}</p>
-            ) : (
-              <ul className="plaques" data-testid="hall-family">
-                {family.map((head) => (
-                  <FamilyPlaque key={head.tookOver} head={head} />
-                ))}
-              </ul>
-            )}
-          </section>
-          <Lives snapshot={snapshot} />
+          <People
+            snapshot={snapshot}
+            names={names}
+            onCountry={onCountry}
+            plaques={
+              family.length === 0 ? (
+                <p className="almanac-empty">{t("almanac.family.empty")}</p>
+              ) : (
+                <ul className="plaques" data-testid="hall-family">
+                  {family.map((head) => (
+                    <FamilyPlaque key={head.tookOver} head={head} />
+                  ))}
+                </ul>
+              )
+            }
+          />
           <section className="almanac-card" aria-labelledby="almanac-history-heading">
             <h2 id="almanac-history-heading">
               {t("almanac.history.heading", { sport: snapshot.identity.sportName })}

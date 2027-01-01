@@ -2,45 +2,47 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type { FanVoiceSnapshot, TurnSnapshot } from "../../../sim";
+import { Portrait } from "../people/Portrait";
+import { useFanWords } from "./words";
 import "./fans.css";
 
 // Fan stories on screen (GDD v1.49, tech plan 2.40 step 7): a market's regular on its country card,
 // and the bubble on the map in the turn a market's mood changes. Words only: nothing to answer.
+// What they say is words.ts (GDD v1.61).
 
-function useFanWords(names: Names | null) {
+function Words({
+  voice,
+  snapshot,
+  names,
+  memories = false,
+}: {
+  voice: FanVoiceSnapshot;
+  snapshot: TurnSnapshot | null;
+  names: Names | null;
+  memories?: boolean;
+}) {
   const { t } = useTranslation();
-  return (voice: FanVoiceSnapshot) => {
-    const speaker = names?.voices[voice.rivalId ?? ""] ?? "";
-    const vars = {
-      rival: voice.rivalId ? t(`stories.sports.${voice.rivalId}`) : "",
-      Voice: speaker.charAt(0).toLocaleUpperCase() + speaker.slice(1),
-      change: Math.abs(voice.change ?? 0),
-      count: voice.neglectedYears,
-    };
-    const { mood } = voice;
-    const fact =
-      mood === "challenged" && voice.surge
-        ? "challenged_surge"
-        : mood === "top" && !voice.rivalId
-          ? "top_alone"
-          : mood === "steady" && voice.change === null
-            ? "steady_new"
-            : mood;
-    return {
-      line: t("stands.quote", { line: t(`stands.lines.${voice.job}.${mood}.${voice.line}`, vars) }),
-      who: t("stands.who", { ...voice, job: t(`stands.jobs.${voice.job}`) }),
-      fact: t(`stands.facts.${fact}`, vars),
-    };
-  };
-}
-
-function Words({ voice, names }: { voice: FanVoiceSnapshot; names: Names | null }) {
-  const words = useFanWords(names)(voice);
+  const words = useFanWords(snapshot, names)(voice);
   return (
     <>
-      <p>{words.line}</p>
-      <small>{words.who}</small>
+      <div className="person">
+        <Portrait who={`regular:${voice.countryId}:${voice.sinceYear}`} age={voice.age} size={44} />
+        <div>
+          <p>{words.line}</p>
+          <small>{words.who}</small>
+        </div>
+      </div>
       <span className="fan-fact">{words.fact}</span>
+      {memories && (
+        <ul className="fan-memories" data-testid="fan-memories">
+          <li>{t("stands.known", { year: voice.sinceYear })}</li>
+          {words.memories.map((memory) => (
+            <li key={`${memory.year} ${memory.text}`}>
+              <b>{memory.year}</b> {memory.text}
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }
@@ -59,9 +61,14 @@ export function FanOnCard({
   const voice = snapshot.fanVoices.find((entry) => entry.countryId === countryId);
   if (!voice) return null;
   return (
-    <section className="fan-card" data-testid="country-fan" data-mood={voice.mood}>
+    <section
+      className="fan-card"
+      data-testid="country-fan"
+      data-mood={voice.mood}
+      data-says={voice.says}
+    >
       <h3>{t("stands.heading")}</h3>
-      <Words voice={voice} names={names} />
+      <Words voice={voice} snapshot={snapshot} names={names} memories />
     </section>
   );
 }
@@ -77,11 +84,13 @@ export function useFanBubble(snapshot: TurnSnapshot | null, selected: string | n
 /** Placed by the map scene, which writes the market's place on screen to --pin-x and --pin-y. */
 export function FanBubble({
   voice,
+  snapshot,
   names,
   onOpen,
   onClose,
 }: {
   voice: FanVoiceSnapshot;
+  snapshot: TurnSnapshot | null;
   names: Names | null;
   onOpen: () => void;
   onClose: () => void;
@@ -100,7 +109,7 @@ export function FanBubble({
         >
           &times;
         </button>
-        <Words voice={voice} names={names} />
+        <Words voice={voice} snapshot={snapshot} names={names} />
         <button type="button" className="fan-open" data-testid="fan-open" onClick={onOpen}>
           {t("stands.open", { country })}
         </button>

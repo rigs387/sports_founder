@@ -24,6 +24,7 @@ import { verifyLenses } from "./lens-smoke";
 import { verifyMap } from "./map-smoke";
 import { setMotion } from "./motion-smoke";
 import { verifyNews } from "./news-smoke";
+import { verifyPeople } from "./people-smoke";
 import { verifyPopups } from "./popup-smoke";
 import { verifyRecap } from "./recap-smoke";
 import { verifyRetirement } from "./retire-smoke";
@@ -211,6 +212,12 @@ async function run(
     if (errors.length) throw new Error(JSON.stringify(errors));
     return;
   }
+  if (process.env.SF_SMOKE_ONLY === "people") {
+    const only = await verifyPeople(win, outDir, filePrompts, screenshot);
+    console.log(`[smoke] ${JSON.stringify(only)}`);
+    if (errors.length) throw new Error(JSON.stringify(errors));
+    return;
+  }
   if (process.env.SF_SMOKE_ONLY === "stories") {
     const only = await verifyStories(win, outDir, filePrompts, screenshot);
     console.log(`[smoke] ${JSON.stringify(only)}`);
@@ -363,6 +370,8 @@ async function run(
   const stories = await verifyStories(win, outDir, filePrompts, screenshot);
   // Fan stories (GDD v1.49): a regular speaks on the map and on the country card.
   const fans = await verifyFans(win, outDir, filePrompts, screenshot);
+  // Goodbyes, the family's opinions, a fan's request and the Almanac's People (GDD v1.61).
+  const people = await verifyPeople(win, outDir, filePrompts, screenshot);
   // Cards of one kind as one story, and a youth level lost and at risk (GDD v1.52).
   const grouped = await verifyGrouped(win, outDir, filePrompts, screenshot);
   // The fund's budget and the World Championship's bill (GDD v1.53).
@@ -392,6 +401,7 @@ async function run(
     passed,
     stories,
     fans,
+    people,
     grouped,
     budget,
     tournament,

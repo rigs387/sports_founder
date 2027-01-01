@@ -88,6 +88,7 @@ export async function verifyFans(
     await wait(`!document.querySelector('${card}')`);
     // Every regular's words are whole.
     const moods: Record<string, string> = {};
+    const says: Record<string, number> = {};
     const ids = await evaluate<string[]>(
       `[...document.querySelectorAll('[data-testid="market-picker"] option')].map((o) => o.value).filter(Boolean)`,
     );
@@ -99,9 +100,11 @@ export async function verifyFans(
       voices += 1;
       const text = await textOf(card);
       moods[await evaluate<string>(`document.querySelector('${card}').dataset.mood`)] ??= text;
+      const told = await evaluate<string>(`document.querySelector('${card}').dataset.says`);
+      says[told] = (says[told] ?? 0) + 1;
     }
     if (voices < 40 || voices > 65) throw new Error(`Expected about 55 regulars: ${voices}`);
-    return { spoken, voices, moods };
+    return { spoken, voices, says, moods };
   } finally {
     Object.assign(prompts, original);
   }

@@ -4,6 +4,7 @@ import {
   DIRECTOR_ASKS,
   dealDemandSchema,
   dealSlotSchema,
+  FAN_TIES,
   FINAL_KINDS,
   FOUNDER_MOVES,
   healthLevelSchema,
@@ -123,6 +124,20 @@ export const swingFactsSchema = z.strictObject({
   star: z.string().min(1).nullable(),
 });
 export type SwingFacts = z.infer<typeof swingFactsSchema>;
+
+/** A regular's goodbye (GDD v1.61), as its landmark and its card tell it. */
+export const farewellSchema = z.strictObject({
+  name: z.string().min(1),
+  job: z.string().min(1),
+  place: z.string().min(1),
+  /** Years the player knew them. */
+  years: z.int().nonnegative(),
+  next: z.string().min(1),
+  tie: z.enum(FAN_TIES),
+  /** In the birthplace, the seat or a focus country. */
+  near: z.boolean(),
+});
+export type Farewell = z.infer<typeof farewellSchema>;
 
 /** A way the founder can spend a turn (GDD v1.54), with the fact it is drawn from. */
 export const founderOfferSchema = z.strictObject({
@@ -382,7 +397,7 @@ export const eventRecordSchema = z.strictObject({
       .strictObject({
         storyId: z.int().positive(),
         kind: z.enum(LIFE_STORY_KINDS),
-        chapter: z.enum(["decision", "return", "end"]),
+        chapter: z.enum(["decision", "again", "return", "end"]),
         choice: z.enum(["kept", "passed"]).nullable(),
       })
       .optional(),
@@ -402,6 +417,8 @@ export const eventRecordSchema = z.strictObject({
       .optional(),
     /** A rival sport's boom or slump (GDD v1.57). */
     swing: swingFactsSchema.optional(),
+    /** A regular's goodbye (GDD v1.61). */
+    farewell: farewellSchema.optional(),
   }),
   resolution: z
     .strictObject({

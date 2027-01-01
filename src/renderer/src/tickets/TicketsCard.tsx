@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Names, TicketStance } from "../../../content";
 import type { Action, TurnSnapshot } from "../../../sim";
+import { FamilySays } from "../people/Family";
 import "./tickets.css";
 
 /**
@@ -67,6 +68,7 @@ export function TicketsCard({
               count: review.demoted,
             })}
           </p>
+          <FamilySays snapshot={snapshot} topic="prices" />
           <div>
             <button
               type="button"

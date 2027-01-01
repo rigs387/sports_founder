@@ -181,8 +181,7 @@
       },
       "family-handoff": {
         "title": "{{to}} takes over",
-        "body": "After a generation at the head of the sport, {{from}} hands the family's place to {{to}}. The office, the archive and the old arguments come with it.",
-        "brief": "{{to}} takes over from {{from}}"
+        "body": "After a generation at the head of the sport, {{from}} hands the family's place to {{to}}. The office, the archive and the old arguments come with it."
       },
       "club-relocation": {
         "title": "{{club}} want to move",
@@ -1314,6 +1313,23 @@
         "body_advert": "Everybody knows the tune of {{name}}. The people who wrote it no longer sing it. {{moved, number}} hardcore fans turned casual.",
         "title_undersold": "They sold it for less",
         "body_undersold": "{{club}} let the phone company have {{name}} and told you afterwards. You got the commercial without the money. {{moved, number}} hardcore fans turned casual."
+      },
+      "story-fan": {
+        "title": "The next generation",
+        "body": "The family's next generation has other plans.",
+        "choices": {
+          "keep": "Help {{name}}",
+          "let-go": "Wish {{name}} well"
+        }
+      },
+      "fan-farewell": {
+        "title": "{{name}} is leaving the stands",
+        "body": "You have known {{name}}, {{job}} in {{place}}, for {{years}} years. Today {{name}} says somebody else can be right about everything from now on. {{tie}}"
+      },
+      "fan-goodbye": {
+        "title": "{{name}} of {{place}} says goodbye",
+        "body": "After {{years}} years, {{next}} takes over as the voice from the stands.",
+        "brief": "{{name}}, {{job}} in {{place}}, says goodbye after {{years}} years. {{next}} takes over"
       }
     },
     "arrived": "Already landed, whatever you choose:",
@@ -1360,7 +1376,12 @@
       },
       "letGo": "You get back whatever is still committed. The losses resume, and some fans in {{country}} will not come back."
     },
-    "unread": "On this turn's news page. Its reward is banked when you continue from there."
+    "unread": "On this turn's news page. Its reward is banked when you continue from there.",
+    "farewellTies": {
+      "relative": "{{next}} is family, and has heard all the stories.",
+      "apprentice": "{{next}} learned the job from {{name}}, and most of the opinions.",
+      "competitor": "{{next}} ran the place across the street. They had not spoken for years."
+    }
   },
   "saves": {
     "menu": "Campaign",
@@ -4217,36 +4238,64 @@
     "heir": {
       "role": "Born into the founding family, {{country}}",
       "began": "{{parent}} took over from the last generation, along with the paperwork and an opinion about each page.",
-      "decision": {
-        "title": "The founder's family has a {{rival}} fan",
-        "body": "{{name}} is {{age}}, a child of {{parent}}, and would rather watch {{rival}}. {{parent}} says it is a phase, in the voice of someone who has looked into it."
-      },
-      "keep": "{{name}} runs the flagship's next opening day. Some of that season's gate goes missing, along with one set of keys.",
-      "price": "The flagship's next opening day",
-      "letGo": "Costs nothing. It may be a phase.",
-      "decided": "{{name}}, {{age}}, preferred {{rival}}.",
-      "choice_kept": "You offered a summer job.",
-      "choice_passed": "You left it alone.",
       "return_kept": {
         "title": "The kid who ran opening day wants to run it again",
         "body": "{{name}} is back with a plan, a budget and no nostalgia at all. Most of it is about people in {{country}} who have never been to a game, which nobody in the family had thought to ask about."
       },
-      "return_passed": {
-        "title": "One of the founder's own turns professional in {{rival}}",
-        "body": "{{name}} did not grow out of it. {{Voice}} could not have written it better, and in {{country}} they have not had to: the surname does the work."
-      },
       "returned_kept": "Came back with a plan for opening day, and for everyone who had never been to one.",
-      "returned_passed": "Turned professional in {{rival}}, under the family name.",
       "end_kept": {
         "title": "The next head of the family is ready",
         "body": "When {{parent}} hands over, it will be to {{name}}, who still watches {{rival}} on Thursdays. The family has agreed not to discuss Thursdays."
       },
-      "end_passed": {
+      "ended_kept": "Ready to be the next head of the family, except on Thursdays.",
+      "decision_distant": {
+        "title": "The founder's family has a {{rival}} fan",
+        "body": "{{name}} is {{age}}, a child of {{parent}}, and would rather watch {{rival}}. At home they say you never listen to anybody, so {{name}} thought nobody would mind."
+      },
+      "decision_close": {
+        "title": "The founder's family has a fourteen-year-old with a plan",
+        "body": "{{name}}, a child of {{parent}}, has made a list of everything wrong with opening day. The family helped. It has two volumes. {{Voice}} would like to see it, too."
+      },
+      "keep_distant": "{{name}} will turn it down the first time. You can ask once more next year, and then it takes two opening days.",
+      "keep_close": "{{name}} runs the flagship's next opening day. Some of that season's gate goes missing, along with one set of keys.",
+      "price_distant": "Nothing yet",
+      "price_close": "The flagship's next opening day",
+      "letGo_distant": "Costs nothing. It may be a phase.",
+      "letGo_close": "Costs nothing. {{name}} is {{age}}. The list will keep.",
+      "decided_distant": "{{name}}, {{age}}, preferred {{rival}}.",
+      "decided_close": "{{name}}, {{age}}, had a list of everything wrong with opening day.",
+      "choice_kept_distant": "You asked, were turned down, and asked again.",
+      "choice_kept_close": "You handed over opening day.",
+      "choice_passed_distant": "You left it alone.",
+      "choice_passed_close": "You said it was too early.",
+      "again": {
+        "title": "{{name}} has thought about it",
+        "body": "A year ago {{name}} said no, politely, and has been walking past the ground ever since. {{parent}} says to ask now or not at all."
+      },
+      "again_keep": "{{name}} runs the flagship's next two opening days. Some of the gate goes missing both times.",
+      "again_price": "The flagship's next two opening days",
+      "again_letGo": "Costs nothing. {{name}} will not be asked a third time.",
+      "turnedDown": "{{name}} turned down a summer job, politely.",
+      "return_passed_close": {
+        "title": "{{name}} took the list to {{rival}}",
+        "body": "Nobody in the family asked about it again. {{Voice}} did, and read both volumes. In {{country}} the surname does the rest."
+      },
+      "return_passed_distant": {
+        "title": "One of the founder's own turns professional in {{rival}}",
+        "body": "{{name}} did not grow out of it. {{Voice}} could not have written it better, and in {{country}} they have not had to: the surname does the work."
+      },
+      "returned_passed_close": "Took the list of everything wrong with opening day to {{rival}}.",
+      "returned_passed_distant": "Turned professional in {{rival}}, under the family name.",
+      "end_passed_close": {
+        "title": "The best opening day in {{country}} is not yours",
+        "body": "It is {{name}}'s parade: the lights, the gates, the music, all of it from the list. {{parent}} was seen in the crowd, taking notes."
+      },
+      "end_passed_distant": {
         "title": "{{name}} wins it at the last second",
         "body": "The whole of {{country}} watched {{name}} win a {{rival}} final. {{parent}} was seen in the crowd, on their feet, in what the family is calling a private capacity."
       },
-      "ended_kept": "Ready to be the next head of the family, except on Thursdays.",
-      "ended_passed": "Won a {{rival}} final at the last second. {{parent}} was in the crowd."
+      "ended_passed_close": "Gave {{rival}} the best opening day in {{country}}. {{parent}} took notes.",
+      "ended_passed_distant": "Won a {{rival}} final at the last second. {{parent}} was in the crowd."
     },
     "sports": {
       "soccer": "soccer",
@@ -4257,6 +4306,86 @@
       "ice-hockey": "ice hockey",
       "rugby": "rugby",
       "combat-sports": "combat sports"
+    },
+    "fan": {
+      "role": "Regular in the stands, from {{place}}, {{country}}",
+      "began": "You first heard from {{name}}, {{job}} in {{place}}.",
+      "ask": {
+        "cafe": {
+          "title": "The cafe with the big table is closing",
+          "body": "The lease is up, and a chain has offered double. {{name}} has shown your games at that table for {{known}} years and is not asking for money, exactly. {{name}} is asking who else will open at four in the morning."
+        },
+        "taxi": {
+          "title": "{{name}} is parking the taxi for good",
+          "body": "The old car has failed its inspection on eleven points. {{name}} has driven supporters to the ground for {{known}} years and would like to do it in something with a floor."
+        },
+        "teacher": {
+          "title": "The school field is being sold",
+          "body": "It is where {{name}} has taught your game for {{known}} years, to children who could not catch. The buyer wants a parking lot. {{name}} has written to you because the parking lot did not write back."
+        },
+        "barber": {
+          "title": "The barbershop with your posters has a buyer",
+          "body": "{{name}} has cut hair under your posters for {{known}} years. The new owner likes the chairs. The posters would have to go, and so would {{name}}."
+        },
+        "nurse": {
+          "title": "{{name}} wants a radio in every room",
+          "body": "One ward has had your games on for {{known}} years, and it sleeps better than the others. {{name}} has figures. The hospital has no money. You see where this is going."
+        },
+        "baker": {
+          "title": "The trophy cakes may stop",
+          "body": "The oven is as old as {{name}}'s support for your sport, {{known}} years, and only one of them still works. A new one costs more than a great many cakes."
+        },
+        "bus": {
+          "title": "They are canceling the game-day bus",
+          "body": "{{name}} has driven it for {{known}} years. The company says the singing is bad for the seats. {{name}} says the seats have never complained."
+        },
+        "tailor": {
+          "title": "{{name}} has sewn your flags for {{known}} years and has run out of room",
+          "body": "The workshop is to be a gym. The flags are in the hall, on the stairs and, since last week, in the bath."
+        },
+        "shop": {
+          "title": "The shop on the corner is for sale",
+          "body": "{{known}} years of your scarves. A chain wants the corner. It sells phones, and covers for phones. {{name}} thought you should hear it from a person."
+        },
+        "post": {
+          "title": "{{name}} has kept every letter",
+          "body": "For {{known}} years people have given {{name}} letters addressed only to \"the club\". There are four thousand. {{name}} would like to put them somewhere with a roof, where others can read them."
+        },
+        "mechanic": {
+          "title": "{{name}} wants to teach",
+          "body": "The workshop has been full of your flags and other people's children for {{known}} years. {{name}} would like to run a team out of it. It needs a wall moved, and possibly the cars."
+        },
+        "librarian": {
+          "title": "The sports shelf is being thrown out",
+          "body": "The library needs the space. {{name}} has kept {{known}} years of your programs, clippings and overdue rule books, and has until the end of the month to find them a home."
+        }
+      },
+      "keep": "{{name}} keeps going, and never stops telling people who helped.",
+      "price": "",
+      "letGo": "Costs nothing. {{name}} will understand, and will mention it.",
+      "decided": "Asked you for something, once, after {{known}} years.",
+      "choice_kept": "You helped.",
+      "choice_passed": "You wished them well.",
+      "return_kept": {
+        "title": "There is a line outside, and {{name}} is at the front of it",
+        "body": "Word got around in {{place}} that your sport looks after its people. They come to {{name}} to ask how it works, and leave knowing the rules, the players and an opinion on each."
+      },
+      "return_passed": {
+        "title": "{{Rival}} had time for {{name}}",
+        "body": "{{Voice}} heard about it and paid the whole bill. {{name}} still has your scarf on the wall in {{place}}. There is now a second scarf, and it is newer."
+      },
+      "returned_kept": "Became the person in {{place}} everyone asks about the sport.",
+      "returned_passed": "Was helped by {{rival}} instead, and hung up a second scarf.",
+      "end_kept": {
+        "title": "{{place}} gives {{name}} a plaque",
+        "body": "It is small and screwed on slightly crooked. It says \"Regular\". {{name}} has been to look at it every day, to check that it is straight."
+      },
+      "end_passed": {
+        "title": "{{name}} takes the older scarf down",
+        "body": "Nobody in {{place}} made a speech. It had faded, that was all. {{Voice}} sent a photographer anyway."
+      },
+      "ended_kept": "Got a plaque in {{place}}. It says \"Regular\".",
+      "ended_passed": "Took your scarf down in {{place}}. It had faded."
     }
   },
   "stands": {
@@ -4295,316 +4424,606 @@
       "cafe": {
         "growing": [
           "I open at four in the morning for the games. There were three of us. Now I need a second kettle.",
-          "Someone asked if the big table was free on game day. It hasn't been free since spring."
+          "Someone asked if the big table was free on game day. It hasn't been free since spring.",
+          "People book the big table now. It's a table. I've started a list."
         ],
         "top": [
           "A customer asked me to change the channel. The whole room turned around. They're a regular now.",
-          "I named a sandwich after the captain. It's my worst sandwich and it sells out."
+          "I named a sandwich after the captain. It's my worst sandwich and it sells out.",
+          "I raised the price of coffee on game day. Nobody noticed. I felt bad and lowered it. Nobody noticed."
         ],
         "challenged": [
           "{{Voice}} sent me a free television. It only seemed to know one channel.",
-          "{{Voice}} paid for my new awning. I'm told it won't come down again."
+          "{{Voice}} paid for my new awning. I'm told it won't come down again.",
+          "{{Voice}} gave me coasters. Good coasters. I put our cups on them so you can't see."
         ],
         "slipping": [
           "I took one scarf off the wall to clean it. Nobody asked where it went.",
-          "The big table is free on game day. I put flowers on it so it looks deliberate."
+          "The big table is free on game day. I put flowers on it so it looks deliberate.",
+          "Somebody asked for the quiet table. I said they all are now."
         ],
         "neglected": [
           "I still open at four. Mostly I do the accounts.",
-          "The schedule on my wall is from another year. Nobody has noticed, including me."
+          "The schedule on my wall is from another year. Nobody has noticed, including me.",
+          "A tourist took a photo of our old team picture and asked if it was a family reunion."
         ],
         "steady": [
           "Same faces, same table, same argument. I could pour it all with my eyes shut.",
-          "Two of them still owe me from the final. I bring it up at the final."
+          "Two of them still owe me from the final. I bring it up at the final.",
+          "The same man spills at the same moment every game. I bring the cloth early."
         ]
       },
       "taxi": {
         "growing": [
           "Last year I explained the rules to every passenger. This year they correct me.",
-          "I used to turn the game down when someone got in. Now they ask me to turn it up."
+          "I used to turn the game down when someone got in. Now they ask me to turn it up.",
+          "A passenger asked me to drive around the block until the end of the game. I left the meter off. Once."
         ],
         "top": [
           "I had the game on and missed the airport exit. The passenger thanked me.",
-          "A driver cut me off, saw my pennant and waved me through."
+          "A driver cut me off, saw my pennant and waved me through.",
+          "I've been tipped in tickets three times this month. I've stopped pretending to mind."
         ],
         "challenged": [
           "{{Voice}} offered to pay for a sign on my roof. I said the roof was taken. It isn't, but it will be.",
-          "Three fares this week got in talking about {{rival}}. I took the long way and changed the subject."
+          "Three fares this week got in talking about {{rival}}. I took the long way and changed the subject.",
+          "{{Voice}} paid for a sign at the taxi stand. We all stand a little to the left of it."
         ],
         "slipping": [
           "Three passengers today asked for music instead. One of them was my own child.",
-          "I still have the game on. I just don't announce the score anymore."
+          "I still have the game on. I just don't announce the score anymore.",
+          "I used to avoid the stadium on game day. Now it's a shortcut."
         ],
         "neglected": [
           "I have an old pennant on the mirror. People ask if it's an air freshener.",
-          "A passenger asked if they still play. I said yes. Then I checked."
+          "A passenger asked if they still play. I said yes. Then I checked.",
+          "My radio still has a button for the games. I press it sometimes, for the click."
         ],
         "steady": [
           "Half my passengers want the score and half want quiet. I do the first half louder.",
-          "I know who won by how they shut the door."
+          "I know who won by how they shut the door.",
+          "Away game, home game, I get the same two brothers. They don't speak until the bridge."
         ]
       },
       "teacher": {
         "growing": [
           "We had one ball between forty children. Now we have six balls and a waiting list.",
-          "The children picked teams at lunch. It took all of lunch."
+          "The children picked teams at lunch. It took all of lunch.",
+          "A parent complained that there was too little of it in the timetable. I framed the letter."
         ],
         "top": [
           "I asked the class to draw a hero. I got thirty-one captains and one dentist.",
-          "I gave homework on the night of the final. I won't be doing that again."
+          "I gave homework on the night of the final. I won't be doing that again.",
+          "Every essay this term was about the final. Two of them were about different finals. I checked."
         ],
         "challenged": [
           "{{Voice}} gave the school new equipment. It's very good equipment. That's the trouble.",
-          "A visitor came to talk to the children about {{rival}}. They brought stickers. I had chalk."
+          "A visitor came to talk to the children about {{rival}}. They brought stickers. I had chalk.",
+          "{{Voice}} offered us a mural. It's very large and it's entirely about {{rival}}."
         ],
         "slipping": [
           "Two of my best have changed sports. They told me gently, as if someone had died.",
-          "We have enough balls for everyone now. I'd rather we didn't."
+          "We have enough balls for everyone now. I'd rather we didn't.",
+          "The waiting list for the team is now a list of people waiting for others to join."
         ],
         "neglected": [
           "The balls are flat and the pump is on order. It has been on order since the last principal.",
-          "The children found our old trophy and asked what it was for."
+          "The children found our old trophy and asked what it was for.",
+          "I found our colors in the costume box. The school play is using them for pirates."
         ],
         "steady": [
           "Eleven of them play, as usual. The twelfth keeps score and is feared.",
-          "I still confiscate one ball a week. I have a system."
+          "I still confiscate one ball a week. I have a system.",
+          "The school team came fourth again. The trophy for fourth is one I make myself."
         ]
       },
       "barber": {
         "growing": [
           "Everyone wants the captain's haircut. I tell them it's the captain's hair that does it.",
-          "I used to talk about the weather. I haven't checked the weather in months."
+          "I used to talk about the weather. I haven't checked the weather in months.",
+          "A man brought in a photo of a player and then asked me to explain the rules. I charged for both."
         ],
         "top": [
           "I cut two hundred heads the day before the final. All the same way.",
-          "A man fell asleep in the chair and mumbled the score. He was right."
+          "A man fell asleep in the chair and mumbled the score. He was right.",
+          "Nobody reads the magazines anymore. They read the back of each other's shirts."
         ],
         "challenged": [
           "{{Voice}} left a stack of magazines by my mirror. They're very glossy. I can't find mine.",
-          "A regular asked for a {{rival}} haircut. I didn't know there was one. I gave him the usual."
+          "A regular asked for a {{rival}} haircut. I didn't know there was one. I gave him the usual.",
+          "{{Voice}} sent me a chair. It's comfortable. It has their name on the headrest."
         ],
         "slipping": [
           "People talk about their holidays again. I'd forgotten how long holidays are.",
-          "I took down one poster because of the damp. There isn't any damp."
+          "I took down one poster because of the damp. There isn't any damp.",
+          "Somebody asked for the captain's haircut and then said no, never mind, the normal one."
         ],
         "neglected": [
           "The poster by my mirror has faded so evenly that people think it's modern art.",
-          "The captain on my wall has retired twice since anyone looked up."
+          "The captain on my wall has retired twice since anyone looked up.",
+          "I told a story about the old final and the customer asked which sport it was."
         ],
         "steady": [
           "I hear the same four opinions every week. I could cut to them.",
-          "One chair loves the coach and one can't stand him. I keep them on different days."
+          "One chair loves the coach and one can't stand him. I keep them on different days.",
+          "One wants to talk about the defense, the next about the attack. I do the sides first."
         ]
       },
       "nurse": {
         "growing": [
           "Somebody brought a radio onto the ward. Nobody has asked for the bell since.",
-          "We've started seeing sprained thumbs from it. I'm told that's a good sign."
+          "We've started seeing sprained thumbs from it. I'm told that's a good sign.",
+          "Two patients who wouldn't share a room now won't be separated. Same club."
         ],
         "top": [
           "It was the quietest night of the year until the winning score. Then we had eleven sore throats.",
-          "A patient refused to be discharged until the end of the game. I said I'd get the forms at the end of the game."
+          "A patient refused to be discharged until the end of the game. I said I'd get the forms at the end of the game.",
+          "Visiting hours were empty during the final. So were the corridors. So, for a moment, was I."
         ],
         "challenged": [
           "{{Voice}} donated a television to the waiting room. It came with its own remote and no batteries.",
-          "The new doctor follows {{rival}}. We're being very kind about it."
+          "The new doctor follows {{rival}}. We're being very kind about it.",
+          "{{Voice}} paid for a new wing of the parking lot. It points at their stadium."
         ],
         "slipping": [
           "The radio's still on the ward. Someone has turned it to a cooking show.",
-          "I used to swap shifts to see the games. Lately people don't ask why I'm free."
+          "I used to swap shifts to see the games. Lately people don't ask why I'm free.",
+          "Someone asked me to turn the game off so they could sleep. That's never happened before."
         ],
         "neglected": [
           "I found our old supporters' banner in the linen room. It's very absorbent.",
-          "A patient asked when the next game was. The whole ward went quiet and then somebody guessed."
+          "A patient asked when the next game was. The whole ward went quiet and then somebody guessed.",
+          "There's a signed shirt in the lost property box. It's been there two inventories."
         ],
         "steady": [
           "Half the night shift supports one club and half the other. The bandages are excellent.",
-          "We have it on low. It's good for everyone's blood pressure except mine."
+          "We have it on low. It's good for everyone's blood pressure except mine.",
+          "Game nights we put the jumpy ones at the far end. It's a system, and it works."
         ]
       },
       "baker": {
         "growing": [
           "I made one cake in the team's colors as a joke. I've made ninety since.",
-          "My aunt bought a shirt. She hates shirts."
+          "My aunt bought a shirt. She hates shirts.",
+          "I had to hire someone for finals week. They support the other side. They're very good with pastry."
         ],
         "top": [
           "On finals day I sell out by seven. I've started having finals days whenever I like.",
-          "A child asked for a birthday cake shaped like the trophy. So did her grandfather."
+          "A child asked for a birthday cake shaped like the trophy. So did her grandfather.",
+          "They wanted the bread in the shape of the trophy. It's all crust. They bought every one."
         ],
         "challenged": [
           "{{Voice}} ordered four hundred buns with their logo on. I've never seen a bun look so pleased with itself.",
-          "Somebody wanted a {{rival}} cake. I did it, but I didn't enjoy the icing."
+          "Somebody wanted a {{rival}} cake. I did it, but I didn't enjoy the icing.",
+          "{{Voice}} asked for a cake ten feet long. I asked who was carrying it."
         ],
         "slipping": [
           "I made the usual twelve cakes for the opener. We've been eating cake all week.",
-          "The team colors aren't moving, so I've told people they're for a wedding."
+          "The team colors aren't moving, so I've told people they're for a wedding.",
+          "I cut the finals-day order in half and still took some home."
         ],
         "neglected": [
           "I still have the trophy cake tin. It turns out you can do a lasagna in it.",
-          "My blue icing expired. I didn't know it could."
+          "My blue icing expired. I didn't know it could.",
+          "A customer asked what the little blue figures in the window were. I said decoration."
         ],
         "steady": [
           "Six cakes for a home game, three for an away game. It has never once been seven.",
-          "The same man buys the same roll before every game. I daren't change the recipe."
+          "The same man buys the same roll before every game. I daren't change the recipe.",
+          "I burn exactly one tray in a close game. I've started planning for it."
         ]
       },
       "bus": {
         "growing": [
           "They've asked me to put on a second bus for home games. I've asked who's driving it.",
-          "People got on singing. By my stop I knew the words."
+          "People got on singing. By my stop I knew the words.",
+          "Someone gave up their seat for a man in our shirt. He wasn't old. He was just ours."
         ],
         "top": [
           "I ran late on the night we won. Not one complaint. One proposal.",
-          "The whole top deck was in shirts. The bottom deck was saving for shirts."
+          "The whole top deck was in shirts. The bottom deck was saving for shirts.",
+          "The stop by the ground has been renamed by the passengers. I've started using it."
         ],
         "challenged": [
           "{{Voice}} bought the side of my bus. I drive on the other side of it, so I try not to look.",
-          "A group got on talking about {{rival}}. They had matching bags. That takes money."
+          "A group got on talking about {{rival}}. They had matching bags. That takes money.",
+          "{{Voice}} painted the bus shelter. It's the best bus shelter we have, and I'm sorry to say so."
         ],
         "slipping": [
           "The game-day bus was half full. I drove slowly in case the other half was coming.",
-          "They've taken the second bus off. They told me by not telling me."
+          "They've taken the second bus off. They told me by not telling me.",
+          "I used to wait two minutes after the whistle. Now I wait two minutes for anybody."
         ],
         "neglected": [
           "I still announce the stadium stop. Someone asked me which stadium.",
-          "The game-day timetable is still up. It has a bird's nest behind it."
+          "The game-day timetable is still up. It has a bird's nest behind it.",
+          "A child asked why the seats are our colors. I said they came like that. They didn't."
         ],
         "steady": [
           "Full on the way there, quiet on the way back, or the other way around. It's never boring.",
-          "Same crowd, same seats. If one of them is ill, I hear about it for miles."
+          "Same crowd, same seats. If one of them is ill, I hear about it for miles.",
+          "The singing starts at the third stop and dies at the ninth. I could set a watch by it."
         ]
       },
       "tailor": {
         "growing": [
           "A year ago I'd never sewn a number on a shirt. I've now run out of nines.",
-          "A bride asked if the lining could be in team colors. The groom asked if the outside could."
+          "A bride asked if the lining could be in team colors. The groom asked if the outside could.",
+          "Everyone wants a name sewn on. Last month I did eleven captains for one street."
         ],
         "top": [
           "I'm making a suit for a man who wants it to match his scarf. The scarf is winning.",
-          "Someone asked me to take in their lucky shirt without washing it. I charged extra."
+          "Someone asked me to take in their lucky shirt without washing it. I charged extra.",
+          "A groom asked for the team crest inside his jacket. The bride asked for it on the outside."
         ],
         "challenged": [
           "{{Voice}} wanted three hundred jackets by Friday. They paid on Monday. I'm only telling you the facts.",
-          "A customer brought a {{rival}} badge to sew on. I used a weak thread."
+          "A customer brought a {{rival}} badge to sew on. I used a weak thread.",
+          "{{Voice}} ordered sixty jackets. Sixty! I did it. I lined them in our colors."
         ],
         "slipping": [
           "I'm unpicking more badges than I'm sewing on. It's quicker work, and I don't like it.",
-          "I have a box of nines again."
+          "I have a box of nines again.",
+          "I've been asked to take a crest off for the first time. I kept the crest."
         ],
         "neglected": [
           "Someone left a team shirt for repair years ago. I repaired it. I've started to wear it.",
-          "The moths have found the scarves. At least somebody has."
+          "The moths have found the scarves. At least somebody has.",
+          "A customer brought in an old shirt of ours to be cut into cushions. I said I was busy."
         ],
         "steady": [
           "The same knees, the same elbows, every season. Loyal people wear through at the same places.",
-          "One new shirt a month and one large argument about whether it needed pockets."
+          "One new shirt a month and one large argument about whether it needed pockets.",
+          "I mend the same flag every season. It's more thread than flag by now."
         ]
       },
       "shop": {
         "growing": [
           "I ordered ten stickers and sold them before I'd found the tape. I've ordered a hundred.",
-          "Children come in to ask if the new cards are here. I've started saying good morning first."
+          "Children come in to ask if the new cards are here. I've started saying good morning first.",
+          "I've started keeping a shirt under the counter for emergencies. There are emergencies."
         ],
         "top": [
           "The team calendar outsold the ordinary calendar. The ordinary one had the right number of days.",
-          "I put up a sign saying we're closed for the final. A customer had already put one up."
+          "I put up a sign saying we're closed for the final. A customer had already put one up.",
+          "A man bought forty flags and asked if I had a bigger bag. I asked if he had a bigger street."
         ],
         "challenged": [
           "{{Voice}} gave me a display stand. It's twice the size of mine and it lights up.",
-          "{{Voice}} offered me a better price to move your cards off the counter. I'm still thinking. So are the cards."
+          "{{Voice}} offered me a better price to move your cards off the counter. I'm still thinking. So are the cards.",
+          "{{Voice}} sent a cardboard player for my window. Somebody keeps turning him to face the wall."
         ],
         "slipping": [
           "I've still got stickers from last season. I've still got people from last season, but fewer.",
-          "I moved the scarves to the back. Just for the space. There's a lot of space."
+          "I moved the scarves to the back. Just for the space. There's a lot of space.",
+          "I put up a poster for the next game and it was still there after it."
         ],
         "neglected": [
           "The team mugs are three for one. Somebody bought one and asked to leave the other two.",
-          "A child asked what the logo was. I told a story. It ran a bit long."
+          "A child asked what the logo was. I told a story. It ran a bit long.",
+          "I found a box of old programs and sold three as wallpaper."
         ],
         "steady": [
           "I sell eleven scarves a winter. I order eleven scarves a winter. That's called business.",
-          "Cards on Tuesday, complaints about the cards on Wednesday."
+          "Cards on Tuesday, complaints about the cards on Wednesday.",
+          "Regulars in at ten, opinions by five past, and someone buys milk at eleven."
         ]
       },
       "post": {
         "growing": [
           "Every third parcel is a shirt. You can tell by how they answer the door.",
-          "A dog on my route has a team scarf. We get on much better now."
+          "A dog on my route has a team scarf. We get on much better now.",
+          "I've got shirts to deliver on every street now. Dogs have stopped barking at our colors."
         ],
         "top": [
           "I delivered on the morning after the final. Nobody signed their name properly.",
-          "There's a street on my route where every door is the same color. Two years ago it was three doors."
+          "There's a street on my route where every door is the same color. Two years ago it was three doors.",
+          "Nobody was at the door on the day of the final. I could hear exactly where everybody was."
         ],
         "challenged": [
           "I delivered nine hundred leaflets about {{rival}}. It's my job. I didn't fold them nicely.",
-          "{{Voice}} sent a gift box to every house on my route. They're heavy boxes. I noticed that."
+          "{{Voice}} sent a gift box to every house on my route. They're heavy boxes. I noticed that.",
+          "{{Voice}} posted a brochure to every house on my round. I've never walked so slowly."
         ],
         "slipping": [
           "Fewer shirts in the parcels this year. More air fryers.",
-          "Somebody returned a season ticket. The envelope was very polite."
+          "Somebody returned a season ticket. The envelope was very polite.",
+          "Fewer parcels from the club shop. My back is better. I'd take the back pain."
         ],
         "neglected": [
           "I still carry a letter addressed to the supporters' club. The door is a nail salon.",
-          "The league's last letter here was a calendar. It was for the year before."
+          "The league's last letter here was a calendar. It was for the year before.",
+          "I still deliver one supporters' newsletter. I'm fairly sure it's from him to him."
         ],
         "steady": [
           "I know who follows which club by their mailbox. I say nothing. I say it with my eyebrows.",
-          "Season tickets come in March. I'm popular for one day, and it's plenty."
+          "Season tickets come in March. I'm popular for one day, and it's plenty.",
+          "Season tickets in August, complaints in October, apologies in May."
         ]
       },
       "mechanic": {
         "growing": [
           "Nobody minds waiting anymore. They come early to watch it on my little screen.",
-          "A customer asked if I could fix it by game time. Now everyone asks that."
+          "A customer asked if I could fix it by game time. Now everyone asks that.",
+          "People come in for an oil change on game day and sit in the car with the radio on."
         ],
         "top": [
           "I've repainted four cars in team colors this month. One was a hearse.",
-          "I had to push a car out of the garage so more people could stand in it."
+          "I had to push a car out of the garage so more people could stand in it.",
+          "Every second car has a scarf in the back window. I see more of them than the roads do."
         ],
         "challenged": [
           "{{Voice}} offered me free oil for a year if I put up their sign. It's good oil. I walked around it twice.",
-          "A car came in full of {{rival}} equipment. I fixed the car. I did find the squeak, and I left it."
+          "A car came in full of {{rival}} equipment. I fixed the car. I did find the squeak, and I left it.",
+          "{{Voice}} gave away stickers for bumpers. I do very careful work around bumpers."
         ],
         "slipping": [
           "I got a full day's work done during the game. I wasn't happy about it.",
-          "Someone asked me to take the team sticker off. It took the paint with it."
+          "Someone asked me to take the team sticker off. It took the paint with it.",
+          "I took a sticker off a trade-in today. It came off very easily."
         ],
         "neglected": [
           "The little screen has gone to my cousin's. He uses it for the goats.",
-          "There's an old flag under the bench. It's a very good flag for oil."
+          "There's an old flag under the bench. It's a very good flag for oil.",
+          "An apprentice asked what the flag in the workshop was for. I said it's for the draft."
         ],
         "steady": [
           "The brakes come first, then the season, then the bill. People like an order.",
-          "One customer only comes in after we lose. There's never anything wrong with the car."
+          "One customer only comes in after we lose. There's never anything wrong with the car.",
+          "One in, one out, and we argue about the referee over the engine. It's good for the engine."
         ]
       },
       "librarian": {
         "growing": [
           "Somebody borrowed the rule book. There's a queue for the rule book.",
-          "We held a talk on the history of the sport. We'd put out nine chairs. People brought chairs."
+          "We held a talk on the history of the sport. We'd put out nine chairs. People brought chairs.",
+          "We bought a second copy of the rule book. Both are out. Both are overdue."
         ],
         "top": [
           "I shushed someone during the final. They showed me the score. I made a noise myself.",
-          "The captain's autobiography has been borrowed two hundred times. It's forty pages, and nine are photographs."
+          "The captain's autobiography has been borrowed two hundred times. It's forty pages, and nine are photographs.",
+          "Somebody cheered in the reading room. I looked up. Everyone looked at me. I let it go."
         ],
         "challenged": [
           "{{Voice}} donated a shelf of books about {{rival}}. They donated the shelf as well. It's a nicer shelf than ours.",
-          "We've been offered a reading room named after {{rival}}. I said we'd look into it, slowly."
+          "We've been offered a reading room named after {{rival}}. I said we'd look into it, slowly.",
+          "{{Voice}} donated two hundred books about {{rival}}. They're lovely. They take up the whole window."
         ],
         "slipping": [
           "The captain's book is back on the shelf. I keep putting it at eye level.",
-          "Four people came to the talk this year. One was looking for the toilets."
+          "Four people came to the talk this year. One was looking for the toilets.",
+          "The team's history came back on time for once. I'd rather it hadn't."
         ],
         "neglected": [
           "The rule book hasn't been out in years. I read it at lunch. It's quite moving.",
-          "Someone asked for a book on the sport and I sent them to history. I didn't mean anything by it."
+          "Someone asked for a book on the sport and I sent them to history. I didn't mean anything by it.",
+          "The book about our first season was last borrowed by me."
         ],
         "steady": [
           "The rule book goes out twice a month and comes back with notes. The notes are getting better.",
-          "Two readers have been arguing in the margins of the yearbook since spring. I supply the pencil."
+          "Two readers have been arguing in the margins of the yearbook since spring. I supply the pencil.",
+          "The sports shelf is the only one people put back wrong on purpose."
         ]
       }
-    }
+    },
+    "news": {
+      "club-champion": [
+        "{{club}} are champions. I've been polite to everyone all week. I can't keep it up.",
+        "We won it. {{club}}! I went outside to tell people and they were already outside.",
+        "{{club}} did it. My neighbor cried. My neighbor doesn't follow it."
+      ],
+      "star-came": [
+        "{{player}} plays for {{club}} now. I've met someone who has met someone who sold them bread.",
+        "{{player}}, here! I've already explained to three people that I said so last year. I didn't.",
+        "{{club}} signed {{player}}. The shirt costs what my first car did."
+      ],
+      "star-went": [
+        "{{player}} left {{club}}. I understand completely. I'm never speaking of it again.",
+        "{{player}} has gone. They took the poster down and now there's a clean square on the wall.",
+        "I bought a shirt with {{player}} on the back in the spring. It's a nightshirt now."
+      ],
+      "star-retired": [
+        "{{player}} has retired. {{club}} gave them a clock. What does anyone need with a clock?",
+        "{{player}} is done. I watched every game and I still feel I missed some.",
+        "I saw {{player}} at the crossing today, waiting for the light like anybody."
+      ],
+      "club-came": [
+        "We have a club! They moved here with everything. Somebody asked me where the ground is. I asked where it should be.",
+        "{{club}} came to us. We're being very welcoming and pretending we always cared."
+      ],
+      "club-went": [
+        "They moved the club away. The bus still stops there. I don't know what to tell you.",
+        "The club's gone. I kept my seat. I mean I have it. It's in the hall."
+      ],
+      "league-new": [
+        "We have our own league now! The first game had four clubs' worth of opinions and two clubs.",
+        "There's a league here. My cousin is in it. My cousin can't run."
+      ],
+      "league-up": [
+        "The league went up a level. They've bought a second flag for the other corner.",
+        "We've been promoted, all of us. Nobody asked, but I'm not going to send it back."
+      ],
+      "league-gone": [
+        "They closed the league. Someone still cut the grass on Saturday. I think it was all of us.",
+        "No league anymore. I kept the schedule on the wall. It's all true up to March."
+      ],
+      "rival-first": [
+        "It's {{rival}} first here now. I read it twice and then I read the weather.",
+        "They say {{rival}} is bigger than us now. Bigger isn't the word I'd have used."
+      ],
+      "rival-league-down": [
+        "The {{rival}} league here fell apart. I'm not celebrating. I'm just standing outside in my good shirt.",
+        "{{Rival}} had a bad year. Somebody asked me where they could watch ours. Casually. Looking at their shoes."
+      ],
+      "elite-won": [
+        "Our league is one of the best in the world. Officially! There's a list, and we're on it.",
+        "An Elite league, here. I've started saying it to people who are only trying to buy something."
+      ],
+      "elite-lost": [
+        "We're not one of the best leagues anymore. I liked us before the list, and I'll like us after it.",
+        "They took us off the list. I don't know who keeps the list. I'd like their address."
+      ],
+      "player-joined": [
+        "{{player}} is playing for {{club}}! We went to the same school. Not at the same time. Or the same school.",
+        "One of ours, {{player}}, in the big league. His aunt has told me every day. She doesn't come in every day."
+      ],
+      "hosts": [
+        "The World Championship is coming here! I've been told to paint. I've painted.",
+        "We're the hosts. My whole street has learned to say hello in nine languages and sorry in two."
+      ],
+      "world-champions": [
+        "World champions. Us. I've said it to the mirror and it agrees.",
+        "We won the World Championship. I hugged a traffic officer. He started it."
+      ],
+      "prices-up": [
+        "They put the tickets up. I can still go. I just can't eat there.",
+        "My seat costs more now. It's the same seat. I checked underneath."
+      ],
+      "season-lost": [
+        "No season this year. I've met my family. They seem nice.",
+        "They couldn't agree, so nobody played. I went to the ground anyway and stood in line."
+      ],
+      "champion": [
+        "{{club}} won it. I'm not a {{club}} supporter, and I'd like that noted.",
+        "I see {{club}} are champions. I had them in the bet. I had everyone in the bet.",
+        "{{club}}! I stayed up for it. I've no idea where they play, but I know how they defend.",
+        "{{club}} won and a man I've never met lifted me off the ground.",
+        "My whole family is arguing about whether {{club}} deserved it. Two of them saw it.",
+        "{{club}} are champions. I've never been there. I've strong opinions about the captain.",
+        "{{club}} won. I lost a bet to a nine-year-old. They want it in coins.",
+        "I said {{club}} in the spring. I said the others, too, but I said {{club}}.",
+        "{{club}}, champions. The whole place went quiet and then it didn't.",
+        "Somebody's put a {{club}} flag up across the road. Nobody knows who lives there.",
+        "{{club}} won it, and now everyone's always liked {{club}}.",
+        "My sister called about {{club}}. She hasn't called since the last final."
+      ],
+      "rule-changed": [
+        "They changed a rule. I'd only just finished explaining the old one to my brother.",
+        "There's a new rule. Everybody says it's terrible and everybody is practicing it.",
+        "I've read the new rule four times. I miss the old one and I never understood it."
+      ],
+      "world-title": [
+        "{{there}} are world champions. I've looked up where the good restaurants there are, in case I'm asked.",
+        "{{there}} won the World Championship. Somebody here claims to have a grandmother from there. We all do now.",
+        "I watched {{there}} lift the cup. I lifted my cup. It was tea."
+      ],
+      "number-one": [
+        "The biggest sport in the world! Us! I told a man on the street and he said he knew.",
+        "We're number one. I don't know what we do now. I've made soup."
+      ],
+      "number-one-lost": [
+        "We're not the biggest anymore. {{Rival}} is. I've never cared about being big. I've cared all week.",
+        "Second. It's a good number. I've been telling myself since Tuesday."
+      ],
+      "seat-moved": [
+        "They're playing the big league in {{there}} now. I've bought a map. It's further than you think.",
+        "The league has moved to {{there}}. Same games, different weather. I give it a year."
+      ]
+    },
+    "memory": {
+      "club-champion": [
+        "{{year}}. {{club}}, champions. I can tell you what I had for breakfast that day.",
+        "People say it was better in the old days. It was better in {{year}}. That's one day."
+      ],
+      "star-came": [
+        "I was here when {{player}} came to {{club}}. {{year}}. We all stood up straighter for a while.",
+        "I still have the newspaper from {{year}}, when {{player}} signed. The crossword is half done."
+      ],
+      "star-went": [
+        "{{player}} left {{club}} in {{year}}. I'm over it. I can tell you the day, but I'm over it.",
+        "Nobody here says {{player}}'s name. It's been since {{year}}. We say \"that one\"."
+      ],
+      "star-retired": [
+        "They don't make them like {{player}} anymore. They stopped in {{year}}.",
+        "I saw {{player}}'s last game in {{year}}. It rained. I've told it with sun."
+      ],
+      "club-came": ["I remember {{year}}, before the club came. We used to have Saturdays."],
+      "club-went": ["We had a club until {{year}}. I still turn left at the lights on game day."],
+      "league-new": [
+        "I was at the first league game here in {{year}}. There were more flags than people, and I'd brought two flags.",
+        "Before {{year}} there was no league here. We just argued without a schedule."
+      ],
+      "league-up": [
+        "In {{year}} the league went up a level. They started painting the lines straight.",
+        "I liked it before {{year}}, when the players parked next to us."
+      ],
+      "league-gone": [
+        "The league here closed in {{year}}. I've still got the key to the changing room. Nobody's asked."
+      ],
+      "rival-first": [
+        "It was {{year}} when {{rival}} went past us here. I remember, because I said it wouldn't last."
+      ],
+      "rival-league-down": [
+        "Remember {{year}}, when the {{rival}} league here came apart? We were very dignified. Mostly."
+      ],
+      "elite-won": [
+        "Since {{year}} I've told people we're one of the best leagues in the world. Some of them asked."
+      ],
+      "elite-lost": ["We were on the list of the best until {{year}}. I kept a copy of the list."],
+      "player-joined": [
+        "{{player}} went to the big league in {{year}}. The whole street says it taught them everything. It's a long street."
+      ],
+      "hosts": [
+        "In {{year}} the World Championship was here. There's still paint on my good shoes."
+      ],
+      "world-champions": [
+        "World champions in {{year}}. I've met eleven people who were at the final and forty who say so.",
+        "We were the best in the world in {{year}}. I bring it up at dinner. Any dinner."
+      ],
+      "prices-up": ["They raised the tickets in {{year}}. I still go. I still mention it."],
+      "season-lost": [
+        "There was a year with no season. {{year}}. I learned to knit. I'm not proud of it."
+      ]
+    },
+    "first": {
+      "relative": [
+        "{{before}} was my aunt's cousin, or the other way around. I got the keys and a list of who owes what.",
+        "I grew up under this counter, more or less. {{before}} talked about the games the whole time. I was listening."
+      ],
+      "apprentice": [
+        "I learned the work from {{before}}. The work took a year. The opinions took six.",
+        "{{before}} told me two things on the last day: how the lock works, and never to forget the semifinal."
+      ],
+      "competitor": [
+        "I ran the place across the street. {{before}} and I didn't speak for nine years. I miss it terribly.",
+        "{{before}} handed me everything and said I'd always been wrong about the referee. I had."
+      ]
+    },
+    "newsFacts": {
+      "club-champion": "{{club}} won the league",
+      "star-came": "{{player}} signed for {{club}}",
+      "star-went": "{{player}} left {{club}}",
+      "star-retired": "{{player}} of {{club}} retired",
+      "club-came": "{{club}} moved here",
+      "club-went": "{{club}} moved away",
+      "league-new": "The league here was founded",
+      "league-up": "The league here was promoted",
+      "league-gone": "The league here folded",
+      "rival-first": "{{Rival}} became #1 here",
+      "rival-league-down": "The {{rival}} league here collapsed",
+      "elite-won": "The league here took an Elite place",
+      "elite-lost": "The league here lost its Elite place",
+      "player-joined": "{{player}} from {{country}} joined {{club}}",
+      "hosts": "{{country}} will host the World Championship",
+      "world-champions": "{{country}} won the World Championship",
+      "prices-up": "Ticket prices went up",
+      "season-lost": "The season was lost to a stoppage",
+      "champion": "{{club}} won the league",
+      "rule-changed": "A rule changed",
+      "world-title": "{{there}} won the World Championship",
+      "number-one": "The sport became the world's #1",
+      "number-one-lost": "{{Rival}} passed the sport worldwide",
+      "seat-moved": "The league moved to {{there}}"
+    },
+    "newsFact": "Just happened: {{fact}}",
+    "memoryFact": "Remembers {{year}}: {{fact}}",
+    "firstFact": {
+      "relative": "New here: took over from {{before}}, a relative",
+      "apprentice": "New here: learned the job from {{before}}",
+      "competitor": "New here: used to compete with {{before}}"
+    },
+    "known": "Known since {{year}}",
+    "remembers": "Remembers"
   },
   "finals": {
     "score": "{{won}}–{{lost}}",
@@ -4798,6 +5217,90 @@
       "sell-chant": "The league is paid now. For {{adSeasons}} {{adSeasonsNoun}}, casual fans come {{heard, number(style: percent; maximumFractionDigits: 0)}} faster wherever the sport has fans. Then the chant is lost.",
       "keep-chant": "No money. If {{songCountries}} countries sing it after {{songSeasons}} {{adSeasonsNoun}}, it becomes the sport’s own song and wins {{louder, number(style: percent; maximumFractionDigits: 0)}} more.",
       "club": "Costs nothing. They are a club. They will need the money."
+    }
+  },
+  "people": {
+    "heading": "People",
+    "jump": "People",
+    "placeholder": "Picture to come",
+    "stands": {
+      "heading": "In the stands",
+      "intro": "One regular for every big market, your home and your focus countries. Those with news of their own come first, then the ones you have known longest.",
+      "empty": "Nobody yet. You meet someone in a country once it has a league.",
+      "all_one": "Show {{count}} more",
+      "all_other": "Show all {{count, number}}",
+      "fewer": "Show fewer"
+    },
+    "family": {
+      "heading": "The family",
+      "leads": "Leads the sport since {{year}}",
+      "you": "That is you",
+      "ties": {
+        "mother": "The founder's mother",
+        "father": "The founder's father",
+        "founder": "The founder, retired",
+        "before": "Led the sport before you"
+      },
+      "cares": "Cares about {{list}}",
+      "topics": {
+        "rules": "the rules",
+        "grounds": "the old grounds",
+        "home": "the league staying home",
+        "prices": "ticket prices",
+        "players": "the players",
+        "championship": "the World Championship"
+      },
+      "none": "You have not gone against {{name}} since you took over.",
+      "count_one": "You have gone against {{name}} once since you took over.",
+      "count_other": "You have gone against {{name}} {{count}} times since you took over.",
+      "years": "{{year}}: {{topic}}",
+      "near": "One more, and the family's next child grows up hearing about it.",
+      "distant": "The family's next child will have heard all about it: harder to win over.",
+      "close": "The family's next child still wants to be part of it.",
+      "child": "{{name}}, the next generation",
+      "say": "Your family",
+      "note": "Their opinion changes nothing today. The family will remember yours.",
+      "noteAfter": "The family remembers it. They have said all they will say this year.",
+      "says": {
+        "rules": [
+          "I wrote that rule on the back of a shift plan. I still have the shift plan. I am not saying anything.",
+          "People learned that rule from their parents. Go on. Explain it to the parents.",
+          "You want to change a rule. I wanted to change the wallpaper once. We still talk about the wallpaper."
+        ],
+        "grounds": [
+          "That old stand leaks, and I know every one of the leaks. Leave it standing.",
+          "You can build a new ground anywhere. That is exactly what is wrong with it.",
+          "I proposed to someone in that stand. They said no. It is still my favorite place."
+        ],
+        "home": [
+          "The league was born here. You can move a piano, too, and it is never in tune again.",
+          "Another country. Fine. Who is going to tell the people on this street? It will not be me.",
+          "I have nothing against going away. I have something against not coming back."
+        ],
+        "prices": [
+          "I used to let children in through the gap in the fence. I made the gap. Think about that gap.",
+          "If the shopkeeper cannot afford it, who exactly are we playing for?",
+          "Dearer tickets. Your grandfather would have paid them and never forgiven you."
+        ],
+        "players": [
+          "Pay them. I have seen a ground without players. It is a field.",
+          "They will not play for less, and the public will not watch you explain why.",
+          "I have been in a strike. Everyone was right, and it lasted all winter."
+        ],
+        "championship": [
+          "Call it off? I have already promised three people tickets. One of them is a judge.",
+          "The whole world was invited. You do not cancel on the whole world because of a bill.",
+          "I lived to see a World Championship. I was planning to live to see the next one."
+        ]
+      },
+      "after": {
+        "rules": "It is done, then. I have put the shift plan in a drawer. I locked the drawer.",
+        "grounds": "I went to look. I took a brick. Nobody stopped me.",
+        "home": "I hear it is very nice there. I hear it from other people.",
+        "prices": "I was asked at the market what a ticket costs. I said I had forgotten.",
+        "players": "No games. I have cleaned the garage twice.",
+        "championship": "I called the three people. The judge took it badly."
+      }
     }
   }
 }

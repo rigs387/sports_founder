@@ -7,6 +7,7 @@ import { offerDealCards } from "./deal-cards";
 import { askBlocker, grantAsk } from "./directors";
 import { offerEliteCards } from "./elite-cards";
 import type { EventRecord, EventState } from "./events-state";
+import { offerFanCards } from "./fan-cards";
 import { marketPrice, type Payer, pay, purseCash, seatPrice } from "./federation";
 import { activeClubs, backingPrice, moveClubRatings, starSeasons } from "./flagship";
 import { founderOffer, recordFounderMove } from "./founder";
@@ -415,7 +416,12 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
               state,
               world,
               recent,
-              offerMilestoneCards(state, world, recent, tournamentEvents),
+              offerMilestoneCards(
+                state,
+                world,
+                recent,
+                offerFanCards(state, world, recent, tournamentEvents),
+              ),
             ),
           ),
         ),
@@ -453,6 +459,7 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
       card.trigger === "reversal" ||
       card.trigger === "swing" ||
       card.trigger === "lifeStory" ||
+      card.trigger === "regularLeft" ||
       card.trigger === "elite" ||
       card.trigger === "supportCut" ||
       card.trigger === "championshipCalledOff" ||
@@ -1201,6 +1208,8 @@ export function eventProblems(state: GameState, world: World): string[] {
       problems.push("Season facts on the wrong card");
     if ((card.trigger === "swing") !== (event.facts.swing !== undefined))
       problems.push("Boom or slump facts on the wrong card");
+    if ((card.trigger === "regularLeft") !== (event.facts.farewell !== undefined))
+      problems.push("A goodbye on the wrong card");
     if ((card.race !== null) !== (event.facts.race !== undefined))
       problems.push("Race facts on the wrong card");
     if (["founder", "founderReturn"].includes(card.trigger) !== (event.facts.founder !== undefined))

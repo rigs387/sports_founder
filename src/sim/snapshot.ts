@@ -9,7 +9,12 @@ import { type DirectorsSnapshot, directorsSnapshot } from "./directors";
 import { type EliteSnapshot, type EliteStanding, eliteSnapshot, eliteStandings } from "./elite";
 import { briefIds, type EventSnapshot, eventSnapshots } from "./events";
 import type { EventState } from "./events-state";
-import { type FamilyHeadSnapshot, familySnapshot } from "./family";
+import {
+  type FamilyHeadSnapshot,
+  type FamilyViewSnapshot,
+  familySnapshot,
+  familyViewSnapshot,
+} from "./family";
 import { type FanVoiceSnapshot, fanVoicesSnapshot } from "./fan-voices";
 import { fandomScore, localRank, type SportTotals, sportTotals } from "./fandom";
 import { activeClubs, broadcastEffects, type FlagshipSnapshot, flagshipSnapshot } from "./flagship";
@@ -394,6 +399,8 @@ export interface TurnSnapshot {
    * who handed over are the Hall's Family wing.
    */
   family: FamilyHeadSnapshot[];
+  /** The relative who is not in charge, and how often the player went against them (GDD v1.61). */
+  familyView: FamilyViewSnapshot;
   /**
    * Youth programs (GDD v1.40): the seat, focus countries, then programs kept after focus left.
    * Skill never appears here.
@@ -790,6 +797,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
     culture: cultureSnapshot(state, world, offseasonOpen(state)),
     hallOfFame: hallSnapshot(state, world),
     family: familySnapshot(state, world),
+    familyView: familyViewSnapshot(state, world),
     youth: youthRows(state, world),
     playersOfYear: state.standouts.playersOfYear,
     nationalTeams: nationalTeamSnapshots(state, world),

@@ -3,6 +3,7 @@ import {
   allStories,
   applyAction,
   checkInvariants,
+  childFrom,
   createCampaign,
   type DirectorTerm,
   deserializeSave,
@@ -226,17 +227,16 @@ describe("the heir's child", () => {
       { ...state, quarter, flagship: { ...state.flagship, offseason: true } },
       content,
     );
-    return updateLifeStories(
-      { ...handed, quarter: quarter + settings.heir.childAfterQuarters },
-      content,
-    );
+    return updateLifeStories({ ...handed, quarter: quarter + childFrom(handed, content) }, content);
   };
   const asked = grown();
   const answered = (choice: "kept" | "passed"): GameState => ({
     ...asked,
     lifeStories: {
       ...asked.lifeStories,
-      running: [{ ...only(asked), choice, openingSeason: choice === "kept" ? 1 : null }],
+      running: [
+        { ...only(asked), choice, openingSeason: choice === "kept" ? 1 : null, openingDays: 1 },
+      ],
     },
   });
   const nextHead = (state: GameState) => {

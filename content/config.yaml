@@ -935,7 +935,13 @@ swings:
 # rival's pushes there are multiplied by strengthen for pushQuarters. heir: a child aged childAge of the family's
 # head, childAfterQuarters after the handoff (windowQuarters to find a place). Brought in, they cost
 # openingDayGate of a season's gate, then multiply casual conversion in the anchor for `quarters`, and
-# are the family's next head; left alone, they do as a director let go does.
+# are the family's next head; left alone, they do as a director let go does. The story starts up to
+# childSpreadQuarters later, by the seed. Gone against distantAfter years or more since the head took over
+# (GDD v1.61), the family's child is distant: turns the first offer down, is asked again againQuarters
+# later and then runs againDays opening days. fan: a regular known for knownQuarters, and up to spreadQuarters more by the seed, asks for something,
+# gapQuarters or more after the last who did. It costs `price` quarters of the running cost of the
+# league there; given, casual conversion there is multiplied by casualConversion for `quarters`; not,
+# the rival's pushes there by strengthen for pushQuarters.
 lifeStories:
   fromYear: 2036
   running: 2
@@ -954,6 +960,11 @@ lifeStories:
     openingDayGate: 0.15
     casualConversion: 1.15
     quarters: 40
+    childSpreadQuarters: 24
+    distantAfter: 2
+    againQuarters: 4
+    againDays: 2
+  fan: { knownQuarters: 80, spreadQuarters: 32, gapQuarters: 60, price: 1, casualConversion: 1.1, quarters: 40, strengthen: 1.25 }
 
 # The season while it is played (GDD v1.54, build plan 2.46 step 3, src/sim/race.ts): opening day a
 # quarter in and the title race a quarter before the end. In the first earlySeasons seasons every race
@@ -984,7 +995,12 @@ founder:
 # changeShare over standings.directionYears, and neglected after neglectQuarters with no focus, seat,
 # promotion or youth build. When a mood changes the regular may speak on the map: one bubble every
 # bubble.gapQuarters, and a country once in countryGapQuarters. Each job has linesPerMood lines a
-# mood in the locale file (stands.lines).
+# mood in the locale file (stands.lines), another each year.
+# They talk first about what just happened (GDD v1.61, src/sim/fan-news.ts), for newsQuarters: in their
+# city, in their country, or anywhere in the sport, which hearsShare of them mention. What was near
+# they remember, `memories` things at most, and in a quiet year one in memoryEvery tells one at least
+# memoryQuarters old. One known farewellYears who leaves from the birthplace, the seat or a focus
+# country gets a story, any other a line in brief.
 fanVoices:
   minPopulation: 30000000
   age: { min: 24, max: 48 }
@@ -992,7 +1008,13 @@ fanVoices:
   changeShare: 0.05
   neglectQuarters: 20
   bubble: { gapQuarters: 4, countryGapQuarters: 20 }
-  linesPerMood: 2
+  linesPerMood: 3
+  newsQuarters: 4
+  hearsShare: 0.25
+  memories: 4
+  memoryQuarters: 12
+  memoryEvery: 3
+  farewellYears: 30
   jobs: [cafe, taxi, teacher, barber, nurse, baker, bus, tailor, shop, post, mechanic, librarian]
 
 # Elite places (GDD v1.56, build plan 2.48, src/sim/elite.ts): the top of each sport, settled once
@@ -1346,9 +1368,12 @@ hallOfFame:
 # Sport identity (GDD v1.18): limits on the names typed at setup (the sport, the founding club's
 # name and its ground), counted after trimming.
 # The founding family (GDD v1.40): flavor only, no number reads it. The head of the family hands
-# over in the first offseason generationYears after taking over.
+# over in the first offseason generationYears after taking over. A relative who is not in charge cares
+# about `cares` of six things and says so at the decision (GDD v1.61); going against them counts once a year
+# and decides how the child's story starts (lifeStories.heir.distantAfter).
 family:
   generationYears: 30
+  cares: 3
 
 identity:
   nameMinLength: 2

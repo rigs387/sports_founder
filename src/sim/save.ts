@@ -9,6 +9,8 @@ import {
   dealSlotSchema,
   escalationLevelSchema,
   FAN_MOODS,
+  FAN_TIES,
+  FAN_TOPICS,
   formatPath,
   GENOME_AXES,
   genomeSchema,
@@ -31,6 +33,7 @@ import {
 } from "../content";
 import {
   eventStateSchema,
+  farewellSchema,
   founderOfferSchema,
   LEGACY_GOAL_IDS,
   rivalFinalSchema,
@@ -49,7 +52,7 @@ import { MAX_SEED } from "./rng";
 import { type GameState, LEAGUE_ORDERS, MIN_WAGES, PROGRAM_LEVELS, type World } from "./types";
 
 /** Bump when the save shape changes, and add a migration from the previous version. */
-export const SAVE_FORMAT_VERSION = 44;
+export const SAVE_FORMAT_VERSION = 45;
 
 export class SaveError extends Error {
   override name = "SaveError";
@@ -57,6 +60,14 @@ export class SaveError extends Error {
 
 const count = z.int().min(0);
 const swingCauseSchema = z.enum([...BOOM_CAUSES, ...SLUMP_CAUSES]);
+const fanNewsSchema = z.strictObject({
+  topic: z.enum(FAN_TOPICS),
+  quarter: count,
+  clubId: z.int().min(1).nullable(),
+  name: z.string().nullable(),
+  sportId: z.string().min(1).nullable(),
+  countryId: z.string().min(1).nullable(),
+});
 const lifeStorySchema = z.strictObject({
   id: z.int().min(1),
   kind: z.enum(LIFE_STORY_KINDS),
@@ -75,7 +86,12 @@ const lifeStorySchema = z.strictObject({
   effectUntil: count.nullable(),
   push: z.number().min(0).nullable(),
   openingSeason: z.int().min(1).nullable(),
+  openingDays: count,
+  again: z.strictObject({ quarter: count, asked: z.boolean() }).nullable(),
   facts: z.strictObject({
+    distant: z.boolean(),
+    job: z.string().nullable(),
+    known: count.nullable(),
     hardcoreFrom: count.nullable(),
     hardcoreTo: count.nullable(),
     age: count.nullable(),
@@ -288,7 +304,7 @@ const landmarkSchema = z.discriminatedUnion("kind", [
     quarter: count,
     countryId: z.string().min(1),
     storyId: z.int().min(1),
-    chapter: z.enum(["decision", "return", "end"]),
+    chapter: z.enum(["decision", "again", "return", "end"]),
   }),
   z.strictObject({
     kind: z.literal("reversalStarted"),
@@ -434,6 +450,13 @@ const landmarkSchema = z.discriminatedUnion("kind", [
     partnerId: z.string().min(1),
     axis: axisSchema,
     to: z.string().min(1),
+  }),
+  z.strictObject({
+    kind: z.literal("regularLeft"),
+    turn: z.int().min(1),
+    quarter: count,
+    countryId: z.string().min(1),
+    farewell: farewellSchema,
   }),
   z.strictObject({
     kind: z.literal("familyHandoff"),
@@ -1538,6 +1561,9 @@ const gameStateSchema = z.strictObject({
           mood: z.enum(FAN_MOODS),
           moodQuarter: count,
           bubbleQuarter: count.nullable(),
+          news: fanNewsSchema.nullable(),
+          memories: z.array(fanNewsSchema),
+          before: z.strictObject({ name: z.string().min(1), tie: z.enum(FAN_TIES) }).nullable(),
         }),
       ),
       bubble: z.strictObject({ countryId: z.string().min(1), quarter: count }).nullable(),

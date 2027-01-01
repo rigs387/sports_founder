@@ -16,6 +16,7 @@ export * from "./elite-places";
 export * from "./events";
 export * from "./events-state";
 export * from "./family";
+export * from "./fan-news";
 export * from "./fan-voices";
 export * from "./fandom";
 export * from "./federation";
