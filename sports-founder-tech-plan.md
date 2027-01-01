@@ -3113,7 +3113,7 @@ first would be redone. Overlaps are named in the sessions.
 | 1 | Quick fixes | 5, 6, 16, 17, 18, 23, 24 | Done: built 2026-12-31 (GDD v1.52, build plan 2.44) |
 | 2 | What things cost | 15, 22 | Built 2026-12-31 (GDD v1.53), build plan 2.45 |
 | 3 | The first five years | 3 (timing), 4, 7 | Built 2026-12-31 (GDD v1.54), build plan 2.46 |
-| 4 | Founding the sport | 1 | To design |
+| 4 | Founding the sport | 1 | Parked 2026-12-31: a longer session of its own, later (GDD Open Design Questions) |
 | 5 | The news page | 3 (look) | To design |
 | 6 | What an Elite league is | 2, 21 | To design |
 | 7 | Rivals that rise and fall | 19, 20 | To design |
@@ -3205,6 +3205,10 @@ the button and the news grouping.
   count against the target, and tier arrival in years.
 
 #### Session 4: Founding the sport
+
+*Parked 2026-12-31 by the designer: not now, and as a longer, dedicated session. Nothing was decided. What was measured
+and the ideas shown are in the GDD's Open Design Questions; the first mockup is
+`runs/mockups/session-4-founding-the-sport.html` (git-ignored). The queue goes on with session 5.*
 
 - **Facts.** No rule was amended in 46 seasons. Birthplace and ethos only scale tradition births and
   betrayals (`content/identity.yaml`), by design never affinity, and are not seen again after setup.

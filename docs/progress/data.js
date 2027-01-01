@@ -51,7 +51,7 @@ window.SF_PROGRESS = {
     {
       system: "world",
       title: "The jaapeli playtest: 13 design sessions",
-      text: "Tech plan 2.43, queued 2026-12-31: (1) quick fixes (GDD v1.52, built 2026-12-31, build plan 2.44); (2) what things cost (GDD v1.53, built 2026-12-31, build plan 2.45); (3) the first five years (GDD v1.54, built 2026-12-31, build plan 2.46); (4) founding the sport; (5) the news page; (6) what an Elite league is; (7) rivals that rise and fall; (8) the World Championship; (9) stars; (10) traditions with a story; (11) fans, family and lives; (12) the Your Sport page; (13) introductions and page layout. One at a time, mockups first. Proposed to come before items 7–12 of the remaining build order, to confirm in session 1.",
+      text: "Tech plan 2.43, queued 2026-12-31: (1) quick fixes (GDD v1.52, built 2026-12-31, build plan 2.44); (2) what things cost (GDD v1.53, built 2026-12-31, build plan 2.45); (3) the first five years (GDD v1.54, built 2026-12-31, build plan 2.46); (4) founding the sport (parked 2026-12-31: a longer session of its own, later; GDD Open Design Questions); (5) the news page; (6) what an Elite league is; (7) rivals that rise and fall; (8) the World Championship; (9) stars; (10) traditions with a story; (11) fans, family and lives; (12) the Your Sport page; (13) introductions and page layout. One at a time, mockups first. Proposed to come before items 7–12 of the remaining build order, to confirm in session 1.",
       tag: "Next design",
     },
     {
@@ -148,6 +148,13 @@ window.SF_PROGRESS = {
     },
   ],
   history: [
+    {
+      date: "2026-12-31",
+      type: "Design",
+      title: "Founding the sport parked for a session of its own",
+      text: "Session 4 of the jaapeli queue left the queue after a first mockup: the designer wants a longer, dedicated session later. Nothing decided or built. Measured and kept in the GDD: on the playtest's save all 12 possible rule changes cost 14 to 25% of hardcore fans at once and still trail doing nothing eight years later. Session 5, the news page, is next.",
+      system: "world",
+    },
     {
       date: "2026-12-31",
       type: "Built",

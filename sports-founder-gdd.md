@@ -3613,6 +3613,24 @@ deadline forcing exclusions. Instead:
 
 Items flagged during the interview that need further discussion in future sessions:
 
+- **Founding the sport (parked 2026-12-31): a longer, dedicated design session, not scheduled.** It was session 4
+  of the jaapeli playtest queue (tech plan 2.43). The designer saw a first mockup and chose not to touch it
+  yet: nothing below is decided.
+  - *What a genome does in play.* Today traits decide where the sport spreads and how scores look, and little else.
+    Ideas shown: a few traits the sport is "known for", each with an advantage, a problem and its own cards;
+    numbers on every trait; or cards only.
+  - *Founding character.* Birthplace and ethos shape traditions and betrayals, and are never seen again after
+    setup. Ideas shown: a founding story of four scenes (or two) whose choices return years later; or the menus with
+    their effects shown.
+  - *Why change a rule.* No rule was amended in the playtest's 46 seasons. Measured on that save (turn 184, one
+    campaign, no other player actions): each of the 12 possible changes cost 14–25% of hardcore fans at once, and all
+    12 still had 2–12% fewer hardcore fans eight years later than no change. Total fans ended between 5% lower and 6%
+    higher. Amendments have no price, so what is missing is the reward. Ideas shown: a season's trial in one league
+    before deciding, or a smaller protest.
+  - *How much setup before turn 1.* Setup has 28 things to set. Ideas shown: three short pages that can be started from
+    at any time, or two pages as now.
+  - *Goes with* the founder's move (v1.54), the family (queue session 11) and recommended starts (tech plan 2.37 item
+    11). Any build must still pass option dominance and differentiation.
 - The rivals' end state (direction set 2026-12-04, v1.46): stages (a) and (b) designed in v1.47
   (build plan 2.38); stage (c), rival leagues with rival stars and culture, designed in v1.50
   (build plan 2.41). See Rival AI.
