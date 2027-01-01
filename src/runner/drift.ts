@@ -3,6 +3,7 @@ import type { CampaignPlan } from "./campaign";
 import type { DriftFacts } from "./drift-facts";
 import type { Play, PlayedSummary } from "./pool";
 import type { RivalLeagueTally } from "./rival-league-facts";
+import { type SwingTally, spanShare } from "./swing-facts";
 
 // The drift check (GDD v1.47 topic 3 decision 6, build plan 2.38 step 2): the `none` bot plays with
 // no player at all (CampaignPlan.noPlayer: an inert player still spreads from its founding fans)
@@ -44,10 +45,25 @@ export interface DriftReport {
   contest: { escalations: number; countermoves: Record<string, number> };
   /** What the trends alone do to rivals' leagues (GDD v1.50): reported, not judged. */
   rivalLeagues: RivalLeagueTally[];
+  /** The same seeds with booms and slumps on (GDD v1.57), held to their own target. */
+  swings: {
+    moved: number;
+    movedFar: number;
+    band: { min: number; max: number };
+    leaderChanges: number;
+    eliminated: string[];
+    tallies: SwingTally[];
+    passed: boolean;
+  };
   passed: boolean;
 }
 
+/** Each seed twice: with no boom or slump, then with them. */
 export function driftPlans(world: World, settings: DriftSettings): CampaignPlan[] {
+  return [true, false].flatMap((noSwings) => plansFor(world, settings, noSwings));
+}
+
+function plansFor(world: World, settings: DriftSettings, noSwings: boolean): CampaignPlan[] {
   return settings.seeds.map(
     (seed): CampaignPlan => ({
       seed,
@@ -57,6 +73,7 @@ export function driftPlans(world: World, settings: DriftSettings): CampaignPlan[
       bot: "none",
       turns: settings.turns,
       noPlayer: true,
+      noSwings,
     }),
   );
 }
@@ -69,7 +86,12 @@ export function runDrift(
 ): DriftReport {
   const bands = world.config.balanceTargets.drift;
   const rivalLeagues: RivalLeagueTally[] = [];
-  const facts = driftPlans(world, settings).map((plan) => {
+  const swung = plansFor(world, settings, false).map((plan) => {
+    const played = play(plan);
+    onCampaign?.(played);
+    return played.result;
+  });
+  const facts = plansFor(world, settings, true).map((plan) => {
     const played = play(plan);
     onCampaign?.(played);
     rivalLeagues.push(played.result.rivalLeagues);
@@ -134,6 +156,24 @@ export function runDrift(
       kinds.map((kind) => [kind, median(facts.map((f) => f.contest.countermoves[kind] ?? 0))]),
     ),
   };
+  const tallies = swung.map((result) => result.swings);
+  const swings = {
+    moved: spanShare(tallies, 0.1),
+    movedFar: spanShare(tallies, 0.2),
+    band: bands.swingSpans,
+    leaderChanges: Math.max(
+      0,
+      ...swung.map(({ drift }) => (drift?.leaderChanges.length ?? 0) / (drift?.ledCountries || 1)),
+    ),
+    eliminated: [...new Set(swung.flatMap(({ drift }) => drift?.eliminated ?? []))],
+    tallies,
+    passed: false,
+  };
+  swings.passed =
+    swings.moved >= swings.band.min &&
+    swings.moved <= swings.band.max &&
+    swings.leaderChanges <= bands.maxLeaderChangeShare &&
+    swings.eliminated.length === 0;
   return {
     settings,
     campaigns: facts.length,
@@ -145,7 +185,9 @@ export function runDrift(
     eliminated,
     contest,
     rivalLeagues,
+    swings,
     passed:
+      swings.passed &&
       sports.every((s) => s.passed) &&
       leaderChangeShare.passed &&
       ceiling.passed &&

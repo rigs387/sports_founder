@@ -44,6 +44,8 @@ import {
   takesNoSlot,
 } from "./star-cards";
 import { keepBlocker, keepClose, keepPrice, offerStoryCards } from "./story-turns";
+import { offerSwingCards } from "./swing-cards";
+import { chaseSwing } from "./swings";
 import { investCardPP } from "./tracks";
 import { birthPP, offerTraditionCards } from "./tradition-cards";
 import { type GameState, HEALTH_LEVELS, type Landmark, PLAYER_INDEX, type World } from "./types";
@@ -401,6 +403,7 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
   // points (GDD v1.55) take none either.
   // A reversal's chapters (GDD v1.49) take no slot either.
   // Nor does a personal story's, told before the reversal it may start.
+  // A rival sport's boom or slump (GDD v1.57) takes none.
   const newsEvents = offerReversalCards(
     state,
     world,
@@ -421,7 +424,12 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
             state,
             world,
             recent,
-            offerMilestoneCards(state, world, recent, tournamentEvents),
+            offerSwingCards(
+              state,
+              world,
+              recent,
+              offerMilestoneCards(state, world, recent, tournamentEvents),
+            ),
           ),
         ),
       ),
@@ -456,6 +464,7 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
       card.trigger === "rivalTournament" ||
       card.trigger === "rivalNews" ||
       card.trigger === "reversal" ||
+      card.trigger === "swing" ||
       card.trigger === "lifeStory" ||
       card.trigger === "elite" ||
       card.trigger === "supportCut" ||
@@ -987,7 +996,13 @@ export function resolveEvent(
   // Letting an answer to a reversal go (GDD v1.49) is the free default, so it is no effect.
   const letGo = event.facts.reversal?.chapter === "holding" && choiceId === card.defaultChoice;
   const told = move ? recordFounderMove(paid, world, move) : paid;
-  const next = letGo ? pullOut(told, event) : told;
+  const answered = letGo ? pullOut(told, event) : told;
+  // Going after a slump makes an enemy (GDD v1.57).
+  const { swing } = event.facts;
+  const next =
+    swing && card.kind === "decision" && choiceId !== card.defaultChoice
+      ? chaseSwing(answered, swing.swingId, event.countryId)
+      : answered;
   const settled: EventRecord = {
     ...event,
     resolution: {
@@ -1162,6 +1177,8 @@ export function eventProblems(state: GameState, world: World): string[] {
     // Season cards and the first award (GDD v1.33) tell a recorded season.
     if ((card.story !== null || card.trigger === "award") !== (season !== null))
       problems.push("Season facts on the wrong card");
+    if ((card.trigger === "swing") !== (event.facts.swing !== undefined))
+      problems.push("Boom or slump facts on the wrong card");
     if ((card.race !== null) !== (event.facts.race !== undefined))
       problems.push("Race facts on the wrong card");
     if (["founder", "founderReturn"].includes(card.trigger) !== (event.facts.founder !== undefined))

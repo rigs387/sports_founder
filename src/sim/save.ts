@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   AXIS_IDS,
   type AxisId,
+  BOOM_CAUSES,
   DIRECTOR_ASKS,
   dealClauseSchema,
   dealDemandSchema,
@@ -16,6 +17,7 @@ import {
   LIFE_STORY_KINDS,
   leagueTierSchema,
   REVERSAL_ANSWERS,
+  SLUMP_CAUSES,
   ticketStanceSchema,
   timedCountermoveSchema,
   traditionTypeSchema,
@@ -25,6 +27,7 @@ import {
   founderOfferSchema,
   LEGACY_GOAL_IDS,
   rivalFinalSchema,
+  swingFactsSchema,
 } from "./events-state";
 import { newFanVoices } from "./fan-voices";
 import { newFounder } from "./founder";
@@ -39,13 +42,14 @@ import { MAX_SEED } from "./rng";
 import { type GameState, LEAGUE_ORDERS, MIN_WAGES, PROGRAM_LEVELS, type World } from "./types";
 
 /** Bump when the save shape changes, and add a migration from the previous version. */
-export const SAVE_FORMAT_VERSION = 40;
+export const SAVE_FORMAT_VERSION = 41;
 
 export class SaveError extends Error {
   override name = "SaveError";
 }
 
 const count = z.int().min(0);
+const swingCauseSchema = z.enum([...BOOM_CAUSES, ...SLUMP_CAUSES]);
 const lifeStorySchema = z.strictObject({
   id: z.int().min(1),
   kind: z.enum(LIFE_STORY_KINDS),
@@ -290,6 +294,13 @@ const landmarkSchema = z.discriminatedUnion("kind", [
     sportId: z.string().min(1).nullable(),
     countryId: z.string().min(1),
     outcome: z.enum(["rivalry", "scar"]).nullable().default(null),
+  }),
+  z.strictObject({
+    kind: z.literal("swing"),
+    turn: z.int().min(1),
+    quarter: count,
+    countryId: z.string().min(1),
+    facts: swingFactsSchema,
   }),
   z.strictObject({
     kind: z.literal("reversalTurned"),
@@ -1234,6 +1245,43 @@ const gameStateSchema = z.strictObject({
       }),
     ),
   }),
+  swings: z.strictObject({
+    rng: z.array(z.number()).min(1),
+    nextId: z.int().min(1),
+    running: z.array(
+      z.strictObject({
+        id: z.int().min(1),
+        causeId: swingCauseSchema,
+        sportId: z.string().min(1),
+        boom: z.boolean(),
+        countryId: z.string().min(1),
+        startQuarter: count,
+        home: z.number(),
+        away: z.number(),
+        star: z.string().min(1).nullable(),
+        fans: count,
+        elite: z.array(z.string().min(1)),
+        chasedIn: z.string().min(1).nullable(),
+      }),
+    ),
+    last: z.array(
+      z.strictObject({
+        sportId: z.string().min(1),
+        countryId: z.string().min(1),
+        boom: z.boolean(),
+        endQuarter: count,
+        peakQuarter: count,
+      }),
+    ),
+    told: z.array(z.strictObject({ causeId: swingCauseSchema, quarter: count })),
+    grudges: z.array(
+      z.strictObject({
+        sportId: z.string().min(1),
+        countryId: z.string().min(1),
+        untilQuarter: count,
+      }),
+    ),
+  }),
   // Joined format 38 without a bump (GDD v1.49, reversals): older saves have none running, on the
   // random stream their seed gives a new campaign (deserializeSave).
   reversals: z
@@ -1247,6 +1295,7 @@ const gameStateSchema = z.strictObject({
           sportId: z.string().min(1).nullable(),
           countryId: z.string().min(1),
           startQuarter: count,
+          pace: z.number().positive().max(1),
           reached: z.array(z.strictObject({ countryId: z.string().min(1), quarter: count })),
           answer: z
             .strictObject({

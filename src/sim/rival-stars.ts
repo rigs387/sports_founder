@@ -18,8 +18,9 @@ import type {
 } from "./types";
 
 // Rival stars (GDD v1.50 topic 3, build plan 2.41 step 4): invented people with a career and
-// honors, and no effect on any fan number, no matches and no way to the player's sport. No rule
-// may read them (a test plays a campaign with two different casts). Numbers are config
+// honors, no matches and no way to the player's sport. No rule may read them but the booms and slumps
+// (swings.ts, GDD v1.57: a golden generation, a legend gone); with those off, a test plays a campaign
+// with two different casts and no fan number moves. Numbers are config
 // `rivalStars`; all rolls use their own random stream.
 //   places   so many at once in each rival sport, by its size; born where the sport is strongest
 //   careers  the flagship's rules (flagship.ts): the skill curve, its wobble, the final season

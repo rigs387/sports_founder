@@ -22,6 +22,7 @@ import { updateRivalTraditions } from "./rival-traditions";
 import { offerOrphanedSeat } from "./seat-cards";
 import { updateStandouts } from "./standouts";
 import { updateLifeStories } from "./story-turns";
+import { updateSwings } from "./swings";
 import { pullTalent } from "./talent";
 import { applyDefaultSlotDrops, updateTierTrack } from "./tiers";
 import type { GameState, World } from "./types";
@@ -143,6 +144,8 @@ export function endTurn(state: GameState, world: World): GameState {
   next = updateRivalStars(next, world, start.quarter);
   // Their traditions are born and lost from the turn's facts, the stars' included (GDD v1.50).
   next = updateRivalTraditions(next, world, start.quarter);
+  // Rival sports boom and slump by themselves (GDD v1.57), from the stars' and leagues' facts.
+  next = updateSwings(next, world);
   // The birthplace outlived with the seat in it: where the seat goes (GDD v1.40).
   // A failing seat club's owners may ask to move, after the season cards (GDD v1.41).
   next = offerRelocation(

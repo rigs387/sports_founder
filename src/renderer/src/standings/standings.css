@@ -181,3 +181,9 @@
   background: none;
   cursor: pointer;
 }
+
+/* A rival sport's boom or slump (GDD v1.57), under its name. */
+.standings-swing {
+  display: block;
+  font-weight: 500;
+}

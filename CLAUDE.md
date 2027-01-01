@@ -538,7 +538,9 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   (youth programs and a championship lift a rival while they run; that ground ages away after).
   `--experiment drift` (`src/runner/drift.ts`, facts in `drift-facts.ts`, bands in
   `balanceTargets.drift`) plays with no player at all (`CampaignPlan.noPlayer`), judges each
-  sport's world fans against the trends' projection, and gates every balance run.
+  sport's world fans against the trends' projection, and gates every balance run. It plays each seed twice
+  (GDD v1.57): with booms and slumps off those limits are judged; with them on, `drift.swingSpans` (a rival moves 10% in
+  50–75% of five-year spans), the same limit on leader changes, and nobody wiped out.
 - Rivals win ground back (GDD v1.17): world championships (`src/sim/tournaments.ts`, real
   quadrennial cycles in `rivalAI.tournaments`, generic names in `names.yaml`) lift a rival
   everywhere for a year. Six have one (none for American football or combat sports); `weight`
@@ -698,7 +700,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `src/main/rival-leagues-smoke.ts` (`SF_SMOKE_ONLY=rival-leagues`).
 - Rival stars (GDD v1.50 topic 3, build plan 2.41 step 4) are `src/sim/rival-stars.ts` and
   `GameState.rivalStars` (own random stream, `active`, `past`, `championships`), config
-  `rivalStars`. Presentation only: no rule may read them (a test plays a campaign with two casts).
+  `rivalStars`. No rule may read them but the booms and slumps (`swings.ts`; with those off, a test plays a campaign with two casts).
   `updateRivalStars` runs in `endTurn` after `updateFanVoices`: at a year's end each sport's Player
   of the Year, retirements, aging and new stars; at a championship its winner, its MVP and its final (`src/sim/rival-finals.ts`, GDD v1.52: runner-up, kind and score on a stream of its own, config `rivalStars.finals`; headlines `finals.headlines` in the locale file)
   (the edition reversals drew, else `drawChampionship` on this stream); then a star for each
@@ -753,9 +755,9 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `rivalSurge` (into `rivalConversionBoosts`) and `playerHold` (the player's conversion, churn and
   turnover); where two meet the stronger counts, never the sum. `advanceReversals` spreads them to
   `reversalNeighbors` (land borders, sea links, the same first language: Japan has only sea links)
-  and drops finished ones. `src/sim/reversal-starts.ts` starts them from `start.fromYear` (2040):
+  and drops finished ones. `src/sim/reversal-starts.ts` starts them from `start.fromYear` (2032; 2040 before GDD v1.57):
   the chance rises with each quiet year, places grow near #1, and a cause starts only where
-  `causeHolds` (true facts, config `facts`); sixteen causes can be drawn. A new one goes in `REVERSAL_CAUSES`,
+  `causeHolds` (true facts, config `facts`); nineteen causes can be drawn. A campaign's first `start.short.first` (2) drawn ones run at `Reversal.pace` 0.5: six years, not twelve, at full strength (read curves through `pacedCurve`, lengths through `reversalLength(config, pace)`). A new one goes in `REVERSAL_CAUSES`,
   config `causes` (and `answers.rules` if it offers a rule), `causeHolds`, a `reversal-<cause>` card
   and its words, and `reversals.causes` in the locale file. It
   also draws each rival championship's host and finalists (`championships`). Landmarks:
@@ -797,6 +799,20 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   the Leagues tab the program is read-only) and `ChampionshipCard.tsx`. Bots: `runBudget` in `policy.ts`; every run prints a Fund
   budget line. Tests that need leagues abroad fund them with `funded`. Smoke: `src/main/budget-smoke.ts`
   (`SF_SMOKE_ONLY=budget`).
+- Rivals that rise and fall (GDD v1.57, build plan 2.49) are `src/sim/swings.ts` and `GameState.swings` (own random
+  stream, `running`, `last`, `told`, `grudges`), config `swings`. A rival sport booms or slumps by itself: `swingFactor`
+  multiplies its casual and hardcore conversion everywhere (`quarter.ts`), `home.strength` times as much (in logs) on the
+  continent of its `countryId`, the average kept as drawn. `updateSwings` runs in `endTurn` after
+  `updateRivalTraditions`: at most `running` at once, one a sport, then `restQuarters`. A cause is used only where
+  `swingOrigin` finds its facts; `boom-bust` needs no rest and is always taken when true (it is rare). A new one goes in
+  `BOOM_CAUSES`/`SLUMP_CAUSES`, config, `swingOrigin` and the words `title_<cause>`/`body_<cause>` of `swing-boom` or
+  `swing-slump`. `swing` landmarks (start, height, over) carry every number told (`SwingFacts`); the cards
+  (`src/sim/swing-cards.ts`, trigger `swing`, no slot) are pages at the start and the end, a brief line at the height. At a
+  slump's height `swing-chance` is the one decision (`chanceCountry`): chasing it (`chaseSwing`) costs money, and once it is over
+  `grudge` scales the rival's threshold intensity and countermoves there. Rivals' Elite places are told only on the last
+  page. On screen: the standings' "Booming since", the country card's "Defends harder until". `--no-swings` switches them off;
+  every run prints a Booms and slumps line (`src/runner/swing-facts.ts`). Smoke: `src/main/swing-smoke.ts`
+  (`SF_SMOKE_ONLY=swings`).
 - Elite places (GDD v1.56, build plan 2.48) are `src/sim/elite.ts` (settlement, effects, snapshot) and
   `src/sim/elite-places.ts` (the standing formula and who holds a place; imports only types, so anything may read it),
   state `GameState.elite.places` (every sport), config `elite`. The ladder is `amateur`, `semi-pro`, `minor-pro`,
@@ -879,7 +895,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   decisions with their content-defined free, no-effect default before simulating quarters.
   New cards are offered after the turn from real audience, league and rival facts. Choices and
   collections go through `applyAction`; temporary effects are local and expire by quarter.
-- Save format 40 (GDD v1.56: the league tiers' new names and `GameState.elite`) has no migrations: while only the designer plays, always
+- Save format 41 (GDD v1.57: `GameState.swings` and `Reversal.pace`; 40 was GDD v1.56) has no migrations: while only the designer plays, always
   from a new save, older saves are refused. History: format 39 (GDD v1.53, the budget); format 38; format 37 (GDD v1.45, tech plan 2.36 step 3: the six new rivals) has no migration, and
   the chain from formats 1–36 was removed with its tests: a world of eight rivals cannot be read
   into a campaign begun with two, so every older save is refused with the usual "no migration"

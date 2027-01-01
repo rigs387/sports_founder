@@ -26,6 +26,7 @@ import { newRivalTraditions } from "./rival-traditions";
 import { newFront, newRivalState } from "./rivals";
 import { createRngState, MAX_SEED } from "./rng";
 import { newStandouts } from "./standouts";
+import { newSwings } from "./swings";
 import {
   type CampaignSetup,
   type CountryState,
@@ -108,6 +109,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     | "federation"
     | "budget"
     | "elite"
+    | "swings"
     | "reversals"
     | "lifeStories"
     | "fanVoices"
@@ -173,6 +175,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     ),
     budget: newBudget(),
     elite: newElite(world, countries, rivalLeagues),
+    swings: newSwings(setup.seed),
     reversals: newReversals(setup.seed),
     lifeStories: newLifeStories(setup.seed),
     fanVoices: newFanVoices(setup.seed),

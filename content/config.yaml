@@ -753,10 +753,17 @@ reversals:
     - { id: hot-summers, rival: false, group: widerWorld, weight: 1 }
     - { id: no-space, rival: false, group: widerWorld, weight: 1 }
     - { id: folk-game, rival: false, group: widerWorld, weight: 1 }
+    # True of a young sport (GDD v1.57). hard-to-follow: rules that are not simple. paid-elsewhere: a
+    # rival's league there stands above the player's. sold-out: the seat turns hardcore fans away.
+    - { id: hard-to-follow, rival: false, group: ownSuccess, weight: 1 }
+    - { id: paid-elsewhere, rival: true, group: rivalTriumph, weight: 1 }
+    - { id: sold-out, rival: false, group: ownSuccess, weight: 1 }
     # Weight 0: never drawn, started only by a personal story (lifeStories).
     - { id: one-of-yours, rival: true, group: widerWorld, weight: 0 }
   start:
-    fromYear: 2040
+    # From 2032 (GDD v1.57; 2040 before), the first two at half length: six years, not twelve.
+    fromYear: 2032
+    short: { first: 2, pace: 0.5 }
     chancePerQuietYear: 0.3
     places:
       - { fromRatio: 0, running: 1 }
@@ -854,6 +861,8 @@ reversals:
         - { axis: scoring, toward: last }
         - { axis: contact, toward: last }
         - { axis: complexity, toward: last }
+      hard-to-follow:
+        - { axis: complexity, toward: first }
       schools-choose-another:
         - { axis: teamSize, toward: first }
         - { axis: contact, toward: first }
@@ -866,6 +875,52 @@ reversals:
   # What it leaves where it started: a rivalry (answered at the start) shelters the player's hardcore
   # fans from other sports' pull; a scar (let run) keeps this strength there for good.
   marks: { rivalryShelter: 0.25, scarStrength: 0.1 }
+
+# Booms and slumps (GDD v1.57, build plan 2.49, src/sim/swings.ts): a rival sport wins fans faster or
+# slower everywhere for ten years. From fromYear each quarter with a place free (running at once) rolls
+# chancePerQuarter; a sport rests restQuarters after one. Strength builds, holds and fades by curve.
+# boom and slump are the multiple of normal casual and hardcore conversion at the height, drawn evenly
+# between the two ends, averaged over the sport's fans: the home region (a continent with minShare of
+# them) swings home.strength times as hard as everywhere else, without changing that average. Causes are
+# drawn by weight among those whose facts are true, none told again within causeCooldownQuarters while
+# another fits. Left alone the correction carries a sport back to its projected shares afterwards.
+swings:
+  fromYear: 2029
+  chancePerQuarter: 0.12
+  running: 2
+  restQuarters: 32
+  boomShare: 0.5
+  curve: { buildQuarters: 12, peakQuarters: 12, fadeQuarters: 16 }
+  boom: [ 1.48, 1.73 ]
+  slump: [ 0.59, 0.46 ]
+  home: { strength: 1.5, minShare: 0.1 }
+  causeCooldownQuarters: 60
+  # The causes read from recorded facts weigh more: they are true less often.
+  boomCauses:
+    golden-generation: 2
+    unforgettable-final: 6
+    short-version: 1
+    streaming-giant: 1
+    schools: 1
+  slumpCauses:
+    legend-gone: 4
+    boom-bust: 6
+    match-fixing: 1
+    two-tours: 1
+    injuries: 1
+  # star: the sport's best player, young enough to build on. final: an outsider reached the world final.
+  # legend: a real retirement, with no other legend playing. bust: the sport's last boom, whose leagues
+  # have collapsed since its height, told a year or more after the boom is over.
+  facts:
+    star: { maxAge: 29 }
+    final: { withinQuarters: 6 }
+    legend: { withinQuarters: 8 }
+    bust: { minCollapses: 2, afterQuarters: 4 }
+  marketShare: 0.05
+  # One of the player's countries with a league, where this share follows the slumping sport.
+  chance: { minRivalShare: 0.1 }
+  # After a slump the player went after: the rival reacts sooner there and its countermoves there bite harder.
+  grudge: { quarters: 20, intensity: 1.5, countermoves: 1.5 }
 
 # Personal stories (GDD v1.49, tech plan 2.40 step 6, src/sim/story-turns.ts): people already in the
 # game, followed for years. From fromYear, at most `running` at once, a new one gapQuarters or more
@@ -1840,8 +1895,10 @@ balanceTargets:
   # maxLeaderChangeShare of the countries where a rival leads change their leading rival, no
   # country passes
   # worldChecks.maxSportCulture, and no rival loses every hardcore fan where it had them. It gates
-  # every balance run.
-  drift: { worldTolerance: 0.25, maxLeaderChangeShare: 0.1 }
+  # every balance run. Those limits are for the world with booms and slumps off (GDD v1.57). The same
+  # seeds are then played with them on: some rival's world Fandom Score must move 10% in swingSpans of
+  # the five-year spans, the same share of countries at most may change leader, and nobody is wiped out.
+  drift: { worldTolerance: 0.25, maxLeaderChangeShare: 0.1, swingSpans: { min: 0.5, max: 0.75 } }
   # Contrasting genomes share fewer than this share of their top-N countries by population share.
   differentiationTopN: 10
   differentiationSharedShare: 0.5

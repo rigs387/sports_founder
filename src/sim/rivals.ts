@@ -8,6 +8,7 @@ import { landmarks } from "./records";
 import { isCornered, isRebuilding } from "./rival-leagues";
 import { driftSteps } from "./rules";
 import { outboundStrengths, unblockedMediaReach } from "./spread";
+import { grudge } from "./swings";
 import {
   type ActiveCountermove,
   type AxisId,
@@ -404,7 +405,8 @@ export function stepRivals(
         front,
         annualGainShare,
         rivalHardcore / population,
-        intensity * value,
+        // And sooner where the player went after them in a slump (GDD v1.57).
+        intensity * value * grudge(before, world, country.countryId, front.sportId).intensity,
         world.config,
       );
       if (next.level !== front.level) {

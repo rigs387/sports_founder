@@ -74,6 +74,7 @@ import {
   standingsSnapshot,
 } from "./standings";
 import { standoutsIn } from "./standouts";
+import { grudgeUntil, type SwingSnapshot, swingLength, swingsSnapshot } from "./swings";
 import { tierStatus } from "./tiers";
 import { trackShares } from "./tracks";
 import {
@@ -209,6 +210,8 @@ export interface RivalDefenseSnapshot {
   countermoves: TimedCountermoveKind[];
   /** The rivals it is fighting here (GDD v1.47 topic 5.2): its escalated fronts' targets. */
   contesting: string[];
+  /** Until when it defends harder since the player went after it in a slump (GDD v1.57). */
+  grudgeUntil: number | null;
 }
 
 export interface TierTrackSnapshot {
@@ -348,6 +351,10 @@ export interface TurnSnapshot {
   growthDone: GrowthDone;
   /** The player's sport against the rival sports (GDD v1.35). */
   standings: StandingsSnapshot;
+  /** Rival sports booming or slumping now (GDD v1.57), how long one lasts and how long a rival resents. */
+  swings: SwingSnapshot[];
+  swingYears: number;
+  swingGrudgeYears: number;
   /** The reversals running, and what finished ones left (GDD v1.49). */
   reversals: ReversalSnapshot[];
   reversalMarks: ReversalMark[];
@@ -686,6 +693,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
         countermoves: countryState.countermoves
           .filter((move) => move.sportId === front.sportId)
           .map((move) => move.kind),
+        grudgeUntil: grudgeUntil(state, world, country.id, front.sportId),
         contesting: countryState.contests
           .filter((contest) => contest.sportId === front.sportId && contest.level !== "none")
           .map((contest) => contest.targetId),
@@ -763,6 +771,9 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
     growthNodes: growthNodeSnapshots(state, world),
     growthDone: growthDone(state, world),
     standings: standingsSnapshot(state, world),
+    swings: swingsSnapshot(state, world),
+    swingYears: swingLength(world.config) / QUARTERS_PER_YEAR,
+    swingGrudgeYears: world.config.swings.grudge.quarters / QUARTERS_PER_YEAR,
     reversals: reversalsSnapshot(state, world),
     reversalMarks: state.reversals.marks.map((mark) => ({ ...mark })),
     lifeStories: lifeStoriesSnapshot(state, world),

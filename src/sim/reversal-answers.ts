@@ -6,8 +6,10 @@ import { seatStars } from "./flagship";
 import {
   answerSaves,
   focusHeld,
+  focusQuarters,
   heldRuleYears,
   openingMonthAway,
+  pacedCurve,
   playersAway,
   reversalLength,
 } from "./reversals";
@@ -247,14 +249,17 @@ export function reversalTerms(
   const late = told.chapter === "late";
   const held = state.focus[answerSlot(state, world, reversal.countryId)] ?? null;
   const rule = answerRule(state, world, reversal.causeId);
-  const { answers, curve } = world.config.reversals;
+  const { answers } = world.config.reversals;
+  const curve = pacedCurve(world.config, reversal.pace);
   const elapsed = state.quarter - reversal.startQuarter;
   return {
     late,
     lateCost: answers.lateCost,
     yearsToTurn: Math.max(0, curve.buildQuarters - elapsed) / QUARTERS_PER_YEAR,
-    yearsToEnd: Math.max(0, reversalLength(world.config) - elapsed) / QUARTERS_PER_YEAR,
-    focusYears: (answers.focusQuarters * answerScale(world, late)) / QUARTERS_PER_YEAR,
+    yearsToEnd:
+      Math.max(0, reversalLength(world.config, reversal.pace) - elapsed) / QUARTERS_PER_YEAR,
+    focusYears:
+      (focusQuarters(world.config, reversal.pace) * answerScale(world, late)) / QUARTERS_PER_YEAR,
     focusLeaves: held === reversal.countryId ? null : held,
     openings: answerScale(world, late),
     ...answers.openingMonth,

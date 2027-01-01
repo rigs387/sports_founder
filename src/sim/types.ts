@@ -13,11 +13,12 @@ import type {
   LeagueTierId,
   LifeStoryKind,
   ReversalAnswerKind,
+  SwingCause,
   TicketStance,
   TimedCountermoveKind,
   TraditionType,
 } from "../content";
-import type { EventState, FounderOffer } from "./events-state";
+import type { EventState, FounderOffer, SwingFacts } from "./events-state";
 
 export type {
   AxisId,
@@ -626,6 +627,8 @@ export type Landmark =
       /** The mark it left (tech plan 2.40 step 3); null for none. */
       outcome: ReversalMark["kind"] | null;
     }
+  /** A chapter of a rival sport's boom or slump (GDD v1.57); the country is where it comes from. */
+  | { kind: "swing"; turn: number; quarter: number; countryId: string; facts: SwingFacts }
   /** It stopped building: the turning point, where the player may step in late or pull out. */
   | {
       kind: "reversalTurned";
@@ -1280,6 +1283,8 @@ export interface GameState {
   /** The Elite places of every sport (GDD v1.56, build plan 2.48). */
   elite: EliteState;
   /** Reversals running now (GDD v1.49, tech plan 2.40). */
+  /** Rival sports' booms and slumps (GDD v1.57). */
+  swings: SwingsState;
   reversals: ReversalsState;
   /** Personal stories, running and finished (GDD v1.49, tech plan 2.40 step 6). */
   lifeStories: LifeStoriesState;
@@ -1556,6 +1561,47 @@ export interface LifeStory {
   facts: LifeStoryFacts;
 }
 
+/** Rival sports' booms and slumps (GDD v1.57; src/sim/swings.ts). */
+export interface SwingsState {
+  /** Their own random stream. */
+  rng: number[];
+  nextId: number;
+  running: Swing[];
+  /** Every sport's last finished one. */
+  last: {
+    sportId: string;
+    countryId: string;
+    boom: boolean;
+    endQuarter: number;
+    /** When it stopped building: its leagues' collapses count from here. */
+    peakQuarter: number;
+  }[];
+  /** Causes told, with the quarter: none comes back soon. */
+  told: { causeId: SwingCause; quarter: number }[];
+  /** Countries a rival defends harder since the player went after it there. */
+  grudges: { sportId: string; countryId: string; untilQuarter: number }[];
+}
+
+export interface Swing {
+  id: number;
+  causeId: SwingCause;
+  sportId: string;
+  boom: boolean;
+  /** Where the story comes from; its continent is the home region. */
+  countryId: string;
+  startQuarter: number;
+  /** Natural log of the conversion multiple at the height: at home, and everywhere else. */
+  home: number;
+  away: number;
+  /** The player or legend it is about. */
+  star: string | null;
+  /** At the start: the sport's world fans and the countries with its Elite places. */
+  fans: number;
+  elite: string[];
+  /** The country where the player went after it. */
+  chasedIn: string | null;
+}
+
 /** Reversals (GDD v1.49): what takes ground from the player in a region for years. */
 export interface ReversalsState {
   /** Their own random stream: the world's random sequence never depends on them. */
@@ -1613,6 +1659,8 @@ export interface Reversal {
   /** Where it started. */
   countryId: string;
   startQuarter: number;
+  /** Its length as a share of the full curve's (GDD v1.57: a campaign's first ones are shorter). */
+  pace: number;
   /** The neighbors it has spread to and when, in the order it reached them. */
   reached: { countryId: string; quarter: number }[];
   /** The player's answer, or null while it runs unanswered. */

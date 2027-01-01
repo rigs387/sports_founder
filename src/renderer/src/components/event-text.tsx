@@ -585,6 +585,7 @@ export function useEventText() {
     sport: snapshot.identity.sportName,
     country: country(event.countryId),
     rival: names?.sports[event.facts.rivalId ?? ""] ?? "",
+    rivalIn: event.facts.rivalId ? t(`stories.sports.${event.facts.rivalId}`) : "",
     tournament: names?.tournaments[event.facts.rivalId ?? ""] ?? "",
   });
   const reversalVars = (event: EventRecord) => {
@@ -678,6 +679,59 @@ export function useEventText() {
       context,
     };
   };
+  /** A rival sport's boom or slump (GDD v1.57): its cause, and how far it has moved since. */
+  const swingVars = (event: EventRecord) => {
+    const told = event.facts.swing;
+    if (!told) return {};
+    // Under 1% either way, or the wrong way, is not worth a number.
+    const moved = told.boom ? told.change >= 0.01 : told.change <= -0.01;
+    return {
+      rivalIn: t(`stories.sports.${told.sportId}`),
+      star: told.star ?? "",
+      since: told.since,
+      change: Math.abs(told.change),
+      count: told.markets,
+      places: new Intl.ListFormat(i18n.language).format(told.strongest.map(country)),
+      context:
+        told.chapter === "start"
+          ? told.causeId
+          : moved
+            ? told.boom
+              ? "boom"
+              : "slump"
+            : undefined,
+    };
+  };
+  /** What came of it, once it is over, and what going after a slump means. */
+  const swingLines = (event: EventRecord): string[] => {
+    const told = event.facts.swing;
+    if (!told) return [];
+    const list = (ids: readonly string[]) =>
+      new Intl.ListFormat(i18n.language).format(ids.map(country));
+    const vars = { ...voiceVars(event), ...swingVars(event), rival: names?.sports[told.sportId] };
+    const years = snapshot.swingGrudgeYears;
+    if (event.templateId === "swing-chance")
+      return [t("swings.grudge", { ...vars, country: country(event.countryId), count: years })];
+    if (told.chapter !== "over") return [];
+    return [
+      ...(told.collapses > 0
+        ? [t("swings.collapsed", { ...vars, count: told.collapses, places: list(told.collapsed) })]
+        : []),
+      ...(told.eliteLost.length > 0
+        ? [t("swings.eliteLost", { places: list(told.eliteLost) })]
+        : []),
+      ...(told.eliteWon.length > 0 ? [t("swings.eliteWon", { places: list(told.eliteWon) })] : []),
+      ...(told.chasedIn
+        ? [
+            t("swings.chased", {
+              ...vars,
+              country: country(told.chasedIn),
+              until: told.since + snapshot.swingYears + years,
+            }),
+          ]
+        : []),
+    ];
+  };
   const founderVars = (event: EventRecord) => {
     const told = event.facts.founder;
     if (!told) return {};
@@ -719,6 +773,7 @@ export function useEventText() {
       ...raceVars(event),
       ...founderVars(event),
       ...eliteVars(event),
+      ...swingVars(event),
       // A title only says whether it is the flagship's.
       ...(event.facts.elite?.seat && { context: "seat" }),
     };
@@ -772,6 +827,7 @@ export function useEventText() {
     ...raceVars(event),
     ...founderVars(event),
     ...eliteVars(event),
+    ...swingVars(event),
   });
   const body = (event: EventRecord) => {
     const told = lifeStory(event);
@@ -879,7 +935,7 @@ export function useEventText() {
   /** The lines under a card's story; `advisor` false leaves out the director's word. */
   const factLines = (event: EventRecord, advisor = true) => {
     const season = event.facts.season;
-    const lines: string[] = hallLines(event);
+    const lines: string[] = [...hallLines(event), ...swingLines(event)];
     const told = event.facts.reversal;
     if (told && told.high > 0)
       lines.push(

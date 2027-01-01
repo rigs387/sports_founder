@@ -69,6 +69,7 @@ export * from "./standings";
 export * from "./standouts";
 export * from "./star-cards";
 export * from "./story-turns";
+export * from "./swings";
 export * from "./talent";
 export * from "./tickets";
 export * from "./tiers";

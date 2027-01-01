@@ -418,6 +418,11 @@ function CountryRivals({ country }: { country: CountrySnapshot }) {
                       {starWords.honors(star) && <em>{starWords.honors(star)}</em>}
                     </small>
                   ))}
+                {defense?.grudgeUntil && (
+                  <small className="country-rival-contesting" data-testid="rival-grudge">
+                    {t("swings.defends", { year: defense.grudgeUntil })}
+                  </small>
+                )}
                 {contesting.length > 0 && (
                   <small className="country-rival-contesting" data-testid="rival-contesting">
                     {t("map.rivalContesting", {

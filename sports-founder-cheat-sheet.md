@@ -187,7 +187,7 @@ rivals defend hardest when you near #1.
 
 **Turn recap and event windows (v1.51, build plan 2.42; built):** After Next Turn the map takes two seconds to show the turn's turning points (new followings, leagues, new #1s, lost ground; at most 12 marks), then one news page and one decision window with a tab per decision. Rewards bank themselves; toasts and Auto-collect are gone. A quiet turn does not wait. Since v1.52 (build plan 2.44, built) Next Turn waits for the recap (Escape skips) and for every decision that can be answered, "do nothing" included; "Look at the map" puts the window away. Cards of one kind in a turn are one story.
 
-**Reversals (v1.49):** From 2040 another sport's triumph or the player's own success turns a region away for about 12 years. Sixteen causes, each true where it starts, with two answers that cost attention (focus slot, flagship's opening month, a rule, a star), one paid by the fund (a year of its income) and letting it run. Attention keeps about three quarters of the fans at risk, money half; at the turning point the same answers cost double and save less, and keeping an early answer going costs the same again. Attention can answer only one reversal at a time. Answered early it leaves a rivalry, let run a scar.
+**Reversals (v1.49):** From 2032 (v1.57) another sport's triumph or the player's own success turns a region away for about 12 years, the first two for 6. Nineteen causes, each true where it starts, with two answers that cost attention (focus slot, flagship's opening month, a rule, a star), one paid by the fund (a year of its income) and letting it run. Attention keeps about three quarters of the fans at risk, money half; at the turning point the same answers cost double and save less, and keeping an early answer going costs the same again. Attention can answer only one reversal at a time. Answered early it leaves a rivalry, let run a scar.
 
 **Personal stories (v1.49):** From 2036, up to two at once: a director let go when the focus moves, a star made late, the head of the family's child. One choice: pay to keep them close, or let them go. They come back 4–7 years later, for you or for a rival, in one country. Cards tell the story so far; the Almanac's "People you knew" keeps them, running or finished.
 
@@ -328,6 +328,10 @@ The news page (v1.55): one site for every story, "{Sport} Insider", with a pictu
 (crests and a score, a map close-up, a big number, a title history, a stamp). Front pages are rare (about one
 turn in ten) and include bad news: a big market, #1 or a season lost, a flagship near collapse. A season's end or
 several big stories get a page; one ordinary story is a card beside the map that Next Turn ignores.
+Rivals that rise and fall (v1.57): a rival sport booms or slumps by itself for ten years, at most two at once, for one of ten
+causes that fit it, strongest in one home region. A page at the start and the end, a line at its height. Some rival moves 10% in
+most five-year spans. In a slump one of the player's countries can be gone after for money; the rival then defends it harder.
+
 Elite leagues (v1.56): a place above the ladder (Amateur, Semi-Pro, Minor Pro, Professional). At most eight a
 sport, for rivals too, by share of the country × √(people up to 100 million × income per person), settled each
 offseason with a year's notice. What the player has built lifts the flagship by up to half. A place widens broadcasts and

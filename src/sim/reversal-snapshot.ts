@@ -1,7 +1,7 @@
 import type { ReversalAnswerKind } from "../content";
 import { QUARTERS_PER_YEAR } from "./calendar";
 import { rivalPush } from "./life-stories";
-import { answerSaves, fansOf, reversalLength } from "./reversals";
+import { answerSaves, fansOf, pacedCurve, reversalLength } from "./reversals";
 import { reversalStar } from "./rival-stars";
 import { type GameState, PLAYER_INDEX, type Reversal, type World } from "./types";
 
@@ -37,7 +37,8 @@ export function reversalRisk(
   world: World,
   reversal: Reversal,
 ): { low: number; high: number } {
-  const { risk, curve } = world.config.reversals;
+  const { risk } = world.config.reversals;
+  const curve = pacedCurve(world.config, reversal.pace);
   const elapsed = state.quarter - reversal.startQuarter;
   const grown = Math.min(1, Math.max(0, elapsed / curve.buildQuarters));
   const started = state.landmarks.find(
@@ -64,8 +65,8 @@ export function reversalRisk(
 }
 
 export function reversalsSnapshot(state: GameState, world: World): ReversalSnapshot[] {
-  const { buildQuarters, peakQuarters } = world.config.reversals.curve;
   return state.reversals.running.map((reversal) => {
+    const { buildQuarters, peakQuarters } = pacedCurve(world.config, reversal.pace);
     const elapsed = state.quarter - reversal.startQuarter;
     const { answer } = reversal;
     return {
@@ -85,7 +86,7 @@ export function reversalsSnapshot(state: GameState, world: World): ReversalSnaps
       star: reversalStar(state, reversal.id)?.name ?? null,
       yearsLeft: Math.max(
         1,
-        Math.ceil((reversalLength(world.config) - elapsed) / QUARTERS_PER_YEAR),
+        Math.ceil((reversalLength(world.config, reversal.pace) - elapsed) / QUARTERS_PER_YEAR),
       ),
     };
   });

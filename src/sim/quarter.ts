@@ -35,6 +35,7 @@ import { stepRivals } from "./rivals";
 import { nextFloat, type Rng, restoreRng, saveRng } from "./rng";
 import { shapeFactors } from "./shape";
 import { type CountryExposure, computeExposure } from "./spread";
+import { grudge, swingFactor } from "./swings";
 import { ticketFactors } from "./tickets";
 import { activeTournament, type Tournament, tournamentsStarting } from "./tournaments";
 import { investIncome } from "./tracks";
@@ -91,6 +92,8 @@ import { youthConversion } from "./youth";
 // (casual conversion) into their country.
 // Reversals (GDD v1.49, src/sim/reversals.ts): where one runs, its rival converts faster and the
 // player's hold loosens: casual and hardcore conversion fall, casual churn and turnover rise.
+// Booms and slumps (GDD v1.57, src/sim/swings.ts): a rival sport's conversion, casual and hardcore,
+// multiplied everywhere while one runs, most in its home region.
 // Generational turnover (GDD Late-Game Pressure): the player's and every rival's hardcore fans above
 // a floor age out at a small annual rate and demote to casual about the same sport. The "other
 // sports" bucket is exempt. Every sport replaces aging fans only by converting casual fans (rivals'
@@ -238,14 +241,20 @@ export function stepQuarter(
     const surges = state.sports.map((sport) =>
       sport.kind === "rival" ? rivalSurge(state, world, country.id, sport.id) : undefined,
     );
-    const pushes = state.sports.map((sport) => rivalPush(state, country.id, sport.id));
+    const pushes = state.sports.map(
+      (sport) =>
+        rivalPush(state, country.id, sport.id) *
+        grudge(state, world, country.id, sport.id).countermoves,
+    );
+    // A rival sport booms or slumps by itself (GDD v1.57).
+    const swings = state.sports.map((sport) => swingFactor(state, world, country.id, sport.id));
     const shelter = traditionShelter(traditions[index] ?? 0, world, curses[index] ?? 0);
     const moved = stepCountryFans(
       countryState,
       country,
       state.sports,
       playerRates,
-      { rates: sportRates, correction: correction.rivals[index] ?? [], surges, pushes },
+      { rates: sportRates, correction: correction.rivals[index] ?? [], surges, pushes, swings },
       correction.otherRecruit[index] ?? 0,
       factors,
       tournaments,
@@ -374,6 +383,8 @@ function stepCountryFans(
     surges: readonly ({ casual: number; hardcore: number } | undefined)[];
     /** On each rival's countermoves against the player here, from someone's story. */
     pushes: readonly number[];
+    /** On each rival's conversion, from its boom or slump (GDD v1.57). */
+    swings: readonly number[];
   },
   otherRecruit: number,
   factors: GrowthFactors,
@@ -436,17 +447,18 @@ function stepCountryFans(
         tournaments.get(sport.id) ?? null,
         rivals.surges[index],
       );
+      const swing = rivals.swings[index] ?? 1;
       const casualGain = drawFlow(
         rng,
         uninterested,
-        rates.casualConversion * k.casual * boosts.casual,
+        rates.casualConversion * k.casual * boosts.casual * swing,
         noise,
       );
       const casualChurn = drawFlow(rng, fans.casual, rates.casualChurn, noise);
       const hardcoreGain = drawFlow(
         rng,
         fans.casual - casualChurn,
-        rates.hardcoreConversion * unattachedShare * k.hardcore * boosts.hardcore,
+        rates.hardcoreConversion * unattachedShare * k.hardcore * boosts.hardcore * swing,
         noise,
       );
       return { casualGain, casualChurn, hardcoreGain, hardcoreLoss, fromCasual: true };

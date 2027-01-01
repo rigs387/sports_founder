@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  BOOM_CAUSES,
   DIRECTOR_ASKS,
   dealDemandSchema,
   dealSlotSchema,
@@ -9,6 +10,7 @@ import {
   LIFE_STORY_KINDS,
   leagueTierSchema,
   REVERSAL_ANSWERS,
+  SLUMP_CAUSES,
   timedEventEffectSchema,
   traditionTypeSchema,
 } from "../content";
@@ -76,6 +78,30 @@ export const raceFactsSchema = z.strictObject({
   /** A settled bet on the chase: whether it won, and who topped the final table. */
   bet: z.strictObject({ won: z.boolean(), topId: z.int().positive() }).nullable(),
 });
+
+/** A chapter of a rival sport's boom or slump (GDD v1.57), as its landmark and its card tell it. */
+export const swingFactsSchema = z.strictObject({
+  swingId: z.int().positive(),
+  sportId: z.string().min(1),
+  causeId: z.enum([...BOOM_CAUSES, ...SLUMP_CAUSES]),
+  chapter: z.enum(["start", "height", "over"]),
+  boom: z.boolean(),
+  /** The year it started, and the sport's world fans against then (0.1 = +10%). */
+  since: z.int(),
+  change: z.number(),
+  /** Countries that follow the sport, and its biggest ones in the home region. */
+  markets: z.int().nonnegative(),
+  strongest: z.array(z.string().min(1)),
+  /** What came of it, once over: leagues collapsed (the biggest named), Elite places lost and won. */
+  collapsed: z.array(z.string().min(1)),
+  collapses: z.int().nonnegative(),
+  eliteLost: z.array(z.string().min(1)),
+  eliteWon: z.array(z.string().min(1)),
+  /** Where the player went after it. */
+  chasedIn: z.string().min(1).nullable(),
+  star: z.string().min(1).nullable(),
+});
+export type SwingFacts = z.infer<typeof swingFactsSchema>;
 
 /** A way the founder can spend a turn (GDD v1.54), with the fact it is drawn from. */
 export const founderOfferSchema = z.strictObject({
@@ -337,6 +363,8 @@ export const eventRecordSchema = z.strictObject({
     founder: z
       .strictObject({ offers: z.array(founderOfferSchema).min(1), years: z.int().nonnegative() })
       .optional(),
+    /** A rival sport's boom or slump (GDD v1.57). */
+    swing: swingFactsSchema.optional(),
   }),
   resolution: z
     .strictObject({

@@ -109,13 +109,16 @@ export function NewsPage({ onBurst }: { onBurst: (countryId: string) => void }) 
                   >
                     <small>{section(event)}</small>
                     <h3>{together ?? text.title(event)}</h3>
-                    {/* The lead alone has room for its details; a Hall class still says who. */}
+                    {/* The lead alone has room for its details; a Hall class still says who, and a boom's
+                        or slump's last page what came of it. */}
                     {together ? (
                       <StoryCards story={story} />
                     ) : (
                       <StoryText
                         event={event}
-                        lines={event.facts.hall ? text.factLines(event, false) : []}
+                        lines={
+                          event.facts.hall || event.facts.swing ? text.factLines(event, false) : []
+                        }
                       />
                     )}
                   </article>

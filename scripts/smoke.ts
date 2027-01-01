@@ -24,6 +24,8 @@ import {
   startReversal,
   type World,
 } from "../src/sim";
+import { offerSwingCards } from "../src/sim/swing-cards";
+import { startSwing, swingLength } from "../src/sim/swings";
 
 // Launches the built app with the smoke hook enabled (src/main/smoke.ts).
 // Usage: npm run smoke [-- <output dir>]   (default: runs/smoke)
@@ -113,11 +115,12 @@ const MID_GAME_TURN = 40;
     serializeSave({
       ...reversed,
       events: { ...reversed.events, pending },
-      federation: { ...reversed.federation, cash: cash * 4 },
+      federation: { ...reversed.federation, cash: cash * 20 },
     }),
   );
   writeFileSync(join(outDir, "grouped.sfsave"), serializeSave(stageGrouped(chosen, world)));
   writeFileSync(join(outDir, "budget.sfsave"), serializeSave(stageBudget(chosen, world)));
+  writeFileSync(join(outDir, "swings.sfsave"), serializeSave(stageSwings(chosen, world)));
   writeFileSync(join(outDir, "elite.sfsave"), serializeSave(stageElite(chosen, world)));
   writeFileSync(join(outDir, "stories.sfsave"), serializeSave(stageStories(chosen, world)));
   writeFileSync(
@@ -224,6 +227,52 @@ function stageBudget(late: GameState, world: World): GameState {
  * A flagship on notice with a turn to go before the places are settled (GDD v1.56): its league has
  * lost most of its lifelong fans, so the next turn takes its place and its best player.
  */
+/**
+ * A rival sport's slump as news today and at its lowest next turn, another's boom over next turn, and a
+ * country a third defends harder (GDD v1.57).
+ */
+function stageSwings(late: GameState, world: World): GameState {
+  const { curve } = world.config.swings;
+  const size = 0.5;
+  let state: GameState = {
+    ...late,
+    swings: { ...late.swings, running: [], last: [], grudges: [] },
+    events: { ...late.events, pending: [] },
+    federation: { ...late.federation, cash: late.federation.cash + 1e6 },
+  };
+  const slump = {
+    causeId: "match-fixing",
+    sportId: "soccer",
+    countryId: "italy",
+    star: null,
+  } as const;
+  const boom = {
+    causeId: "streaming-giant",
+    sportId: "basketball",
+    countryId: "china",
+    star: null,
+  } as const;
+  state = startSwing(state, world, slump, size);
+  state = {
+    ...state,
+    events: offerSwingCards(state, world, state.landmarks.slice(-1), state.events),
+  };
+  state = startSwing(state, world, boom, size);
+  // Each as far along, and as far from where it began, as the next turn's story needs.
+  const since = { soccer: curve.buildQuarters - 1, basketball: swingLength(world.config) - 1 };
+  const moved = { soccer: 0.86, basketball: 1.31 };
+  const running = state.swings.running.map((swing) => {
+    const id = swing.sportId as keyof typeof since;
+    return {
+      ...swing,
+      startQuarter: state.quarter - since[id],
+      fans: Math.round(swing.fans / moved[id]),
+    };
+  });
+  const grudges = [{ sportId: "cricket", countryId: "india", untilQuarter: state.quarter + 12 }];
+  return { ...state, swings: { ...state.swings, running, grudges } };
+}
+
 function stageElite(late: GameState, world: World): GameState {
   let state = late;
   while (state.quarter % 4 !== 3) state = endTurn(state, world);

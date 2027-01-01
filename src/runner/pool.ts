@@ -24,6 +24,8 @@ export interface PoolSettings {
   rivals?: readonly string[];
   /** No reversal starts by itself (--no-reversals). */
   calm?: boolean;
+  /** No rival booms or slumps (--no-swings). */
+  still?: boolean;
   /** Worker threads; 1 plays every campaign in this thread. */
   workers: number;
 }
@@ -108,6 +110,7 @@ export async function playAll(
             contentDir: settings.contentDir,
             rivals: settings.rivals,
             calm: settings.calm ?? false,
+            still: settings.still ?? false,
           },
           // The worker is TypeScript: load it through tsx whether the runner or a test started us.
           execArgv: ["--import", "tsx"],

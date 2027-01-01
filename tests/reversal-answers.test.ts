@@ -164,7 +164,7 @@ describe("what an answer takes off", () => {
     const quarter = curve.buildQuarters;
     const strength = (answer: ReversalAnswer | null) =>
       reversalStrength(
-        { id: 1, ...STAR, startQuarter: 0, reached: [], answer },
+        { id: 1, ...STAR, startQuarter: 0, pace: 1, reached: [], answer },
         "japan",
         quarter,
         world.config,

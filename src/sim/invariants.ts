@@ -20,6 +20,7 @@ import { rivalStarProblems } from "./rival-stars";
 import { rivalTraditionProblems } from "./rival-traditions";
 import { driftSteps, rulesProblems } from "./rules";
 import { standoutProblems } from "./standouts";
+import { swingProblems } from "./swings";
 import {
   ESCALATION_LEVELS,
   type GameState,
@@ -50,6 +51,7 @@ export function invariantsOf(state: GameState, world: World): string[] {
     ...legacyProblems(state),
     ...agreementProblems(state, world),
     ...reversalsProblems(state, world),
+    ...swingProblems(state, world),
     ...answerProblems(state, world),
     ...lifeStoryProblems(state, world),
     ...fanVoiceProblems(state, world),

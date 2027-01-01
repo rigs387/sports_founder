@@ -16,6 +16,7 @@ import {
   type ReversalsState,
   type World,
 } from "./types";
+import { venueCapacity } from "./venues";
 
 // Reversals (GDD v1.49, tech plan 2.40 step 1). A reversal takes ground from the player in one
 // region for years: another sport's triumph, the player's own success backfiring, or the wider
@@ -47,15 +48,30 @@ export function newReversals(seed: number): ReversalsState {
   };
 }
 
-/** Quarters from a reversal's start to its end. */
-export function reversalLength(config: Config): number {
+/** The curve's quarters at a reversal's pace: a campaign's first ones are shorter (GDD v1.57). */
+export function pacedCurve(config: Config, pace: number): Config["reversals"]["curve"] {
   const { buildQuarters, peakQuarters, fadeQuarters } = config.reversals.curve;
+  return {
+    buildQuarters: Math.max(1, Math.round(buildQuarters * pace)),
+    peakQuarters: Math.round(peakQuarters * pace),
+    fadeQuarters: Math.max(1, Math.round(fadeQuarters * pace)),
+  };
+}
+
+/** Quarters from a reversal's start to its end. */
+export function reversalLength(config: Config, pace = 1): number {
+  const { buildQuarters, peakQuarters, fadeQuarters } = pacedCurve(config, pace);
   return buildQuarters + peakQuarters + fadeQuarters;
 }
 
+/** How long a focus answer holds its slot: as long as the reversal builds. */
+export function focusQuarters(config: Config, pace: number): number {
+  return Math.round(config.reversals.answers.focusQuarters * pace);
+}
+
 /** Strength in the starting country in the quarter `elapsed` quarters after the start (0 first). */
-export function reversalCurve(elapsed: number, config: Config): number {
-  const { buildQuarters, peakQuarters, fadeQuarters } = config.reversals.curve;
+export function reversalCurve(elapsed: number, config: Config, pace = 1): number {
+  const { buildQuarters, peakQuarters, fadeQuarters } = pacedCurve(config, pace);
   if (elapsed < 0) return 0;
   const built = Math.min(1, (elapsed + 1) / buildQuarters);
   const fading = elapsed + 1 - buildQuarters - peakQuarters;
@@ -70,12 +86,12 @@ export function reversalStrength(
   config: Config,
 ): number {
   const whole =
-    reversalCurve(quarter - reversal.startQuarter, config) *
+    reversalCurve(quarter - reversal.startQuarter, config, reversal.pace) *
     (1 - answerSaves(reversal.answer, config));
   if (countryId === reversal.countryId) return whole;
   const reached = reversal.reached.find((r) => r.countryId === countryId);
   if (!reached || quarter < reached.quarter) return 0;
-  const arrived = (quarter - reached.quarter + 1) / config.reversals.curve.buildQuarters;
+  const arrived = (quarter - reached.quarter + 1) / pacedCurve(config, reversal.pace).buildQuarters;
   return (
     config.reversals.spread.strength *
     Math.min(whole, arrived * (1 - answerSaves(reversal.answer, config)))
@@ -124,13 +140,14 @@ export function focusHeld(
   world: World,
   countryId: string | null,
 ): boolean {
-  const { focusQuarters, lateCost } = world.config.reversals.answers;
+  const { lateCost } = world.config.reversals.answers;
   return state.reversals.running.some(
-    ({ answer, countryId: home }) =>
+    ({ answer, pace, countryId: home }) =>
       inForce(answer) &&
       answer.kind === "focus" &&
       home === countryId &&
-      state.quarter < answer.quarter + focusQuarters * (answer.late ? lateCost : 1),
+      state.quarter <
+        answer.quarter + focusQuarters(world.config, pace) * (answer.late ? lateCost : 1),
   );
 }
 
@@ -266,7 +283,10 @@ export function reversalNeighbors(world: World, countryId: string): ReversalNeig
 
 /** What the causes' facts are read from: the world as a quarter ends. */
 export interface ReversalContext {
-  state: Pick<GameState, "sports" | "focus" | "flagship" | "turn" | "genome" | "rivals">;
+  state: Pick<
+    GameState,
+    "sports" | "focus" | "flagship" | "turn" | "genome" | "rivals" | "rivalLeagues"
+  >;
   countries: readonly CountryState[];
   championships: readonly ReversalChampionship[];
   /** Quarters simulated so far. */
@@ -416,6 +436,28 @@ export function causeHolds(
     // There is something old to revive.
     case "folk-game":
       return shareOf(context, world, index, OTHER_SPORT_ID) >= facts.folkGame.minOtherShare;
+    // Rules that are not simple.
+    case "hard-to-follow":
+      return context.state.genome.complexity !== "simple";
+    // The rival's league there pays better: it stands above the player's.
+    case "paid-elsewhere": {
+      const theirs = context.state.rivalLeagues.find(
+        (league) => league.countryId === country.countryId && league.sportId === sportId,
+      );
+      return (
+        !!country.league &&
+        !!theirs &&
+        rivalShare >= facts.star.minRivalShare &&
+        LEAGUE_TIERS.indexOf(theirs.tier) > LEAGUE_TIERS.indexOf(country.league.tier)
+      );
+    }
+    // The seat turns hardcore fans away.
+    case "sold-out":
+      return (
+        !!country.league &&
+        context.state.flagship.countryId === country.countryId &&
+        mine.hardcore > venueCapacity(world, index, country.league.venue.level)
+      );
     // Schools pick a sport that is there to pick, where the player runs no youth program.
     case "schools-choose-another":
       return (
@@ -489,7 +531,7 @@ function stakeNow(state: GameState, world: World, reversal: Reversal): number {
 }
 
 /** Whether a reversal came by the draw; one a personal story started leaves the draw as it was. */
-export function drawnReversal(reversal: Reversal, world: World): boolean {
+export function drawnReversal(reversal: Pick<Reversal, "causeId">, world: World): boolean {
   return world.config.reversals.causes.some((c) => c.id === reversal.causeId && c.weight > 0);
 }
 
@@ -502,6 +544,7 @@ export function startReversal(state: GameState, world: World, start: ReversalSta
     sportId: start.sportId,
     countryId: start.countryId,
     startQuarter: state.quarter,
+    pace: 1,
     reached: [],
     answer: null,
   };
@@ -541,13 +584,13 @@ export function advanceReversals(
   const { quarter } = context;
   const { turn } = context.state;
   const { spread } = world.config.reversals;
-  const length = reversalLength(world.config);
   const found: Landmark[] = [];
   const running: Reversal[] = [];
   let marks = reversals.marks;
   for (const reversal of reversals.running) {
     const elapsed = quarter - reversal.startQuarter;
-    if (elapsed >= length) {
+    const { pace } = reversal;
+    if (elapsed >= reversalLength(world.config, pace)) {
       const kind = markLeft(reversal);
       const { countryId, sportId } = reversal;
       if (kind)
@@ -558,10 +601,13 @@ export function advanceReversals(
       found.push(landmarks.reversalEnded(turn, quarter, reversal, kind));
       continue;
     }
-    if (elapsed === world.config.reversals.curve.buildQuarters)
+    if (elapsed === pacedCurve(world.config, pace).buildQuarters)
       found.push(landmarks.reversalTurned(turn, quarter, reversal));
     const room = spread.maxNeighbors - reversal.reached.length;
-    if (elapsed < spread.fromQuarter || elapsed >= spread.untilQuarter || room <= 0) {
+    const spreads =
+      elapsed >= Math.round(spread.fromQuarter * pace) &&
+      elapsed < Math.round(spread.untilQuarter * pace);
+    if (!spreads || room <= 0) {
       running.push(reversal);
       continue;
     }

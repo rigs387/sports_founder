@@ -167,6 +167,14 @@ export const ELITE_CARDS = [
   "elite-notice-abroad",
   "elite-lost",
 ] as const;
+/** A rival sport's boom or slump (GDD v1.57), picked by id: `swing-cards.ts`. */
+export const SWING_CARDS = [
+  "swing-boom",
+  "swing-slump",
+  "swing-height",
+  "swing-over",
+  "swing-chance",
+] as const;
 /** The flagship star facts a card can tell (GDD v1.16). */
 export const STAR_CARDS = [
   "breakout",
@@ -294,6 +302,8 @@ const template = z
       "rivalNews",
       /** A reversal's start, turning point, spread or end (GDD v1.49), told from the landmark. */
       "reversal",
+      /** A rival sport's boom or slump (GDD v1.57): its start, height or end, or going after it. */
+      "swing",
       /** A personal story's choice, return or end (GDD v1.49), told from the landmark. */
       "lifeStory",
       /** A young league went without the fund's support (GDD v1.53), told from the landmark. */
@@ -407,6 +417,16 @@ const template = z
         issue("Elite cards are big moments with no effects, a notice abroad a minor one");
       if (card.scope !== "campaign" || card.anchorOnly || card.cooldownQuarters !== null)
         issue("Elite cards follow recorded facts: campaign scope, any country, no cooldown");
+    }
+    if (card.trigger === "swing") {
+      if (!(SWING_CARDS as readonly string[]).includes(card.id))
+        issue(`Boom and slump cards are picked by id: one of ${SWING_CARDS.join(", ")}`);
+      const weight =
+        card.id === "swing-chance" ? null : card.id === "swing-height" ? "minor" : "big";
+      if (card.weight !== weight || card.effects.length)
+        issue("A boom or slump is a big moment, its height a minor one, going after it a decision");
+      if (card.scope !== "campaign" || card.anchorOnly || card.cooldownQuarters !== null)
+        issue("Boom and slump cards follow recorded facts: campaign scope, no cooldown");
     }
     raceIssues(card).forEach(issue);
     reversalIssues(card).forEach(issue);

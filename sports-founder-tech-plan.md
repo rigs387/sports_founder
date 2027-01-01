@@ -3116,7 +3116,7 @@ first would be redone. Overlaps are named in the sessions.
 | 4 | Founding the sport | 1 | Parked 2026-12-31: a longer session of its own, later (GDD Open Design Questions) |
 | 5 | The news page | 3 (look) | Built 2026-12-31 (GDD v1.55), build plan 2.47 |
 | 6 | What an Elite league is | 2, 21 | Built 2026-12-31 (GDD v1.56), build plan 2.48 |
-| 7 | Rivals that rise and fall | 19, 20 | To design |
+| 7 | Rivals that rise and fall | 19, 20 | Built 2027-01-01 (GDD v1.57, build plan 2.49) |
 | 8 | The World Championship | 12 | To design |
 | 9 | Stars | 13 | To design |
 | 10 | Traditions with a story | 8 | To design |
@@ -3255,6 +3255,8 @@ and the ideas shown are in the GDD's Open Design Questions; the first mockup is
   2026 Elite lists read as true for every sport; pacing, collapse and the #1 contest rerun.
 
 #### Session 7: Rivals that rise and fall
+
+*Designed and built 2027-01-01 (GDD v1.57, build plan 2.49): every recommendation taken.*
 
 - **Facts.** In the five years to 2051 the player grew 87%; soccer 2.1%, basketball 5.0%, every other rival
   within 2%. Rivals rest at their real shares (`fanCorrection`), trends fade, and countermoves
@@ -3425,6 +3427,21 @@ Plans before this one call the ladder's last two steps Professional and Elite: n
 - Title chances of the strongest team at turns 140–280 (simulated 4,000 times): 8–23% in four of the five campaigns, with
   `nationalTeams.skillWeight` 0.025, 24–29% for a German flagship. At 0.05 one favorite reached 38%.
 - The flagship's country wins far fewer World Championships: 5 of 304, from 31 of 315. Its flagship stars count for less.
+
+### 2.49 Build Plan: Rivals That Rise and Fall (GDD v1.57)
+
+1. **The swing.** `src/sim/swings.ts` and `GameState.swings` (own random stream), config `swings`: curve, size, home
+   region, causes and their facts. Read in `quarter.ts` beside `rivalSurge`.
+2. **The story.** Cards for the start, the height and the end, with the Elite places won or lost.
+3. **Going after a slump.** One decision a slump; the rival's harder defense after it.
+4. **Earlier reversals.** From 2032, the first two short, with new early causes.
+5. **The checks.** The drift check with swings off and on; the runner's Swings line.
+6. **Measure** against the commit before, then tests, smoke and docs.
+
+*Built 2027-01-01.* Measured on 24 builder campaigns with booms and slumps on and off: some rival moves 10% in 64% of five-year spans (1% off) and 20% in 15% (0% off); at most 9% of countries change their leading rival; #1 is reached in 23 either way, won in 10 (9 off) and lost at least once in 15 (18 off). The drift check passes both ways. The first reversal comes in 2035 (2043 before). The screenshots found two faults no test would: a boom's end and its bust told on the same day
+(a bust now waits a year), and the last page's facts missing unless it led the page. The #1 contest was already past its
+target (35–65% of campaigns losing #1) before this session (18 of 23 that reached it
+lost it with booms off, 15 with them on); a retune was suggested to the designer.
 
 ---
 

@@ -1,4 +1,5 @@
 import type { DirectorAsk, TicketStance } from "../content";
+import type { SwingFacts } from "./events-state";
 import type {
   AgreementTerms,
   AxisId,
@@ -217,6 +218,13 @@ export const landmarks = {
     countryId: story.countryId,
     storyId: story.id,
     chapter,
+  }),
+  swing: (turn: number, quarter: number, countryId: string, facts: SwingFacts): Landmark => ({
+    kind: "swing",
+    turn,
+    quarter,
+    countryId,
+    facts,
   }),
   reversalStarted: (
     turn: number,

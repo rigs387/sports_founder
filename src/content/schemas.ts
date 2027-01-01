@@ -666,8 +666,27 @@ export const REVERSAL_CAUSES = [
   "hot-summers",
   "no-space",
   "folk-game",
+  "hard-to-follow",
+  "paid-elsewhere",
+  "sold-out",
   "one-of-yours",
 ] as const;
+/** Why a rival sport booms or slumps by itself (GDD v1.57, src/sim/swings.ts). */
+export const BOOM_CAUSES = [
+  "golden-generation",
+  "unforgettable-final",
+  "short-version",
+  "streaming-giant",
+  "schools",
+] as const;
+export const SLUMP_CAUSES = [
+  "legend-gone",
+  "boom-bust",
+  "match-fixing",
+  "two-tours",
+  "injuries",
+] as const;
+export type SwingCause = (typeof BOOM_CAUSES)[number] | (typeof SLUMP_CAUSES)[number];
 /** Whose personal story it is (GDD v1.49, src/sim/story-turns.ts). */
 export const LIFE_STORY_KINDS = ["director", "late-bloomer", "heir"] as const;
 export type LifeStoryKind = (typeof LIFE_STORY_KINDS)[number];
@@ -1291,6 +1310,8 @@ export const configFileSchema = z.strictObject({
     /** When one starts (src/sim/reversal-starts.ts). */
     start: z.strictObject({
       fromYear: z.int(),
+      /** A campaign's first ones run shorter (GDD v1.57): how many, and at what share of the curve. */
+      short: z.strictObject({ first: z.int().min(0), pace: z.number().positive().max(1) }),
       chancePerQuietYear: unitInterval,
       places: z
         .array(z.strictObject({ fromRatio: z.number().min(0), running: z.int().min(0) }))
@@ -1387,6 +1408,47 @@ export const configFileSchema = z.strictObject({
       rivalryShelter: unitInterval,
       /** The strength that never fades: let run. */
       scarStrength: unitInterval,
+    }),
+  }),
+  /** Rival sports' booms and slumps (GDD v1.57, src/sim/swings.ts): see content/config.yaml. */
+  swings: z.strictObject({
+    fromYear: z.int(),
+    chancePerQuarter: unitInterval,
+    running: z.int().min(0),
+    restQuarters: z.int().min(0),
+    boomShare: unitInterval,
+    curve: z.strictObject({
+      buildQuarters: z.int().min(1),
+      peakQuarters: z.int().min(0),
+      fadeQuarters: z.int().min(1),
+    }),
+    /** Conversion at the height, as multiples of normal: [smallest, largest]. */
+    boom: z.tuple([z.number().gt(1), z.number().gt(1)]),
+    slump: z.tuple([z.number().positive().lt(1), z.number().positive().lt(1)]),
+    home: z.strictObject({
+      /** The home region's swing, as a multiple of everywhere else's. */
+      strength: z.number().min(1),
+      /** Of the sport's world fans, for a continent to be its home region. */
+      minShare: unitInterval,
+    }),
+    causeCooldownQuarters: z.int().min(0),
+    boomCauses: z.record(z.enum(BOOM_CAUSES), z.number().min(0)),
+    slumpCauses: z.record(z.enum(SLUMP_CAUSES), z.number().min(0)),
+    facts: z.strictObject({
+      star: z.strictObject({ maxAge: z.int().min(1) }),
+      final: z.strictObject({ withinQuarters: z.int().min(1) }),
+      legend: z.strictObject({ withinQuarters: z.int().min(1) }),
+      bust: z.strictObject({ minCollapses: z.int().min(1), afterQuarters: z.int().min(0) }),
+    }),
+    /** A country counts as following the sport from this share of its people. */
+    marketShare: unitInterval,
+    /** Going after a slump: the rival's fans there at least, as a share of the people. */
+    chance: z.strictObject({ minRivalShare: unitInterval }),
+    /** The rival's harder defense there once it recovers. */
+    grudge: z.strictObject({
+      quarters: z.int().min(0),
+      intensity: z.number().min(1),
+      countermoves: z.number().min(1),
     }),
   }),
   /** Personal stories (GDD v1.49, src/sim/story-turns.ts): see content/config.yaml. */
@@ -2212,6 +2274,8 @@ export const configFileSchema = z.strictObject({
     drift: z.strictObject({
       worldTolerance: unitInterval,
       maxLeaderChangeShare: unitInterval,
+      /** With booms and slumps on (GDD v1.57): five-year spans in which a rival moves 10%. */
+      swingSpans: z.strictObject({ min: unitInterval, max: unitInterval }),
     }),
     differentiationTopN: z.int().min(1),
     differentiationSharedShare: unitInterval,

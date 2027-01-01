@@ -101,6 +101,14 @@ export function pageStories(events: readonly EventSnapshot[], small: readonly Ev
   };
 }
 
+/** Stories told on a page even alone: a season's end, a rival sport's boom or slump (GDD v1.57). */
+const WHOLE_PAGE: readonly string[] = [
+  "season-champion",
+  "swing-boom",
+  "swing-slump",
+  "swing-over",
+];
+
 /**
  * How big the turn's news is (GDD v1.55): a front page for a headline, a page for a season's end or
  * several stories, and for one ordinary story a card beside the map, which Next Turn does not wait
@@ -112,8 +120,8 @@ export function newsSize(events: readonly EventSnapshot[]): NewsSize | null {
   const [lead] = big;
   if (!lead) return null;
   if (lead.weight === "headline") return "front";
-  const seasonEnd = big.some(({ templateId }) => templateId === "season-champion");
-  return seasonEnd || asStories(big).length > 1 ? "page" : "card";
+  const whole = big.some(({ templateId }) => WHOLE_PAGE.includes(templateId));
+  return whole || asStories(big).length > 1 ? "page" : "card";
 }
 
 /** The stories Next Turn waits for: every one on a page, none on a card. */

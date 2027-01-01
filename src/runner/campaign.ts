@@ -45,7 +45,7 @@ import {
   type World,
   youthConversion,
 } from "../sim";
-import { withoutReversals } from "./content-from-disk";
+import { withoutReversals, withoutSwings } from "./content-from-disk";
 import { driftFacts } from "./drift-facts";
 import { type BotId, type ForkSide, runBot } from "./policy";
 import {
@@ -70,6 +70,7 @@ import {
 import { rivalLeagueTally } from "./rival-league-facts";
 import { rivalStarTally } from "./rival-star-facts";
 import { rivalTraditionTally } from "./rival-tradition-facts";
+import { swingTally } from "./swing-facts";
 import { newWindowTally, recordWindows } from "./window-facts";
 
 /** Turns at which the runner records the federation fund's balance (GDD v1.44). */
@@ -97,6 +98,8 @@ export interface CampaignPlan {
    * founding fans and starting slot (measured 2026-12-06: about 5 billion fans in 85 years).
    */
   noPlayer?: boolean;
+  /** No rival booms or slumps by itself (GDD v1.57). */
+  noSwings?: boolean;
   /** A reversal forced on a turn, or its region watched without one (reversal.ts). */
   reversal?: ForcedReversal;
 }
@@ -191,7 +194,8 @@ function withoutPlayer(state: GameState): GameState {
 
 function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
   // A forced reversal is compared with the same campaign without it: no others in either.
-  const world = plan.reversal ? withoutReversals(loaded) : loaded;
+  const calm = plan.reversal ? withoutReversals(loaded) : loaded;
+  const world = plan.noSwings ? withoutSwings(calm) : calm;
   let state = createCampaign(world, {
     seed: plan.seed,
     anchorCountryId: plan.anchorCountryId,
@@ -791,6 +795,7 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
       reversals: reversalTally(state, world, answersGiven),
       stories: storyTally(state),
       rivalLeagues: rivalLeagueTally(state, world),
+      swings: swingTally(state, world),
       rivalStars: rivalStarTally(state, world),
       rivalTraditions: rivalTraditionTally(state),
       windows,

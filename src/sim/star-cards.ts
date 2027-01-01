@@ -214,6 +214,8 @@ export function takesNoSlot(card: EventTemplate | undefined): boolean {
     // A reversal's chapters come once (GDD v1.49).
     card?.trigger === "reversal" ||
     card?.trigger === "lifeStory" ||
+    // So do a rival sport's boom and slump (GDD v1.57).
+    card?.trigger === "swing" ||
     card?.trigger === "growthLevel" ||
     // Opening day is the season's own news (GDD v1.54).
     card?.race === "opening"

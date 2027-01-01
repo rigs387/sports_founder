@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { withoutSwings } from "../src/runner/content-from-disk";
 import {
   checkInvariants,
   createCampaign,
@@ -153,13 +154,14 @@ describe("rival stars", () => {
     expect(reversalStar(endTurn(named, quiet), id)?.id).toBe(star.id);
   });
 
-  it("change no fan number: another cast plays the same campaign", () => {
+  it("change no fan number but by a boom or slump: another cast plays the same campaign", () => {
+    const calm = withoutSwings(world);
     const other: GameState = {
       ...createCampaign(world, setupFor(4, "nigeria")),
       rivalStars: newRivalStars(99, world, start.countries, start.sports, 0),
     };
-    const a = runTurns(createCampaign(world, setupFor(4, "nigeria")), world, 60);
-    const b = runTurns(other, world, 60);
+    const a = runTurns(createCampaign(world, setupFor(4, "nigeria")), calm, 60);
+    const b = runTurns(other, calm, 60);
     expect(a.rivalStars.active).not.toEqual(b.rivalStars.active);
     expect(b.countries).toEqual(a.countries);
     expect(b.rivalLeagues).toEqual(a.rivalLeagues);

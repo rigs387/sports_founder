@@ -1045,6 +1045,89 @@
           "money": "Sponsor the revival",
           "let-run": "Let it run"
         }
+      },
+      "reversal-hard-to-follow": {
+        "title": "Newcomers in {{country}} cannot follow {{sport}}",
+        "body": "They come once, and somebody has to explain the rules all evening. Most of them do not come back.",
+        "choices": {
+          "rule": "Make a rule simpler",
+          "focus": "Make {{country}} a priority",
+          "money": "Pay for guides in every ground",
+          "let-run": "Let it run"
+        }
+      },
+      "reversal-paid-elsewhere": {
+        "title": "{{rival}} pays better in {{country}}",
+        "body": "The {{rivalIn}} league there is bigger than yours and it pays like it. Young people who were good at both have begun to choose, and their friends go with them.",
+        "choices": {
+          "players": "Send your star to talk them round",
+          "focus": "Make {{country}} a priority",
+          "money": "Pay for scholarships",
+          "let-run": "Let it run"
+        }
+      },
+      "reversal-sold-out": {
+        "title": "Nobody in {{country}} can get a ticket",
+        "body": "Your grounds turn lifelong fans away every week. Those who cannot get in have started to spend their evenings on something else.",
+        "choices": {
+          "players": "Take your star around the small towns",
+          "focus": "Make {{country}} a priority",
+          "money": "Put up big screens",
+          "let-run": "Let it run"
+        }
+      },
+      "swing-boom": {
+        "title_golden-generation": "{{star}} has the world watching {{rivalIn}}",
+        "title_unforgettable-final": "The world cannot stop talking about that {{rivalIn}} final",
+        "title_short-version": "Short {{rivalIn}} is filling the evenings",
+        "title_streaming-giant": "{{rival}} is suddenly on every screen",
+        "title_schools": "Schools everywhere are taking up {{rivalIn}}",
+        "title": "{{rival}} is booming",
+        "body_golden-generation": "{{star}} of {{country}} is the best player {{rivalIn}} has, and not the only young one. Interest is growing in {{count}} countries, most of all in {{places}}.",
+        "body_unforgettable-final": "Nobody gave {{country}} a chance, and it went all the way to the world final. People who had never followed {{rivalIn}} are asking when it is on. Interest is growing in {{count}} countries, most of all in {{places}}.",
+        "body_short-version": "A version that is over in an hour has found the people who never had a whole afternoon. It is growing in {{count}} countries, most of all in {{places}}.",
+        "body_streaming-giant": "A streaming giant has bought the rights and put every match in front of its subscribers. Interest is growing in {{count}} countries, most of all in {{places}}.",
+        "body_schools": "It is cheap to teach and the children like it. School programs are growing in {{count}} countries, most of all in {{places}}.",
+        "body": "Interest is growing in {{count}} countries, most of all in {{places}}."
+      },
+      "swing-slump": {
+        "title_legend-gone": "{{rival}} misses {{star}}",
+        "title_boom-bust": "The {{rivalIn}} boom has gone bust",
+        "title_match-fixing": "Matches were fixed, and {{rivalIn}} knew",
+        "title_two-tours": "{{rival}} splits in two",
+        "title_injuries": "Parents are keeping their children out of {{rivalIn}}",
+        "title": "{{rival}} is in a slump",
+        "body_legend-gone": "{{star}} of {{country}} has retired, and nobody like that has come since. Interest is falling in {{count}} countries, most of all in {{places}}.",
+        "body_boom-bust": "Its leagues paid wages for crowds that did not stay, and some of them have collapsed. Interest is falling in {{count}} countries, most of all in {{places}}.",
+        "body_match-fixing": "Players in {{country}} were paid to lose, and the people in charge had been told. Interest is falling in {{count}} countries, most of all in {{places}}.",
+        "body_two-tours": "A breakaway tour has signed half of the stars. Now the best never meet, and fans cannot tell which champion is the real one. Interest is falling in {{count}} countries, most of all in {{places}}.",
+        "body_injuries": "Former players have begun to talk about what the game did to them. Interest is falling in {{count}} countries, most of all in {{places}}.",
+        "body": "Interest is falling in {{count}} countries, most of all in {{places}}."
+      },
+      "swing-height": {
+        "title_boom": "{{rival}} is at its height: {{change, number(style: percent; maximumFractionDigits: 0)}} more fans than in {{since}}",
+        "title_slump": "{{rival}} is at its lowest: {{change, number(style: percent; maximumFractionDigits: 0)}} fewer fans than in {{since}}",
+        "title": "{{rival}} has stopped moving",
+        "body_boom": "{{Voice}} expected it to last. It will fade over the next few years.",
+        "body_slump": "{{Voice}} promised a recovery. It will take years.",
+        "body": "{{Voice}} had expected more."
+      },
+      "swing-over": {
+        "title_boom": "The {{rivalIn}} party is over",
+        "title_slump": "{{rival}} is back on its feet",
+        "title": "{{rival}} is calm again",
+        "body_boom": "It began in {{since}}. {{rival}} has {{change, number(style: percent; maximumFractionDigits: 0)}} more fans than it had then, and from here it has to keep them without the excitement.",
+        "body_slump": "The bad years began in {{since}}. {{rival}} has {{change, number(style: percent; maximumFractionDigits: 0)}} fewer fans than it had then, and it has stopped losing them.",
+        "body": "It began in {{since}}. Ten years later, {{rivalIn}} has about as many fans as it had then."
+      },
+      "swing-chance": {
+        "title": "Who picks up {{country}}'s {{rivalIn}} fans?",
+        "body": "{{rival}} is at its lowest. You can go after its fans in {{country}} now, before it recovers.",
+        "choices": {
+          "coaches": "Hire its youth coaches",
+          "stadiums": "Play in its empty stadiums",
+          "leave": "Leave it alone"
+        }
       }
     },
     "arrived": "Already landed, whatever you choose:",
@@ -3426,7 +3509,11 @@
       "heading": "World program",
       "later": "From prestige tier {{tier}} the fund can pay for clinics, coaches and pitches that keep hardcore fans everywhere.",
       "option": "{{level}} · {{cost, money}} a quarter",
-      "levels": { "bare": "Bare", "standard": "Standard", "generous": "Generous" },
+      "levels": {
+        "bare": "Bare",
+        "standard": "Standard",
+        "generous": "Generous"
+      },
       "effects": {
         "bare": "Hardcore fans everywhere drift away faster than usual.",
         "standard": "Hardcore fans age out at the usual rate.",
@@ -3610,7 +3697,10 @@
       "too-many-matches": "{{country}} has seen enough matches",
       "hot-summers": "Too hot to play in {{country}}",
       "no-space": "No room to play in {{country}}",
-      "folk-game": "{{country}} has revived an old game"
+      "folk-game": "{{country}} has revived an old game",
+      "hard-to-follow": "{{country}} cannot follow the rules",
+      "paid-elsewhere": "{{sport}} pays better in {{country}}",
+      "sold-out": "No tickets left in {{country}}"
     },
     "growing_zero": "Growing, not yet across a border",
     "growing_one": "Growing, has reached {{count}} neighbor",
@@ -4240,5 +4330,17 @@
       "confirm_other": "Back {{count}} stars",
       "confirmNone": "Back none of them"
     }
+  },
+  "swings": {
+    "collapsed_one": "The {{rivalIn}} league in {{places}} collapsed.",
+    "collapsed_other": "{{rival}} leagues collapsed in {{count}} countries, {{places}} among them.",
+    "eliteLost": "No longer among the sport's Elite leagues: {{places}}.",
+    "eliteWon": "New among the sport's Elite leagues: {{places}}.",
+    "chased": "You went after its fans in {{country}}. {{Voice}} will defend that country harder until {{until}}.",
+    "grudge": "If you do, {{voice}} will defend {{country}} harder for {{count}} years once it has recovered.",
+    "leave": "Nothing changes.",
+    "boom": "Booming since {{year}}",
+    "slump": "In a slump since {{year}}",
+    "defends": "Defends harder until {{year}}: you went after its fans in a slump"
   }
 }

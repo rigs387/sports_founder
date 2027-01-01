@@ -173,6 +173,10 @@ export function reversalCandidates(
   return found;
 }
 
+/** How many reversals the draw has started: one a personal story began does not count. */
+const drawnBefore = (history: readonly Landmark[], world: World): number =>
+  history.filter((l) => l.kind === "reversalStarted" && drawnReversal(l, world)).length;
+
 /** Draws one start from the candidates: the group, the cause, then the place. */
 function drawStart(rng: Rng, candidates: ReversalCandidate[], world: World): ReversalCandidate {
   const { groups, stakePower } = world.config.reversals.start;
@@ -248,6 +252,7 @@ export function startReversals(
     sportId: chosen.sportId,
     countryId: chosen.countryId,
     startQuarter: quarter,
+    pace: drawnBefore(history, world) < start.short.first ? start.short.pace : 1,
     reached: [],
     answer: null,
   };

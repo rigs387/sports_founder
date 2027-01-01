@@ -29,6 +29,12 @@ export function withoutReversals(world: World): World {
   };
 }
 
+/** The world with no booms or slumps (GDD v1.57): --no-swings, and half of the drift check. */
+export function withoutSwings(world: World): World {
+  const swings = { ...world.config.swings, chancePerQuarter: 0 };
+  return { ...world, config: { ...world.config, swings } };
+}
+
 export const DEFAULT_CONTENT_DIR = fileURLToPath(new URL("../../content", import.meta.url));
 
 function displayPath(fullPath: string): string {

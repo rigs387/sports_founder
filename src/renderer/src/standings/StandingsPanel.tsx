@@ -294,6 +294,7 @@ export function StandingsPanel({
         <tbody>
           {snapshot.standings.sports.map((sport) => {
             const { change, direction } = sport;
+            const swing = snapshot.swings.find((s) => s.sportId === sport.sportId);
             return (
               <tr
                 key={sport.sportId}
@@ -303,6 +304,11 @@ export function StandingsPanel({
                 <th scope="row">
                   <SportChip sportId={sport.sportId} />
                   {sportName(snapshot, names, sport.sportId)}
+                  {swing && (
+                    <small className="standings-swing" data-swing={swing.boom ? "boom" : "slump"}>
+                      {t(swing.boom ? "swings.boom" : "swings.slump", { year: swing.sinceYear })}
+                    </small>
+                  )}
                 </th>
                 <td>{t("format.compact", { value: sport.fandomScore })}</td>
                 <td>{t("format.compact", { value: sport.casual })}</td>

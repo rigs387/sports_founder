@@ -6,7 +6,12 @@ import { ContentValidationError, type GrowthCategory } from "../content";
 import { anchorGenomeHints, GROWTH_TRACKS, MAX_SEED, type World } from "../sim";
 import { RunBudget } from "./budget";
 import type { CampaignPlan } from "./campaign";
-import { DEFAULT_CONTENT_DIR, loadWorldFromDisk, withoutReversals } from "./content-from-disk";
+import {
+  DEFAULT_CONTENT_DIR,
+  loadWorldFromDisk,
+  withoutReversals,
+  withoutSwings,
+} from "./content-from-disk";
 import { type DriftReport, driftPlans, runDrift } from "./drift";
 import {
   type DifferentiationReport,
@@ -81,6 +86,7 @@ import { type ReversalReport, reversalPlans, runReversal } from "./reversal";
 import { rivalLeaguesLine } from "./rival-league-facts";
 import { rivalStarsLine } from "./rival-star-facts";
 import { rivalTraditionsLine } from "./rival-tradition-facts";
+import { swingsLine } from "./swing-facts";
 import { earlyLine, windowsLines } from "./window-facts";
 
 const EXPERIMENTS = [
@@ -174,6 +180,7 @@ Usage: npm run sim -- [options]
   --rivals <ids>     play only these rival sports (the sweep, GDD v1.45): a left-out rival's
                      hardcore fans return to "other sports" and its casual fans vanish; content
                      on disk is untouched (default: every rival)
+  --no-swings        no rival sport booms or slumps (GDD v1.57), to compare with a run where they do
   --no-reversals     no reversal starts by itself (GDD v1.49), to compare with a run where they do
   --workers <n>      worker threads for campaigns; results are identical at any count, 1 plays
                      in this thread (default: one fewer than the cores, ${defaultWorkers()} here)
@@ -610,6 +617,12 @@ Drift (no player, ${report.campaigns} campaign(s); world fans ÷ the start at ye
     `  Rival against rival (median per campaign): ${report.contest.escalations} escalations; countermoves ${moves.length === 0 ? "none" : moves.map(([kind, n]) => `${kind} ${n}`).join(", ")}`,
   );
   console.log(`  ${rivalLeaguesLine(report.rivalLeagues)}`);
+  const { swings } = report;
+  const { min, max } = swings.band;
+  console.log(
+    `  With booms and slumps: some rival moved 10% in ${pct(swings.moved)} of five-year spans (target ${pct(min)} to ${pct(max)}), 20% in ${pct(swings.movedFar)}; leader changes worst ${pct(swings.leaderChanges)} (limit ${pct(leaders.limit)}); eliminations ${swings.eliminated.length === 0 ? "none" : swings.eliminated.join(", ")} ${verdict(swings.passed)}`,
+  );
+  console.log(`  ${swingsLine(swings.tallies)}`);
   console.log(`  Drift check: ${report.passed ? "PASSED" : "FAILED"}`);
 }
 
@@ -706,6 +719,7 @@ async function main(): Promise<number> {
       presets: { type: "string" },
       rivals: { type: "string" },
       "no-reversals": { type: "boolean", default: false },
+      "no-swings": { type: "boolean", default: false },
       workers: { type: "string" },
       content: { type: "string", default: DEFAULT_CONTENT_DIR },
       out: { type: "string", default: "runs/latest" },
@@ -725,7 +739,9 @@ async function main(): Promise<number> {
   const rivals = listOf(values.rivals);
   const calm = values["no-reversals"];
   const loaded = loadWorldFromDisk(contentDir, rivals);
-  const world = calm ? withoutReversals(loaded) : loaded;
+  const quiet = calm ? withoutReversals(loaded) : loaded;
+  const still = values["no-swings"];
+  const world = still ? withoutSwings(quiet) : quiet;
   const workers =
     values.workers === undefined
       ? defaultWorkers()
@@ -1054,11 +1070,16 @@ async function main(): Promise<number> {
   );
   let campaignMs = 0;
   let campaignTurns = 0;
-  const play = await playAll(world, plans, { contentDir, rivals, calm, workers }, (played, ms) => {
-    campaignMs += ms;
-    campaignTurns += played.result.turnsPlayed;
-    budget.campaignPlayed(played, ms);
-  });
+  const play = await playAll(
+    world,
+    plans,
+    { contentDir, rivals, calm, still, workers },
+    (played, ms) => {
+      campaignMs += ms;
+      campaignTurns += played.result.turnsPlayed;
+      budget.campaignPlayed(played, ms);
+    },
+  );
   for (const job of jobs) job.run(play);
 
   const elapsedMs = performance.now() - started;
@@ -1266,6 +1287,7 @@ async function main(): Promise<number> {
     console.log(
       `  Personal stories: ${stories.total} (median ${fmt(stories.perCampaign)} a campaign), a card every ${fmt(stories.yearsPerCard)} years; ${listed(stories.choices)}; came back as ${listed(stories.effects)}`,
     );
+    console.log(`  ${swingsLine(results.map((r) => r.swings))}`);
     console.log(`  ${rivalLeaguesLine(results.map((r) => r.rivalLeagues))}`);
     console.log(`  ${rivalStarsLine(results.map((r) => r.rivalStars))}`);
     console.log(`  ${rivalTraditionsLine(results.map((r) => r.rivalTraditions))}`);
