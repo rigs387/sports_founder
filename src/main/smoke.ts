@@ -43,6 +43,7 @@ import { verifyStarsPanel } from "./stars-smoke";
 import { verifyStoppage } from "./stoppage-smoke";
 import { verifyStories } from "./story-smoke";
 import { verifySwings } from "./swing-smoke";
+import { verifyTournament } from "./tournament-smoke";
 import { verifyVenue } from "./venue-smoke";
 import { verifyYouth } from "./youth-smoke";
 
@@ -226,6 +227,12 @@ async function run(
     if (errors.length) throw new Error(JSON.stringify(errors));
     return;
   }
+  if (process.env.SF_SMOKE_ONLY === "championship") {
+    const only = await verifyTournament(win, outDir, filePrompts, screenshot);
+    console.log(`[smoke] ${JSON.stringify(only)}`);
+    if (errors.length) throw new Error(JSON.stringify(errors));
+    return;
+  }
   if (process.env.SF_SMOKE_ONLY === "elite") {
     const only = await verifyElite(win, outDir, filePrompts, screenshot);
     console.log(`[smoke] ${JSON.stringify(only)}`);
@@ -346,6 +353,8 @@ async function run(
   const grouped = await verifyGrouped(win, outDir, filePrompts, screenshot);
   // The fund's budget and the World Championship's bill (GDD v1.53).
   const budget = await verifyBudget(win, outDir, filePrompts, screenshot);
+  // A World Championship played round by round (GDD v1.58).
+  const tournament = await verifyTournament(win, outDir, filePrompts, screenshot);
   // The flagship's Elite place (GDD v1.56): on notice, then lost.
   const elite = await verifyElite(win, outDir, filePrompts, screenshot);
   // A rival sport's boom and another's slump (GDD v1.57).
@@ -368,6 +377,7 @@ async function run(
     fans,
     grouped,
     budget,
+    tournament,
     elite,
     swings,
     firstYears,

@@ -1,4 +1,11 @@
 import type { ChampionshipCard } from "../content";
+import {
+  outInGroups,
+  type PlayTo,
+  playChampionship,
+  roundsWon,
+  underdogs,
+} from "./championship-play";
 import type { ChampionshipFacts, EventState } from "./events-state";
 import {
   type ChampionshipTournament,
@@ -7,7 +14,6 @@ import {
   PLAYER_INDEX,
   type World,
 } from "./types";
-import { roundsWon, underdogs } from "./world-championship";
 
 // The World Championship as news (GDD v1.37), told from the tournament on record. The champion
 // is a headline from the champion's country; the seat country's run and an underdog's deep run
@@ -15,6 +21,7 @@ import { roundsWon, underdogs } from "./world-championship";
 
 /** Who knocked a team out, or for the champion, whom it beat in the final. */
 function opponentOf(tournament: ChampionshipTournament, countryId: string): string | null {
+  if (outInGroups(tournament, countryId)) return null;
   const played = tournament.rounds.flatMap((round) =>
     round.filter((match) => match.a === countryId || match.b === countryId),
   );
@@ -37,11 +44,26 @@ function factsFor(
     rounds: tournament.rounds.length,
     opponentId: opponentOf(tournament, countryId),
     champion: tournament.championId === countryId,
+    inGroups: outInGroups(tournament, countryId),
   };
 }
 
+/** Plays the tournament on, and once its final is played tells its stories at once (GDD v1.58). */
+export function playAndTell(
+  state: GameState,
+  world: World,
+  to: PlayTo,
+  pick: number | null = null,
+): GameState {
+  const next = playChampionship(state, world, to, pick);
+  const recent = next.landmarks.slice(state.landmarks.length);
+  return recent.length > 0
+    ? { ...next, events: offerChampionshipCards(next, world, recent, next.events) }
+    : next;
+}
+
 /** Offers the cards each tournament the recent landmarks record calls for. */
-export function offerChampionshipCards(
+function offerChampionshipCards(
   state: GameState,
   world: World,
   recent: readonly Landmark[],

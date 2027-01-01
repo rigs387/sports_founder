@@ -1,5 +1,6 @@
 import { programTurnover, stepBudget } from "./budget";
 import { QUARTERS_PER_YEAR, yearOfQuarter } from "./calendar";
+import { championshipFactors } from "./championship-play";
 import { rivalConversionBoosts, runningReclaims } from "./countermoves";
 import { curseWeights, traditionShelter, traditionWeights, venueStrengths } from "./culture";
 import { leagueIncomePerQuarter } from "./deals";
@@ -50,7 +51,6 @@ import {
   type World,
 } from "./types";
 import { venueConversion } from "./venues";
-import { championshipFactors } from "./world-championship";
 import { youthConversion } from "./youth";
 
 // Quarterly simulation (GDD Fan Model, Sport Genome, Spread Model, Rival AI, Business Layer). Every

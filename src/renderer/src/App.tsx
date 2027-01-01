@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { fandomLevel } from "../../content/fandom-levels";
 import { AlmanacScreen } from "./almanac/AlmanacScreen";
 import { ChampionshipScreen } from "./championship/ChampionshipScreen";
+import { TournamentScreen } from "./championship/TournamentScreen";
 import { ActionFeedback } from "./components/ActionFeedback";
 import { CampaignOverview, type Overview } from "./components/CampaignOverview";
 import { CampaignSetupScreen } from "./components/CampaignSetupScreen";
@@ -99,6 +100,7 @@ export function App() {
     overview === "almanac" ||
     overview === "offseason" ||
     overview === "championship" ||
+    overview === "tournament" ||
     overview === "retrospective";
   // On narrow screens the nav scrolls; keep the current view's tab in sight.
   useEffect(() => {
@@ -109,39 +111,28 @@ export function App() {
   // The offseason opens on its own screen (GDD v1.24), once each time it opens, if the player is
   // on the world map; elsewhere its tab appears and waits. The season's big news comes first
   // (GDD v1.26): the screen opens once it has been read.
-  // A World Championship that has just been played opens its own page first (GDD v1.37), the
-  // same way; the offseason screen follows when the player moves on from it.
+  // A World Championship under way comes before it (GDD v1.58): its screen opens whenever the player
+  // is on the map, until the final has been played; then its news, then the offseason screen.
   // Both wait for the turn recap too (GDD v1.51), so the order is the map, the news, the page.
   const offseasonOpen = snapshot?.offseasonOpen ?? false;
   const ended = !!snapshot?.outcome;
   const wasOpen = useRef(offseasonOpen);
   const owed = useRef(false);
-  const played = snapshot?.worldChampionship.tournaments.length ?? 0;
-  const seen = useRef({ revision: campaignRevision, played });
-  const cupOwed = useRef(false);
+  const cup = !ended && !!snapshot?.worldChampionship.live;
   useEffect(() => {
-    // A campaign that was just started or loaded owes nothing for tournaments already on record.
-    if (seen.current.revision !== campaignRevision) cupOwed.current = false;
-    else if (played > seen.current.played) cupOwed.current = overview === null;
-    seen.current = { revision: campaignRevision, played };
     if (offseasonOpen && !wasOpen.current) owed.current = overview === null;
     if (!offseasonOpen) owed.current = false;
-    // A finished campaign has no league business left: neither page opens itself.
-    if (ended) {
-      owed.current = false;
-      cupOwed.current = false;
-    }
+    // A finished campaign has no league business left: the page does not open itself.
+    if (ended) owed.current = false;
     const free = news === 0 && overview === null && !recap.playing;
-    if (cupOwed.current && free) {
-      cupOwed.current = false;
-      setOverview("championship");
-    } else if (owed.current && !cupOwed.current && free) {
+    if (cup && free) setOverview("tournament");
+    else if (owed.current && free) {
       owed.current = false;
       setOverview("offseason");
     }
     if (!offseasonOpen && overview === "offseason") setOverview(null);
     wasOpen.current = offseasonOpen;
-  }, [offseasonOpen, overview, news, played, campaignRevision, ended, recap.playing]);
+  }, [offseasonOpen, overview, news, cup, ended, recap.playing]);
   // A retired campaign opens on its retrospective (GDD v1.38): when the player retires, and when
   // a retired save is loaded.
   const retired = !!snapshot?.retrospective;
@@ -386,6 +377,16 @@ export function App() {
             selectCountry(id);
             navigate("locate", id);
           }}
+        />
+      )}
+      {names && overview === "tournament" && (
+        <TournamentScreen
+          key={campaignRevision}
+          snapshot={snapshot}
+          names={names}
+          busy={status !== "ready"}
+          onAction={(action) => void dispatchAction(action)}
+          onDone={() => setOverview(null)}
         />
       )}
       {names && (
@@ -908,6 +909,7 @@ export function App() {
           data-testid="end-turn"
           data-news={news}
           data-decisions={decisions}
+          data-cup={cup}
           title={
             news > 0
               ? t("events.newsFirst", { count: news })
@@ -919,10 +921,12 @@ export function App() {
             status !== "ready" ||
             recap.playing ||
             !!snapshot.outcome ||
+            overview === "tournament" ||
             (overview === null && (news > 0 || left.asks))
           }
           onClick={() => {
             if (news > 0) setOverview(null);
+            else if (cup) setOverview("tournament");
             else if (decisions > 0) {
               left.bringBack();
               setOverview(null);
@@ -937,9 +941,11 @@ export function App() {
                   ? "map.nextTurn"
                   : news > 0
                     ? "map.readNews"
-                    : decisions > 0
-                      ? "decisions.waiting"
-                      : "map.nextTurn",
+                    : cup
+                      ? "map.playTournament"
+                      : decisions > 0
+                        ? "decisions.waiting"
+                        : "map.nextTurn",
               { count: decisions },
             )}
           </span>

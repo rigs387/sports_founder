@@ -3117,7 +3117,7 @@ first would be redone. Overlaps are named in the sessions.
 | 5 | The news page | 3 (look) | Built 2026-12-31 (GDD v1.55), build plan 2.47 |
 | 6 | What an Elite league is | 2, 21 | Built 2026-12-31 (GDD v1.56), build plan 2.48 |
 | 7 | Rivals that rise and fall | 19, 20 | Built 2027-01-01 (GDD v1.57, build plan 2.49) |
-| 8 | The World Championship | 12 | To design |
+| 8 | The World Championship | 12 | Built 2027-01-01 (GDD v1.58, build plan 2.50) |
 | 9 | Stars | 13 | To design |
 | 10 | Traditions with a story | 8 | To design |
 | 11 | People: fans, family, lives | 9, 10 | To design |
@@ -3269,6 +3269,8 @@ and the ideas shown are in the GDD's Open Design Questions; the first mockup is
   first. The #1 contest is steep: move in small steps.
 
 #### Session 8: The World Championship
+
+*Designed and built 2027-01-01 (GDD v1.58, build plan 2.50): every recommendation taken, and no training camp.*
 
 - **Facts.** `playTournament` plays the whole bracket at once; a match keeps only its winner, no score. The
   format is fixed: 32 or 16 teams, knockout, every four years. Not in 2.37.
@@ -3442,6 +3444,24 @@ Plans before this one call the ladder's last two steps Professional and Elite: n
 (a bust now waits a year), and the last page's facts missing unless it led the page. The #1 contest was already past its
 target (35–65% of campaigns losing #1) before this session (18 of 23 that reached it
 lost it with booms off, 15 with them on); a retune was suggested to the designer.
+
+### 2.50 Build Plan: The World Championship, Played (GDD v1.58)
+
+1. **The tournament.** `src/sim/championship-play.ts`: it opens with the offseason (`live`), and the `playChampionship` action
+   plays a round, up to the final, or to the end. Scores, kinds of match, groups, the final in parts.
+2. **The choice.** `pickHost` takes a size and a format; the bill, the bids and the savings follow.
+3. **Prime time and tiredness.** Fans change at once; `tiredPlayers` is read by the match engine.
+4. **The screen.** `TournamentScreen.tsx`, opened by `App.tsx` whenever a tournament is under way and the player is on the map.
+5. **Measure** against the commit before, then tests, smoke and docs.
+6. **The championship's deals** (broadcast, sponsors): `src/sim/championship-deals.ts`, offered with the bids, signed by `pickHost`.
+
+*All six steps built 2027-01-01.* Measured on the same 28 builder campaigns of 300 turns as before: the championship is founded
+12 turns sooner (turn 97, from 109). Fans differ by 1–2% at the median (single campaigns by −17% to +17%). #1 is reached in 25 (24 before), lost at least
+once in 20 (18) and won in 5 (4). Of 326 tournaments a top-four seed won 42% and the flagship's country 15. Prime time, as the bots pick it: 52%
+of matches won fans, 31% lost them. The contest for #1 is still above its target; its retune stays a suggestion of its own. The screenshots found
+an unreadable title and a front page dated a quarter early, both fixed.
+With the deals (the same campaigns): #1 reached in 25, lost at least once in 18, won in 5; tournaments called off 9, from 17 before the session.
+
 
 ---
 

@@ -1957,10 +1957,58 @@ export const configFileSchema = z.strictObject({
     bidWealthBase: z.number().positive(),
     /**
      * The tournament: the strongest fieldSizes[i] teams that fit (the host always enters),
-     * seeded by strength, single elimination. A strength gap of upsetScale is 10:1 odds; the host
-     * plays hostBonus stronger.
+     * seeded by strength: a knockout, or for groups.sizes, groups of four first (GDD v1.58), which
+     * cost groups.bill times as much and send the flagship's players back tired: at groups.tiredForm
+     * of their star strength and scoring for a season. usualSize is planned for where the player has
+     * not chosen. A strength gap of upsetScale is 10:1 odds; the host plays hostBonus stronger.
      */
     fieldSizes: z.array(z.int().min(2)).min(1),
+    usualSize: z.int().min(2),
+    groups: z.strictObject({
+      sizes: z.array(z.int().min(8)).min(1),
+      bill: z.number().min(1),
+      tiredForm: unitInterval,
+    }),
+    /**
+     * Scores (GDD v1.58): a strength gap counts as scoreEdge times a flagship rating gap. Prime
+     * time: a close match (at most close.margin apart, the loser on close.loser or more) or an upset (won by a team seeded
+     * upsetSeedShare of the field below) turns gain of both countries' casual fans up, a one-sided
+     * one (a margin of oneSided) loses loss of them. The final: each score is one of the team's
+     * named players' leaderShare of the time; minutes is a game's length.
+     */
+    scoreEdge: z.number().min(0),
+    primeTime: z.strictObject({
+      upsetSeedShare: unitInterval,
+      close: byScoring(z.strictObject({ margin: z.int().min(1), loser: z.int().min(0) })),
+      oneSided: byScoring(z.int().min(2)),
+      gain: unitInterval,
+      loss: unitInterval,
+    }),
+    final: z.strictObject({ leaderShare: unitInterval, minutes: z.int().min(3) }),
+    /**
+     * Its deals (GDD v1.58): what each broadcaster and sponsor pays, a share of the tournament's
+     * full price; how far a broadcaster carries casual gains; how many times as many fans a one-sided match of the network's picking loses; the prime-time matches a sponsor waits for
+     * (with its country, or close or an upset); and asking for more: the raise and its chance.
+     */
+    deals: z.strictObject({
+      shares: z.strictObject({
+        pay: unitInterval,
+        network: unitInterval,
+        regional: unitInterval,
+        public: unitInterval,
+        safe: unitInterval,
+        screen: unitInterval,
+        drama: unitInterval,
+      }),
+      reach: z.strictObject({
+        pay: z.number().min(0),
+        region: z.number().min(0),
+        elsewhere: z.number().min(0),
+      }),
+      networkLoss: z.number().min(1),
+      deliver: z.strictObject({ screen: z.int().min(1), drama: z.int().min(1) }),
+      ask: z.strictObject({ raise: z.number().min(0), chance: unitInterval }),
+    }),
     billQuarters: z.number().min(0),
     offers: z
       .strictObject({
@@ -1975,10 +2023,10 @@ export const configFileSchema = z.strictObject({
     hostBonus: z.number().min(0),
     /**
      * Effects, for liftQuarters: every team's country converts casual fans × (1 + casualPerRound
-     * × rounds played), the champion's + championBonus, an underdog's (seeded below seedShare of
+     * × matches played), the champion's + championBonus, an underdog's (seeded below seedShare of
      * the field, in the last four) + underdog.bonus; the host's hardcore conversion × hostHardcore
      * and its league gains hostCashQuarters of its running cost. A top-topSeeds seed out in the
-     * first round loses flopCasualLoss of the player's casual fans at home.
+     * first round, or in the groups, loses flopCasualLoss of the player's casual fans at home.
      */
     liftQuarters: z.int().min(1),
     casualPerRound: z.number().min(0),

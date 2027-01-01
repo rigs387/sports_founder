@@ -121,8 +121,12 @@ describe("legacy goals", () => {
       season,
       year: 2030 + season,
       hostId,
+      format: "knockout" as const,
+      deals: { broadcaster: { kind: "public" as const, region: null, cash: 0 }, sponsor: null },
       teams: [],
+      groups: [],
       rounds: [],
+      final: { parts: [], goals: [] },
       championId,
     });
     const hosted: GameState = {

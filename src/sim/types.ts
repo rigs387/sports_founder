@@ -1818,6 +1818,31 @@ export interface AgreementState {
 export const LEGACY_GOALS = LEGACY_GOAL_IDS;
 export type LegacyGoalId = (typeof LEGACY_GOALS)[number];
 
+/** Who shows a World Championship, and who sponsors it (GDD v1.58). */
+export type BroadcasterKind = "pay" | "network" | "regional" | "public";
+export type SponsorKind = "safe" | "screen" | "drama";
+
+/** An offer on the table; asked for more, it was raised or has left. */
+export interface ChampionshipOffer<K> {
+  kind: K;
+  asked: "raised" | "left" | null;
+}
+
+export interface ChampionshipOffers {
+  broadcasters: ChampionshipOffer<BroadcasterKind>[];
+  /** The continent a regional network reaches. */
+  region: string;
+  sponsors: ChampionshipOffer<SponsorKind>[];
+  /** The country a `screen` sponsor wants in prime time. */
+  sponsorCountryId: string;
+}
+
+/** The deals signed for a tournament, and the money in them. */
+export interface ChampionshipDeals {
+  broadcaster: { kind: BroadcasterKind; region: string | null; cash: number };
+  sponsor: { kind: SponsorKind; countryId: string | null; cash: number } | null;
+}
+
 export interface WorldChampionshipState {
   /** The championship's own random stream (bids now, matches later). */
   rng: number[];
@@ -1831,6 +1856,14 @@ export interface WorldChampionshipState {
   hostId: string | null;
   /** How many teams the next tournament takes, once its host is chosen (GDD v1.53). */
   size: number | null;
+  /** How it starts, chosen with its host (GDD v1.58). */
+  format: ChampionshipFormat | null;
+  /** The next tournament's broadcasters and sponsors, on the table with its bids. */
+  offers: ChampionshipOffers | null;
+  /** Its deals, once signed with its host. */
+  deals: ChampionshipDeals | null;
+  /** The tournament being played, if one is. */
+  live: LiveChampionship | null;
   /** Past tournaments, oldest first. */
   tournaments: ChampionshipTournament[];
   /** What past tournaments still do to fans where their teams came from. */
@@ -1851,23 +1884,70 @@ export interface ChampionshipTeam {
   players: { playerId: number; name: string }[];
 }
 
+/** Straight knockout, or groups of four first (GDD v1.58). */
+export type ChampionshipFormat = "knockout" | "groups";
+
 export interface ChampionshipMatch {
   a: string;
   b: string;
   winner: string;
+  score: [a: number, b: number];
+  /** How it went (GDD v1.58): an upset is the winner's, seeded far below the loser. */
+  kind: "upset" | "close" | "plain" | "oneSided";
+  /** What prime time did to each side's casual fans, if it was shown there. */
+  primeTime: [a: number, b: number] | null;
 }
 
-/** A World Championship that was played (GDD v1.37): the whole bracket is kept. */
-export interface ChampionshipTournament {
-  /** The flagship season whose end it was played at. */
+/** A group of four (GDD v1.58): best seed first, and once played, its matches and who went through. */
+export interface ChampionshipGroup {
+  teams: string[];
+  matches: ChampionshipMatch[];
+  /** The winner, then the runner-up; empty until played. */
+  through: string[];
+}
+
+/** How a final went (GDD v1.58): the score after each part, each side's best scorer so far. */
+export interface ChampionshipFinal {
+  parts: {
+    score: [a: number, b: number];
+    leaders: [ChampionshipScorer | null, ChampionshipScorer | null];
+  }[];
+  /** Each score in order, for a low-scoring sport; empty for the rest. */
+  goals: { side: 0 | 1; minute: number; name: string | null }[];
+}
+
+export interface ChampionshipScorer {
+  name: string;
+  scores: number;
+}
+
+/** A World Championship as far as it has been played. */
+export interface ChampionshipDraw {
+  /** The flagship season it followed. */
   season: number;
   year: number;
   hostId: string;
+  format: ChampionshipFormat;
+  deals: ChampionshipDeals;
   /** The field in seed order. */
   teams: ChampionshipTeam[];
+  /** Empty for a straight knockout. */
+  groups: ChampionshipGroup[];
   /** Each round's matches in bracket order, the first round first, the final last. */
   rounds: ChampionshipMatch[][];
+}
+
+/** A World Championship that was played (GDD v1.37): every match is kept. */
+export interface ChampionshipTournament extends ChampionshipDraw {
+  final: ChampionshipFinal;
   championId: string;
+}
+
+/** The tournament being played (GDD v1.58), from the offseason's opening until its final. */
+export interface LiveChampionship {
+  draw: ChampionshipDraw;
+  /** Each team's strength when the field was drawn, in seed order. Never shown. */
+  strengths: number[];
 }
 
 /** A tournament's effect on the player's fans in one country, until `endQuarter`. */

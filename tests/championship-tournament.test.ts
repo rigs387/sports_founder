@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { fateOf, stageNames, stagesOf, storyOf } from "../src/renderer/src/championship/tournament";
 import {
+  applyAction,
+  type ChampionshipDeals,
   championshipFactors,
   checkInvariants,
   createCampaign,
@@ -7,9 +10,11 @@ import {
   endTurn,
   flops,
   type GameState,
+  groupTable,
   hallPoints,
   inducteeFacts,
   type LeagueTierId,
+  matchesPlayed,
   nationalTeams,
   newLeague,
   PLAYER_INDEX,
@@ -17,6 +22,9 @@ import {
   runningCostPerQuarter,
   serializeSave,
   snapshot,
+  sponsorCount,
+  stagingPrice,
+  tiredPlayers,
   underdogs,
   type World,
   yearOfQuarter,
@@ -33,7 +41,14 @@ const TIERS: LeagueTierId[] = ["professional", "minor-pro", "semi-pro", "semi-pr
  * sixteen countries besides the seat have leagues (four Professional, four Minor Pro, eight
  * Semi-Pro) and casual fans, and `host` picks which seed hosts.
  */
-function dueTournament(host: (teams: string[]) => string): { state: GameState; field: string[] } {
+function dueTournament(
+  host: (teams: string[]) => string,
+  format: "knockout" | "groups" = "knockout",
+  deals: ChampionshipDeals = {
+    broadcaster: { kind: "public", region: null, cash: 0 },
+    sponsor: null,
+  },
+): { state: GameState; field: string[] } {
   let state = createCampaign(world, setupFor(7, "brazil"));
   while (!state.flagship.offseason) state = endTurn(state, world);
   let placed = 0;
@@ -66,16 +81,30 @@ function dueTournament(host: (teams: string[]) => string): { state: GameState; f
         },
         nextSeason: state.flagship.season,
         hostId: host(field),
+        size: 16,
+        format,
+        deals,
       },
     },
   };
 }
 
-function playUntilTournament(state: GameState, w: World): GameState {
+/** Plays on until the tournament opens with the offseason (GDD v1.58). */
+function playUntilOpen(state: GameState, w: World): GameState {
   let next = state;
-  while (next.worldChampionship.tournaments.length === 0) next = endTurn(next, w);
+  while (!next.worldChampionship.live) next = endTurn(next, w);
   return next;
 }
+
+const play = (
+  state: GameState,
+  w: World,
+  to: "round" | "final" | "result",
+  primeTime: number | null = null,
+) => applyAction(state, w, { type: "playChampionship", to, primeTime });
+
+const playUntilTournament = (state: GameState, w: World) =>
+  play(playUntilOpen(state, w), w, "result");
 
 describe("a World Championship tournament", () => {
   const due = dueTournament((teams) => teams[5] ?? "");
@@ -85,6 +114,12 @@ describe("a World Championship tournament", () => {
 
   it("is a seeded knockout of the sixteen strongest teams, kept whole", () => {
     expect(tournament.season).toBe(due.state.flagship.season);
+    // It opens with the offseason, a turn after the flagship's champion (GDD v1.58).
+    expect(played.flagship.offseason).toBe(true);
+    const crowned = played.landmarks.find(
+      (l) => l.kind === "seasonChampion" && l.season === tournament.season,
+    );
+    expect(played.turn - (crowned?.turn ?? 0)).toBe(2);
     expect(tournament.teams.map((team) => team.seed)).toEqual(
       Array.from({ length: 16 }, (_, i) => i + 1),
     );
@@ -118,10 +153,10 @@ describe("a World Championship tournament", () => {
     expect(lifts.map((lift) => lift.countryId).sort()).toEqual([...due.field].sort());
     const surprise = new Set(underdogs(tournament, world));
     for (const lift of lifts) {
-      const won = roundsWon(tournament, lift.countryId);
+      const matches = matchesPlayed(tournament, lift.countryId);
       expect(lift.casual).toBeCloseTo(
         1 +
-          rules.casualPerRound * (won + 1) +
+          rules.casualPerRound * matches +
           (lift.countryId === tournament.championId ? rules.championBonus : 0) +
           (surprise.has(lift.countryId) ? rules.underdog.bonus : 0),
       );
@@ -226,12 +261,12 @@ describe("a World Championship tournament", () => {
     const lift = after.worldChampionship.lifts.find((entry) => entry.countryId === hostId);
     expect(lift?.casual).toBeCloseTo(
       1 +
-        rigged.config.worldChampionship.casualPerRound * 5 +
+        rigged.config.worldChampionship.casualPerRound * 4 +
         rules.championBonus +
         rules.underdog.bonus,
     );
     expect(lift?.hardcore).toBe(rules.hostHardcore);
-    // The tournament lands in the turn the season ends: compare with the same turn unplayed.
+    // Compare with the same turn unplayed.
     const unfounded: GameState = {
       ...before,
       worldChampionship: {
@@ -269,5 +304,214 @@ describe("a World Championship tournament", () => {
     expect(casual(after, top) / casual(plain, top)).toBeCloseTo(1 - rules.flopCasualLoss, 2);
     expect(Number.isInteger(casual(after, top))).toBe(true);
     expect(checkInvariants(after, rigged)).toEqual([]);
+  });
+});
+
+describe("playing a World Championship round by round (GDD v1.58)", () => {
+  const due = dueTournament((teams) => teams[5] ?? "");
+  const open = playUntilOpen(due.state, world);
+  const casualOf = (state: GameState, id: string) =>
+    state.countries.find((country) => country.countryId === id)?.fans[PLAYER_INDEX]?.casual ?? 0;
+
+  it("gives the same results however it is played, and whatever is in prime time", () => {
+    const whole = play(open, world, "result").worldChampionship.tournaments[0];
+    let stepped = open;
+    for (let round = 0; round < 3; round += 1) {
+      expect(stepped.worldChampionship.live?.draw.rounds).toHaveLength(round);
+      stepped = play(stepped, world, "round", 0);
+      expect(checkInvariants(stepped, world)).toEqual([]);
+      expect(deserializeSave(serializeSave(stepped), world).worldChampionship).toEqual(
+        stepped.worldChampionship,
+      );
+    }
+    expect(snapshot(stepped, world).worldChampionship.live?.finalNext).toBe(true);
+    const told = play(stepped, world, "round").worldChampionship.tournaments[0];
+    const results = (t: typeof whole) =>
+      t?.rounds.map((round) => round.map(({ primeTime: _, ...match }) => match));
+    expect(results(told)).toEqual(results(whole));
+    expect(told?.final).toEqual(whole?.final);
+    // The final is always in prime time; nothing else is unless picked.
+    expect(whole?.rounds.flat().filter((match) => match.primeTime !== null)).toHaveLength(1);
+    expect(told?.rounds.flat().filter((match) => match.primeTime !== null)).toHaveLength(4);
+    const score = whole?.rounds.at(-1)?.[0]?.score;
+    expect(whole?.final.parts.at(-1)?.score).toEqual(score);
+    // "To the final" stops before it, and a turn ended early plays what is left.
+    const before = play(open, world, "final");
+    expect(before.worldChampionship.live?.draw.rounds).toHaveLength(3);
+    const ended = endTurn(before, world);
+    expect(ended.worldChampionship.live).toBeNull();
+    expect(results(ended.worldChampionship.tournaments[0])).toEqual(results(whole));
+  });
+
+  it("wins fans with a close match or an upset in prime time, and loses them with a one-sided one", () => {
+    const { gain, loss } = rules.primeTime;
+    const seen = new Set<string>();
+    const count = snapshot(open, world).worldChampionship.live?.next.length ?? 0;
+    for (let pick = 0; pick < count; pick += 1) {
+      const after = play(open, world, "round", pick);
+      const match = after.worldChampionship.live?.draw.rounds[0]?.[pick];
+      if (!match?.primeTime) throw new Error("the match was not in prime time");
+      seen.add(match.kind);
+      const share = { close: gain, upset: gain, plain: 0, oneSided: -loss }[match.kind];
+      for (const [side, id] of [match.a, match.b].entries()) {
+        const change = casualOf(after, id) - casualOf(open, id);
+        expect(change).toBe(match.primeTime[side]);
+        expect(change).toBe(Math.round(casualOf(open, id) * share));
+      }
+    }
+    expect(seen.size).toBeGreaterThan(1);
+    expect(() => play(open, world, "round", count)).toThrow(/prime time/);
+    expect(() => play(due.state, world, "round")).toThrow(/no World Championship/);
+  });
+
+  it("can start with groups of four, which cost more and tire the flagship's players", () => {
+    const grouped = dueTournament((teams) => teams[5] ?? "", "groups");
+    const opened = playUntilOpen(grouped.state, world);
+    const first = play(opened, world, "round", 1);
+    const groups = first.worldChampionship.live?.draw.groups ?? [];
+    expect(groups).toHaveLength(4);
+    for (const group of groups) {
+      expect(group.matches).toHaveLength(6);
+      expect(group.through).toEqual(
+        groupTable(group)
+          .slice(0, 2)
+          .map((row) => row.countryId),
+      );
+    }
+    expect(groups.flatMap((g) => g.matches).filter((m) => m.primeTime)).toHaveLength(1);
+    const next = snapshot(first, world).worldChampionship.live?.next ?? [];
+    // Each group winner meets another group's runner-up.
+    for (const [a, b] of next) {
+      expect(groups.some((group) => group.through[0] === a)).toBe(true);
+      expect(groups.some((group) => group.through[1] === b && group.through[0] !== a)).toBe(true);
+    }
+    const done = play(first, world, "result");
+    const tournament = done.worldChampionship.tournaments[0];
+    if (!tournament) throw new Error("no tournament");
+    expect(tournament.rounds.map((round) => round.length)).toEqual([4, 2, 1]);
+    expect(matchesPlayed(tournament, tournament.championId)).toBe(6);
+    expect(checkInvariants(done, world)).toEqual([]);
+    const called = tournament.teams.flatMap((team) => team.players.map((p) => p.playerId));
+    expect(tiredPlayers(done, tournament.season + 1)).toEqual(called);
+    expect(tiredPlayers(done, tournament.season + 2)).toEqual([]);
+    expect(tiredPlayers(play(open, world, "result"), tournament.season + 1)).toEqual([]);
+    // Tired players score less the season after; with no form at all, nothing.
+    const scored = (tiredForm: number) => {
+      const w = withConfig(world, (config) => {
+        config.worldChampionship.groups.tiredForm = tiredForm;
+      });
+      // The flagship's own leading players were all called up.
+      const players = done.flagship.players
+        .filter((player) => player.retiredSeason === null)
+        .map(({ id, name }) => ({ playerId: id, name }));
+      const teams = tournament.teams.map((team, i) => (i === 0 ? { ...team, players } : team));
+      let state: GameState = {
+        ...done,
+        worldChampionship: {
+          ...done.worldChampionship,
+          tournaments: [{ ...tournament, teams }],
+        },
+      };
+      const ids = players.map((player) => player.playerId);
+      for (let turn = 0; turn < 2; turn += 1) state = endTurn(state, w);
+      return (state.flagship.tallies ?? [])
+        .filter((tally) => ids.includes(tally.playerId))
+        .reduce((sum, tally) => sum + tally.scores, 0);
+    };
+    expect(scored(0)).toBe(0);
+    expect(scored(1)).toBeGreaterThan(0);
+    const price = (format: "knockout" | "groups") =>
+      stagingPrice(opened, world, 16, nationalTeams(opened, world), format);
+    expect(price("groups")).toBeCloseTo(rules.groups.bill * price("knockout"));
+  });
+});
+
+describe("a tournament's stories on its screen (GDD v1.58)", () => {
+  it("names every stage and leads with the favorites out, else the biggest upset", () => {
+    const due = dueTournament((teams) => teams[5] ?? "", "groups");
+    const done = play(playUntilOpen(due.state, world), world, "result");
+    const draw = done.worldChampionship.tournaments[0];
+    if (!draw) throw new Error("no tournament");
+    expect(stageNames(draw)).toEqual(["groups", "quarter", "semi", "final"]);
+    expect(stagesOf(draw)).toHaveLength(4);
+    const [a, b, c, d] = draw.teams.map((team) => team.countryId) as [
+      string,
+      string,
+      string,
+      string,
+    ];
+    const match = (x: string, y: string, score: [number, number], kind: "upset" | "plain") => ({
+      a: x,
+      b: y,
+      winner: score[0] > score[1] ? x : y,
+      score,
+      kind,
+      primeTime: null,
+    });
+    const stage = (...matches: ReturnType<typeof match>[]) => ({ matches, groups: false });
+    expect(
+      storyOf(draw, stage(match(b, d, [1, 3], "upset"), match(a, c, [0, 2], "plain"))),
+    ).toEqual({ kind: "favoriteOut", winner: c, loser: a, score: [2, 0] });
+    expect(
+      storyOf(draw, stage(match(b, d, [1, 3], "upset"), match(a, c, [2, 0], "plain"))),
+    ).toEqual({ kind: "upset", winner: d, loser: b, score: [3, 1] });
+    expect(storyOf(draw, stage(match(a, c, [2, 0], "plain")))).toEqual({ kind: "calm" });
+    expect(fateOf(draw, stage(match(a, c, [2, 0], "plain")), c)).toMatchObject({
+      kind: "out",
+      to: a,
+    });
+  });
+});
+
+describe("a World Championship's deals (GDD v1.58)", () => {
+  const first = (teams: string[]) => teams[5] ?? "";
+  const played = (deals: ChampionshipDeals) => {
+    const open = playUntilOpen(dueTournament(first, "knockout", deals).state, world);
+    return { open, done: play(open, world, "result") };
+  };
+  const none = { kind: "public" as const, region: null, cash: 0 };
+  const lifts = (state: GameState) => state.worldChampionship.lifts;
+
+  it("carries casual gains as far as the broadcaster reaches", () => {
+    const { reach } = rules.deals;
+    const full = lifts(played({ broadcaster: none, sponsor: null }).done);
+    const pay = lifts(played({ broadcaster: { ...none, kind: "pay" }, sponsor: null }).done);
+    const continent = (id: string) => world.countries.find((c) => c.id === id)?.continent ?? "";
+    const region = continent(full[0]?.countryId ?? "");
+    const regional = lifts(
+      played({ broadcaster: { kind: "regional", region, cash: 0 }, sponsor: null }).done,
+    );
+    for (const [i, lift] of full.entries()) {
+      expect((pay[i]?.casual ?? 0) - 1).toBeCloseTo((lift.casual - 1) * reach.pay);
+      expect(pay[i]?.hardcore).toBe(lift.hardcore);
+      const far = continent(lift.countryId) === region ? reach.region : reach.elsewhere;
+      expect((regional[i]?.casual ?? 0) - 1).toBeCloseTo((lift.casual - 1) * far);
+    }
+  });
+
+  it("lets the network pick prime time, and pays a sponsor only for what was delivered", () => {
+    const network = { ...none, kind: "network" as const };
+    const { open, done } = played({ broadcaster: network, sponsor: null });
+    expect(() => play(open, world, "round", 0)).toThrow(/network/);
+    const rounds = done.worldChampionship.tournaments[0]?.rounds ?? [];
+    for (const round of rounds) expect(round.filter((m) => m.primeTime)).toHaveLength(1);
+
+    const fund = (kind: "screen" | "drama", countryId: string | null) => {
+      const { done: paid } = played({
+        broadcaster: network,
+        sponsor: { kind, countryId, cash: 1000 },
+      });
+      const tournament = paid.worldChampionship.tournaments[0];
+      if (!tournament) throw new Error("no tournament");
+      const delivered = sponsorCount(tournament) >= rules.deals.deliver[kind];
+      expect(paid.federation.cash - done.federation.cash).toBeCloseTo(delivered ? 1000 : 0);
+      return delivered;
+    };
+    const shown = rounds.flatMap((round) => round.filter((m) => m.primeTime));
+    const often = shown.flatMap((m) => [m.a, m.b]);
+    const twice = often.find((id) => often.filter((other) => other === id).length >= 2);
+    const never = open.worldChampionship.live?.draw.teams.find((t) => !often.includes(t.countryId));
+    expect(fund("screen", twice ?? null)).toBe(true);
+    expect(fund("screen", never?.countryId ?? null)).toBe(false);
   });
 });

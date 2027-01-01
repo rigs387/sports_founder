@@ -2,7 +2,6 @@ import type { EventChoice, EventEffect, EventTemplate, MomentWeight } from "../c
 import { offerStoppageCards } from "./agreement";
 import { offerBudgetCards } from "./budget-cards";
 import { turnsFor } from "./calendar";
-import { offerChampionshipCards } from "./championship-cards";
 import { offerCountermoveCards } from "./countermove-cards";
 import { venueStrength } from "./culture";
 import { offerDealCards } from "./deal-cards";
@@ -338,7 +337,7 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
   );
   // Deal news (GDD v1.28) and venue news (GDD v1.30) take no slot.
   // A rival's countermove at the seat (GDD v1.34) takes no slot either.
-  // A World Championship's stories (GDD v1.37) take none either.
+  // A World Championship's stories are told as its final is played (`playAndTell`, GDD v1.58).
   // A legacy goal met (GDD v1.38) is told last, and takes none.
   // A season lost to a stoppage (GDD v1.39) takes none either.
   // A league director's ask (GDD v1.41), one an offseason, takes none either.
@@ -368,20 +367,15 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
               state,
               world,
               recent,
-              offerChampionshipCards(
+              offerCountermoveCards(
                 state,
                 world,
                 recent,
-                offerCountermoveCards(
+                offerVenueCards(
                   state,
                   world,
                   recent,
-                  offerVenueCards(
-                    state,
-                    world,
-                    recent,
-                    offerDealCards(state, world, recent, traditionEvents),
-                  ),
+                  offerDealCards(state, world, recent, traditionEvents),
                 ),
               ),
             ),

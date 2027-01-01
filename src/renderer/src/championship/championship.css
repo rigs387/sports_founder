@@ -6,6 +6,10 @@
   list-style: none;
 }
 
+.championship-size + .championship-size {
+  margin-top: 6px;
+}
+
 .championship-bids li {
   display: flex;
   flex-wrap: wrap;
@@ -107,25 +111,6 @@
 
 .championship-bracket li {
   display: grid;
-  padding: 6px 8px;
-  border: 1px solid #d5e2ea;
-  border-radius: 8px;
-  background: #fff;
-  font-size: 13px;
-}
-
-.championship-bracket .won {
-  font-weight: 800;
-}
-
-.championship-bracket .lost {
-  color: #6f8696;
-}
-
-.championship-bracket small {
-  display: inline-block;
-  min-width: 18px;
-  color: #6f8696;
 }
 
 .championship-draw {
@@ -149,4 +134,91 @@
 
 .championship-draw small {
   color: #526d80;
+}
+
+.championship-deals {
+  margin: 12px 0;
+}
+
+.championship-deals p {
+  margin: 4px 0;
+}
+
+.championship-deal {
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 8px 11px;
+  border: 1.5px solid #b9cbd8;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.championship-deal:hover:enabled {
+  border-color: var(--accent);
+}
+
+.championship-deal[aria-pressed="true"] {
+  border-color: #c9962c;
+  background: #fff5e0;
+  box-shadow: inset 0 0 0 1px #c9962c;
+}
+
+.championship-deal:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.championship-deal strong {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.championship-deal small {
+  display: block;
+  color: #526d80;
+  font-size: 13px;
+}
+
+.championship-deal .is-gain {
+  color: #14665a;
+}
+
+.championship-deal .is-loss {
+  color: #a1392d;
+}
+
+.championship-ask {
+  padding: 6px 11px;
+  border: 1.5px solid #2d5482;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f3f66;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.championship-bill {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 16px;
+  order: 3;
+  width: 100%;
+  margin: 0;
+}
+
+.championship-bill dd {
+  margin: 0;
+  text-align: right;
+}
+
+.championship-bill .is-total {
+  font-weight: 800;
 }

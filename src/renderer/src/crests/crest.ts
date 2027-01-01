@@ -37,3 +37,19 @@ export function crestOf(club: { id: number; place: string; nickname: string }): 
     initials: first(club.place) + first(club.nickname),
   };
 }
+
+/** A country's shield: colors from its name, never a real federation's. */
+export function countryCrest(name: string): Crest {
+  const key = [...name].reduce((sum, letter) => sum + (letter.codePointAt(0) ?? 0), 0);
+  return {
+    colors: CREST_COLORS[key % CREST_COLORS.length] ?? ["#244c8f", "#16305e"],
+    shape: CREST_SHAPES[1] ?? "",
+    initials: [...name].slice(0, 2).join("").toLocaleUpperCase(),
+  };
+}
+
+/** The colors two sides wear; of one color, the second wears its dark half. */
+export const sideColors = (
+  a: Pick<Crest, "colors">,
+  b: Pick<Crest, "colors">,
+): [string, string] => [a.colors[0], a.colors[0] === b.colors[0] ? b.colors[1] : b.colors[0]];

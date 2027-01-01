@@ -1,5 +1,6 @@
 import { settleAgreement } from "./agreement";
 import { turnLengthQuarters } from "./calendar";
+import { playAndTell } from "./championship-cards";
 import { updateCulture } from "./culture";
 import { judgeClauses } from "./deal-clauses";
 import { breakDeals, offerDeals } from "./deals";
@@ -61,6 +62,8 @@ export function endTurn(state: GameState, world: World): GameState {
     );
   }
   const opened = state.flagship.offseason;
+  // What is left of a World Championship is played before the offseason closes (GDD v1.58).
+  const finished = playAndTell(state, world, "result");
   // Closing the offseason may move the seat or pass a rule demand's deadline (GDD v1.28).
   // The focus set this turn decides who directs each league through its quarters (GDD v1.40).
   // The last partner proposal's answer is read: declining was a missed clause (GDD v1.41).
@@ -75,7 +78,7 @@ export function endTurn(state: GameState, world: World): GameState {
             settleHost(
               pullTalent(
                 applyDefaultSlotDrops(
-                  settleRelocation(settleOrphanedSeat(settleEvents(state, world), world), world),
+                  settleRelocation(settleOrphanedSeat(settleEvents(finished, world), world), world),
                   world,
                 ),
                 world,

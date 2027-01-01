@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { TurnSnapshot } from "../../../sim";
 import { useEventText } from "../components/event-text";
 import { ClubCrest, CrestMark } from "../crests/ClubCrest";
-import { CREST_COLORS, CREST_SHAPES, type Crest, crestOf } from "../crests/crest";
+import { countryCrest, crestOf, sideColors } from "../crests/crest";
 import { useTerms } from "../identity/terms";
 import { geometry } from "../map/model";
 import { SportChip } from "../sports/SportChip";
@@ -73,16 +73,6 @@ function Picture({ art, snapshot }: { art: Art; snapshot: TurnSnapshot }) {
   }
 }
 
-/** A country's team in a score: its first letters on a crest picked by its name. */
-function countryCrest(name: string): Crest {
-  const key = [...name].reduce((sum, letter) => sum + (letter.codePointAt(0) ?? 0), 0);
-  return {
-    colors: CREST_COLORS[key % CREST_COLORS.length] ?? ["#244c8f", "#16305e"],
-    shape: CREST_SHAPES[1] ?? "",
-    initials: [...name].slice(0, 2).join("").toLocaleUpperCase(),
-  };
-}
-
 function Score({
   art,
   snapshot,
@@ -106,10 +96,9 @@ function Score({
     };
   };
   const [a, b] = [side(art.sides[0]), side(art.sides[1])];
-  // Two sides of one color: the second wears its dark half.
-  const second = a.colors[0] === b.colors[0] ? b.colors[1] : b.colors[0];
+  const [first, second] = sideColors(a, b);
   return (
-    <div className="news-score" style={{ "--a": a.colors[0], "--b": second } as CSSProperties}>
+    <div className="news-score" style={{ "--a": first, "--b": second } as CSSProperties}>
       {[a, b].map((shown, index) => (
         <div key={shown.name}>
           {shown.mark}

@@ -90,7 +90,7 @@ describe("the World Championship", () => {
     expect(foundBlocker(founded, world, "Another")).toBe("founded");
     const view = snapshot(founded, world).worldChampionship;
     expect(view.founded?.name).toBe("The World Cup");
-    expect(view.nextYear).toBe(yearOfQuarter(ready.quarter + 3, world.config));
+    expect(view.nextYear).toBe(yearOfQuarter(ready.quarter + 4, world.config));
     expect(view.bids.map((bid) => bid.countryId)).toEqual(
       championship.bids.map((bid) => bid.countryId),
     );
@@ -127,7 +127,14 @@ describe("the World Championship", () => {
       (c) => !founded.worldChampionship.bids.some((bid) => bid.countryId === c.countryId),
     );
     expect(hostBlocker(founded, world, outsider?.countryId ?? "", size)).toBe("bidder");
-    const picked = applyAction(founded, world, { type: "pickHost", countryId: second, size });
+    const picked = applyAction(founded, world, {
+      type: "pickHost",
+      countryId: second,
+      size,
+      format: "knockout",
+      broadcaster: "public",
+      sponsor: null,
+    });
     expect(picked.worldChampionship.hostId).toBe(second);
     expect(picked.worldChampionship.bids).toEqual([]);
     expect(picked.landmarks.at(-1)).toMatchObject({
@@ -154,9 +161,21 @@ describe("the World Championship", () => {
     const [bid] = view.bids;
     if (!bid?.terms[0]) throw new Error("no bids");
     const { size, fund } = bid.terms[0];
-    const pick = { type: "pickHost", countryId: bid.countryId, size } as const;
+    const pick = {
+      type: "pickHost",
+      countryId: bid.countryId,
+      size,
+      format: "knockout",
+      broadcaster: "public",
+      sponsor: null,
+    } as const;
     const picked = applyAction(founded, world, pick);
-    expect(founded.federation.cash - picked.federation.cash).toBeCloseTo(fund);
+    // The public broadcaster pays its share (GDD v1.58).
+    expect(
+      founded.federation.cash -
+        picked.federation.cash +
+        (picked.worldChampionship.deals?.broadcaster.cash ?? 0),
+    ).toBeCloseTo(fund);
     expect(picked.worldChampionship.size).toBe(size);
     expect(hostBlocker(founded, world, bid.countryId, size + 1)).toBe("size");
     // With no money it cannot be staged, and closing the offseason calls it off.
@@ -202,13 +221,21 @@ describe("the World Championship", () => {
     const pick = state.worldChampionship.bids[0]?.countryId;
     const size = snapshot(state, world).worldChampionship.sizes[0]?.size ?? 0;
     if (!pick) throw new Error("no bids");
-    state = applyAction(state, world, { type: "pickHost", countryId: pick, size });
+    state = applyAction(state, world, {
+      type: "pickHost",
+      countryId: pick,
+      size,
+      format: "knockout",
+      broadcaster: "public",
+      sponsor: null,
+    });
     while (state.worldChampionship.tournaments.length === 0) state = endTurn(state, world);
     expect(state.worldChampionship.tournaments).toHaveLength(1);
     expect(state.worldChampionship.tournaments[0]).toMatchObject({
       season: firstSeason,
       year: yearOfQuarter(
-        state.flagship.seasons.find((s) => s.season === firstSeason)?.quarter ?? -1,
+        // The offseason after it, a quarter on (GDD v1.58).
+        (state.flagship.seasons.find((s) => s.season === firstSeason)?.quarter ?? -2) + 1,
         world.config,
       ),
       hostId: pick,
@@ -238,3 +265,49 @@ function withTeamsOnly(state: GameState, count: number): GameState {
   };
   return withTeams(bare, count);
 }
+
+describe("the World Championship's offers (GDD v1.58)", () => {
+  it("take their money off the bill, and can be asked for more once", () => {
+    const ready = found(firstOffseason());
+    const { offers, sizes, bids } = snapshot(ready, world).worldChampionship;
+    const kinds = offers.filter((o) => o.slot === "broadcaster").map((o) => o.kind);
+    expect(kinds).toHaveLength(3);
+    expect(kinds.at(-1)).toBe("public");
+    for (const offer of offers) for (const cash of offer.cash) expect(cash).toBeGreaterThan(0);
+    const ask = (kind: string) =>
+      applyAction(ready, world, { type: "askChampionshipDeal", kind } as never);
+    expect(() => ask("public")).toThrow(/never pays more/);
+    const kind = kinds[0] ?? "pay";
+    const asked = ask(kind);
+    expect(checkInvariants(asked, world)).toEqual([]);
+    const after = snapshot(asked, world).worldChampionship.offers.find((o) => o.kind === kind);
+    expect(["raised", "left"]).toContain(after?.asked);
+    expect(after?.canAsk).toBe(false);
+    const size = sizes[0];
+    const bid = bids[0];
+    if (!size || !bid) throw new Error("nothing to host");
+    const rich = { ...ready, federation: { ...ready.federation, cash: 1e15 } };
+    const host = (broadcaster: string, sponsor: string | null) =>
+      applyAction(rich, world, {
+        type: "pickHost",
+        countryId: bid.countryId,
+        size: size.size,
+        format: size.format,
+        broadcaster,
+        sponsor,
+      } as never);
+    const paid = (state: GameState) =>
+      rich.federation.cash +
+      rich.budget.championshipCash -
+      state.federation.cash -
+      state.budget.championshipCash;
+    const cash = (k: string) => offers.find((o) => o.kind === k)?.cash[0] ?? 0;
+    const plain = paid(host("public", null));
+    expect(plain - paid(host("public", "safe")) - cash("safe")).toBeCloseTo(0, 0);
+    expect(paid(host("public", "drama"))).toBeCloseTo(plain, 0);
+    expect(paid(host(kind, null))).toBeCloseTo(plain - cash(kind) + cash("public"), 0);
+    const missing = ["pay", "network", "regional"].find((k) => !kinds.includes(k as never));
+    expect(() => host(missing ?? "", null)).toThrow(/not on the table/);
+    expect(checkInvariants(host(kind, "screen"), world)).toEqual([]);
+  });
+});

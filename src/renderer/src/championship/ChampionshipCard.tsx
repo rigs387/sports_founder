@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Action, TurnSnapshot } from "../../../sim";
+import type {
+  Action,
+  BroadcasterKind,
+  ChampionshipFormat,
+  SponsorKind,
+  TurnSnapshot,
+} from "../../../sim";
+import { ChampionshipDealsPicker } from "./ChampionshipDealsPicker";
 import "./championship.css";
+import "./tournament.css";
 import "../budget/budget.css";
 
 // The World Championship on the offseason screen (GDD v1.37): founded and named here for PP,
@@ -25,8 +33,32 @@ export function ChampionshipCard({
   const [picking, setPicking] = useState<string | null>(null);
   const [asked, setAsked] = useState<number | null>(null);
   const [callingOff, setCallingOff] = useState(false);
-  // The size on offer: the player's, while it can still be played, else the largest.
-  const size = championship.sizes.find((entry) => entry.size === asked) ?? championship.sizes[0];
+  const [start, setStart] = useState<ChampionshipFormat>("knockout");
+  // What is on offer: the player's size and start, while they can still be played, else the usual.
+  const wanted =
+    championship.sizes.find((entry) => entry.size === asked)?.size ?? championship.usualSize;
+  const offers = championship.sizes.filter((entry) => entry.size === wanted);
+  const size = offers.find((entry) => entry.format === start) ?? offers[0];
+  // Deals belong to one tournament, and an offer asked for more may have left.
+  const [deals, setDeals] = useState<{
+    year: number | null;
+    broadcaster: BroadcasterKind | null;
+    sponsor: SponsorKind | null;
+  }>({ year: null, broadcaster: null, sponsor: null });
+  const offerOf = (kind: string | null) =>
+    deals.year === championship.nextYear
+      ? championship.offers.find((offer) => offer.kind === kind && offer.asked !== "left")
+      : undefined;
+  const shownBy = offerOf(deals.broadcaster);
+  const backedBy = offerOf(deals.sponsor);
+  const broadcaster = shownBy ? deals.broadcaster : null;
+  const sponsor = backedBy ? deals.sponsor : null;
+  const at = championship.sizes.findIndex((entry) => entry === size);
+  const broadcastCash = shownBy?.cash[at] ?? 0;
+  const sponsorCash = backedBy?.cash[at] ?? 0;
+  const firstBill = championship.sizes.find(
+    (entry) => entry.size === championship.usualSize && entry.format === "knockout",
+  );
   const tidy = (name.trim() === "" ? suggested : name).trim().replace(/\s+/g, " ");
   const valid =
     tidy.length >= championship.nameLimits.min && tidy.length <= championship.nameLimits.max;
@@ -54,9 +86,7 @@ export function ChampionshipCard({
               needed: championship.teamsNeeded,
             })}
           </p>
-          {championship.sizes[0] && (
-            <p>{t("championship.firstBill", { price: championship.sizes[0].price })}</p>
-          )}
+          {firstBill && <p>{t("championship.firstBill", { price: firstBill.price })}</p>}
           {championship.blocker !== null && (
             <p className="flagship-empty" data-testid="championship-blocker">
               {t(`championship.blockers.${championship.blocker}`, { price: championship.price })}
@@ -131,9 +161,26 @@ export function ChampionshipCard({
           </p>
           {championship.hostId !== null && (
             <p data-testid="championship-host">
-              {t("championship.host", {
+              {t(`championship.host_${championship.format ?? "knockout"}`, {
                 country: country(championship.hostId),
                 teams: championship.size ?? 0,
+              })}
+            </p>
+          )}
+          {championship.deals && (
+            <p data-testid="championship-signed">
+              {t(`championship.deals.signed_${championship.deals.sponsor?.kind ?? "none"}`, {
+                broadcaster: t(`championship.deals.names.${championship.deals.broadcaster.kind}`, {
+                  region: championship.deals.broadcaster.region
+                    ? t(`championship.deals.regions.${championship.deals.broadcaster.region}`)
+                    : "",
+                }),
+                value: championship.deals.sponsor?.cash ?? 0,
+                country: country(championship.deals.sponsor?.countryId ?? ""),
+                count:
+                  championship.deals.sponsor?.kind === "drama"
+                    ? championship.deliver.drama
+                    : championship.deliver.screen,
               })}
             </p>
           )}
@@ -141,25 +188,76 @@ export function ChampionshipCard({
             <>
               <p>{t("championship.bidsIntro", { count: championship.bids.length })}</p>
               <fieldset className="championship-size" aria-label={t("championship.sizeLabel")}>
-                {championship.sizes.map((entry) => (
-                  <label key={entry.size}>
-                    <input
-                      type="radio"
-                      name="championship-size"
-                      checked={entry.size === size?.size}
-                      disabled={busy}
-                      data-testid={`championship-size-${entry.size}`}
-                      onChange={() => setAsked(entry.size)}
-                    />{" "}
-                    {t("championship.size", { teams: entry.size, price: entry.price })}
-                  </label>
-                ))}
+                {championship.sizes
+                  .filter((entry) => entry.format === "knockout")
+                  .map((entry) => (
+                    <label key={entry.size}>
+                      <input
+                        type="radio"
+                        name="championship-size"
+                        checked={entry.size === size?.size}
+                        disabled={busy}
+                        data-testid={`championship-size-${entry.size}`}
+                        onChange={() => setAsked(entry.size)}
+                      />{" "}
+                      {t("championship.size", { teams: entry.size })}
+                    </label>
+                  ))}
               </fieldset>
+              <fieldset className="championship-size" aria-label={t("championship.startLabel")}>
+                {(["knockout", "groups"] as const).map((format) => {
+                  const offer = offers.find((entry) => entry.format === format);
+                  return (
+                    <label key={format}>
+                      <input
+                        type="radio"
+                        name="championship-start"
+                        checked={size?.format === format}
+                        disabled={busy || !offer}
+                        data-testid={`championship-start-${format}`}
+                        onChange={() => setStart(format)}
+                      />{" "}
+                      {offer
+                        ? t(`championship.start.${format}`, { price: offer.price })
+                        : t("championship.start.tooMany", { teams: wanted })}
+                    </label>
+                  );
+                })}
+              </fieldset>
+              {size?.format === "groups" && (
+                <p className="tournament-bad" data-testid="championship-tired">
+                  {t("championship.groupsNote")}
+                </p>
+              )}
+              <ChampionshipDealsPicker
+                snapshot={snapshot}
+                country={country}
+                busy={busy}
+                at={at}
+                broadcaster={broadcaster}
+                sponsor={sponsor}
+                onBroadcaster={(kind) =>
+                  setDeals({ year: championship.nextYear, broadcaster: kind, sponsor })
+                }
+                onSponsor={(kind) =>
+                  setDeals({ year: championship.nextYear, broadcaster, sponsor: kind })
+                }
+                onAction={onAction}
+              />
+              <h3>{t("championship.deals.host")}</h3>
               <p>{t("championship.purse", { value: championship.purse })}</p>
+              {broadcaster === null && (
+                <p className="flagship-empty">{t("championship.deals.first")}</p>
+              )}
               <ul className="championship-bids" data-testid="championship-bids">
                 {championship.bids.map((bid) => {
-                  const terms = bid.terms.find((entry) => entry.size === size?.size);
+                  const terms = bid.terms.find(
+                    (entry) => entry.size === size?.size && entry.format === size.format,
+                  );
                   if (!terms) return null;
+                  const safe = sponsor === "safe" ? sponsorCash : 0;
+                  const owed = Math.max(0, terms.fund - broadcastCash - safe);
+                  const short = owed > championship.purse;
                   return (
                     <li key={bid.countryId}>
                       <span>
@@ -170,22 +268,49 @@ export function ChampionshipCard({
                           })}
                         </small>
                         <small className="championship-terms">
-                          {t("championship.terms", { bid: terms.bid, fund: terms.fund })}
-                          {terms.blocker === "fund" && <> {t("championship.short")}</>}
+                          {t("championship.terms", { bid: terms.bid, fund: owed })}
+                          {short && <> {t("championship.short")}</>}
                         </small>
                       </span>
-                      {picking === bid.countryId ? (
+                      {picking === bid.countryId && broadcaster !== null && (
+                        <dl className="championship-bill" data-testid="championship-bill">
+                          <dt>{t("championship.deals.bill.cost")}</dt>
+                          <dd>{t("format.money", { value: size?.price ?? 0 })}</dd>
+                          <dt>{t("championship.deals.bill.host")}</dt>
+                          <dd>{t("format.money", { value: -terms.bid })}</dd>
+                          <dt>{t("championship.deals.broadcaster")}</dt>
+                          <dd>{t("format.money", { value: -broadcastCash })}</dd>
+                          {safe > 0 && (
+                            <>
+                              <dt>{t("championship.deals.sponsor")}</dt>
+                              <dd>{t("format.money", { value: -safe })}</dd>
+                            </>
+                          )}
+                          <dt className="is-total">{t("championship.deals.bill.fund")}</dt>
+                          <dd className="is-total">{t("format.money", { value: owed })}</dd>
+                          {sponsor !== null && sponsor !== "safe" && (
+                            <>
+                              <dt>{t("championship.deals.bill.later")}</dt>
+                              <dd>{t("format.money", { value: sponsorCash })}</dd>
+                            </>
+                          )}
+                        </dl>
+                      )}
+                      {picking === bid.countryId && broadcaster !== null ? (
                         <span>
                           <button
                             type="button"
                             className="action-button"
-                            disabled={busy || !championship.canPick}
+                            disabled={busy || !championship.canPick || short}
                             data-testid="championship-pick-confirm"
                             onClick={() => {
                               onAction({
                                 type: "pickHost",
                                 countryId: bid.countryId,
                                 size: terms.size,
+                                format: terms.format,
+                                broadcaster,
+                                sponsor,
                               });
                               setPicking(null);
                             }}
@@ -204,7 +329,7 @@ export function ChampionshipCard({
                         <button
                           type="button"
                           className="action-button"
-                          disabled={busy || !championship.canPick || terms.blocker !== null}
+                          disabled={busy || !championship.canPick || broadcaster === null || short}
                           data-testid="championship-pick"
                           onClick={() => setPicking(bid.countryId)}
                         >

@@ -321,7 +321,9 @@ export function useEventText() {
           : undefined
         : lostFinal
           ? "final"
-          : undefined,
+          : cup.inGroups
+            ? "groups"
+            : undefined,
     };
   };
   const countermoveText = (event: EventRecord) => {
@@ -996,7 +998,8 @@ export function useEventText() {
    * fell in the quarter before (the campaign's first quarter for facts recorded at the start).
    */
   const dateOf = (event: EventRecord) => {
-    const index = Math.max(0, event.quarter - 1);
+    // A card tells the quarter just played; a World Championship is played in the one now open (GDD v1.58).
+    const index = event.facts.championship ? event.quarter : Math.max(0, event.quarter - 1);
     return t("turn.date", {
       quarter: (index % 4) + 1,
       year: snapshot.year - Math.floor(snapshot.quarter / 4) + Math.floor(index / 4),

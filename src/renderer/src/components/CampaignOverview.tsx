@@ -15,7 +15,8 @@ export type Overview =
   | "almanac"
   | "offseason"
   | "retrospective"
-  | "championship";
+  | "championship"
+  | "tournament";
 interface Props {
   view: Exclude<Overview, "growth" | "flagship" | "almanac">;
   snapshot: TurnSnapshot;

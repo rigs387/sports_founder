@@ -10,7 +10,11 @@ export const COLLECT_NEWS = `(async () => {
   for (let tries = 0; tries < 200; tries += 1) {
     const game = document.querySelector('[data-testid="game"]');
     const next = document.querySelector('[data-testid="end-turn"]');
-    if (!next || next.dataset.news === "0") break;
+    // A World Championship under way is played to its result (GDD v1.58); its news follows.
+    const cup = ["tournament-done", "tournament-end", "tournament-final", "tournament-next", "tournament-result"]
+      .map((id) => document.querySelector('[data-testid="' + id + '"]')).find((button) => button && !button.disabled);
+    if (cup && game.dataset.status === "ready") { cup.click(); await sleep(60); continue; }
+    if (!next || (next.dataset.news === "0" && next.dataset.cup !== "true")) break;
     if (game.dataset.status !== "ready") { await sleep(40); continue; }
     const collect = document.querySelector('[data-testid="news-continue"]');
     if (collect) { collect.click(); collected += 1; } else next.click();

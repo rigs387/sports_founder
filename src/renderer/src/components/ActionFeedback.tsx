@@ -16,8 +16,15 @@ export function ActionFeedback() {
         {t("actions.working")}
       </p>
     );
-  // The news page has just said what it paid (GDD v1.51).
-  if (!lastAction || lastAction.type === "collectMoments") return null;
+  // The news page has just said what it paid (GDD v1.51), and a championship is its own screen (v1.58).
+  if (
+    !lastAction ||
+    lastAction.type === "collectMoments" ||
+    lastAction.type === "playChampionship" ||
+    // The offer itself says what they answered.
+    lastAction.type === "askChampionshipDeal"
+  )
+    return null;
   return (
     <p className="action-feedback" role="status">
       {t(`actions.success.${lastAction.type}`, {

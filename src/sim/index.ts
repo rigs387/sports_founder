@@ -3,6 +3,8 @@ export * from "./agreement";
 export * from "./budget";
 export * from "./calendar";
 export * from "./championship-cards";
+export * from "./championship-deals";
+export * from "./championship-play";
 export * from "./countermove-cards";
 export * from "./countermoves";
 export * from "./culture";

@@ -331,6 +331,12 @@ several big stories get a page; one ordinary story is a card beside the map that
 Rivals that rise and fall (v1.57): a rival sport booms or slumps by itself for ten years, at most two at once, for one of ten
 causes that fit it, strongest in one home region. A page at the start and the end, a line at its height. Some rival moves 10% in
 most five-year spans. In a slump one of the player's countries can be gone after for money; the rival then defends it harder.
+The World Championship, played (v1.58): a full-screen event in its own turn, as the offseason opens: a click a round, a headline
+each, the final in three parts, or only the result. With the host the player picks 16, 32 or 64 teams, and a straight
+knockout or groups first (half as much again, and the flagship's players come back tired). Each round one match can go in prime
+time: close or an upset wins fans in both countries, one-sided loses some. Founding costs half as much as before.
+Its deals are signed with the host: a broadcaster (pay channel, a network that picks prime time, a regional network, or the public one: the more
+money, the fewer fans) and a sponsor, whose better money waits for something delivered. Each can be asked for more once.
 
 Elite leagues (v1.56): a place above the ladder (Amateur, Semi-Pro, Minor Pro, Professional). At most eight a
 sport, for rivals too, by share of the country × √(people up to 100 million × income per person), settled each

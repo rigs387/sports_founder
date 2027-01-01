@@ -688,6 +688,8 @@
       "championship-seat-run": {
         "title": "{{country}} go out to {{opponent}}",
         "title_final": "{{country}} fall in the final",
+        "title_groups": "{{country}} go out in the groups",
+        "body_groups": "The home of the top league did not get past the groups of {{name}}. Two of the four teams in every group go on, and {{country}} were not one of them.",
         "body": "The home of the top league went out of {{name}} in round {{round}} of {{rounds}}, beaten by {{opponent}}.",
         "body_final": "The home of the top league reached the final of {{name}} and lost it to {{opponent}}."
       },
@@ -2342,6 +2344,7 @@
     "rivals": "Rival pressure",
     "nextTurn": "Next turn",
     "readNews": "Read the news",
+    "playTournament": "Play the championship",
     "turnAnnounced": "Turn {{turn}}. Fandom Score {{score}}.",
     "bandZero": "No fandom yet",
     "bandTop": "{{lower}}+",
@@ -2819,6 +2822,7 @@
       "slotFree": "Free backing slot",
       "over": "You hold more backings than your PP tier allows. They stay until you drop them or they retire.",
       "price": "Backing a star costs the league {{price, money}}, once.",
+      "tired": "Tired after the World Championship",
       "starSince": "Star since {{seasonNoun}} {{season, number}}",
       "successor": "Backed successor",
       "finalSeason": "Final {{seasonNoun}}",
@@ -3572,10 +3576,69 @@
     },
     "founded": "Founded in {{year}}.",
     "next": "Founded in {{founded}}. The next tournament is played in {{year}}.",
-    "host": "{{country}} will host it, with {{teams}} teams.",
-    "firstBill": "Each tournament is paid for on its own. A full one costs about {{price, money}} today, less what the host's league bids.",
+    "host_knockout": "{{country}} will host it, with {{teams}} teams in a straight knockout.",
+    "host_groups": "{{country}} will host it, with {{teams}} teams in groups of four, then a knockout.",
+    "firstBill": "Each tournament is paid for on its own. One of the usual size costs about {{price, money}} today, less what the host's league bids.",
     "sizeLabel": "How many teams",
-    "size": "{{teams}} teams: {{price, money}}",
+    "size": "{{teams}} teams",
+    "startLabel": "How it starts",
+    "start": {
+      "knockout": "Straight knockout: {{price, money}}",
+      "groups": "Groups of four, then a knockout: {{price, money}}",
+      "tooMany": "Groups of four: not with {{teams}} teams"
+    },
+    "deals": {
+      "broadcaster": "Broadcaster",
+      "sponsor": "Main sponsor",
+      "host": "Host",
+      "first": "Choose a broadcaster first.",
+      "left": "Walked away",
+      "ask": "{{name}}: ask for {{value, money}}. {{chance, number(style: percent)}} they agree, or they walk away",
+      "raised": "They agreed to pay more.",
+      "clash": "The network picks the prime-time matches, so you can't make sure of what this sponsor wants.",
+      "regions": {
+        "africa": "Africa",
+        "asia": "Asia",
+        "europe": "Europe",
+        "north-america": "North America",
+        "oceania": "Oceania",
+        "south-america": "South America"
+      },
+      "names": {
+        "pay": "Pay channel",
+        "network": "The network that decides",
+        "regional": "Regional network: {{region}}",
+        "public": "Public broadcaster",
+        "safe": "Small and safe",
+        "screen": "{{country}} on screen",
+        "drama": "Close matches and upsets"
+      },
+      "gives": {
+        "pay": "Hardcore fans are won in full.",
+        "network": "All fans are won in full.",
+        "regional": "Casual fans won: {{reach, number}}× in {{region}}.",
+        "public": "All fans are won in full, and you pick prime time.",
+        "safe": "No conditions, paid now.",
+        "screen": "Pays after the tournament, if {{country}} play in prime time {{count}} times.",
+        "drama": "Pays after the tournament, if {{count}} prime-time matches are close or upsets."
+      },
+      "costs": {
+        "pay": "Casual fans won: {{share, number(style: percent)}} everywhere.",
+        "network": "It picks the prime-time matches: the biggest countries, close or not. A one-sided one loses {{times, number}}× as many fans.",
+        "regional": "Casual fans won: {{share, number(style: percent)}} everywhere else."
+      },
+      "bill": {
+        "cost": "The tournament",
+        "host": "The host's league",
+        "fund": "The fund pays now",
+        "later": "The sponsor pays afterward, if delivered"
+      },
+      "signed_none": "Shown by: {{broadcaster}}. No main sponsor.",
+      "signed_safe": "Shown by: {{broadcaster}}. The main sponsor has paid {{value, money}}.",
+      "signed_screen": "Shown by: {{broadcaster}}. The main sponsor pays {{value, money}} if {{country}} play in prime time {{count}} times.",
+      "signed_drama": "Shown by: {{broadcaster}}. The main sponsor pays {{value, money}} if {{count}} prime-time matches are close or upsets."
+    },
+    "groupsNote": "With groups every team plays at least three matches, so more fans are won. But your top league's players who are called up come back tired and play below their best for a whole year.",
     "purse": "You have {{value, money}} for it.",
     "terms": "Its league pays {{bid, money}}. The fund pays {{fund, money}}.",
     "short": "The fund is short.",
@@ -3584,7 +3647,7 @@
     "callOffConfirm": "Call it off",
     "bidsIntro_one": "One country has bid to host. Pick it, or the bid stands when the offseason closes.",
     "bidsIntro_other": "{{count}} countries have bid to host. Pick one before the offseason closes.",
-    "bidsNote": "The pick is final. With no pick, the wealthiest bidder hosts the biggest tournament you can pay for. If you can't pay for any, it is called off.",
+    "bidsNote": "All of this is final. With no pick, the wealthiest bidder hosts a straight knockout of the usual size, or a smaller one if that is all you can pay for, on the public broadcaster and with no sponsor. If you can't pay for any, it is called off.",
     "bidsLater": "Countries bid to host in the offseason before each tournament.",
     "pick": "Pick as host",
     "pickConfirm": "Confirm the host",
@@ -3598,13 +3661,15 @@
       "past": "Past tournaments",
       "edition": "{{year}} · hosted by {{host}} · {{count}} teams",
       "champions": "{{country}} are world champions",
-      "final": "{{country}}, seeded {{seed}}, beat {{opponent}} in the final.",
+      "final": "{{country}}, seeded {{seed}}, beat {{opponent}} {{score, number}} to {{against, number}} in the final.",
       "squad": "Led by {{names, list}}.",
       "bracket": "The bracket",
       "draw": "The draw",
       "hostMark": " (host)",
       "rounds": {
+        "groups": "Groups",
         "first": "First round",
+        "thirtyTwo": "Round of 32",
         "sixteen": "Round of 16",
         "quarter": "Quarterfinals",
         "semi": "Semifinals",
@@ -3613,6 +3678,108 @@
     },
     "past": "Past tournaments: {{hosts, list}}.",
     "pastOne": "{{champion}} won in {{country}} ({{year}})"
+  },
+  "tournament": {
+    "title": "{{name}} {{year}}",
+    "where": "{{country}}, {{count}} teams",
+    "stagesLabel": "Rounds",
+    "follow": "Follow the tournament",
+    "onlyResult": "Only the result",
+    "playRound": "Play the round",
+    "toFinal": "To the final",
+    "nextRound": "Next round",
+    "onToFinal": "On to the final",
+    "startFinal": "Start the final",
+    "playOn": "Play on",
+    "showResult": "Show the result",
+    "done": "Read the news",
+    "seeded": "Seeded {{seed}}",
+    "upset": "Upset",
+    "opening": {
+      "title": "{{country}} welcomes the world",
+      "favorites": "{{first}} are the favorites, ahead of {{others, list}}.",
+      "home": "{{country}}, the home of your top league, are seeded {{seed}}.",
+      "homeOut": "{{country}}, the home of your top league, did not make the field.",
+      "groups": "It starts with groups of four. The best two of each go on to the knockout."
+    },
+    "choose": {
+      "intro": "One match goes out in prime time. Which one?",
+      "introGroups": "One group's opening match goes out in prime time. Which one?",
+      "gain": "A close match or an upset: both countries gain {{share, number(style: percent)}} casual fans.",
+      "loss": "A one-sided match: both lose {{share, number(style: percent)}}.",
+      "network": "The network has picked this round's prime-time match.",
+      "none": "No match picked. Nothing is gained or lost.",
+      "chosen": "In prime time: {{a}} against {{b}}.",
+      "alsoInGroup": "Also in the group: {{names, list}}"
+    },
+    "stories": {
+      "favoriteOut": {
+        "title": "{{loser}} are out",
+        "body": "The favorites lost to {{winner}}, seeded {{winnerSeed}}, {{score, number}} to {{against, number}}. The whole bracket is open now."
+      },
+      "upset": {
+        "title": "{{winner}} knock out {{loser}}",
+        "body": "{{winner}}, seeded {{winnerSeed}}, beat the team seeded {{loserSeed}} by {{score, number}} to {{against, number}}."
+      },
+      "groupFavoriteOut": {
+        "title": "{{loser}} go home after the groups",
+        "body": "The favorites did not finish in the top two of their group. The whole bracket is open now."
+      },
+      "groupUpset": {
+        "title": "{{loser}} miss the knockout",
+        "body": "Seeded {{loserSeed}}, they were expected to win their group. They did not finish in the top two."
+      },
+      "calm": {
+        "title": "No big surprises",
+        "body": "No big favorite fell in this round."
+      },
+      "calmGroups": {
+        "title": "The favorites go through",
+        "body": "Every team that was expected to win its group is in the knockout."
+      }
+    },
+    "fate": {
+      "through": "{{country}}, the home of your top league, go on.",
+      "out": "{{country}}, the home of your top league, are out. {{opponent}} beat them {{score, number}} to {{against, number}}.",
+      "outInGroup": "{{country}}, the home of your top league, are out after the groups."
+    },
+    "prime": {
+      "none": "No match was in prime time.",
+      "close": "A close match in prime time. New casual fans: {{fansA, number(notation: compact; maximumFractionDigits: 1)}} in {{a}}, {{fansB, number(notation: compact; maximumFractionDigits: 1)}} in {{b}}.",
+      "upset": "An upset in prime time. New casual fans: {{fansA, number(notation: compact; maximumFractionDigits: 1)}} in {{a}}, {{fansB, number(notation: compact; maximumFractionDigits: 1)}} in {{b}}.",
+      "plain": "In prime time it was neither close nor one-sided. No fans were gained or lost.",
+      "oneSided": "One-sided in prime time, and people switched off. Casual fans: {{fansA, number(notation: compact; maximumFractionDigits: 1)}} in {{a}}, {{fansB, number(notation: compact; maximumFractionDigits: 1)}} in {{b}}."
+    },
+    "sponsor": {
+      "screen": "Main sponsor: {{country}} in prime time, {{done}} of {{count}} so far.",
+      "drama": "Main sponsor: close matches or upsets in prime time, {{done}} of {{count}} so far.",
+      "paid": "The main sponsor pays {{value, money}}.",
+      "unpaid": "The main sponsor did not get what it asked for and pays nothing."
+    },
+    "group": {
+      "team": "Group",
+      "won": "Won",
+      "difference": "+/−",
+      "signed": "{{value, number(signDisplay: exceptZero)}}"
+    },
+    "final": {
+      "title": "The final",
+      "before": "The final is always in prime time.",
+      "level": "All level",
+      "leads": "{{country}} lead",
+      "part1": "A third of the final has been played.",
+      "part2": "Two thirds played. One to go.",
+      "won": "Seeded {{seed}}, they are champions of the world.",
+      "effects": "For the next year {{champion}} win casual fans much faster, and {{host}}, the host, wins more hardcore fans.",
+      "tired_one": "{{names, list}} came back tired and will be below their best for a year.",
+      "tired_other": "{{names, list}} came back tired and will be below their best for a year.",
+      "minute": "Minute {{minute}}",
+      "goal": "{{name}} scores for {{country}}",
+      "goalUnnamed": "{{country}} score",
+      "score": "{{a, number}}–{{b, number}}",
+      "best_one": "{{name}} ({{country}}) has {{count, number}}",
+      "best_other": "{{name}} ({{country}}) has {{count, number}}"
+    }
   },
   "standings": {
     "eyebrow": "Standings",

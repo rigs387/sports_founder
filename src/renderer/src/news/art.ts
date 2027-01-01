@@ -68,12 +68,20 @@ export function artOf(event: EventRecord, snapshot: TurnSnapshot): Art {
   if (stamp) return { kind: "stamp", words: stamp };
   if (facts.season) return seasonArt(facts.season, snapshot);
   const cup = facts.championship;
-  if (cup?.champion && cup.opponentId)
+  if (cup?.champion && cup.opponentId) {
+    const final = snapshot.worldChampionship.tournaments
+      .find((tournament) => tournament.season === cup.season)
+      ?.rounds.at(-1)?.[0];
     return {
       kind: "score",
       sides: [{ countryId }, { countryId: cup.opponentId }],
-      score: null,
+      score: final
+        ? final.a === countryId
+          ? final.score
+          : [final.score[1], final.score[0]]
+        : null,
     };
+  }
   const final = facts.rivalChampion?.final;
   if (facts.rivalChampion && final)
     return {

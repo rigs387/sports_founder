@@ -9,6 +9,9 @@ import {
   setWorldProgram,
 } from "./budget";
 import { offseasonOpen } from "./calendar";
+import { playAndTell } from "./championship-cards";
+import { askMore, dealAskBlocker } from "./championship-deals";
+import { type PlayTo, playBlocker } from "./championship-play";
 import {
   betrayGround,
   nameTrophy,
@@ -50,6 +53,8 @@ import { dialsBlocker, setDials } from "./tracks";
 import {
   type AgreementTerms,
   type AxisId,
+  type BroadcasterKind,
+  type ChampionshipFormat,
   type GameState,
   LEAGUE_ORDERS,
   LEAGUE_TIERS,
@@ -58,6 +63,7 @@ import {
   PLAYER_INDEX,
   PROGRAM_LEVELS,
   type ProgramLevel,
+  type SponsorKind,
   type World,
 } from "./types";
 import { buildVenue, venueBlocker } from "./venue-actions";
@@ -91,6 +97,8 @@ import { buildYouth, youthBlocker } from "./youth";
 //   nameTrophy      name the flagship's newborn trophy, free, while its champion card is open
 //                   (GDD v1.22)
 //   foundChampionship  found and name the World Championship in the offseason, for PP
+//   askChampionshipDeal  ask one of its broadcasters or sponsors for more, once
+//   playChampionship  play the World Championship under way: a round, to the final, or to its end
 //   pickHost        pick the next World Championship's host from the bids, in the offseason
 //   renameTrophy    rename the seat's trophy in the offseason: the old trophy tradition
 //                   ends and its followers' purists turn casual (GDD v1.22)
@@ -130,7 +138,16 @@ export type Action =
   | { type: "renameTrophy"; name: string }
   | { type: "foundChampionship"; name: string }
   /** The next World Championship's host and how many teams it takes (GDD v1.53). */
-  | { type: "pickHost"; countryId: string; size: number }
+  | {
+      type: "pickHost";
+      countryId: string;
+      size: number;
+      format: ChampionshipFormat;
+      broadcaster: BroadcasterKind;
+      sponsor: SponsorKind | null;
+    }
+  | { type: "askChampionshipDeal"; kind: BroadcasterKind | SponsorKind }
+  | { type: "playChampionship"; to: PlayTo; primeTime: number | null }
   | { type: "callOffChampionship" }
   /** The fund's budget (GDD v1.53): who gets a league first, pins, and the world program. */
   | { type: "setLeagueOrder"; order: LeagueOrder }
@@ -327,7 +344,17 @@ export function checkAction(state: GameState, world: World, action: Action): str
     }
   }
   if (action.type === "pickHost") {
-    switch (hostBlocker(state, world, action.countryId, action.size)) {
+    switch (
+      hostBlocker(
+        state,
+        world,
+        action.countryId,
+        action.size,
+        action.format,
+        action.broadcaster,
+        action.sponsor,
+      )
+    ) {
       case "none":
         return "no bids to host the World Championship are on the table";
       case "window":
@@ -338,8 +365,36 @@ export function checkAction(state: GameState, world: World, action: Action): str
         return `"${action.countryId}" did not bid to host`;
       case "size":
         return `a tournament of ${action.size} teams cannot be played`;
+      case "deal":
+        return "that broadcaster or sponsor is not on the table";
+      case "format":
+        return `a tournament of ${action.size} teams cannot start with groups`;
       case "fund":
         return "the federation fund cannot pay its share of the tournament";
+      case null:
+        return null;
+    }
+  }
+  if (action.type === "askChampionshipDeal") {
+    switch (dealAskBlocker(state, action.kind)) {
+      case "none":
+        return "that offer is not on the table";
+      case "asked":
+        return "that offer was already asked for more";
+      case "public":
+        return "the public broadcaster never pays more";
+      case null:
+        return null;
+    }
+  }
+  if (action.type === "playChampionship") {
+    switch (playBlocker(state, action.primeTime)) {
+      case "none":
+        return "no World Championship is being played";
+      case "match":
+        return "there is no such match to put in prime time";
+      case "network":
+        return "the network picks the prime-time match";
       case null:
         return null;
     }
@@ -619,7 +674,19 @@ function applyLegal(state: GameState, world: World, action: Action): GameState {
     case "foundChampionship":
       return foundChampionship(state, world, action.name);
     case "pickHost":
-      return pickHost(state, world, action.countryId, action.size);
+      return pickHost(
+        state,
+        world,
+        action.countryId,
+        action.size,
+        action.format,
+        action.broadcaster,
+        action.sponsor,
+      );
+    case "askChampionshipDeal":
+      return askMore(state, world, action.kind);
+    case "playChampionship":
+      return playAndTell(state, world, action.to, action.primeTime);
     case "callOffChampionship":
       return callOff(state, world);
     case "setLeagueOrder":
@@ -651,9 +718,10 @@ function applyLegal(state: GameState, world: World, action: Action): GameState {
     case "replaceDirector":
       return replaceDirector(state, world, action.countryId, action.candidate);
     case "retire":
+      // A World Championship under way is played to its end first (GDD v1.58).
       // Retiring is the family's last head stepping down (GDD v1.40).
       return {
-        ...stepDown(state),
+        ...stepDown(playAndTell(state, world, "result")),
         outcome: {
           kind: "retired",
           turn: state.turn,

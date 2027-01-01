@@ -614,19 +614,28 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   the offseason before each tournament; `pickHost` is final, and `settleHost` gives an
   unpicked one to the wealthiest bidder before `closeOffseason`. The UI is
   `src/renderer/src/championship/ChampionshipCard.tsx`, on the offseason screen only.
-- The tournament (GDD v1.37) is `playTournament`, called by `updateChampionship` in the turn
-  the due season ends: the strongest `fieldSizes` national teams with the host as a guest,
-  seeded, single elimination on the championship's own stream, the whole bracket kept in
-  `tournaments`. Its effects are `WorldChampionshipState.lifts` (per country, expiring by
-  quarter, read through `championshipFactors` in `quarter.ts`), the host league's cash and a
-  flopped top seed's casual loss (whole fans only). Cards come from the `championshipPlayed`
-  landmark (`src/sim/championship-cards.ts`, trigger `championship`, event facts
-  `championship`) and take no slot. A world title counts for the Hall
-  (`InducteeFacts.worldTitles`, read from the champion's recorded squad). The page is
-  `src/renderer/src/championship/ChampionshipScreen.tsx`: a nav tab once founded, opened by
-  `App.tsx` when a tournament has just been played, before the offseason screen. Bots hold
-  the founding price back (`championshipReserve` in `src/runner/policy.ts`) until they found
-  it; every run prints a World Championship line.
+- The tournament (GDD v1.37, v1.58, build plan 2.50) is `src/sim/championship-play.ts`. `updateChampionship` opens it
+  (`openChampionship`, `WorldChampionshipState.live`: the draw and the teams' strengths) as the offseason after the
+  due season opens; the `playChampionship` action (`to`: round, final, result; `primeTime`: an index into `nextMatches`) plays it
+  on, and `endTurn` plays what is left first. Results come from the championship's own stream, never from the pick or
+  the clicks (a test). `pickHost` takes a `size` and a `format` (`knockout`, or `groups` for `groups.sizes`: × `groups.bill`, and
+  `tiredPlayers` play the next flagship season at `groups.tiredForm`, read in `stepFlagshipQuarter`). Saving, bids and a host nobody
+  picked go by `usualSize`. A match has a score and a `kind`; prime time changes casual fans at once (`primeTime`); the
+  final's three parts are `ChampionshipTournament.final`. `conclude` puts it in `tournaments` with its effects:
+  `lifts` (per country by matches played, expiring by quarter, read through `championshipFactors` in `quarter.ts`), the host
+  league's cash and a flopped top seed's casual loss (whole fans only). `playAndTell`
+  (`championship-cards.ts`) offers its cards at once (trigger `championship`, no slot). A world title counts for the Hall
+  (`InducteeFacts.worldTitles`, read from the champion's recorded squad). On screen
+  `src/renderer/src/championship/TournamentScreen.tsx` (stories in `tournament.ts`, pure) opens over the map whenever `live` is
+  set, and Next Turn waits for it (`data-cup`); `ChampionshipScreen.tsx` is the record of past ones. Bots hold
+  the founding price back (`championshipReserve` in `src/runner/policy.ts`) until they found it, and play it in
+  `playTournament`; every run prints a World Championship line. Smoke: `src/main/tournament-smoke.ts`
+  (`SF_SMOKE_ONLY=championship`).
+- The championship's deals (GDD v1.58) are `src/sim/championship-deals.ts`, config `worldChampionship.deals`:
+  `WorldChampionshipState.offers` arrive with the bids (and leave with them), `askChampionshipDeal` asks one for more, `pickHost`
+  names a `broadcaster` and a `sponsor` (or null), and `deals` is copied onto the draw. `casualReach` scales casual lifts and prime-time
+  gains, `lossReach` the network's losses, `networkPick` its choice (then the player's pick is refused); `sponsorOwes` pays at the
+  end. Without offers, or a host nobody picked, it is the public broadcaster and no sponsor. The UI is `ChampionshipDealsPicker.tsx`.
 - Talent pull (GDD v1.37) is `src/sim/talent.ts`. An opening is an active seat club whose leader
   retired last season and whose young replacement has not played (`openings`, offseason only).
   `pullTalent` runs in `endTurn` before `closeOffseason`: by chance, up to
@@ -895,7 +904,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   decisions with their content-defined free, no-effect default before simulating quarters.
   New cards are offered after the turn from real audience, league and rival facts. Choices and
   collections go through `applyAction`; temporary effects are local and expire by quarter.
-- Save format 41 (GDD v1.57: `GameState.swings` and `Reversal.pace`; 40 was GDD v1.56) has no migrations: while only the designer plays, always
+- Save format 42 (GDD v1.58: the played championship; 41 was GDD v1.57, 40 was GDD v1.56) has no migrations: while only the designer plays, always
   from a new save, older saves are refused. History: format 39 (GDD v1.53, the budget); format 38; format 37 (GDD v1.45, tech plan 2.36 step 3: the six new rivals) has no migration, and
   the chain from formats 1–36 was removed with its tests: a world of eight rivals cannot be read
   into a campaign begun with two, so every older save is refused with the usual "no migration"

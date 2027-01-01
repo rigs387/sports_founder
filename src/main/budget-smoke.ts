@@ -100,11 +100,31 @@ export async function verifyBudget(
     await screenshot("75d-championship-call-off.png");
     await click(`${cup} [data-testid="championship-call-off-review"] .flagship-back`);
     await wait(`!!document.querySelector('${cup} [data-testid="championship-pick"]')`);
+    // The deals come before the host (GDD v1.58).
+    if (await exists(`${cup} [data-testid="championship-pick"]:not([disabled])`))
+      throw new Error("A host must wait for a broadcaster");
+    await click(`${cup} [data-testid="championship-broadcasters"] .championship-deal`);
+    await wait(`!!document.querySelector('${cup} [data-testid="championship-ask-broadcaster"]')`);
+    await click(`${cup} [data-testid="championship-deal-screen"]`);
+    await show(`${cup} [data-testid="championship-broadcasters"]`);
+    await textOf(cup);
+    await screenshot("75g-championship-deals.png");
+    await click(`${cup} [data-testid="championship-ask-broadcaster"]`);
+    await wait(`!document.querySelector('${cup} [data-testid="championship-ask-broadcaster"]')`);
+    await screenshot("75h-championship-asked.png");
+    await click(`${cup} [data-testid="championship-deal-public"]`);
+    await wait(
+      `!!document.querySelector('${cup} [data-testid="championship-pick"]:not([disabled])')`,
+    );
     await click(`${cup} [data-testid="championship-pick"]:not([disabled])`);
     await wait(`!!document.querySelector('${cup} [data-testid="championship-pick-confirm"]')`);
+    await textOf(`${cup} [data-testid="championship-bill"]`);
+    await show(`${cup} [data-testid="championship-bill"]`, "center");
+    await screenshot("75i-championship-bill.png");
     await click(`${cup} [data-testid="championship-pick-confirm"]`);
     await wait(`!!document.querySelector('${cup} [data-testid="championship-host"]')`);
     const host = await textOf(`${cup} [data-testid="championship-host"]`);
+    await textOf(`${cup} [data-testid="championship-signed"]`);
     if (!/16 teams/.test(host)) throw new Error(`The host line must name the size: ${host}`);
 
     win.setContentSize(390, 844);

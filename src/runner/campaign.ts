@@ -372,7 +372,6 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
         federation.waiting[turn] = waiting;
         federation.carried[turn] = current.countries.filter((_, i) => isCarried(i)).length;
       }
-      federation.championship += current.federation.last.championship;
     }
     if (FUND_CHECKPOINTS.includes(turn)) federation.balances[turn] = current.federation.cash;
     for (const event of current.events.pending) {
@@ -571,6 +570,8 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
       ...(plan.forkSides ? { forkSides: plan.forkSides } : {}),
     });
     actions.push(...step.actions);
+    // A World Championship is played by the player, before End Turn (GDD v1.58).
+    federation.championship += step.state.federation.last.championship;
     const tally = (key: string) => {
       eventAnswers[key] = (eventAnswers[key] ?? 0) + 1;
     };

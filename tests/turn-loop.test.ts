@@ -162,6 +162,8 @@ describe("state stays valid", () => {
       config.dynamics.player.casualDecayRate = 0;
       // A World Championship flop is casual churn too (GDD v1.37).
       config.worldChampionship.flopCasualLoss = 0;
+      // So is a one-sided match in prime time (GDD v1.58).
+      config.worldChampionship.primeTime.loss = 0;
       // So are one called off (GDD v1.53) and a Near-Collapse flagship's ripple (GDD v1.27).
       config.worldChampionship.callOffCasualLoss = 0;
       config.flagship.broadcast.rippleShare = 0;

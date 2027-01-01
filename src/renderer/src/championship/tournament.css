@@ -1,0 +1,259 @@
+/* A World Championship as it is played (GDD v1.58): one screen, its bar and buttons always in sight. */
+.tournament-screen {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  overflow: hidden;
+  background: #f3f7ff;
+}
+.tournament-screen > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 10px 26px;
+  color: #fff;
+  background: #163c5e;
+  border-bottom: 4px solid #d8b23a;
+}
+.tournament-screen > header h1 {
+  margin: 0;
+  color: #fff;
+  text-shadow: none;
+  text-transform: none;
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+.tournament-screen > header span {
+  color: #d3e4f8;
+  font-size: 14px;
+}
+.tournament-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 26px 0;
+  list-style: none;
+}
+.tournament-stages li {
+  padding: 3px 10px;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  border-bottom: 3px solid var(--line);
+}
+.tournament-stages .is-past {
+  border-color: var(--accent);
+}
+.tournament-stages .is-now {
+  color: var(--ink);
+  border-color: #d8b23a;
+}
+.tournament-sponsor {
+  grid-row: 3;
+  margin: 0;
+  padding: 8px 26px 0;
+  color: #7a4f00;
+  font-weight: 700;
+}
+.tournament-screen > footer {
+  grid-row: 5;
+}
+.tournament-body {
+  grid-row: 4;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-content: start;
+  gap: 24px;
+  padding: 14px 26px 18px;
+  overflow: auto;
+}
+.tournament-body h2 {
+  margin: 0 0 6px;
+  font-size: 29px;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+.tournament-body p {
+  margin: 0 0 10px;
+}
+.tournament-good {
+  color: #14665a;
+  font-weight: 700;
+}
+.tournament-bad {
+  color: #a1392d;
+  font-weight: 700;
+}
+.tournament-screen > footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 26px;
+  background: #fff;
+  border-top: 1px solid var(--line);
+}
+.tournament-screen > footer .action-button {
+  min-width: 190px;
+}
+.tournament-seeds,
+.tournament-matches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  align-content: start;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tournament-matches:has(.tournament-group) {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+.tournament-seeds li {
+  font-size: 14px;
+}
+.tournament-seeds small,
+.tournament-match small {
+  display: inline-block;
+  min-width: 20px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.tournament-match {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+}
+button.tournament-match {
+  cursor: pointer;
+}
+button.tournament-match:hover {
+  border-color: var(--accent);
+}
+.tournament-match[aria-pressed="true"],
+.tournament-match.is-prime {
+  background: #fff5e0;
+  border-color: #c9962c;
+}
+.tournament-match[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px #c9962c;
+}
+.tournament-match > span {
+  display: flex;
+  gap: 4px;
+  align-items: baseline;
+}
+.tournament-match i {
+  flex: 1;
+  min-width: 0;
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+.tournament-match em {
+  display: block;
+  color: #14665a;
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 700;
+}
+button.tournament-match em {
+  color: var(--muted);
+  font-weight: 400;
+}
+.tournament-screen .won,
+.championship-screen .won {
+  font-weight: 800;
+}
+.tournament-screen .lost,
+.championship-screen .lost {
+  color: var(--muted);
+}
+.is-home i,
+.tournament-group .is-home th,
+.tournament-seeds .is-home {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.tournament-group {
+  width: 100%;
+  font-size: 13.5px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 8px;
+}
+.tournament-group :is(th, td) {
+  padding: 3px 9px;
+  text-align: right;
+}
+.tournament-group th:first-child {
+  text-align: left;
+  font-weight: inherit;
+}
+.tournament-group thead {
+  color: var(--muted);
+  font-size: 12px;
+}
+.tournament-score {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 10px 0 12px;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(105deg, var(--a) 50%, var(--b) 50.2%);
+  border-radius: 10px;
+}
+.tournament-score > div {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 14px 10px;
+  text-align: center;
+}
+.tournament-score b {
+  font-size: 58px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.tournament-goals {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tournament-goals li {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid #dfe8f4;
+}
+.tournament-goals span > span {
+  display: block;
+}
+.tournament-squad h3 {
+  margin: 0 0 2px;
+}
+@media (max-width: 850px) {
+  .tournament-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 16px;
+  }
+  .tournament-stages {
+    padding-inline: 16px;
+  }
+}

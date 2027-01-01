@@ -139,6 +139,8 @@ export const championshipFactsSchema = z.strictObject({
   rounds: z.int().positive(),
   opponentId: z.string().min(1).nullable(),
   champion: z.boolean(),
+  /** Went out in the groups (GDD v1.58): there is no single opponent to name. */
+  inGroups: z.boolean(),
 });
 
 /** The tradition a tradition card tells (GDD v1.22): its id and type, as recorded. */

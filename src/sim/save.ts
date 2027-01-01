@@ -42,7 +42,7 @@ import { MAX_SEED } from "./rng";
 import { type GameState, LEAGUE_ORDERS, MIN_WAGES, PROGRAM_LEVELS, type World } from "./types";
 
 /** Bump when the save shape changes, and add a migration from the previous version. */
-export const SAVE_FORMAT_VERSION = 41;
+export const SAVE_FORMAT_VERSION = 42;
 
 export class SaveError extends Error {
   override name = "SaveError";
@@ -857,6 +857,58 @@ const rivalStarSchema = z.strictObject({
   leftYear: z.int().nullable(),
 });
 
+const matchScoreSchema = z.tuple([z.int().min(0), z.int().min(0)]);
+const championshipMatchSchema = z.strictObject({
+  a: z.string().min(1),
+  b: z.string().min(1),
+  winner: z.string().min(1),
+  score: matchScoreSchema,
+  kind: z.enum(["upset", "close", "plain", "oneSided"]),
+  primeTime: z.tuple([z.int(), z.int()]).nullable(),
+});
+const championshipScorerSchema = z
+  .strictObject({ name: z.string().min(1), scores: z.int().min(1) })
+  .nullable();
+const broadcasterSchema = z.enum(["pay", "network", "regional", "public"]);
+const sponsorSchema = z.enum(["safe", "screen", "drama"]);
+const askedSchema = z.enum(["raised", "left"]).nullable();
+const championshipDealsSchema = z.strictObject({
+  broadcaster: z.strictObject({
+    kind: broadcasterSchema,
+    region: z.string().min(1).nullable(),
+    cash: z.number().min(0),
+  }),
+  sponsor: z
+    .strictObject({
+      kind: sponsorSchema,
+      countryId: z.string().min(1).nullable(),
+      cash: z.number().min(0),
+    })
+    .nullable(),
+});
+const championshipDrawSchema = z.strictObject({
+  deals: championshipDealsSchema,
+  season: z.int().min(1),
+  year: z.int(),
+  hostId: z.string().min(1),
+  format: z.enum(["knockout", "groups"]),
+  teams: z.array(
+    z.strictObject({
+      countryId: z.string().min(1),
+      seed: z.int().min(1),
+      players: z.array(z.strictObject({ playerId: z.int().min(1), name: z.string().min(1) })),
+    }),
+  ),
+  groups: z.array(
+    z.strictObject({
+      teams: z.array(z.string().min(1)).length(4),
+      matches: z.array(championshipMatchSchema),
+      through: z.array(z.string().min(1)),
+    }),
+  ),
+  rounds: z.array(z.array(championshipMatchSchema)),
+});
+
 const gameStateSchema = z.strictObject({
   seed: z.int().min(0).max(MAX_SEED),
   rng: z.array(z.number()).min(1),
@@ -1123,27 +1175,36 @@ const gameStateSchema = z.strictObject({
     bids: z.array(z.strictObject({ countryId: z.string().min(1), cash: z.number().min(0) })),
     hostId: z.string().min(1).nullable(),
     size: z.int().min(2).nullable(),
+    format: z.enum(["knockout", "groups"]).nullable(),
+    offers: z
+      .strictObject({
+        broadcasters: z.array(z.strictObject({ kind: broadcasterSchema, asked: askedSchema })),
+        region: z.string().min(1),
+        sponsors: z.array(z.strictObject({ kind: sponsorSchema, asked: askedSchema })),
+        sponsorCountryId: z.string().min(1),
+      })
+      .nullable(),
+    deals: championshipDealsSchema.nullable(),
+    live: z
+      .strictObject({ draw: championshipDrawSchema, strengths: z.array(z.number()) })
+      .nullable(),
     tournaments: z.array(
-      z.strictObject({
-        season: z.int().min(1),
-        year: z.int(),
-        hostId: z.string().min(1),
-        teams: z.array(
-          z.strictObject({
-            countryId: z.string().min(1),
-            seed: z.int().min(1),
-            players: z.array(z.strictObject({ playerId: z.int().min(1), name: z.string().min(1) })),
-          }),
-        ),
-        rounds: z.array(
-          z.array(
+      championshipDrawSchema.extend({
+        final: z.strictObject({
+          parts: z.array(
             z.strictObject({
-              a: z.string().min(1),
-              b: z.string().min(1),
-              winner: z.string().min(1),
+              score: matchScoreSchema,
+              leaders: z.tuple([championshipScorerSchema, championshipScorerSchema]),
             }),
           ),
-        ),
+          goals: z.array(
+            z.strictObject({
+              side: z.union([z.literal(0), z.literal(1)]),
+              minute: z.int().min(1),
+              name: z.string().min(1).nullable(),
+            }),
+          ),
+        }),
         championId: z.string().min(1),
       }),
     ),

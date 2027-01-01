@@ -18,6 +18,7 @@ import {
   amendedThisYear,
   applyAction,
   awaitsLeague,
+  type BroadcasterKind,
   backingPrice,
   bailoutTerms,
   carried,
@@ -39,6 +40,7 @@ import {
   leagueReserve,
   leverMultipliers,
   nationalTeams,
+  nextMatches,
   offseasonOpen,
   PLAYER_INDEX,
   promotionTerms,
@@ -540,6 +542,7 @@ const BOT_CHAMPIONSHIP_NAME = "World Championship";
  */
 function runChampionship(step: BotStep, world: World): void {
   if (!offseasonOpen(step.state)) return;
+  playTournament(step, world);
   attempt(step, world, { type: "foundChampionship", name: BOT_CHAMPIONSHIP_NAME });
   const { bids, hostId } = step.state.worldChampionship;
   if (hostId !== null || bids.length === 0) return;
@@ -552,10 +555,46 @@ function runChampionship(step: BotStep, world: World): void {
     .map((bid) => bid.countryId)
     .sort((a, b) => room(b) - room(a) || a.localeCompare(b))[0];
   if (!pick) return;
-  // The largest tournament the fund can pay for (GDD v1.53); with none, the settling rules decide.
-  const { sizes } = championshipSnapshot(step.state, world);
-  for (const { size } of sizes)
-    if (attempt(step, world, { type: "pickHost", countryId: pick, size })) return;
+  // The largest knockout up to the usual size the fund can pay for (GDD v1.53); with none, the
+  // settling rules decide.
+  // Short of money it sells to whoever pays most; else it keeps every fan. The drama sponsor is the
+  // best bet for a bot that picks close teams for prime time.
+  const { sizes, usualSize, offers, purse } = championshipSnapshot(step.state, world);
+  const shown = offers.filter((offer) => offer.slot === "broadcaster");
+  const best = [...shown].sort((a, b) => (b.cash[0] ?? 0) - (a.cash[0] ?? 0))[0];
+  for (const { size, format, price } of sizes) {
+    if (size > usualSize || format !== "knockout") continue;
+    const broadcaster = (purse < 2 * price ? best?.kind : "public") as BroadcasterKind;
+    const sponsor = broadcaster === "network" ? "safe" : "drama";
+    const action = { type: "pickHost", countryId: pick, size, format, broadcaster, sponsor };
+    if (attempt(step, world, action as Action)) return;
+  }
+}
+
+/**
+ * Plays a World Championship under way (GDD v1.58), each round with the match in prime time that
+ * has the most casual fans among those between teams seeded close together.
+ */
+function playTournament(step: BotStep, world: World): void {
+  for (;;) {
+    const live = step.state.worldChampionship.live;
+    if (!live) return;
+    const { teams, deals } = live.draw;
+    const network = deals.broadcaster.kind === "network";
+    const seed = (id: string) => teams.find((team) => team.countryId === id)?.seed ?? 0;
+    const casual = (id: string) =>
+      step.state.countries[indexOf(world, id)]?.fans[PLAYER_INDEX]?.casual ?? 0;
+    const near = (a: string, b: string) => Math.abs(seed(a) - seed(b)) <= teams.length / 4;
+    const best = nextMatches(live.draw)
+      .map(([a, b], index) => ({ index, near: near(a, b), casual: casual(a) + casual(b) }))
+      .sort((x, y) => Number(y.near) - Number(x.near) || y.casual - x.casual)[0];
+    const action = {
+      type: "playChampionship",
+      to: "round",
+      primeTime: network ? null : (best?.index ?? null),
+    };
+    if (!attempt(step, world, action as Action)) return;
+  }
 }
 
 /**

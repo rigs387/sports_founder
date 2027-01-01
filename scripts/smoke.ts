@@ -121,6 +121,7 @@ const MID_GAME_TURN = 40;
   writeFileSync(join(outDir, "grouped.sfsave"), serializeSave(stageGrouped(chosen, world)));
   writeFileSync(join(outDir, "budget.sfsave"), serializeSave(stageBudget(chosen, world)));
   writeFileSync(join(outDir, "swings.sfsave"), serializeSave(stageSwings(chosen, world)));
+  writeFileSync(join(outDir, "championship.sfsave"), serializeSave(stageTournament(chosen, world)));
   writeFileSync(join(outDir, "elite.sfsave"), serializeSave(stageElite(chosen, world)));
   writeFileSync(join(outDir, "stories.sfsave"), serializeSave(stageStories(chosen, world)));
   writeFileSync(
@@ -305,6 +306,30 @@ function stageElite(late: GameState, world: World): GameState {
       ],
     },
   };
+}
+
+/** The turn before a World Championship of 32 teams that starts with groups (GDD v1.58). */
+function stageTournament(late: GameState, world: World): GameState {
+  let state = late;
+  for (let turn = 0; turn < 40; turn += 1) {
+    const ready = runBot("builder", state, world).state;
+    const next = endTurn(ready, world);
+    if (next.worldChampionship.live)
+      return {
+        ...ready,
+        worldChampionship: {
+          ...ready.worldChampionship,
+          size: 32,
+          format: "groups" as const,
+          deals: {
+            broadcaster: { kind: "public" as const, region: null, cash: 0 },
+            sponsor: { kind: "drama" as const, countryId: null, cash: 200_000 },
+          },
+        },
+      };
+    state = next;
+  }
+  throw new Error("No World Championship to stage");
 }
 
 /**

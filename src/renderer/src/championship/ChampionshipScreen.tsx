@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
-import type { TurnSnapshot } from "../../../sim";
+import type { ChampionshipTournament, TurnSnapshot } from "../../../sim";
 import "../almanac/almanac.css";
 import "./championship.css";
+import "./tournament.css";
+import { GroupTable, MatchCard } from "./TournamentScreen";
+import { roundName, scoreOf } from "./tournament";
 
 interface Props {
   snapshot: TurnSnapshot;
@@ -14,9 +17,9 @@ interface Props {
   onCountry: (id: string) => void;
 }
 
-// The World Championship's own page (GDD v1.37): it opens itself when a tournament has been
-// played, as the offseason does, and tells it in order: the champion, the bracket round by round,
-// then the draw. Every past tournament is kept and can be opened again.
+// The World Championship's record (GDD v1.37): a past tournament in order, the champion, the groups,
+// the bracket round by round with its scores (GDD v1.58), then the draw. A tournament under way has
+// its own screen, `TournamentScreen`.
 export function ChampionshipScreen({ snapshot, names, active, onContinue, onCountry }: Props) {
   const { t } = useTranslation();
   const championship = snapshot.worldChampionship;
@@ -103,6 +106,8 @@ export function ChampionshipScreen({ snapshot, names, active, onContinue, onCoun
             </h2>
             <p>
               {t("championship.page.final", {
+                score: final ? scoreOf(final)[0] : 0,
+                against: final ? scoreOf(final)[1] : 0,
                 country: country(tournament.championId),
                 opponent: country(runnerUp),
                 seed: seedOf(tournament.championId),
@@ -114,22 +119,28 @@ export function ChampionshipScreen({ snapshot, names, active, onContinue, onCoun
               </p>
             )}
           </div>
+          {tournament.groups.length > 0 && (
+            <div className="almanac-card">
+              <h2>{t("championship.page.rounds.groups")}</h2>
+              <div className="tournament-matches" data-testid="championship-groups">
+                {tournament.groups.map((group) => (
+                  <GroupTable key={group.teams[0]} group={group} country={country} />
+                ))}
+              </div>
+            </div>
+          )}
           <div className="almanac-card">
             <h2>{t("championship.page.bracket")}</h2>
             <div className="championship-bracket" data-testid="championship-bracket">
               {tournament.rounds.map((round, index) => (
                 // A tournament's rounds never change: the index is the round.
                 // biome-ignore lint/suspicious/noArrayIndexKey: rounds are fixed and ordered
-                <section key={index} aria-label={t(roundKey(round.length))}>
-                  <h3>{t(roundKey(round.length))}</h3>
+                <section key={index} aria-label={t(roundKey(round.length, tournament))}>
+                  <h3>{t(roundKey(round.length, tournament))}</h3>
                   <ul>
                     {round.map((match) => (
                       <li key={`${match.a}-${match.b}`}>
-                        {[match.a, match.b].map((id) => (
-                          <span key={id} className={id === match.winner ? "won" : "lost"}>
-                            <small>{seedOf(id)}</small> {country(id)}
-                          </span>
-                        ))}
+                        <MatchCard match={match} draw={tournament} country={country} />
                       </li>
                     ))}
                   </ul>
@@ -165,9 +176,5 @@ export function ChampionshipScreen({ snapshot, names, active, onContinue, onCoun
 }
 
 /** A round's name by how many matches it has. */
-function roundKey(matches: number): string {
-  if (matches === 1) return "championship.page.rounds.final";
-  if (matches === 2) return "championship.page.rounds.semi";
-  if (matches === 4) return "championship.page.rounds.quarter";
-  return matches === 8 ? "championship.page.rounds.sixteen" : "championship.page.rounds.first";
-}
+const roundKey = (matches: number, { groups, teams }: ChampionshipTournament) =>
+  `championship.page.rounds.${roundName(matches, groups.length > 0 ? 0 : teams.length)}`;

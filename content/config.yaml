@@ -1464,17 +1464,51 @@ nationalTeams:
 # not yet remeasured in fund money.
 worldChampionship:
   foundingTeams: 16
-  foundingQuarters: 6
+  foundingQuarters: 3
   everySeasons: 4
   bids: { min: 3, max: 4 }
   bidWealthBase: 2
-  # The tournament plays in the turn its season ends. Field: the strongest 32 national teams if
-  # 32 can be fielded, else 16 (fewer only if leagues have folded); the host always enters.
-  # Seeded by strength, single elimination. A strength gap of upsetScale is 10:1 odds (a gap of
+  # The tournament opens with the offseason after its season (GDD v1.58) and is played in it, a round
+  # at a time. Field: 16, 32 or 64 of the strongest national teams, picked with the host (fewer only if
+  # leagues have folded); the host always enters. usualSize is what the fund saves for, bids are
+  # judged on and a host nobody picked gets. Seeded by strength: single elimination, or for
+  # groups.sizes, groups of four first: groups.bill times the price, and the flagship's players
+  # who went play the next season at tiredForm of their star strength and scoring. A strength gap of upsetScale is 10:1 odds (a gap of
   # 10, a tier of league, is about 87%); the host plays hostBonus stronger. Measured on one
   # campaign with 200 teams (2026-10-12): at 25 the late champions were seeds 18, 21 and 25 and
   # every tournament had an underdog in the last four; at 12 top-three seeds won five of nine.
-  fieldSizes: [16, 32]
+  fieldSizes: [16, 32, 64]
+  usualSize: 32
+  groups: { sizes: [16, 32], bill: 1.5, tiredForm: 0.5 }
+  # Scores: a strength gap counts as scoreEdge times a flagship rating gap. Prime time: a close
+  # match (close.margin or less, the loser on close.loser or more) or an upset (won from upsetSeedShare of the field
+  # below) wins gain of casual fans in both countries; one won by oneSided or more loses them loss.
+  # Of two even teams about half the matches win fans and a third lose them; the first to last seed
+  # is nearer even. Stricter than the flagship's close final, which two matches in three would meet.
+  scoreEdge: 1.8
+  primeTime:
+    upsetSeedShare: 0.25
+    close:
+      low: { margin: 1, loser: 1 }
+      medium: { margin: 3, loser: 0 }
+      high: { margin: 6, loser: 0 }
+    oneSided: { low: 2, medium: 6, high: 10 }
+    gain: 0.04
+    loss: 0.05
+  final: { leaderShare: 0.45, minutes: 60 }
+  # Deals signed with the host: shares of the tournament's full price. The pay channel carries half the
+  # casual gains, a regional network twice as many on one continent and half elsewhere; the network
+  # picks the prime-time matches, and a one-sided one loses networkLoss times as many fans (without that
+  # it kept as many fans as the public broadcaster, for three times the money: measured, 80 tournaments).
+  # Played well, screen is delivered in about 60% of tournaments, drama in just under 80%. screen and drama sponsors pay only after the tournament, once
+  # that many prime-time matches had their country, or were close or upsets. Any but the public
+  # broadcaster can be asked once for raise more: chance says yes, else the offer is gone.
+  deals:
+    shares: { pay: 0.4, network: 0.3, regional: 0.2, public: 0.1, safe: 0.05, screen: 0.125, drama: 0.1 }
+    reach: { pay: 0.5, region: 2, elsewhere: 0.5 }
+    networkLoss: 2
+    deliver: { screen: 2, drama: 3 }
+    ask: { raise: 0.25, chance: 0.6 }
   # The bill (GDD v1.53): billQuarters of the running costs of the leagues that enter. Bidders
   # offer up to incomeQuarters of their income (a roll from minRoll to 1 of it), covering at least
   # minShare of the full-size price and never more than maxShare. Calling it off costs
@@ -1485,19 +1519,19 @@ worldChampionship:
   upsetScale: 12
   hostBonus: 5
   # Effects last liftQuarters. Casual conversion in a team's country × (1 + casualPerRound per
-  # round played): 1.03 for a first-round exit, 1.15 + championBonus for the champion of 32
-  # (about the rivals' own championships, which lift 12% everywhere). An underdog (seeded in the
+  # match played): 1.12 for a first-round exit, 1.6 + championBonus for the champion of 32. Four
+  # times the sizes before GDD v1.58, when switching every effect off changed nothing. An underdog (seeded in the
   # bottom half, reaching the last four) gets underdog.bonus more. The host converts hardcore
   # fans × hostHardcore and its league gains hostCashQuarters of its running cost. A top seed out
-  # in the first round loses flopCasualLoss of the sport's casual fans at home, at once.
+  # in the first round, or in the groups, loses flopCasualLoss of the sport's casual fans at home, at once.
   liftQuarters: 4
-  casualPerRound: 0.03
-  championBonus: 0.06
-  hostHardcore: 1.4
+  casualPerRound: 0.12
+  championBonus: 0.24
+  hostHardcore: 2.6
   hostCashQuarters: 8
-  underdog: { seedShare: 0.5, bonus: 0.15 }
+  underdog: { seedShare: 0.5, bonus: 0.6 }
   topSeeds: 4
-  flopCasualLoss: 0.05
+  flopCasualLoss: 0.2
 
 # Legacy goals (GDD v1.38): long targets, listed from the start and earned at any time; met once,
 # met for good; no reward but a headline and a line in the Almanac. The list itself is fixed in

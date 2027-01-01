@@ -155,6 +155,11 @@ function StarCard({
           ) : (
             <small className="tag">{t("flagship.stars.successor")}</small>
           )}
+          {snapshot.worldChampionship.tired.includes(star.name) && (
+            <small className="tag final" data-testid="flagship-star-tired">
+              {t("flagship.stars.tired")}
+            </small>
+          )}
           {star.finalSeason && (
             <small className="tag final" data-testid="flagship-star-final">
               {t("flagship.stars.finalSeason", nouns)}

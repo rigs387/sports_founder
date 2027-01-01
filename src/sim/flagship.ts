@@ -8,6 +8,7 @@ import {
   seasonStopped,
   yearOfQuarter,
 } from "./calendar";
+import { tiredPlayers } from "./championship-play";
 import { clubGround, ethosFactor, traditionWeights, weighs } from "./culture";
 import { type DealsSnapshot, dealsSnapshot, exclusiveTv, lapseOffers, newDeals } from "./deals";
 import { exhibitionsNow } from "./directors";
@@ -1228,7 +1229,7 @@ export function scoringRate(
   return clamp(rate, match.minRate, match.maxRate);
 }
 
-function rollScore(rng: Rng, rate: number, chances: number): number {
+export function rollScore(rng: Rng, rate: number, chances: number): number {
   let score = 0;
   for (let i = 0; i < chances; i += 1) if (nextFloat(rng) < rate) score += 1;
   return score;
@@ -1563,6 +1564,7 @@ export function stepFlagshipQuarter(
     | "agreement"
     | "reversals"
     | "lifeStories"
+    | "worldChampionship"
     | "quarter"
   >,
   countries: CountryState[],
@@ -1588,13 +1590,21 @@ export function stepFlagshipQuarter(
   // Stars sent abroad to answer a reversal (GDD v1.49): their clubs play the season without them.
   const away = new Set(playersAway(state, world, flagship.season));
   const isAway = (clubId: number) => away.has(leadingPlayer(flagship, clubId)?.id ?? 0);
+  // Players back tired from a World Championship's groups (GDD v1.58) give a share of their best.
+  const tired = new Set(tiredPlayers(state, flagship.season));
+  const form = (playerId: number | undefined) =>
+    tired.has(playerId ?? 0) ? world.config.worldChampionship.groups.tiredForm : 1;
   // Matches see each club's rating plus its star's strength; the stored rating never changes.
   const playingAs = new Map(
     [...clubs.values()].map((club) => [
       club.id,
       {
         ...club,
-        rating: club.rating + (isAway(club.id) ? 0 : starStrength(flagship, club.id, world)),
+        rating:
+          club.rating +
+          (isAway(club.id)
+            ? 0
+            : form(leadingPlayer(flagship, club.id)?.id) * starStrength(flagship, club.id, world)),
       },
     ]),
   );
@@ -1609,7 +1619,7 @@ export function stepFlagshipQuarter(
     if (!player || away.has(player.id)) continue;
     const mentored = flagship.players.some((p) => playing(p) && p.backing?.mentee === player.id);
     const lift = mentored ? world.config.flagship.stars.mentorCreditLift : 0;
-    credit.set(club.id, Math.min(1, creditChance(player.skill, world) + lift));
+    credit.set(club.id, form(player.id) * Math.min(1, creditChance(player.skill, world) + lift));
     const tally = tallies?.find((t) => t.playerId === player.id);
     if (tally) tallyOf.set(club.id, tally);
   }

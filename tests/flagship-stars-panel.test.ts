@@ -227,7 +227,10 @@ describe("player-facing text", () => {
     expect(types).toContain("backStar");
     expect(types).toContain("dropStar");
     // The news page says what moments pay (GDD v1.51), so collecting them needs no other word.
-    const told = types.filter((type) => !type?.startsWith("collect"));
+    // A World Championship is its own screen (GDD v1.58), and needs none either.
+    const told = types.filter(
+      (t) => !t?.startsWith("collect") && t !== "playChampionship" && t !== "askChampionshipDeal",
+    );
     for (const type of told) expect(en.actions.success).toHaveProperty(type ?? "");
   });
 });
