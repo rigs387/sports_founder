@@ -113,7 +113,18 @@ export function cardless(base: World): World {
       ...base.events,
       cards: base.events.cards.filter(
         // A club relocation (GDD v1.41) is asked from the table and moves fans.
-        (card) => !["seasonEnd", "star", "tradition", "award", "relocation"].includes(card.trigger),
+        (card) =>
+          ![
+            "seasonEnd",
+            "star",
+            "tradition",
+            "award",
+            "relocation",
+            // Told from the table, or in turns the season leaves quiet (GDD v1.54).
+            "race",
+            "founder",
+            "founderReturn",
+          ].includes(card.trigger),
       ),
     },
   };

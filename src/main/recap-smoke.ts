@@ -327,7 +327,7 @@ export async function verifyRecap(
       for (const save of ["busy", "late"]) {
         win.setContentSize(width, height);
         await load(`recap-${save}.sfsave`);
-        await evaluate(COLLECT_NEWS);
+        await evaluate(CLEAR_TURN);
         await clear();
         await delay(500);
         result[`${save} ${width}x${height}`] = await evaluate(`new Promise((resolve) => {

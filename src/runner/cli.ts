@@ -81,7 +81,7 @@ import { type ReversalReport, reversalPlans, runReversal } from "./reversal";
 import { rivalLeaguesLine } from "./rival-league-facts";
 import { rivalStarsLine } from "./rival-star-facts";
 import { rivalTraditionsLine } from "./rival-tradition-facts";
-import { windowsLines } from "./window-facts";
+import { earlyLine, windowsLines } from "./window-facts";
 
 const EXPERIMENTS = [
   "differentiation",
@@ -1270,6 +1270,12 @@ async function main(): Promise<number> {
     console.log(`  ${rivalStarsLine(results.map((r) => r.rivalStars))}`);
     console.log(`  ${rivalTraditionsLine(results.map((r) => r.rivalTraditions))}`);
     for (const line of windowsLines(results.map((r) => r.windows))) console.log(`  ${line}`);
+    console.log(
+      `  ${earlyLine(
+        results.map((r) => r.windows),
+        world,
+      )}`,
+    );
     const relocation = relocationAggregate(results);
     console.log(
       `  Club relocation: ${relocation.asks} asks (median ${fmt(relocation.perCampaign)} a campaign), ${relocation.moves} moves, owners' losses paid for staying ${millions(relocation.ownersLoss)}`,

@@ -10,6 +10,7 @@ import { askBlocker, grantAsk } from "./directors";
 import type { EventRecord, EventState } from "./events-state";
 import { marketPrice, type Payer, pay, purseCash, seatPrice } from "./federation";
 import { activeClubs, backingPrice, moveClubRatings } from "./flagship";
+import { founderOffer, recordFounderMove } from "./founder";
 import { offerForkCards, offerLevelCards, takeForkSide } from "./growth-cards";
 import { offerAwardCards, offerHallCards } from "./hall-cards";
 import { classHeadline, classPP } from "./hall-of-fame";
@@ -17,6 +18,7 @@ import { eventFamily, lateReward, lateRewardsOn, rewardRecord } from "./late-rew
 import { offerLegacyCards } from "./legacy";
 import { outletOf, wireOutlet } from "./press";
 import { acceptProposal, proposalBlocker, proposalFacts } from "./proposals";
+import { offerRaceCards } from "./race";
 import { moveClub, relocationBlocker } from "./relocation";
 import {
   answerBlocker,
@@ -177,6 +179,13 @@ export function eventFactors(
   return factors;
 }
 
+/** The club a card's rating effects are about: the champion, or a race or founder card's own. */
+export const ratedClub = (event: Pick<EventRecord, "facts">, choiceId: string | null) =>
+  event.facts.season?.championId ??
+  event.facts.race?.clubId ??
+  founderOffer(event, choiceId)?.clubId ??
+  null;
+
 const keyFor = (card: EventTemplate, countryId: string) =>
   card.scope === "campaign" ? card.id : `${card.id}/${countryId}`;
 
@@ -272,7 +281,13 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
     state,
     world,
     recent,
-    offerHallCards(state, world, recent, offerSeasonCards(state, world, recent, state.events)),
+    offerHallCards(
+      state,
+      world,
+      recent,
+      // The season under way, and a bet on its chase settled (GDD v1.54).
+      offerSeasonCards(state, world, recent, offerRaceCards(state, world, recent, state.events)),
+    ),
   );
   const ranked = state.countries
     .map((country, index) => ({ country, index }))
@@ -401,6 +416,11 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
     ),
   );
   const pending = [...newsEvents.pending];
+  const raceAsks = pending.some(
+    (event) =>
+      event.facts.race &&
+      world.events.cards.find((c) => c.id === event.templateId)?.kind === "decision",
+  );
   const offered = { ...newsEvents.offered };
   let nextId = newsEvents.nextId;
   for (const card of [...world.events.cards].sort((a, b) => b.priority - a.priority)) {
@@ -425,7 +445,17 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
       card.trigger === "reversal" ||
       card.trigger === "lifeStory" ||
       card.trigger === "supportCut" ||
-      card.trigger === "championshipCalledOff"
+      card.trigger === "championshipCalledOff" ||
+      card.trigger === "race" ||
+      card.trigger === "founder" ||
+      card.trigger === "founderReturn"
+    )
+      continue;
+    // The title race's quarter asks one thing (GDD v1.54); what can wait, waits a turn.
+    if (
+      raceAsks &&
+      card.kind === "decision" &&
+      ["audience", "leaguePressure"].includes(card.trigger)
     )
       continue;
     if (state.quarter < card.minQuarter || state.ppTier < card.minTier) continue;
@@ -710,6 +740,9 @@ export function eventBlocker(
   if (!event || !card) return "missing";
   if (card.kind === "moment" ? choiceId !== null : !card.choices.some((c) => c.id === choiceId))
     return "choice";
+  // The founder's card offers only what is true now (GDD v1.54).
+  if (event.facts.founder && choiceId !== card.defaultChoice && card.kind === "decision")
+    if (founderOffer(event, choiceId) === null) return "choice";
   if (
     purseCash(state, eventChoicePayer(event)) < eventChoiceCost(state, world, card, event, choiceId)
   )
@@ -720,7 +753,7 @@ export function eventBlocker(
     // The champion must still play in the commissioner's league (the seat may have gone home).
     if (
       effect.type === "clubRating" &&
-      !activeClubs(state.flagship).some((club) => club.id === event.facts.season?.championId)
+      !activeClubs(state.flagship).some((club) => club.id === ratedClub(event, choiceId))
     )
       return "flagship";
     if (
@@ -758,6 +791,7 @@ function applyEffects(
   world: World,
   event: EventRecord,
   chosen: EventEffect[],
+  clubId: number | null,
 ): GameState {
   let next = state;
   const effects = chosen;
@@ -845,14 +879,15 @@ function applyEffects(
       continue;
     }
     if (effect.type === "clubRating") {
-      const championId = event.facts.season?.championId;
-      if (championId === undefined) throw new Error("Club rating effect without a season");
+      if (clubId === null) throw new Error("Club rating effect without a club");
       next = {
         ...next,
-        flagship: moveClubRatings(next.flagship, world, championId, effect.target, effect.steps),
+        flagship: moveClubRatings(next.flagship, world, clubId, effect.target, effect.steps),
       };
       continue;
     }
+    // A bet on the chase waits for the season's final table (race.ts).
+    if (effect.type === "chaseBet") continue;
     if (effect.type === "conversion" || effect.type === "spread") {
       next = {
         ...next,
@@ -926,10 +961,19 @@ export function resolveEvent(
     (sum, effect) => sum + (effect.type === "pp" ? effect.amount : 0),
     0,
   );
-  const paid = applyEffects(pay(state, eventChoicePayer(event), cost), world, event, effects);
+  // The founder's move lands in its own country and goes on record (GDD v1.54).
+  const move = card.trigger === "founder" ? founderOffer(event, choiceId) : null;
+  const paid = applyEffects(
+    pay(state, eventChoicePayer(event), cost),
+    world,
+    move ? { ...event, countryId: move.countryId } : event,
+    effects,
+    ratedClub(event, choiceId),
+  );
   // Letting an answer to a reversal go (GDD v1.49) is the free default, so it is no effect.
   const letGo = event.facts.reversal?.chapter === "holding" && choiceId === card.defaultChoice;
-  const next = letGo ? pullOut(paid, event) : paid;
+  const told = move ? recordFounderMove(paid, world, move) : paid;
+  const next = letGo ? pullOut(told, event) : told;
   const settled: EventRecord = {
     ...event,
     resolution: {
@@ -1073,7 +1117,14 @@ export function eventSnapshots(state: GameState, world: World) {
           blocker: eventBlocker(state, world, event.id, choice.id),
         }))
         // An orphaned seat's card offers only as many leagues as qualify.
-        .filter((choice) => !event.facts.seat || choice.countryId !== null),
+        .filter((choice) => !event.facts.seat || choice.countryId !== null)
+        // The founder's card shows the ways that are true now (GDD v1.54).
+        .filter(
+          (choice) =>
+            card.trigger !== "founder" ||
+            choice.id === card.defaultChoice ||
+            founderOffer(event, choice.id) !== null,
+        ),
     };
   });
 }
@@ -1102,6 +1153,10 @@ export function eventProblems(state: GameState, world: World): string[] {
     // Season cards and the first award (GDD v1.33) tell a recorded season.
     if ((card.story !== null || card.trigger === "award") !== (season !== null))
       problems.push("Season facts on the wrong card");
+    if ((card.race !== null) !== (event.facts.race !== undefined))
+      problems.push("Race facts on the wrong card");
+    if (["founder", "founderReturn"].includes(card.trigger) !== (event.facts.founder !== undefined))
+      problems.push("Founder facts on the wrong card");
     const star = event.facts.star;
     if ((card.star !== null) !== (star !== null)) problems.push("Star facts on the wrong card");
     const told = event.facts.tradition;
@@ -1162,8 +1217,9 @@ export function eventProblems(state: GameState, world: World): string[] {
     // Season cards, and the signing card's own season cooldown (GDD v1.37).
     if (
       !card ||
-      (card.story === null && card.star !== "signing") ||
-      season >= state.flagship.season
+      (card.story === null && card.star !== "signing" && card.race === null) ||
+      // A race card is offered while its season is played (GDD v1.54).
+      season > state.flagship.season - (card.race === null ? 1 : 0)
     )
       problems.push("Invalid season card cooldown");
   }

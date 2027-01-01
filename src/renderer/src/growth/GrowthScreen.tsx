@@ -177,14 +177,19 @@ function TrackRow({
     ? t("growth.dials.closed", { tier: track.unlockTier, name: t(`tiers.${track.unlockTier}`) })
     : track.waiting !== null && track.next
       ? t("growth.dials.waiting", { nodes: orNames(track.next) })
-      : track.next === null
-        ? t("growth.dials.complete")
-        : track.turnsToNext === null
-          ? t("growth.dials.nextIdle", { name: name(track.next[0] ?? "") })
-          : t("growth.dials.next", {
-              name: name(track.next[0] ?? ""),
-              count: Math.max(0.1, Math.round(track.turnsToNext * 10) / 10),
-            });
+      : track.heldForTier !== null
+        ? t("growth.dials.held", {
+            tier: track.heldForTier,
+            name: t(`tiers.${track.heldForTier}`),
+          })
+        : track.next === null
+          ? t("growth.dials.complete")
+          : track.turnsToNext === null
+            ? t("growth.dials.nextIdle", { name: name(track.next[0] ?? "") })
+            : t("growth.dials.next", {
+                name: name(track.next[0] ?? ""),
+                count: Math.max(0.1, Math.round(track.turnsToNext * 10) / 10),
+              });
   const shown = track.efficiencyEffects.filter((effect) => effect.amount !== 0);
   return (
     <li
@@ -329,7 +334,8 @@ export function GrowthScreen({ snapshot, busy, active, error, onAction }: Props)
         : node.status === "locked"
           ? "locked"
           : node.status;
-  const track = (node: Node) => snapshot.growth.find((entry) => entry.track === node.category);
+  const opened = (category: string) => snapshot.growth.find((entry) => entry.track === category);
+  const track = (node: Node) => opened(node.category);
   const reason = (node: Node) => {
     if (node.status === "open") return t("growth.owned");
     if (node.status === "excluded") {
@@ -340,7 +346,7 @@ export function GrowthScreen({ snapshot, busy, active, error, onAction }: Props)
     }
     if (node.status === "waiting") return t("growth.board.waitingCard");
     const here = track(node);
-    if (here && !here.open)
+    if (here && (!here.open || node.unlockTier > snapshot.ppTier))
       return t("actions.lockTier", { tier: node.unlockTier, name: t(`tiers.${node.unlockTier}`) });
     if (node.status === "next")
       return t("growth.board.nextLevel", {
@@ -388,7 +394,12 @@ export function GrowthScreen({ snapshot, busy, active, error, onAction }: Props)
               >
                 <span>{t("growth.board.index", { value: index + 1 })}</span>
                 <b>{t(`growth.categories.${category}`)}</b>
-                <small>{t("growth.board.tier", { tier: first?.unlockTier })}</small>
+                <small>
+                  {t("growth.board.levels", {
+                    open: opened(category)?.levelsOpen,
+                    levels: opened(category)?.levels,
+                  })}
+                </small>
               </button>
             );
           })}
@@ -510,7 +521,7 @@ export function GrowthScreen({ snapshot, busy, active, error, onAction }: Props)
             </span>
             <span>
               <i className="available" />
-              {t("growth.board.states.available")}
+              {t("growth.board.states.next")}
             </span>
             <span>
               <i className="locked" />

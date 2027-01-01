@@ -4,11 +4,12 @@ import { updateCulture } from "./culture";
 import { judgeClauses } from "./deal-clauses";
 import { breakDeals, offerDeals } from "./deals";
 import { syncDirectors } from "./directors";
-import { offerEvents, settleEvents } from "./events";
+import { eventBlocker, offerEvents, settleEvents } from "./events";
 import { updateFamily } from "./family";
 import { updateFanVoices } from "./fan-voices";
 import { NO_FLOWS } from "./federation";
 import { closeOffseason, returnSeatIfFolded, settleOrphanedSeat } from "./flagship";
+import { offerFounder } from "./founder";
 import { evaluateLeagues } from "./leagues";
 import { updateLegacy } from "./legacy";
 import { offerProposal, settleProposal } from "./proposals";
@@ -144,6 +145,13 @@ export function endTurn(state: GameState, world: World): GameState {
   next = offerRelocation(
     offerOrphanedSeat(offerEvents({ ...next, turn: start.turn + 1 }, world, quarters), world),
     world,
+  );
+  // A turn that asks nothing else has the founder's own time to spend, early on (GDD v1.54).
+  const offered = next;
+  next = offerFounder(
+    offered,
+    world,
+    (eventId, choiceId) => eventBlocker(offered, world, eventId, choiceId) !== null,
   );
   // What the map plays back, once the turn's cards are known (GDD v1.51); nothing reads it back.
   return updateRecap(next, world);

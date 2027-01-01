@@ -319,7 +319,25 @@ export function nextLevel(
   );
 }
 
-/** Whether a track is open at the current PP tier (GDD v1.43: 1 / 2 / 3 / 3). */
+/** The PP tier that unlocks a level (GDD v1.54): tiers unlock depth on every track. */
+export function levelTier(world: World, level: number): number {
+  const tier = world.growthTree.levelTiers.findIndex((last) => level <= last);
+  return tier < 0 ? world.growthTree.levelTiers.length : tier + 1;
+}
+
+/** The tier a track waits for before its next level (GDD v1.54), or null when nothing holds it. */
+export function heldForTier(
+  state: Pick<GameState, "growthNodes" | "ppTier">,
+  world: World,
+  track: GrowthCategory,
+): number | null {
+  const next = nextLevel(state, world, track)?.[0];
+  if (next === undefined) return null;
+  const tier = levelTier(world, growthNode(world, next).level);
+  return tier > state.ppTier ? tier : null;
+}
+
+/** Whether a track is open at the current PP tier (every one from tier 1 since GDD v1.54). */
 export function trackOpen(state: Pick<GameState, "ppTier">, world: World, track: GrowthCategory) {
   const tier = categoryUnlockTier(world, track);
   return tier !== null && state.ppTier >= tier;
@@ -335,7 +353,7 @@ export type LevelStatus =
   | "next"
   /** A fork whose card waits on the board for a side. */
   | "waiting"
-  /** Further along the track, or on a track not open at this tier. */
+  /** Further along the track, or past what this tier unlocks (GDD v1.54). */
   | "locked";
 
 export function levelStatus(
@@ -349,6 +367,7 @@ export function levelStatus(
   if (fork?.nodes.some((id) => state.growthNodes.includes(id))) return "excluded";
   if (!trackOpen(state, world, node.category)) return "locked";
   if (fork && state.growth[node.category]?.waiting === fork.id) return "waiting";
+  if (levelTier(world, node.level) > state.ppTier) return "locked";
   return nextLevel(state, world, node.category)?.includes(nodeId) ? "next" : "locked";
 }
 

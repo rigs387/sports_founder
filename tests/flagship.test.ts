@@ -161,7 +161,8 @@ describe("a season", () => {
   it("grows the league with its tier: expansion clubs join at the next season", () => {
     const promoted = withLeague(start(), "brazil", "semi-pro");
     // Expansion clubs join when the offseason closes (GDD v1.24).
-    const state = closeOffseason(playSeasons(promoted, 1), world);
+    // It opens the quarter after the season ends (GDD v1.54).
+    const state = closeOffseason(stepQuarter(playSeasons(promoted, 1), world), world);
     const clubs = activeClubs(state.flagship);
     expect(clubs).toHaveLength(world.config.flagship.clubs["semi-pro"]);
     expect(state.flagship.table).toHaveLength(clubs.length);
@@ -262,7 +263,9 @@ describe("the commissioner's seat", () => {
       state = endTurn(state, world);
       if (state.flagship.countryId === "brazil") {
         // Free: the anchor's hardcore moved only by the simulation, not by a purist cost.
-        expect(state.landmarks.at(-1)).toMatchObject({ kind: "seatMoved", reason: "returned" });
+        expect(state.landmarks.findLast((l) => l.kind === "seatMoved")).toMatchObject({
+          reason: "returned",
+        });
         expect(hardcore).toBeGreaterThan(0);
       }
     }

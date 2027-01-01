@@ -21,8 +21,9 @@ describe("the tracks", () => {
     expect(Object.keys(categories).sort()).toEqual(
       ["culture", "grassroots", "institutions", "media"].sort(),
     );
-    expect(categories.institutions?.unlockTier).toBe(3);
-    expect(categories.culture?.unlockTier).toBe(3);
+    // All open from the start; the tiers unlock depth (GDD v1.54).
+    for (const track of Object.values(categories)) expect(track?.unlockTier).toBe(1);
+    expect(world.growthTree.levelTiers).toEqual([4, 8, 12]);
     for (const track of Object.keys(categories)) {
       const levels = nodes.filter((n) => n.category === track);
       for (let level = 1; level <= 12; level += 1) {

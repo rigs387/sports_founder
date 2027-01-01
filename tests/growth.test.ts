@@ -13,10 +13,12 @@ import {
   type GameState,
   growthFactors,
   growthFactorsAt,
+  heldForTier,
   investCardPP,
   investIncome,
   investUnits,
   levelStatus,
+  levelTier,
   marketPrice,
   mediaRevenueFactor,
   offerForkCards,
@@ -47,6 +49,7 @@ const RIVAL = "soccer";
 function treeWorld(effects: NodeEffect[], base: World = world): World {
   return withWorld(base, (content) => {
     content.growthTree = {
+      levelTiers: [1],
       categories: { grassroots: { unlockTier: 1 } },
       limits: { minFactor: 0.25 },
       startDials: { grassroots: 100 },
@@ -434,27 +437,37 @@ describe("investing in the growth tracks (GDD v1.44)", () => {
     expect(set.federation).toStrictEqual(start.federation);
   });
 
-  it("income is split by the dials across the open tracks; a closed track's share goes to them", () => {
-    const tier2 = applyAction(atTier(start, 2), world, { type: "setDials", dials: dials(60, 40) });
+  it("income is split by the dials across all four tracks from tier 1 (GDD v1.54)", () => {
+    const tier2 = applyAction(start, world, { type: "setDials", dials: dials(60, 40) });
     const ten = priceIncome(tier2, world) * 10;
     const split = investIncome(tier2, world, ten);
     expect(split.growth.grassroots.units).toBeCloseTo(6, 9);
     expect(split.growth.media.units).toBeCloseTo(4, 9);
-    // At tier 1 Media is closed: all of it goes to Grassroots.
-    const tier1 = { ...tier2, ppTier: 1 };
-    const closed = investIncome(tier1, world, ten);
-    expect(closed.growth.grassroots.units).toBeCloseTo(10, 9);
-    expect(closed.growth.media.units).toBe(0);
+    for (const share of Object.values(trackShares(start, world))) expect(share).toBeGreaterThan(0);
+  });
+
+  it("a track holds at its tier's last level: 4, then 8, then 12 (GDD v1.54)", () => {
+    const forked = toFork(start, 0.5);
+    const four = takeSide(forked, world, "cheap-gear");
+    expect(heldForTier(four, world, "grassroots")).toBe(2);
+    const held = investUnits(four, world, "grassroots", 50);
+    expect(held.growthNodes).toStrictEqual(four.growthNodes);
+    expect(held.growth.grassroots.sinceLevel).toBe(four.growth.grassroots.sinceLevel);
+    expect(held.growth.grassroots.efficiency).toBeCloseTo(
+      four.growth.grassroots.efficiency + 50,
+      9,
+    );
+    // The next tier opens the way to level 8's fork and no further.
+    const on = investUnits(atTier(held, 2), world, "grassroots", 50);
+    expect(on.growth.grassroots.waiting).toBe("where-to-play");
+    expect(heldForTier(on, world, "grassroots")).toBeNull();
+    expect(levelTier(world, 9)).toBe(3);
   });
 
   it("a quarter's income is invested, and Prestige never banks", () => {
     const next = stepQuarter(start, world);
     expect("pp" in next).toBe(false);
-    // At tier 1 only Grassroots is open, so the whole quarter's income goes there.
-    expect(next.growth.grassroots.units).toBeGreaterThan(0);
-    expect(
-      next.growth.media.units + next.growth.institutions.units + next.growth.culture.units,
-    ).toBe(0);
+    for (const track of Object.values(next.growth)) expect(track.units).toBeGreaterThan(0);
   });
 
   it("a level opens when its threshold is reached, the rest carrying to the next", () => {
@@ -566,10 +579,9 @@ describe("investing in the growth tracks (GDD v1.44)", () => {
     expect(after.growth.grassroots.units).toBeCloseTo(4, 9);
   });
 
-  it("card Prestige goes to the card's own track, or the biggest open dial while it is closed", () => {
+  it("card Prestige goes to the card's own track", () => {
     const pp = priceIncome(start, world) * 3;
-    const season = investCardPP(start, world, "season", pp);
-    expect(season.growth.grassroots.units).toBeCloseTo(3, 9);
+    expect(investCardPP(start, world, "season", pp).growth.media.units).toBeCloseTo(3, 9);
     const tier2 = atTier(start, 2);
     expect(investCardPP(tier2, world, "season", pp).growth.media.units).toBeCloseTo(3, 9);
     expect(investCardPP(tier2, world, "sport", pp).growth.grassroots.units).toBeCloseTo(3, 9);
@@ -577,12 +589,14 @@ describe("investing in the growth tracks (GDD v1.44)", () => {
     expect(cardTrack(atTier(start, 3), world, "business")).toBe("institutions");
   });
 
-  it("a demoted sport keeps its Media levels, and Media gets nothing more until tier 2", () => {
-    const tier2 = investUnits(atTier(start, 2), world, "media", quarters("local-radio"));
-    expect(tier2.growthNodes).toContain("local-radio");
-    const demoted = atTier(tier2, 1, 2);
-    expect(trackShares(demoted, world).media).toBe(0);
-    expect(demoted.growthNodes).toContain("local-radio");
+  it("a demoted sport keeps its levels, and holds there until the tier is back", () => {
+    const four = takeSide(toFork(start, 0.5), world, "cheap-gear");
+    const deeper = investUnits(atTier(four, 2), world, "grassroots", quarters("fan-meetups"));
+    expect(deeper.growthNodes).toContain("fan-meetups");
+    const demoted = atTier(deeper, 1, 2);
+    expect(investUnits(demoted, world, "grassroots", 50).growthNodes).toStrictEqual(
+      deeper.growthNodes,
+    );
   });
 
   it("the snapshot shows each track's dial, progress and levels, and each level's status", () => {
@@ -597,8 +611,8 @@ describe("investing in the growth tracks (GDD v1.44)", () => {
       next: ["cheap-gear", "premium-gear"],
     });
     expect(view.growth.find((track) => track.track === "media")).toMatchObject({
-      open: false,
-      unlockTier: 2,
+      open: true,
+      heldForTier: null,
     });
     const byId = (id: string) => view.growthNodes.find((node) => node.nodeId === id);
     expect(view.growthNodes.map((n) => n.nodeId)).toStrictEqual(
@@ -610,7 +624,8 @@ describe("investing in the growth tracks (GDD v1.44)", () => {
       status: "locked",
       threshold: quarters("fan-meetups"),
     });
-    expect(byId("local-radio")?.status).toBe("locked");
+    expect(byId("local-radio")?.status).toBe("next");
+    expect(byId("fan-meetups")?.unlockTier).toBe(2);
     const preview = byId("fan-meetups")?.preview;
     expect(preview?.markets.length).toBeGreaterThan(0);
   });

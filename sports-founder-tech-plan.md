@@ -3112,7 +3112,7 @@ first would be redone. Overlaps are named in the sessions.
 |---|---|---|---|
 | 1 | Quick fixes | 5, 6, 16, 17, 18, 23, 24 | Done: built 2026-12-31 (GDD v1.52, build plan 2.44) |
 | 2 | What things cost | 15, 22 | Built 2026-12-31 (GDD v1.53), build plan 2.45 |
-| 3 | The first five years | 3 (timing), 4, 7 | To design |
+| 3 | The first five years | 3 (timing), 4, 7 | Built 2026-12-31 (GDD v1.54), build plan 2.46 |
 | 4 | Founding the sport | 1 | To design |
 | 5 | The news page | 3 (look) | To design |
 | 6 | What an Elite league is | 2, 21 | To design |
@@ -3355,6 +3355,31 @@ pacing targets both before and after. Leagues waiting: 10 at turns 50 and 100, 7
 lost support and the program never dropped; 14% of the fund's income went back to leagues; tournaments
 138 of 32 teams, 3 of 16, 5 called off. Early collapses (300 naive campaigns, 60 turns): no safe anchor, as
 before. Cards the fund could not pay: 262, was 46 (measured before the last change to money set aside).
+
+### 2.46 Build Plan: The First Five Years (GDD v1.54)
+
+1. **Growth.** `levelTiers` replaces each track's unlock tier; a track at its tier's last level holds.
+2. **The season's calendar.** The season ends a quarter before the offseason opens, and is played in three
+   quarters. Everything that read "the season just ended" from the open offseason is checked.
+3. **Opening day and the title race.** Two moments and three decision cards (a runaway, a close race, the founding
+   club in trouble), told from the table. A bet on the chase is settled by the champion.
+4. **The founder's move** (`src/sim/founder.ts`): offers from true facts, returns years later.
+5. **The measurement.** A line in every run: early turns with a decision, and with nothing. Judged on 12 anchors.
+6. **On screen**, then the smoke, pacing, the contest and the documents.
+
+*Built 2026-12-31.* Measured on 12 builder anchors, one seed each:
+- First 20 turns: 16.8 ask something (target 15, fewest 16; about 7 in the playtest), and none outside the offseason
+  has neither a decision nor big news. Met by 12 of 12.
+- Against the last commit, on two seeds of 12 anchors: tiers arrive within about a year and a half of before, but #1 is
+  first reached later (turn 300 against 258, and 256 against 225). Wins within 340 turns were 6 against 7 on one seed, and
+  within 440 turns 6 against 8 on the other. Two seeds are a small sample; a run of 36 campaigns each was
+  stopped for lack of memory. The gates are the likely cause: with the old ones and the new calendar, #1 came at
+  turn 256. Nothing was retuned.
+- Still missed, as before the session: tier 2 arrives early (year 5.5 to 6.5, target 7–13), and #1 is lost before the
+  win in more campaigns than the target's half.
+- The builder bot puts 60/40 in Grassroots and Media before tier 3. Spreading over four tracks at once slowed it.
+- Fixed on the way: a flagship folding between seasons kept the old clubs' table, a trophy lost before it was named
+  could still be named, and the growth board's key showed a missing string.
 
 ---
 

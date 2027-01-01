@@ -1082,7 +1082,10 @@ export function updateCulture(state: GameState, world: World): GameState {
       year: Math.max(state.culture.year, lastYear),
       traditions: update.traditions,
       nextId: update.nextId,
-      naming: update.naming,
+      // A trophy lost with its league before it was named is not named (GDD v1.54).
+      naming: update.traditions.some((t) => t.id === update.naming && t.lost === null)
+        ? update.naming
+        : null,
     },
     hallOfFame:
       update.ballots === null

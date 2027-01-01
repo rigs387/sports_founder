@@ -1,4 +1,10 @@
-import { offseasonOpen, QUARTERS_PER_YEAR, yearOfQuarter } from "./calendar";
+import {
+  offseasonOpen,
+  QUARTERS_PER_YEAR,
+  SEASON_QUARTERS,
+  seasonOver,
+  yearOfQuarter,
+} from "./calendar";
 import { leagueIncomePerQuarter } from "./deals";
 import { fundPrice, pay, payFederation } from "./federation";
 import { tidyName } from "./identity";
@@ -107,12 +113,16 @@ export function championshipBill(
     nextSeason -
     state.flagship.season +
     (hostId === null ? 0 : world.config.worldChampionship.everySeasons);
-  const season = state.flagship.offseason
+  // Bids are paid in the offseason before the tournament's season, a quarter after a season ends.
+  const { flagship } = state;
+  const toOffseason = flagship.offseason
     ? 0
-    : Math.max(0, state.flagship.seasonQuarters - state.flagship.quartersPlayed);
+    : seasonOver(state)
+      ? 1
+      : flagship.seasonQuarters - flagship.quartersPlayed + 1 - QUARTERS_PER_YEAR;
   return {
     price: stagingPrice(state, world, size, teams),
-    quarters: Math.max(0, (seasons - 1) * QUARTERS_PER_YEAR + season),
+    quarters: Math.max(0, seasons * QUARTERS_PER_YEAR + toOffseason),
   };
 }
 
@@ -613,8 +623,10 @@ export function nextTournamentYear(state: GameState, world: World): number | nul
   if (nextSeason === null) return null;
   const { flagship } = state;
   const left = flagship.offseason
-    ? QUARTERS_PER_YEAR
-    : Math.max(0, flagship.seasonQuarters - flagship.quartersPlayed);
+    ? SEASON_QUARTERS
+    : seasonOver(state)
+      ? QUARTERS_PER_YEAR
+      : flagship.seasonQuarters - flagship.quartersPlayed;
   const later = Math.max(0, nextSeason - flagship.season) * QUARTERS_PER_YEAR;
   return yearOfQuarter(state.quarter + left + later, world.config);
 }

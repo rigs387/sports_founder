@@ -301,6 +301,17 @@ const BOT_DIALS: Record<Exclude<BotId, "random" | "none">, Record<GrowthCategory
   "media-rush": { grassroots: 20, media: 70, institutions: 5, culture: 5 },
 };
 
+/**
+ * The builder's dials before tier 3 (GDD v1.54): every track is open from turn 1, and what makes the
+ * sport grow first is Grassroots and Media; running costs and shelter matter once it is big.
+ */
+const BUILDER_EARLY_DIALS: Record<GrowthCategory, number> = {
+  grassroots: 60,
+  media: 40,
+  institutions: 0,
+  culture: 0,
+};
+
 /** Sets the dials when they differ from the ones wanted. */
 function setBotDials(step: BotStep, world: World, dials: Record<GrowthCategory, number>): void {
   if (GROWTH_TRACKS.every((track) => step.state.growth[track].dial === dials[track])) return;
@@ -703,7 +714,11 @@ function builderTurn(state: GameState, world: World, options: BotOptions): BotSt
   negotiate(step, world, AGREEMENT_RISK.builder, BUILDER_CAP_WORTH);
   runChampionship(step, world);
   runBudget(step, world, reserves(step.state, world, BUILDER_RESERVE_BAILOUTS).fund);
-  setBotDials(step, world, options.dials ?? BOT_DIALS.builder);
+  setBotDials(
+    step,
+    world,
+    options.dials ?? (step.state.ppTier < 3 ? BUILDER_EARLY_DIALS : BOT_DIALS.builder),
+  );
   const best = bestSide((nodeId) => nodeValue(step.state, world, nodeId));
   answerForks(step, world, (sides, forkId) => {
     const forced = options.forkSides?.[forkId];

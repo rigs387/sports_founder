@@ -90,7 +90,7 @@ describe("the World Championship", () => {
     expect(foundBlocker(founded, world, "Another")).toBe("founded");
     const view = snapshot(founded, world).worldChampionship;
     expect(view.founded?.name).toBe("The World Cup");
-    expect(view.nextYear).toBe(yearOfQuarter(ready.quarter, world.config) + 1);
+    expect(view.nextYear).toBe(yearOfQuarter(ready.quarter + 3, world.config));
     expect(view.bids.map((bid) => bid.countryId)).toEqual(
       championship.bids.map((bid) => bid.countryId),
     );

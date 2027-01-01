@@ -35,7 +35,7 @@ const brazil = countryIndex(world, "brazil");
 /** Brazil's campaign played until its first flagship season has ended. */
 function afterFirstSeason(): GameState {
   let state = createCampaign(world, setupFor(5, "brazil"));
-  while (state.flagship.seasons.length === 0) {
+  while (!state.flagship.offseason) {
     state = endTurn(state, world);
     expect(checkInvariants(state, world)).toEqual([]);
   }
@@ -336,7 +336,15 @@ describe("building, fans and culture (tech plan 2.17 step 3)", () => {
     const content = withConfig(world, (config) => {
       config.leagues.venue.promotionLevel["semi-pro"] = 2;
     });
-    const ready = withCash(withHardcore(state, brazil, 10_000_000), 1e9);
+    const rich = withCash(withHardcore(state, brazil, 10_000_000), 1e9);
+    const ready = {
+      ...rich,
+      countries: rich.countries.map((c, i) =>
+        i === brazil && c.league
+          ? { ...c, league: { ...c.league, health: "healthy" as const } }
+          : c,
+      ),
+    };
     expect(needed).toBe(1);
     expect(checkAction(ready, world, { type: "promoteLeague", countryId: "brazil" })).toBeNull();
     expect(checkAction(ready, content, { type: "promoteLeague", countryId: "brazil" })).toMatch(

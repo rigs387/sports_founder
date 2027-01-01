@@ -1,5 +1,5 @@
 import type { GrowthCategory } from "../content";
-import { forkOf, GROWTH_TRACKS, growthNode, nextLevel, trackOpen } from "./growth";
+import { forkOf, GROWTH_TRACKS, growthNode, heldForTier, nextLevel, trackOpen } from "./growth";
 import type { EventFamily } from "./late-rewards";
 import { demoteHardcore } from "./leagues";
 import { priceIncome } from "./prices";
@@ -20,7 +20,7 @@ import {
 // level and raises its efficiency (src/sim/growth.ts reads it); once the track's last level is
 // open a unit counts growthTree.efficiency.afterLastLevel of one. A fork level does not open by
 // itself: the track waits (`waiting`) for a side on the growth-fork card, investment still
-// raising efficiency. Card PP goes to the card's own track by its family.
+// raising efficiency; so does a track at the last level its PP tier unlocks (GDD v1.54). Card PP goes to the card's own track by its family.
 
 /** Each open track's share of Prestige income now, by the dials (closed tracks get none). */
 export function trackShares(
@@ -86,6 +86,7 @@ function openLevels(state: GameState, world: World, track: GrowthCategory): Game
     const level = nextLevel(next, world, track);
     const first = level?.[0];
     if (!first) return next;
+    if (heldForTier(next, world, track) !== null) return next;
     if (here.sinceLevel + 1e-9 < growthNode(world, first).quarters) return next;
     const fork = forkOf(world, first);
     if (fork) return withTrack(next, track, { waiting: fork.id });
@@ -103,11 +104,12 @@ export function investUnits(
   if (!(units > 0)) return state;
   const here = state.growth[track];
   const done = nextLevel(state, world, track) === null;
+  const held = here.waiting !== null || heldForTier(state, world, track) !== null;
   const rate = done ? world.growthTree.efficiency.afterLastLevel : 1;
   const invested = withTrack(state, track, {
     units: here.units + units,
     efficiency: here.efficiency + units * rate,
-    sinceLevel: done || here.waiting !== null ? here.sinceLevel : here.sinceLevel + units,
+    sinceLevel: done || held ? here.sinceLevel : here.sinceLevel + units,
   });
   return openLevels(invested, world, track);
 }

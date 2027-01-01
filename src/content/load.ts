@@ -1015,6 +1015,15 @@ function checkGrowthTree(world: World, sources: ContentSources, issues: ContentI
     }
   }
 
+  // Tiers unlock depth (GDD v1.54): in rising steps, up to the tracks' last level.
+  const last = Math.max(...tree.nodes.map((node) => node.level));
+  if (tree.levelTiers.length > tierCount)
+    issue("levelTiers", `more entries than config ppTiers (there are ${tierCount})`);
+  if (tree.levelTiers.some((level, i) => i > 0 && level <= (tree.levelTiers[i - 1] ?? 0)))
+    issue("levelTiers", "each tier must reach further than the one before");
+  if ((tree.levelTiers.at(-1) ?? 0) < last)
+    issue("levelTiers", `the last entry must reach level ${last}`);
+
   // Investment dials (GDD v1.44): a whole percent for every track, adding up to 100.
   const tracks = Object.keys(tree.categories);
   const dials = tracks.map((track) => tree.startDials[track as keyof typeof tree.startDials]);

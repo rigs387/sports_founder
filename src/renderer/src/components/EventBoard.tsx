@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { EventRecord } from "../../../sim";
 import { answerable, toAnswer } from "../decisions/decisions";
+import { RaceTable } from "../flagship/RaceTable";
 import { RewardLine } from "../news/NewsPage";
 import { asStories } from "../news/news";
 import { useGameStore } from "../state/game-store";
@@ -223,6 +224,7 @@ export function EventBoard() {
                   {text.factLines(selected).map((line) => (
                     <p key={line}>{line}</p>
                   ))}
+                  <RaceTable event={selected} />
                   <StorySoFar event={selected} />
                   <div className="event-facts">
                     <span>
@@ -308,6 +310,9 @@ export function EventBoard() {
                                   })}
                               </b>
                             </header>
+                            {text.choiceWhy(current, option.id) && (
+                              <p>{text.choiceWhy(current, option.id)}</p>
+                            )}
                             <ul>
                               {option.effects.length ? (
                                 option.effects.map((effect) => (
@@ -319,6 +324,7 @@ export function EventBoard() {
                                       cash: option.leagueCash,
                                       fork: current.facts.growth?.forkId,
                                       storyId: current.facts.story?.storyId,
+                                      club: text.ratedClub(current, option.id),
                                       reversal: {
                                         countryId: current.countryId,
                                         terms: current.reversalTerms,

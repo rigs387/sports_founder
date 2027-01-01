@@ -152,7 +152,8 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   and generational turnover models follow the GDD; their numbers are tuning.
 - The growth tracks (GDD v1.35, on investment since v1.44) live in `src/sim/growth.ts`,
   `src/sim/tracks.ts` and `content/growth-tree.yaml`: four tracks (grassroots, media,
-  institutions, culture) of 12 levels, a fork of two sides at levels 4, 8 and 12 that the track
+  institutions, culture), all open from tier 1, of 12 levels (GDD v1.54: `levelTiers` unlocks depth: 4, 8, 12 by
+  tier; `heldForTier`: a track at its tier's last level holds like one at a fork), a fork of two sides at levels 4, 8 and 12 that the track
   waits on (`requiresAny`). Thresholds are each level's `quarters` × `growthTree.thresholds`
   (base × growth^(level − steepFrom), applied once at load by `steepenThresholds`, so
   `node.quarters` is already steepened everywhere), tuned against the campaign's milestones
@@ -280,10 +281,13 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   hardcore loss, `betrayClub`, a `clubMoved` landmark) plus the card's conversion effect;
   `settleRelocation` (End Turn's start) charges the owners' losses for staying. The ask returns
   only after a further bad season. `cardless` switches it off.
+- The year (GDD v1.54): Q1 the offseason, Q2 opening day, Q3 the title race, Q4 the champion. A season is
+  `SEASON_QUARTERS` (3, `calendar.ts`). It ends a quarter before the offseason opens: between them `seasonOver` is
+  true and `offseason` false, so read `betweenSeasons` for "no season is being played" and `offseason` for league
+  business. `seasonStopped` still costs a stoppage's whole year.
 - The offseason (GDD v1.24) is `FlagshipState.offseason`, read through `offseasonOpen`: it opens
-  when a season ends (retired players are replaced then; no matches while it is open) and closes at
-  the start of the next `endTurn` (`closeOffseason`: seat move, club count by tier, a season of a
-  full year, so seasons end on turn boundaries). A bare `stepQuarter` closes it first, as a
+  the quarter after a season ends (retired players are replaced then; no matches while it is open) and closes at
+  the start of the next `endTurn` (`closeOffseason`: seat move, club count by tier). A bare `stepQuarter` closes it first, as a
   quarter-length turn would; `endTurn` holds one that opens mid-turn. League business (promotion,
   amendments, backing, the seat, the trophy) happens only while it is open.
 - The Almanac smoke step (`src/main/almanac-smoke.ts`) runs last and plays on until a Hall of
@@ -789,6 +793,17 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   the Leagues tab the program is read-only) and `ChampionshipCard.tsx`. Bots: `runBudget` in `policy.ts`; every run prints a Fund
   budget line. Tests that need leagues abroad fund them with `funded`. Smoke: `src/main/budget-smoke.ts`
   (`SF_SMOKE_ONLY=budget`).
+- The title race (GDD v1.54, build plan 2.46) is `src/sim/race.ts`, config `race`: `raceFacts` reads the ranked table
+  (`rankTable`; `flagship.table` itself is unsorted), `offerRaceCards` tells opening day and, a quarter before the end, at most one of
+  `race-runaway`, `race-close`, `race-trouble`. The `chaseBet` effect does nothing until `seasonChampion`, when
+  `chase-settled` pays or costs. Generic audience and league decisions wait a quarter when the race asks.
+- The founder's move (GDD v1.54) is `src/sim/founder.ts` and `GameState.founder` (own random stream, `moves`, `over`),
+  config `founder`. `offerFounder` runs last in `endTurn` before `updateRecap`, only when `asksSomething` is false and outside
+  the offseason; `founderOffers` lists true ones only, the card shows `facts.founder.offers`, and a choice acts in its
+  offer's country (`founderOffer`). Some return once (`founder-return`). `over` is set for good at `untilTier`.
+  `src/renderer/src/flagship/RaceTable.tsx` is the race cards' table. Every run prints a "First 20 turns" line
+  (`earlyLine`, `src/runner/window-facts.ts`, `balanceTargets.earlyTurns`; the offseason is never "nothing"). Before tier 3 the
+  builder bot uses `BUILDER_EARLY_DIALS`. Smoke: `src/main/first-years-smoke.ts` (`SF_SMOKE_ONLY=first-years`).
 - Retiring and the retrospective (GDD v1.38): the `retire` action is legal once `win.won` is
   set and sets `outcome` to kind `retired` (no landmark, no save format change), so `endTurn`
   and every action refuse as after a collapse. Check `outcome.kind`, not just `outcome`, when
@@ -797,6 +812,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `src/renderer/src/retrospective/RetrospectiveScreen.tsx`, opened by `App.tsx` on retiring
   and on loading a retired save; `RetireControl` sits on the world map's objective card. Bots
   never retire.
+- The league smoke step loads `leagues.sfsave` (`stageLeagues` in `scripts/smoke.ts`), and the steps after it play on from there.
 - The late-game smoke step (`src/main/retire-smoke.ts`) runs last but one on its own campaign:
   `scripts/smoke.ts` has a bot play 350 turns and saves `late-game.sfsave` before launching.
   Use that save for any screen the young smoke campaign cannot reach.

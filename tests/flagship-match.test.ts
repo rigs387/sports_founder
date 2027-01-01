@@ -102,7 +102,8 @@ describe("the season's scoring rule", () => {
       state = stepQuarter(state, world);
     }
     expect(state.flagship.seasons.at(-1)?.scoring).toBe("high");
-    // The next season starts, on the new rule, when the offseason closes (GDD v1.24).
+    // The next season starts, on the new rule, when the offseason closes (GDD v1.24, v1.54).
+    state = stepQuarter(state, world);
     state = closeOffseason(state, world);
     expect(state.flagship.scoring).toBe("low");
     state = playSeasons(state, state.flagship.seasons.length + 1);

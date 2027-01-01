@@ -214,7 +214,9 @@ export function takesNoSlot(card: EventTemplate | undefined): boolean {
     // A reversal's chapters come once (GDD v1.49).
     card?.trigger === "reversal" ||
     card?.trigger === "lifeStory" ||
-    card?.trigger === "growthLevel"
+    card?.trigger === "growthLevel" ||
+    // Opening day is the season's own news (GDD v1.54).
+    card?.race === "opening"
   );
 }
 

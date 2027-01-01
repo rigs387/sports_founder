@@ -553,6 +553,11 @@ export const growthNodeSchema = z.strictObject({
 });
 
 export const growthTreeFileSchema = z.strictObject({
+  /**
+   * The last level each PP tier reaches, from tier 1 (GDD v1.54); tiers past the list reach the last
+   * entry. A track at its tier's last level holds: investment raises only its efficiency.
+   */
+  levelTiers: z.array(z.int().min(1)).min(1),
   categories: z.partialRecord(growthCategorySchema, z.strictObject({ unlockTier: z.int().min(1) })),
   limits: z.strictObject({ minFactor: z.number().gt(0).max(1) }),
   /**
@@ -676,6 +681,18 @@ export const REVERSAL_CAUSES = [
 /** Whose personal story it is (GDD v1.49, src/sim/story-turns.ts). */
 export const LIFE_STORY_KINDS = ["director", "late-bloomer", "heir"] as const;
 export type LifeStoryKind = (typeof LIFE_STORY_KINDS)[number];
+/** What the founder can spend a turn on (GDD v1.54, src/sim/founder.ts). */
+export const FOUNDER_MOVES = [
+  "visit-club",
+  "school",
+  "newspaper",
+  "founding-club",
+  "workplace",
+  "field",
+  "letter",
+  "rival-match",
+] as const;
+export type FounderMoveId = (typeof FOUNDER_MOVES)[number];
 /** How the sport is doing where a regular speaks (GDD v1.49, src/sim/fan-voices.ts). */
 export const FAN_MOODS = [
   "growing",
@@ -1420,6 +1437,26 @@ export const configFileSchema = z.strictObject({
       quarters: z.int().min(1),
     }),
   }),
+  /** Opening day and the title race (GDD v1.54, src/sim/race.ts): see content/config.yaml. */
+  race: z.strictObject({
+    earlySeasons: z.int().min(0),
+    runawayShare: unitInterval,
+    troublePlaces: z.int().min(1),
+    closeWins: z.number().min(0),
+    cooldownSeasons: z.int().min(1),
+    rows: z.int().min(2),
+  }),
+  /** The founder's move (GDD v1.54, src/sim/founder.ts): see content/config.yaml. */
+  founder: z.strictObject({
+    untilTier: z.int().min(2),
+    offers: z.int().min(2),
+    restQuarters: z.int().min(1),
+    quietShare: unitInterval,
+    returning: z.array(z.enum(FOUNDER_MOVES)),
+    returnYears: z
+      .strictObject({ min: z.number().positive(), max: z.number().positive() })
+      .refine((range) => range.max >= range.min, { message: "max must not be below min" }),
+  }),
   /** Fan stories (GDD v1.49, src/sim/fan-voices.ts): see content/config.yaml. */
   fanVoices: z.strictObject({
     minPopulation: z.int().min(0),
@@ -2152,6 +2189,12 @@ export const configFileSchema = z.strictObject({
   }),
   win: z.strictObject({ holdQuarters: z.int().min(1), requiredTier: z.int().min(1) }),
   balanceTargets: z.strictObject({
+    /** The first years (GDD v1.54): see content/config.yaml. */
+    earlyTurns: z.strictObject({
+      turns: z.int().min(1),
+      decisions: z.int().min(0),
+      nothing: z.int().min(0),
+    }),
     /** The drift check (GDD v1.47 topic 3, build plan 2.38 step 2): the world without the player. */
     drift: z.strictObject({
       worldTolerance: unitInterval,

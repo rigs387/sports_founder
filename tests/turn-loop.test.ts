@@ -162,6 +162,9 @@ describe("state stays valid", () => {
       config.dynamics.player.casualDecayRate = 0;
       // A World Championship flop is casual churn too (GDD v1.37).
       config.worldChampionship.flopCasualLoss = 0;
+      // So are one called off (GDD v1.53) and a Near-Collapse flagship's ripple (GDD v1.27).
+      config.worldChampionship.callOffCasualLoss = 0;
+      config.flagship.broadcast.rippleShare = 0;
     });
     // After turn 80 the player stops converting new hardcore fans, so its losses to rival poaching
     // show up as falling hardcore counts instead of hiding under growth.

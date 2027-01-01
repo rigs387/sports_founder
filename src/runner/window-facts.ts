@@ -3,7 +3,9 @@ import { asStories, bigMoments } from "../renderer/src/news/news";
 import {
   type Action,
   applyAction,
+  asksSomething,
   checkAction,
+  eventBlocker,
   eventSnapshots,
   type GameState,
   type World,
@@ -36,6 +38,11 @@ export interface WindowTally {
   hiddenMarks: number;
   unmarkedTurns: number;
   fullTurns: number;
+  /**
+   * The first years (GDD v1.54): turns read, those that ask something new, and those with neither a
+   * decision nor big news outside the offseason, whose league business is not counted as a decision.
+   */
+  early: { turns: number; decisions: number; nothing: number };
 }
 
 export const newWindowTally = (): WindowTally => ({
@@ -55,6 +62,7 @@ export const newWindowTally = (): WindowTally => ({
   hiddenMarks: 0,
   unmarkedTurns: 0,
   fullTurns: 0,
+  early: { turns: 0, decisions: 0, nothing: 0 },
 });
 
 /** Adds the turn that just ended. A campaign that is over opens no windows. */
@@ -76,6 +84,17 @@ export function recordWindows(tally: WindowTally, ended: GameState, world: World
   const recap = ended.recap.last;
   const marks = recap?.marks.length ?? 0;
 
+  if (tally.turns < world.config.balanceTargets.earlyTurns.turns) {
+    const asked = asksSomething(
+      read,
+      world,
+      (id, choice) => eventBlocker(read, world, id, choice) !== null,
+    );
+    tally.early.turns += 1;
+    tally.early.decisions += asked ? 1 : 0;
+    // The offseason has the year's league business to do instead (GDD v1.54).
+    tally.early.nothing += !asked && stories === 0 && !read.flagship.offseason ? 1 : 0;
+  }
   tally.turns += 1;
   tally.newsPages += stories > 0 ? 1 : 0;
   tally.decisionWindows += asks ? 1 : 0;
@@ -92,6 +111,19 @@ export function recordWindows(tally: WindowTally, ended: GameState, world: World
   tally.hiddenMarks += recap?.hidden ?? 0;
   tally.unmarkedTurns += marks === 0 ? 1 : 0;
   tally.fullTurns += marks >= world.config.recap.maxMarks ? 1 : 0;
+}
+
+/** The first years against their target (GDD v1.54), over the campaigns that lasted them. */
+export function earlyLine(tallies: readonly WindowTally[], world: World): string {
+  const target = world.config.balanceTargets.earlyTurns;
+  const full = tallies.map((t) => t.early).filter((early) => early.turns >= target.turns);
+  if (full.length === 0) return `First ${target.turns} turns: no campaign played them all`;
+  const mean = (read: (early: WindowTally["early"]) => number) =>
+    (full.reduce((sum, early) => sum + read(early), 0) / full.length).toFixed(1);
+  const met = full.filter(
+    (early) => early.decisions >= target.decisions && early.nothing <= target.nothing,
+  ).length;
+  return `First ${target.turns} turns: ${mean((e) => e.decisions)} ask something new (target ${target.decisions}, fewest ${Math.min(...full.map((e) => e.decisions))}), ${mean((e) => e.nothing)} outside the offseason with neither a decision nor big news (at most ${target.nothing}, most ${Math.max(...full.map((e) => e.nothing))}); met by ${met} of ${full.length} campaigns`;
 }
 
 /** Two lines over every campaign: the windows and the marks. */

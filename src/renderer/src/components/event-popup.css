@@ -355,3 +355,44 @@
     max-height: 70vh;
   }
 }
+
+/* The season's table on a race card, and why the founder could go (GDD v1.54). */
+.race-table {
+  width: 100%;
+  margin: 10px 0 4px;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.race-table caption {
+  padding-bottom: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: left;
+  color: #566178;
+}
+.race-table th,
+.race-table td {
+  padding: 4px 6px;
+  text-align: right;
+  border-bottom: 1px solid #dfe4ee;
+}
+.race-table .club {
+  font-weight: 600;
+  text-align: left;
+}
+.race-table .club small {
+  font-weight: 400;
+  color: #566178;
+}
+.race-table abbr {
+  text-decoration: none;
+}
+.race-table .is-told {
+  background: #eef3ff;
+}
+.choice-why {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #3d4860;
+}

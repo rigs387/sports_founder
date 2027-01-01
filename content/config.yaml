@@ -900,6 +900,27 @@ lifeStories:
     casualConversion: 1.15
     quarters: 40
 
+# The season while it is played (GDD v1.54, build plan 2.46 step 3, src/sim/race.ts): opening day a
+# quarter in and the title race a quarter before the end. In the first earlySeasons seasons every race
+# asks for a decision. Later only one that stands out does, each kind at most every cooldownSeasons:
+# a runaway (the leader's gap is runawayShare of the points still to play for), the founding club in
+# trouble (in the last troublePlaces of the table) or a close one (closeWins wins or less between the
+# top two). The card's table shows the top rows and the founding club.
+race: { earlySeasons: 5, runawayShare: 0.35, troublePlaces: 2, closeWins: 1, cooldownSeasons: 3, rows: 4 }
+
+# The founder's move (GDD v1.54, build plan 2.46 step 4, src/sim/founder.ts): until the sport first
+# reaches untilTier, a turn that asks nothing else offers this many ways to spend the founder's time.
+# One taken in the last restQuarters is offered only when too few others are true. A neighbor is worth
+# a letter while the sport's fans are under quietShare of its people. The returning ones come back
+# after returnYears. What each does is in events.yaml (founders-move, founder-return).
+founder:
+  untilTier: 2
+  offers: 3
+  restQuarters: 8
+  quietShare: 0.01
+  returning: [school, field, letter]
+  returnYears: { min: 8, max: 12 }
+
 # Fan stories (GDD v1.49, tech plan 2.40 step 7): one invented regular speaks for a market, and
 # their words follow how the sport is doing there; no rule reads them. A market has one if it has a
 # league and minPopulation people (50 real markets), or is the birthplace, the seat or a focus
@@ -1787,6 +1808,9 @@ win:
 
 # Headless balance targets (tech plan 2.1 exit criteria). Read by the runner only.
 balanceTargets:
+  # The first years (GDD v1.54): of the first `turns` turns, at least `decisions` ask something new
+  # that can be chosen, and at most `nothing` outside the offseason have neither a decision nor big news.
+  earlyTurns: { turns: 20, decisions: 15, nothing: 2 }
   # The drift check (GDD v1.47 topic 3 decisions 4-6, build plan 2.38 step 2): `--experiment drift`
   # plays the none bot with no player at all (no founding fans, slot or league: an inert player
   # still spreads), one campaign per seed (--campaigns, 3; the anchor makes no difference), for

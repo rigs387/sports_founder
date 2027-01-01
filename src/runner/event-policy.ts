@@ -23,6 +23,7 @@ import {
   PLAYER_INDEX,
   priceIncome,
   purseCash,
+  ratedClub,
   reversalTerms,
   spendEffects,
   spendLevel,
@@ -358,6 +359,11 @@ function effectValue(
       const { derby, startStrength, turnoverCut, weightCap } = world.config.culture;
       return (startStrength / weightCap / derby.meetings) * turnoverCut * weights.hardcore;
     }
+    // A bet on the chase (GDD v1.54): a runaway leader is caught about one time in five.
+    case "chaseBet": {
+      const expected = 0.2 * (effect.win - 1) + 0.8 * (effect.lose - 1);
+      return expected * (effect.quarters / 4) * weights.casual;
+    }
     case "clubRating": {
       const clubs = activeClubs(state.flagship);
       const champion = clubs.find((club) => club.id === championId);
@@ -391,7 +397,7 @@ export function choiceValue(
         world,
         event.countryId,
         event.facts.rivalId,
-        event.facts.season?.championId ?? null,
+        ratedClub(event, choiceId),
         event.facts.star?.playerId ?? null,
         effect,
         weights,

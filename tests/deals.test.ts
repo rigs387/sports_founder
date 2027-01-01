@@ -56,7 +56,8 @@ function step(state: GameState, content: World = world): GameState {
 function atOffers(content: World = world, seed = 11): GameState {
   let state = createCampaign(content, setupFor(seed, "brazil"));
   while (state.flagship.deals.offers.length === 0) state = step(state, content);
-  return state;
+  // Every track earns from turn 1 (GDD v1.54); these tests read the deals alone.
+  return { ...state, growth: createCampaign(content, setupFor(seed, "brazil")).growth };
 }
 
 const slotKey = (deal: { slot: string; position: number }) => `${deal.slot}:${deal.position}`;

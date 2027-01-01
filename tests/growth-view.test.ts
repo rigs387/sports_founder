@@ -37,7 +37,8 @@ describe("Clubhouse growth content", () => {
       expect(nodes.find((node) => node.nodeId === content.id)).toMatchObject({
         effects: content.effects,
         requires: content.requires,
-        unlockTier: world.growthTree.categories[content.category]?.unlockTier,
+        // Tiers unlock depth on every track (GDD v1.54).
+        unlockTier: content.level <= 4 ? 1 : content.level <= 8 ? 2 : 3,
       });
     }
   });

@@ -17,7 +17,7 @@ import type {
   TimedCountermoveKind,
   TraditionType,
 } from "../content";
-import type { EventState } from "./events-state";
+import type { EventState, FounderOffer } from "./events-state";
 
 export type {
   AxisId,
@@ -1264,6 +1264,8 @@ export interface GameState {
   lifeStories: LifeStoriesState;
   /** The regulars who speak for their markets (GDD v1.49, tech plan 2.40 step 7): no rule reads them. */
   fanVoices: FanVoicesState;
+  /** How the founder has spent their time (GDD v1.54, src/sim/founder.ts). */
+  founder: FounderState;
   /** Every rival's league in each country, countries then sports in order (GDD v1.50). */
   rivalLeagues: RivalLeague[];
   /** Rival sports' named stars and their honors (GDD v1.50 topic 3): no rule reads them. */
@@ -1452,6 +1454,20 @@ export interface FanRegular {
   moodQuarter: number;
   /** The last time they spoke on the map. */
   bubbleQuarter: number | null;
+}
+
+/** The founder's moves (GDD v1.54). */
+export interface FounderState {
+  /** Their own random stream: the world's random sequence never depends on them. */
+  rng: number[];
+  moves: {
+    offer: FounderOffer;
+    quarter: number;
+    /** When it comes back as a story; null when it never does or already has. */
+    returnQuarter: number | null;
+  }[];
+  /** The sport has reached `founder.untilTier` once: no more offers. */
+  over: boolean;
 }
 
 /** Personal stories (GDD v1.49; src/sim/life-stories.ts, story-turns.ts). */

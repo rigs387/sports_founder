@@ -320,6 +320,10 @@ country's ceiling, in an order the player sets, with pins; from tier 4 a world p
 hardcore fans; savings stop at two years' income. No debt: new leagues wait, the program drops,
 then the bottom of the order loses support. Each World Championship costs a quarter of its entrants'
 running costs, less the host's bid: 32 teams, 16, or called off.
+The first five years (v1.54): all four growth tracks are open from turn 1 and tiers unlock depth (4, 8, 12
+levels). Every quarter has one job: the offseason, opening day, the title race (at most one
+decision), the champion. Until the sport reaches tier 2, a turn that asks nothing else offers the
+founder's move: three ways to spend their time, free, some of which come back years later.
 Saves live in Saved Games\Sports Founder with a Load screen and 3 rotating autosaves. Clicking the
 top bar rank opens Standings (every sport's Fandom Score, fans, #1 countries, trend chart); the
 country panel shows each sport there and the map has a "#1 sport" view.

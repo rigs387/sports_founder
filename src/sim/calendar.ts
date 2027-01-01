@@ -28,8 +28,27 @@ export function yearOfQuarter(quarter: number, config: Config): number {
 }
 
 /**
- * Whether the offseason is open (GDD v1.24): from the flagship season's end until the next turn
- * ends. League business happens only in it, once a year.
+ * The quarters a full flagship season is played in (GDD v1.54): the year less the offseason's own.
+ */
+export const SEASON_QUARTERS = QUARTERS_PER_YEAR - 1;
+
+/**
+ * Whether the season has ended and its offseason has not opened yet (GDD v1.54): the quarter of the
+ * champion's news. No matches are played while the offseason comes.
+ */
+export function seasonOver(state: Pick<GameState, "flagship">): boolean {
+  const { offseason, quartersPlayed, seasonQuarters } = state.flagship;
+  return !offseason && quartersPlayed >= seasonQuarters;
+}
+
+/** Between two seasons: the last one has ended and `flagship.season` is the next to be played. */
+export function betweenSeasons(state: Pick<GameState, "flagship">): boolean {
+  return state.flagship.offseason || seasonOver(state);
+}
+
+/**
+ * Whether the offseason is open (GDD v1.24): the quarter after the season's end (GDD v1.54), until
+ * the turn ends. League business happens only in it, once a year.
  */
 export function offseasonOpen(state: Pick<GameState, "flagship">): boolean {
   return state.flagship.offseason;
@@ -37,8 +56,9 @@ export function offseasonOpen(state: Pick<GameState, "flagship">): boolean {
 
 /**
  * Whether the flagship season under way is lost to a stoppage (GDD v1.39): the refused talks
- * were for it. Not while the offseason is open.
+ * were for it. It lasts until the next offseason opens.
  */
 export function seasonStopped(state: Pick<GameState, "agreement" | "flagship">): boolean {
-  return !state.flagship.offseason && state.agreement.stoppageSeason === state.flagship.season;
+  const season = state.flagship.season - (seasonOver(state) ? 1 : 0);
+  return !state.flagship.offseason && state.agreement.stoppageSeason === season;
 }

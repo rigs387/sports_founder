@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { EventSnapshot } from "../../../sim";
 import { Effect, useEventText } from "../components/event-text";
 import { SpendLevels } from "../components/SpendLevels";
+import { RaceTable } from "../flagship/RaceTable";
 import { StorySoFar } from "../stories/StorySoFar";
 
 /** One decision: its story, its choices with everything they do, and a review before money is spent. */
@@ -28,6 +29,7 @@ export function Decision({
       {text.factLines(event).map((line) => (
         <p key={line}>{line}</p>
       ))}
+      <RaceTable event={event} />
       <StorySoFar event={event} />
       {event.arrivalEffects.length > 0 && (
         <div className="event-popup-arrived">
@@ -57,6 +59,7 @@ export function Decision({
               cash: option.leagueCash,
               fork: event.facts.growth?.forkId,
               storyId: event.facts.story?.storyId,
+              club: text.ratedClub(event, option.id),
               reversal: {
                 countryId: event.countryId,
                 terms: event.reversalTerms,
@@ -91,6 +94,9 @@ export function Decision({
                         payer: t(`events.payers.${event.payer}`),
                       })}
                   </b>
+                  {text.choiceWhy(event, option.id) && (
+                    <span className="choice-why">{text.choiceWhy(event, option.id)}</span>
+                  )}
                   {/* Why it cannot be picked, in place of what it does (GDD v1.49). */}
                   <ul className="choice-line">
                     {option.blocker ? (

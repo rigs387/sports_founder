@@ -45,10 +45,10 @@ export async function verifyGrowth(
   );
   await click('[data-category="media"]');
   await assert(
-    'document.querySelector("[data-testid=growth-reason]").textContent.includes("tier") && document.querySelector("[data-testid=growth-track-media]").classList.contains("closed")',
-    "Media's tier lock must be explained.",
+    '!document.querySelector("[data-testid=growth-track-media]").classList.contains("closed")',
+    "Media must take investment from the start (GDD v1.54).",
   );
-  await screenshot("11-growth-media-locked.png");
+  await screenshot("11-growth-media.png");
 
   // The dials: they must add up to 100 before they can be set, and setting them takes no time.
   const start = await track("grassroots");

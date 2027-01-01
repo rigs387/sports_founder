@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { EventRecord, EventSnapshot } from "../../../sim";
 import { Effect, useEventText } from "../components/event-text";
 import { NEW_STAR, withoutChoice } from "../decisions/decisions";
+import { RaceTable } from "../flagship/RaceTable";
 import { Emblem } from "../identity/Emblem";
 import { mapSettings } from "../map/model";
 import { useOutletName } from "../press/outlet";
@@ -223,6 +224,7 @@ function StoryText({
       {lines.map((line) => (
         <p key={line}>{line}</p>
       ))}
+      <RaceTable event={event} />
       <StorySoFar event={event} />
       {effects.length > 0 && (
         <ul className="news-effects">

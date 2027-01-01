@@ -16,6 +16,7 @@ export * from "./fan-voices";
 export * from "./fandom";
 export * from "./federation";
 export * from "./flagship";
+export * from "./founder";
 export * from "./genome";
 export * from "./growth";
 export * from "./growth-cards";

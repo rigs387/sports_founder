@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   DIRECTOR_ASKS,
+  FOUNDER_MOVES,
   healthLevelSchema,
   LIFE_STORY_KINDS,
   leagueTierSchema,
@@ -42,6 +43,14 @@ export const eventEffectSchema = z.union([
     type: z.literal("clubRating"),
     target: z.enum(["champion", "field"]),
     steps: z.int().refine((steps) => steps !== 0, "steps must not be 0"),
+  }),
+  // A title race card only (GDD v1.54): casual conversion for `quarters` once the season ends, at
+  // `win` if another club tops the final table and `lose` if the leader does.
+  z.strictObject({
+    type: z.literal("chaseBet"),
+    win: z.number().gt(1),
+    lose: z.number().positive().lt(1),
+    quarters: z.int().positive(),
   }),
   // Star cards only (GDD v1.16): retire a backed star with honors, mentor the named successor,
   // or keep a backed star from moving for flagship league cash.
@@ -181,6 +190,16 @@ export const SEASON_STORIES = [
   "closeFinish",
 ] as const;
 export type SeasonStory = (typeof SEASON_STORIES)[number];
+/** What a season's cards tell while it is played (GDD v1.54), and how a bet on the chase ended. */
+export const RACE_CARDS = [
+  "opening",
+  "openingLater",
+  "runaway",
+  "close",
+  "trouble",
+  "bet",
+] as const;
+export type RaceCard = (typeof RACE_CARDS)[number];
 /** How much a moment matters on the world map (GDD v1.26): a toast, a back page or a front page. */
 export const MOMENT_WEIGHTS = ["minor", "big", "headline"] as const;
 export type MomentWeight = (typeof MOMENT_WEIGHTS)[number];
@@ -260,7 +279,14 @@ const template = z
       "supportCut",
       /** The next World Championship was called off (GDD v1.53), told from the landmark. */
       "championshipCalledOff",
+      /** Opening day, the title race and a bet on it (GDD v1.54), told from the table. */
+      "race",
+      /** How the founder spends a turn, and what comes back years later (GDD v1.54). */
+      "founder",
+      "founderReturn",
     ]),
+    /** race cards only: what the card tells. */
+    race: z.enum(RACE_CARDS).nullable().default(null),
     /** reversal cards only: the cause, or the chapter, the card tells. */
     reversal: z.enum(REVERSAL_CARDS).nullable().default(null),
     /** lifeStory cards only: whose choice, or the chapter, the card tells. */
@@ -341,6 +367,7 @@ const template = z
       if (card.anchorOnly || card.health.length || card.effects.length)
         issue("Rival news cards have no anchor or health filter and no effects");
     }
+    raceIssues(card).forEach(issue);
     reversalIssues(card).forEach(issue);
     lifeStoryIssues(card).forEach(issue);
     const deal = card.trigger === "deal";
@@ -546,8 +573,10 @@ const template = z
         issue("Health effects require a league fact");
       if (effect.type === "derbyStoke" && card.story !== "repeatFinal")
         issue("derbyStoke belongs to the repeat-final season card only");
-      if (effect.type === "clubRating" && !season)
-        issue("Club rating effects belong to flagship season cards only");
+      if (effect.type === "clubRating" && !season && !["race", "founder"].includes(card.trigger))
+        issue("Club rating effects belong to flagship season, race and founder cards only");
+      if (effect.type === "chaseBet" && card.race !== "runaway")
+        issue("chaseBet belongs to the runaway race card only");
       if (effect.type === "clubMove" && card.trigger !== "relocation")
         issue("clubMove belongs to the relocation card only");
       if (
@@ -560,6 +589,47 @@ const template = z
         issue(`${effect.type} belongs to the ${STAR_EFFECT_CARD[effect.type]} star card only`);
     }
   });
+/** A race or founder card (GDD v1.54), checked at load. */
+function raceIssues(card: {
+  trigger: string;
+  race: RaceCard | null;
+  kind: string;
+  scope: string;
+  anchorOnly: boolean;
+  health: readonly string[];
+  cooldownQuarters: number | null;
+  defaultChoice: string | null;
+  choices: readonly z.infer<typeof choice>[];
+}): string[] {
+  const issues: string[] = [];
+  if ((card.trigger === "race") !== (card.race !== null))
+    issues.push("Race cards, and only they, name what they tell");
+  if (!["race", "founder", "founderReturn"].includes(card.trigger)) return issues;
+  if (
+    card.scope !== "campaign" ||
+    card.anchorOnly ||
+    card.health.length ||
+    card.cooldownQuarters !== null
+  )
+    issues.push("Race and founder cards follow their own facts: campaign scope, no filters");
+  const asks =
+    card.trigger === "founder" || ["runaway", "close", "trouble"].includes(card.race ?? "");
+  if (asks !== (card.kind === "decision"))
+    issues.push("The title race and the founder's move are decisions; the rest are moments");
+  if (card.trigger === "founder") {
+    const moves = card.choices.filter((c) => c.id !== card.defaultChoice);
+    if (
+      moves
+        .map((c) => c.id)
+        .sort()
+        .join() !== [...FOUNDER_MOVES].sort().join()
+    )
+      issues.push(`The founder's card has a choice for each move: ${FOUNDER_MOVES.join(", ")}`);
+    if (card.choices.some((c) => c.quarters !== 0))
+      issues.push("The founder's moves cost time, not money");
+  }
+  return issues;
+}
 /** A reversal's card (GDD v1.49), checked at load. */
 function reversalIssues(card: {
   trigger: string;
@@ -776,6 +846,21 @@ export const eventsFileSchema = z
         path: ["cards"],
         message: "Two cards tell the same season story",
       });
+    // Every race card and both founder cards must exist, once (GDD v1.54).
+    for (const told of RACE_CARDS)
+      if (data.cards.filter((c) => c.race === told).length !== 1)
+        ctx.addIssue({
+          code: "custom",
+          path: ["cards"],
+          message: `Exactly one card tells the race's "${told}"`,
+        });
+    for (const trigger of ["founder", "founderReturn"])
+      if (data.cards.filter((c) => c.trigger === trigger).length !== 1)
+        ctx.addIssue({
+          code: "custom",
+          path: ["cards"],
+          message: `Exactly one card has the ${trigger} trigger`,
+        });
     // Tradition cards are picked by id (GDD v1.35): every card the sim asks for must exist and
     // tell its fact.
     for (const [id, fact] of TRADITION_CARD_IDS) {

@@ -20,8 +20,14 @@ import {
   timedCountermoveSchema,
   traditionTypeSchema,
 } from "../content";
-import { eventStateSchema, LEGACY_GOAL_IDS, rivalFinalSchema } from "./events-state";
+import {
+  eventStateSchema,
+  founderOfferSchema,
+  LEGACY_GOAL_IDS,
+  rivalFinalSchema,
+} from "./events-state";
 import { newFanVoices } from "./fan-voices";
+import { newFounder } from "./founder";
 import { invariantsOf } from "./invariants";
 import { newLifeStories } from "./life-stories";
 import { newRecap } from "./recap";
@@ -1281,6 +1287,20 @@ const gameStateSchema = z.strictObject({
       bubble: z.strictObject({ countryId: z.string().min(1), quarter: count }).nullable(),
     })
     .optional(),
+  // The founder's moves joined format 39 (GDD v1.54).
+  founder: z
+    .strictObject({
+      rng: z.array(z.number()).min(1),
+      moves: z.array(
+        z.strictObject({
+          offer: founderOfferSchema,
+          quarter: count,
+          returnQuarter: count.nullable(),
+        }),
+      ),
+      over: z.boolean(),
+    })
+    .optional(),
   // Rival leagues joined format 38 the same way (GDD v1.50): an older save's start Healthy at the
   // fans it has now.
   rivalLeagues: z
@@ -1456,6 +1476,7 @@ export function deserializeSave(text: string, world: World): GameState {
     reversals: loaded.reversals ?? newReversals(loaded.seed),
     lifeStories: loaded.lifeStories ?? newLifeStories(loaded.seed),
     fanVoices: loaded.fanVoices ?? newFanVoices(loaded.seed),
+    founder: loaded.founder ?? newFounder(loaded.seed),
     rivalLeagues:
       loaded.rivalLeagues ??
       newRivalLeagues(world, loaded.countries, loaded.sports, loaded.quarter),

@@ -9,10 +9,12 @@ import {
   type EventRecord,
   endTurn,
   eventChoiceCost,
+  eventSnapshots,
   type GameState,
   hasVoice,
   isLegend,
   type LifeStory,
+  newLeague,
   offseasonOpen,
   PLAYER_INDEX,
   type ReversalAnswer,
@@ -31,10 +33,14 @@ const outDir = resolve(process.argv[2] ?? "runs/smoke");
 // The smoke campaign is young: it never wins, and never promotes a league abroad. The late game
 // (retiring and the retrospective, GDD v1.38) is checked on a campaign a bot has played for
 // LATE_GAME.turns turns, saved here and loaded through the real Load path (a few seconds a seed).
-// It needs a win, a Builders plaque (GDD v1.40) and turns for the recap step, which only some campaigns earn, so the seeds
-// are tried in order and the first campaign with all of them is used: a balance change that reshuffles
-// one campaign does not fail the smoke.
-const LATE_GAME = { seeds: [6, 4, 8, 11, 13, 7, 5, 9], anchorCountryId: "nigeria", turns: 350 };
+// It needs a win and a Builders plaque (GDD v1.40), which only some campaigns earn, so the seeds are tried in
+// order and the first with both is used. The recap step's turns may come from any campaign tried. So a
+// balance change that reshuffles one campaign does not fail the smoke.
+const LATE_GAME = {
+  seeds: [18, 6, 4, 8, 11, 13, 7, 5, 9, 14, 15, 16, 17, 19, 20],
+  anchorCountryId: "nigeria",
+  turns: 350,
+};
 // The map lenses (GDD v1.48) are checked at this turn of the same campaign too.
 const MID_GAME_TURN = 40;
 {
@@ -43,10 +49,9 @@ const MID_GAME_TURN = 40;
   if (!genome) throw new Error("Content has no genome preset");
   let chosen: GameState | null = null;
   let chosenMid: GameState | null = null;
-  let chosenRecaps: RecapSaves | null = null;
+  const recaps: RecapSaves = {};
   for (const seed of LATE_GAME.seeds) {
     let mid: GameState | null = null;
-    const recaps: RecapSaves = {};
     let state = createCampaign(world, { seed, anchorCountryId: LATE_GAME.anchorCountryId, genome });
     for (let turn = 0; turn < LATE_GAME.turns && state.outcome === null; turn += 1) {
       const before = runBot("builder", state, world).state;
@@ -54,30 +59,28 @@ const MID_GAME_TURN = 40;
       if (state.turn === MID_GAME_TURN) mid = state;
       stageRecaps(recaps, before, state, world);
     }
-    const staged =
-      recaps.busy && recaps.quiet && recaps.late && state.win.won && canStage(state, world);
-    if (state.win.won !== null && state.hallOfFame.builders.length > 0 && staged) {
+    const lacks = missing(state, world);
+    if (!chosen && lacks.length === 0) {
       console.log(`[smoke] late-game campaign: seed ${seed}`);
       chosen = state;
       chosenMid = mid;
-      chosenRecaps = recaps;
-      break;
     }
+    if (chosen && recaps.busy && recaps.quiet && recaps.late) break;
     console.log(
-      `[smoke] late-game seed ${seed} has no win, Builders plaque, recap turns or stars; trying the next`,
+      `[smoke] late-game seed ${seed} tried (${lacks.join(", ") || "nothing"} missing); recap turns so far: ${Object.keys(recaps).join(", ") || "none"}`,
     );
   }
   if (!chosen || !chosenMid)
     throw new Error("No late-game smoke campaign won with a Builders plaque");
   mkdirSync(outDir, { recursive: true });
   for (const kind of ["busy", "quiet", "late"] as const) {
-    const staged = chosenRecaps?.[kind];
+    const staged = recaps[kind];
     if (!staged) throw new Error(`No ${kind} turn for the turn recap's smoke step`);
     writeFileSync(join(outDir, `recap-${kind}.sfsave`), serializeSave(staged));
   }
   // The late turn just played, with a regular speaking from a country that has a mark.
-  if (chosenRecaps?.late) {
-    const played = endTurn(chosenRecaps.late, world);
+  if (recaps.late) {
+    const played = endTurn(recaps.late, world);
     const countryId = speakingMark(played, world);
     if (!countryId) throw new Error("No marked country has a regular to speak");
     writeFileSync(
@@ -94,11 +97,25 @@ const MID_GAME_TURN = 40;
       createCampaign(world, { seed: 4, anchorCountryId: LATE_GAME.anchorCountryId, genome }),
     ),
   );
+  writeFileSync(join(outDir, "leagues.sfsave"), serializeSave(stageLeagues(world, genome)));
   writeFileSync(join(outDir, "mid-game.sfsave"), serializeSave(chosenMid));
   writeFileSync(join(outDir, "late-game.sfsave"), serializeSave(chosen));
   writeFileSync(join(outDir, "spend-drive.sfsave"), serializeSave(stageDrive(chosen, world)));
   writeFileSync(join(outDir, "decisions.sfsave"), serializeSave(stageDecisions(chosen, world)));
-  writeFileSync(join(outDir, "reversal.sfsave"), serializeSave(stageReversals(chosen, world)));
+  // The step answers more than one reversal with money, so the fund must cover them all.
+  const reversed = stageReversals(chosen, world);
+  const { cash } = reversed.federation;
+  // India's reversal was staged past its start: only its turning point's card is to be answered.
+  const started = reversed.events.pending.find((e) => e.templateId === "reversal-parents-sport");
+  const pending = reversed.events.pending.filter((event) => event !== started);
+  writeFileSync(
+    join(outDir, "reversal.sfsave"),
+    serializeSave({
+      ...reversed,
+      events: { ...reversed.events, pending },
+      federation: { ...reversed.federation, cash: cash * 4 },
+    }),
+  );
   writeFileSync(join(outDir, "grouped.sfsave"), serializeSave(stageGrouped(chosen, world)));
   writeFileSync(join(outDir, "budget.sfsave"), serializeSave(stageBudget(chosen, world)));
   writeFileSync(join(outDir, "stories.sfsave"), serializeSave(stageStories(chosen, world)));
@@ -125,6 +142,15 @@ const MID_GAME_TURN = 40;
 }
 
 /** Whether a late game has what the staged saves need. */
+/** What the smoke steps need from a late-game campaign and this one does not have. */
+function missing(state: GameState, world: World): string[] {
+  return [
+    state.win.won === null && "a win",
+    state.hallOfFame.builders.length === 0 && "a Builders plaque",
+    !canStage(state, world) && "stars to stage",
+  ].filter((need) => need !== false);
+}
+
 function canStage(state: GameState, world: World): boolean {
   try {
     stageDecisions(state, world);
@@ -133,6 +159,38 @@ function canStage(state: GameState, world: World): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * A young campaign from Brazil with a healthy amateur league in Tonga, big enough to promote. Tonga cannot
+ * afford Semi-Pro for long, so a bailout and a restructuring follow within a few years.
+ */
+function stageLeagues(
+  world: World,
+  genome: World["genome"]["presets"][number]["genome"],
+): GameState {
+  let state = createCampaign(world, { seed: 1, anchorCountryId: "brazil", genome });
+  for (let turn = 0; turn < 20; turn += 1)
+    state = endTurn(runBot("builder", state, world).state, world);
+  return {
+    ...state,
+    countries: state.countries.map((country, index) =>
+      country.countryId !== "tonga"
+        ? country
+        : {
+            ...country,
+            league: {
+              ...newLeague(world, index, state.quarter, 1700, state.growthNodes),
+              cash: 10,
+            },
+            fans: country.fans.map((fans, sport) =>
+              sport === PLAYER_INDEX
+                ? { ...fans, casual: Math.max(fans.casual, 12_000), hardcore: 1700 }
+                : fans,
+            ),
+          },
+    ),
+  };
 }
 
 /**
@@ -284,7 +342,11 @@ function stageRecaps(saves: RecapSaves, before: GameState, after: GameState, wor
       const played = endTurn(staged, world);
       const kinds = new Set(played.recap.last?.marks.map((mark) => mark.kind));
       const hidden = played.recap.last?.hidden ?? 0;
-      if (kinds.size === 4 && hidden > 0 && played.flagship.offseason) saves.busy = staged;
+      // The news opens before the offseason, so the turn needs a big story (GDD v1.54).
+      const news = eventSnapshots(played, world).some(
+        (event) => event.kind === "moment" && event.weight !== "minor",
+      );
+      if (kinds.size === 4 && hidden > 0 && played.flagship.offseason && news) saves.busy = staged;
     }
   }
   if (!saves.quiet && after.turn > 100 && recap.marks.length === 0 && !after.flagship.offseason) {

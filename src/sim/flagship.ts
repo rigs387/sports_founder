@@ -1,6 +1,13 @@
 import type { SeasonInterest, SeasonStory, TicketStance } from "../content";
 import { TICKET_STANCES } from "../content";
-import { offseasonOpen, QUARTERS_PER_YEAR, seasonStopped, yearOfQuarter } from "./calendar";
+import {
+  betweenSeasons,
+  QUARTERS_PER_YEAR,
+  SEASON_QUARTERS,
+  seasonOver,
+  seasonStopped,
+  yearOfQuarter,
+} from "./calendar";
 import { clubGround, ethosFactor, traditionWeights, weighs } from "./culture";
 import { type DealsSnapshot, dealsSnapshot, exclusiveTv, lapseOffers, newDeals } from "./deals";
 import { exhibitionsNow } from "./directors";
@@ -58,8 +65,8 @@ import { NO_YOUTH, settleYouth, youthLevels, youthSkillLift } from "./youth";
 // A season: every club plays every other club home and away (circle-method rounds, spread evenly
 // over the season's quarters). European format: the top of the table is champion. American format:
 // the top clubs play single-match knockouts, higher seed at home. Ranking: points, then score
-// margin, then score for, then the older club. At the season's end club ratings drift and the
-// offseason opens; no matches are played in it. When it closes (the start of the next End Turn) a
+// margin, then score for, then the older club. At the season's end club ratings drift; a quarter
+// later the offseason opens (GDD v1.54), and no matches are played until it closes. When it closes (the start of the next End Turn) a
 // requested seat move happens, the club count follows the league tier and the next season starts.
 
 /** Distinguishes the flagship's random stream from the world's. */
@@ -68,6 +75,9 @@ const FLAGSHIP_STREAM = 0x9e37_79b9;
 function indexOf(world: World, countryId: string): number {
   return world.countries.findIndex((country) => country.id === countryId);
 }
+
+/** A seat that moves between seasons leaves the finished table behind: it was other clubs'. */
+const NO_TABLE = { table: [], round: 0, lastRound: [], tallies: [] };
 
 /** Quarters from `quarter` (the next one simulated) through the next season-ending quarter. */
 export function quartersUntilSeasonEnd(quarter: number, world: World): number {
@@ -610,7 +620,8 @@ export function backStarBlocker(
   world: World,
   playerId: number,
 ): BackBlocker | null {
-  if (!offseasonOpen(state)) return "window";
+  // From the season's end, when their card asks (GDD v1.54), until the offseason closes.
+  if (!betweenSeasons(state)) return "window";
   const player = state.flagship.players.find((p) => p.id === playerId);
   if (!player || !seatStars(state.flagship).includes(player)) return "notStar";
   if (player.backing !== null) return "backed";
@@ -626,7 +637,7 @@ export function dropStarBlocker(
   _world: World,
   playerId: number,
 ): DropBlocker | null {
-  if (!offseasonOpen(state)) return "window";
+  if (!betweenSeasons(state)) return "window";
   const player = state.flagship.players.find((p) => p.id === playerId);
   if (!player || player.backing === null) return "notBacked";
   return null;
@@ -636,7 +647,7 @@ export function dropStarBlocker(
 export function backBlocker(state: GameState, world: World, playerId: number): string | null {
   switch (backStarBlocker(state, world, playerId)) {
     case "window":
-      return "stars can only be backed in the offseason";
+      return "stars can only be backed between seasons";
     case "notStar":
       return "only a star playing in the flagship league can be backed";
     case "backed":
@@ -1095,8 +1106,8 @@ export function activeRatings(flagship: FlagshipState) {
  * scoring rule `scoring` throughout (GDD v1.16: no season mixes two rules).
  */
 /**
- * Starts a season at `quarter`. One started by closing the offseason lasts a full year, so with
- * every turn length dividing a year it ends on a turn boundary (GDD v1.24); any other start (the
+ * Starts a season at `quarter`. One started by closing the offseason is played in three quarters
+ * (GDD v1.54), the fourth being the offseason's; any other start (the
  * campaign's first season, a seat sent home, a league re-formed) runs to the configured season end.
  */
 function startSeason(
@@ -1110,7 +1121,7 @@ function startSeason(
     ...flagship,
     offseason: false,
     scoring,
-    seasonQuarters: fullYear ? QUARTERS_PER_YEAR : quartersUntilSeasonEnd(quarter, world),
+    seasonQuarters: fullYear ? SEASON_QUARTERS : quartersUntilSeasonEnd(quarter, world),
     quartersPlayed: 0,
     round: 0,
     table: activeClubs(flagship).map((club) => emptyRow(club.id)),
@@ -1531,6 +1542,9 @@ export function stepFlagshipQuarter(
 ): FlagshipQuarter {
   // No matches in the offseason (GDD v1.24): the flagship waits for it to close.
   if (state.flagship.offseason) return { flagship: state.flagship, countries, landmarks: [] };
+  // The quarter after the season's end opens it (GDD v1.54).
+  if (seasonOver(state))
+    return { flagship: { ...state.flagship, offseason: true }, countries, landmarks: [] };
   const rng = restoreRng(state.flagship.rng);
   const found: Landmark[] = [];
   const shape = shapeFactors(world, state);
@@ -1711,12 +1725,11 @@ export function stepFlagshipQuarter(
         capInForce(state, world),
       );
     }
-    // The offseason opens; the next season starts when it closes. Retired players are replaced
-    // now, so every club has its leading player through the offseason; the season's tallies are
-    // closed into careers.
+    // The season is over; the offseason opens next quarter and the next season starts when it
+    // closes. Retired players are replaced now, so every club has its leading player until then;
+    // the season's tallies are closed into careers.
     flagship = {
       ...staffClubs(flagship, world, rng, youthLevels(nextCountries, state, world)),
-      offseason: true,
       tallies: [],
     };
   }
@@ -1752,9 +1765,9 @@ export function returnSeatIfFolded(state: GameState, world: World): GameState {
       shapeFactors(world, state),
       youthLevels(state.countries, state, world),
     );
-  // In the offseason the season starts when it closes.
-  next = next.offseason
-    ? { ...next, rng: saveRng(rng) }
+  // Between seasons the next one starts when the offseason closes.
+  next = betweenSeasons({ flagship: next })
+    ? { ...next, rng: saveRng(rng), ...NO_TABLE }
     : startSeason({ ...next, rng: saveRng(rng) }, world, state.quarter, state.genome.scoring);
   return {
     ...state,
@@ -1853,8 +1866,8 @@ export function settleOrphanedSeat(state: GameState, world: World): GameState {
     shapeFactors(world, state),
     youthLevels(state.countries, state, world),
   );
-  next = next.offseason
-    ? { ...next, rng: saveRng(rng) }
+  next = betweenSeasons({ flagship: next })
+    ? { ...next, rng: saveRng(rng), ...NO_TABLE }
     : startSeason({ ...next, rng: saveRng(rng) }, world, state.quarter, state.genome.scoring);
   return {
     ...cleared,
@@ -2026,7 +2039,7 @@ export function closeOffseason(state: GameState, world: World): GameState {
 function dormantClubs(state: GameState, world: World): GameState {
   const flagship = state.flagship;
   const seatLeague = state.countries[indexOf(world, flagship.countryId)]?.league ?? null;
-  if (seatLeague === null || flagship.table.length > 0 || flagship.offseason) return state;
+  if (seatLeague === null || flagship.table.length > 0 || betweenSeasons(state)) return state;
   const rng = restoreRng(flagship.rng);
   const fitted = fitClubs(
     flagship,
@@ -2159,7 +2172,7 @@ export function flagshipProblems(state: GameState, world: World): string[] {
   ) {
     problems.push("flagship table does not match the active clubs");
   }
-  if (!flagship.offseason && flagship.quartersPlayed >= flagship.seasonQuarters) {
+  if (flagship.quartersPlayed > flagship.seasonQuarters) {
     problems.push("flagship season ran past its last quarter");
   }
   if (flagship.round > totalRounds(flagship.table.length)) {
@@ -2464,12 +2477,12 @@ export function flagshipSnapshot(state: GameState, world: World): FlagshipSnapsh
 }
 
 /**
- * The tally the flagship screen shows for a player (GDD v1.32): this season's so far, or while the
- * offseason is open the season just finished, read from their career line. Null when the season
+ * The tally the flagship screen shows for a player (GDD v1.32): this season's so far, or between
+ * seasons the one just finished, read from their career line. Null when the season
  * under way is not tallied.
  */
 function shownTally(flagship: FlagshipState, player: Player): SeasonTally | null {
-  if (flagship.offseason) {
+  if (betweenSeasons({ flagship })) {
     // The season just finished: nothing after one lost to a stoppage (GDD v1.39).
     const line = player.career.find((entry) => entry.season === flagship.season - 1);
     return line

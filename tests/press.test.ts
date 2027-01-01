@@ -89,7 +89,8 @@ describe("headline variants", () => {
       for (let i = 1; i <= variants.length; i += 1)
         expect(card[`title_v${i}`], `${id} v${i}`).toBeTruthy();
     }
-    expect(withVariants).toBe(5);
+    // Opening day (both cards) and the founder's move joined in GDD v1.54.
+    expect(withVariants).toBe(8);
   });
 });
 

@@ -48,9 +48,13 @@
 
 categories:
   grassroots: { unlockTier: 1 }
-  media: { unlockTier: 2 }
-  institutions: { unlockTier: 3 }
-  culture: { unlockTier: 3 }
+  media: { unlockTier: 1 }
+  institutions: { unlockTier: 1 }
+  culture: { unlockTier: 1 }
+
+# Tiers unlock depth, not tracks (GDD v1.54): the last level a track reaches at tiers 1, 2 and 3 on.
+# A track there holds, as at a fork: investment still raises its efficiency.
+levelTiers: [4, 8, 12]
 
 limits:
   minFactor: 0.25

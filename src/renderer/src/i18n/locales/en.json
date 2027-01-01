@@ -95,6 +95,9 @@
       "rivalSetback": "{{share, number(style: percent; maximumFractionDigits: 1)}} of the named rival's local hardcore fans become casual. They do not become your fans.",
       "healthUp": "Improve league health by one rung, up to Healthy. No cash added; health is evaluated again next turn.",
       "healthDown": "Lower league health by one rung, down to Near-Collapse. Health is evaluated again next turn.",
+      "chaseBet": "Settled by the final table. If another club tops it: {{win, number(style: percent; signDisplay: always)}} casual conversion for {{quarters}} quarters. If not: {{lose, number(style: percent; signDisplay: always)}}.",
+      "clubRatingOf_one": "{{club}} {{count, number(signDisplay: always)}} rating step (hidden club strength).",
+      "clubRatingOf_other": "{{club}} {{count, number(signDisplay: always)}} rating steps (hidden club strength).",
       "clubRating_champion_one": "Champions {{count, number(signDisplay: always)}} rating step (hidden club strength).",
       "clubRating_champion_other": "Champions {{count, number(signDisplay: always)}} rating steps (hidden club strength).",
       "clubRating_field_one": "Every other club {{count, number(signDisplay: always)}} rating step (hidden club strength).",
@@ -583,6 +586,93 @@
         "body": "{{country}} beat {{opponent}} in the final of {{name}} in {{host}}. The whole country watched, and many will stay.",
         "body_host": "{{country}} beat {{opponent}} in the final of {{name}}, on home soil. The whole country watched, and many will stay."
       },
+      "opening-day": {
+        "title": "{{leader}} make the best start",
+        "title_v1": "{{leader}} set the early pace",
+        "body": "{{SeasonNoun}} {{season}} is under way in {{country}}. After {{round}} rounds {{leader}} lead with {{points, number}} points. {{founding}}, the founding club, have {{foundingPoints, number}}.",
+        "body_own": "{{SeasonNoun}} {{season}} is under way in {{country}}. After {{round}} rounds the founding club, {{leader}}, lead with {{points, number}} points.",
+        "body_winless": "{{SeasonNoun}} {{season}} is under way in {{country}}. After {{round}} rounds {{leader}} lead with {{points, number}} points. {{founding}}, the founding club, are still waiting for a win.",
+        "body_away": "{{SeasonNoun}} {{season}} is under way in {{country}}. After {{round}} rounds {{leader}} lead with {{points, number}} points."
+      },
+      "opening-day-later": {
+        "title": "{{leader}} make the best start",
+        "title_v1": "{{leader}} set the early pace",
+        "brief": "{{leader}} lead {{seasonNoun}} {{season}} in {{country}} after {{round}} rounds.",
+        "body": "{{SeasonNoun}} {{season}} is under way in {{country}}. After {{round}} rounds {{leader}} lead with {{points, number}} points."
+      },
+      "race-runaway": {
+        "title": "{{club}} are running away with it",
+        "tab": "Title race",
+        "body_one": "{{club}} are {{count, number}} point clear of {{second}} with {{left}} rounds to go. The {{seasonNoun}} could end with no one watching.",
+        "body_other": "{{club}} are {{count, number}} points clear of {{second}} with {{left}} rounds to go. The {{seasonNoun}} could end with no one watching.",
+        "choices": {
+          "sell-the-chase": "Sell the chase",
+          "celebrate-leader": "Celebrate {{club}}",
+          "save-last-round": "Put on a last round worth seeing",
+          "hold": "Do nothing"
+        }
+      },
+      "race-close": {
+        "title": "The title is still open",
+        "tab": "Title race",
+        "body_one": "{{leader}} lead {{second}} by {{count, number}} point with {{left}} rounds to go. Who do you want watching the end of it?",
+        "body_other": "{{leader}} lead {{second}} by {{count, number}} points with {{left}} rounds to go. Who do you want watching the end of it?",
+        "body_level_one": "{{leader}} and {{second}} are level on points with {{left}} rounds to go. Who do you want watching the end of it?",
+        "body_level_other": "{{leader}} and {{second}} are level on points with {{left}} rounds to go. Who do you want watching the end of it?",
+        "choices": {
+          "free-to-watch": "Show the rest free to everyone",
+          "stoke-both": "Stoke both sets of fans",
+          "big-last-round": "Make the last round an event",
+          "hold": "Do nothing"
+        }
+      },
+      "race-trouble": {
+        "title": "The founding club is in trouble",
+        "tab": "{{club}}",
+        "body": "{{club}} are number {{place}} in the table with {{left}} rounds to go. This is where the sport began, and people have started to stay away.",
+        "choices": {
+          "help-them": "Pay for a new coach",
+          "tell-their-story": "Tell the story of how it began",
+          "hold": "Let them find their own way"
+        }
+      },
+      "chase-settled": {
+        "title": "The chase is settled",
+        "title_won": "The chase came good",
+        "title_lost": "Nobody caught {{club}}",
+        "brief_won": "The chase came good: {{top}} finished above {{club}}, and more people are taking up the sport.",
+        "brief_lost": "Nobody caught {{club}}, and those who were promised a chase feel let down.",
+        "body_won": "You told the country that {{club}} could be caught, and {{top}} finished above them. More people are taking up the sport.",
+        "body_lost": "You told the country that {{club}} could be caught, and nobody did it. Those who were promised a chase feel let down."
+      },
+      "founders-move": {
+        "title": "What does {{founder}} do next?",
+        "title_v1": "Three months of {{founder}}'s time",
+        "title_v2": "Where does {{founder}} go now?",
+        "tab": "{{founder}}",
+        "body": "There is not much money yet, but the founder's own time is free. There is room for one of these before the next quarter.",
+        "choices": {
+          "visit-club": "Spend a match day with {{club}}",
+          "school": "Visit a school in {{place}}",
+          "newspaper": "Talk to a newspaper about {{club}}",
+          "founding-club": "Train with {{club}}",
+          "workplace": "Start a workplace team in {{place}}",
+          "field": "Ask the mayor of {{place}} for a field",
+          "letter": "Write to friends in {{country}}",
+          "rival-match": "Hand out invitations at a {{rival}} match",
+          "rest": "Stay at home"
+        }
+      },
+      "founder-return": {
+        "title": "Someone remembers {{founder}}",
+        "title_school": "The children from {{place}} have grown up",
+        "title_field": "The field in {{place}} is never empty",
+        "title_letter": "A letter to {{country}} is answered",
+        "body": "{{years}} years ago {{founder}} gave them some time. They have not forgotten.",
+        "body_school": "{{years}} years ago {{founder}} visited a school in {{place}}. The children who were there that day fill a stand of their own now, and bring their friends.",
+        "body_field": "{{years}} years ago {{founder}} asked the mayor of {{place}} for a field. People who first played there now come to every match.",
+        "body_letter": "{{years}} years ago {{founder}} wrote to friends in {{country}}. One of them kept the letter, and has built up a crowd that never misses a match."
+      },
       "championship-called-off": {
         "title": "{{name}} is called off",
         "body": "There will be no tournament this time. National teams go home, and casual fans everywhere have one reason less to watch. The next one is in four years."
@@ -1055,11 +1145,34 @@
       "american": "American: the top clubs play off"
     }
   },
+  "race": {
+    "after": "After {{round}} of {{rounds}} rounds",
+    "founding": "founding club",
+    "won": "Won",
+    "drawn": "Drawn",
+    "lost": "Lost",
+    "wonShort": "W",
+    "drawnShort": "D",
+    "lostShort": "L",
+    "points": "Points"
+  },
+  "founder": {
+    "why": {
+      "visit-club": "In {{place}} most people have never met anyone from the league.",
+      "school": "{{club}} play in {{place}}, and the children there have started to ask about the sport.",
+      "newspaper": "{{club}} are in the lower half of the table. Someone should explain why that is a story.",
+      "founding-club": "{{club}} are in the lower half of the table and would listen to the person who began it all.",
+      "workplace": "The league is still for amateurs, and a team from work is how many of them start.",
+      "field": "The clubs still play on small grounds, and there is nowhere to play for everyone else.",
+      "letter": "Hardly anyone in {{country}} follows {{sport}} yet, and it is right next door.",
+      "rival-match": "No sport has more lifelong fans in {{country}} than {{rival}}. Your own will not like seeing you there."
+    }
+  },
   "offseason": {
     "eyebrow": "League business",
     "title": "The {{year}} offseason in {{country}}",
     "purses": "Flagship league cash {{cash, money}} · federation fund {{fund, money}}",
-    "closed": "The offseason opens when the {{seasonNoun}} ends.",
+    "closed": "The offseason opens the quarter after the {{seasonNoun}} ends.",
     "footer": "League business is open until the next turn. Next Turn starts the new season.",
     "review": {
       "heading": "The {{seasonNoun}} in review",
@@ -1357,6 +1470,7 @@
       "income": "{{pp, number(maximumFractionDigits: 0)}} Prestige a turn, all of it invested. A level opens when its track's investment reaches the level's threshold, in quarters of income (q).",
       "closed": "Opens at tier {{tier}}: {{name}}. Until then its share goes to the open tracks.",
       "waiting": "A choice waits: {{nodes}}. Answer its card on the map.",
+      "held": "Deeper levels open at tier {{tier}}: {{name}}. Until then investment raises efficiency.",
       "complete": "Every level open. Investment still raises efficiency, more slowly.",
       "next_one": "Next: {{name}}, in about {{count, number(maximumFractionDigits: 1)}} turn",
       "next_other": "Next: {{name}}, in about {{count, number(maximumFractionDigits: 1)}} turns",
@@ -1448,6 +1562,7 @@
       "categories": "Growth categories",
       "index": "{{value, number(minimumIntegerDigits: 2)}}",
       "tier": "Tier {{tier}}",
+      "levels": "{{open}} of {{levels}} levels open",
       "find": "Find upgrade",
       "paths": "Upgrade paths",
       "ownedCount": "{{owned}} / {{total}} open",
@@ -2425,6 +2540,8 @@
     "eyebrow": "The commissioner's seat",
     "title": "The {{country}} league",
     "status": "{{SeasonNoun}} {{season}} · Round {{round}} of {{total}}",
+    "seasonOver": "The {{seasonNoun}} is over. The offseason opens next quarter.",
+    "offseasonOpen": "It is the offseason. The next {{seasonNoun}} starts when it closes.",
     "seasonEnds_one": "The {{seasonNoun}} ends this quarter.",
     "seasonEnds_other": "The {{seasonNoun}} ends in {{count}} quarters.",
     "formats": {
@@ -2556,14 +2673,14 @@
       "cancel": "Keep things as they are",
       "blockers": {
         "back": {
-          "window": "Stars can be backed only in the offseason.",
+          "window": "Stars can be backed only between seasons.",
           "notStar": "Only a star playing in the {{country}} league can be backed.",
           "backed": "This star is already backed.",
           "slots": "Every backing slot is taken. Drop a backed star to free one.",
           "money": "Backing costs {{price, money}}; the {{country}} league has {{cash, money}}."
         },
         "drop": {
-          "window": "A backing can be dropped only in the offseason.",
+          "window": "A backing can be dropped only between seasons.",
           "notBacked": "This star is not backed."
         }
       }

@@ -13,6 +13,7 @@ import { verifyDecisions } from "./decision-smoke";
 import { verifyDirectors } from "./directors-smoke";
 import { verifyEvents } from "./event-smoke";
 import { verifyFans } from "./fan-smoke";
+import { verifyFirstYears } from "./first-years-smoke";
 import { verifyFlagship } from "./flagship-smoke";
 import { verifyGrouped } from "./grouped-smoke";
 import { verifyRulebook } from "./identity-smoke";
@@ -216,6 +217,12 @@ async function run(
     if (errors.length) throw new Error(JSON.stringify(errors));
     return;
   }
+  if (process.env.SF_SMOKE_ONLY === "first-years") {
+    const only = await verifyFirstYears(win, outDir, filePrompts, screenshot);
+    console.log(`[smoke] ${JSON.stringify(only)}`);
+    if (errors.length) throw new Error(JSON.stringify(errors));
+    return;
+  }
   if (process.env.SF_SMOKE_ONLY === "grouped") {
     const only = await verifyGrouped(win, outDir, filePrompts, screenshot);
     console.log(`[smoke] ${JSON.stringify(only)}`);
@@ -225,7 +232,7 @@ async function run(
   if (process.env.SF_SMOKE_ONLY === "leagues") {
     await waitFor((s) => s.status === "ready" && s.endTurnEnabled, "first snapshot");
     await verifyActions(win, screenshot);
-    const only = await verifyLeagues(win, screenshot);
+    const only = await verifyLeagues(win, outDir, filePrompts, screenshot);
     console.log(`[smoke] ${JSON.stringify(only.receipts)}`);
     if (errors.length) throw new Error(JSON.stringify(errors));
     return;
@@ -256,6 +263,8 @@ async function run(
     return;
   }
   const events = await verifyEvents(win, outDir, filePrompts, screenshot);
+  // Opening day is news on the second turn (GDD v1.54).
+  await win.webContents.executeJavaScript(CLEAR_TURN, true);
   const before = await waitFor((s) => s.status === "ready" && s.endTurnEnabled, "first snapshot");
   await screenshot("01-start.png");
 
@@ -282,7 +291,7 @@ async function run(
   const map = await verifyMap(win, screenshot);
   const popups = await verifyPopups(win, screenshot);
   const actions = await verifyActions(win, screenshot);
-  const leagues = await verifyLeagues(win, screenshot);
+  const leagues = await verifyLeagues(win, outDir, filePrompts, screenshot);
   const flagship = await verifyFlagship(win, screenshot);
   const seasonCards = await verifySeasonCards(win, screenshot);
   const starCards = await verifyStarCards(win, screenshot);
@@ -316,6 +325,8 @@ async function run(
   const grouped = await verifyGrouped(win, outDir, filePrompts, screenshot);
   // The fund's budget and the World Championship's bill (GDD v1.53).
   const budget = await verifyBudget(win, outDir, filePrompts, screenshot);
+  // The first years (GDD v1.54), from a new campaign.
+  const firstYears = await verifyFirstYears(win, outDir, filePrompts, screenshot);
   // Rival news, direction and fights between rivals (GDD v1.47 topic 5) on the late-game save.
   const rivalNews = await verifyRivalNews(win, outDir, filePrompts, screenshot);
   const rivalLeagues = await verifyRivalLeagues(win, outDir, filePrompts, screenshot);
@@ -331,6 +342,7 @@ async function run(
     fans,
     grouped,
     budget,
+    firstYears,
     turnsPlayed: TURNS_TO_PLAY,
     before,
     after: current,

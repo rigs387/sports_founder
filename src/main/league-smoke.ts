@@ -1,13 +1,17 @@
+import { join } from "node:path";
 import type { BrowserWindow } from "electron";
 import type { LeagueActionKind } from "../sim";
+import type { FilePrompts } from "./save-files";
 import { CLEAR_TURN } from "./smoke-news";
 
 /**
- * Grow the existing focused Tonga market naturally, then exercise all three league actions. Tonga
- * is small enough to fail at Semi-Pro and big enough that its ceiling allows it (GDD v1.35).
+ * All three league actions in Tonga, on a young campaign staged with a league there (`leagues.sfsave`,
+ * scripts/smoke.ts), which the steps after this one play on from. Tonga is small enough to fail at Semi-Pro and big enough that its ceiling allows it (GDD v1.35).
  */
 export async function verifyLeagues(
   win: BrowserWindow,
+  outDir: string,
+  prompts: FilePrompts,
   screenshot: (name: string) => Promise<void>,
 ) {
   const evaluate = <T>(code: string) => win.webContents.executeJavaScript(code) as Promise<T>;
@@ -73,6 +77,23 @@ export async function verifyLeagues(
     evaluate<boolean>(
       `!document.querySelector('${scope} [data-testid="review-${kind}"]').disabled`,
     );
+  const original = prompts.open;
+  prompts.open = async () => join(outDir, "leagues.sfsave");
+  await click('[data-testid="campaign-files"]');
+  await delay();
+  await click('[data-testid="load-campaign"]');
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  await evaluate("document.querySelector('[data-testid=\"confirm-load\"]')?.click()");
+  const deadline = Date.now() + 15_000;
+  const loaded =
+    'document.querySelector("[data-testid=game]").dataset.status === "ready" && !document.querySelector(".save-dialog header button").disabled && Number(document.querySelector("[data-testid=game]").dataset.turn) === 21';
+  while (!(await evaluate<boolean>(loaded))) {
+    if (Date.now() > deadline) throw new Error("The staged leagues did not load");
+    await delay();
+  }
+  prompts.open = original;
+  await click(".save-dialog header button");
+  await delay();
   await open();
   await select("brazil");
   await delay();

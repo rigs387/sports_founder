@@ -1,5 +1,5 @@
 import { type AxisId, GENOME_AXES, type ReversalAnswerKind, type ReversalCause } from "../content";
-import { QUARTERS_PER_YEAR, yearOfQuarter } from "./calendar";
+import { betweenSeasons, QUARTERS_PER_YEAR, yearOfQuarter } from "./calendar";
 import type { EventRecord } from "./events-state";
 import { fundPrice } from "./federation";
 import { seatStars } from "./flagship";
@@ -43,9 +43,9 @@ export type ReversalAnswerBlocker =
   | "ruleUsed"
   | "noRule";
 
-/** The season the flagship plays next: this offseason's, or the one after the season running. */
+/** The season the flagship plays next: between seasons the one coming, else the one after this. */
 export function nextSeason(state: Pick<GameState, "flagship">): number {
-  return state.flagship.season + (state.flagship.offseason ? 0 : 1);
+  return state.flagship.season + (betweenSeasons(state) ? 0 : 1);
 }
 
 /** How many times its early price an answer costs now. */

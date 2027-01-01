@@ -26,6 +26,8 @@ interface StarValues {
   fork?: string | null;
   /** The personal story a card asks about (GDD v1.49). */
   storyId?: number;
+  /** The club a race or founder card's rating effect is about (GDD v1.54). */
+  club?: string;
   /** The reversal's country and what each answer would commit now (GDD v1.49). */
   reversal?: {
     countryId: string;
@@ -161,6 +163,19 @@ export function Effect({ effect, star = {} }: { effect: EventEffect; star?: Star
   }
   if (effect.type === "leagueHealth")
     return <li>{t(effect.steps > 0 ? "events.effects.healthUp" : "events.effects.healthDown")}</li>;
+  // A bet on the chase (GDD v1.54): what the final table will bring.
+  if (effect.type === "chaseBet")
+    return (
+      <li>
+        {t("events.effects.chaseBet", {
+          win: effect.win - 1,
+          lose: effect.lose - 1,
+          quarters: effect.quarters,
+        })}
+      </li>
+    );
+  if (effect.type === "clubRating" && star.club)
+    return <li>{t("events.effects.clubRatingOf", { count: effect.steps, club: star.club })}</li>;
   if (effect.type === "clubRating")
     return <li>{t(`events.effects.clubRating_${effect.target}`, { count: effect.steps })}</li>;
   if (effect.type === "derbyStoke") return <li>{t("events.effects.derbyStoke")}</li>;
@@ -584,6 +599,74 @@ export function useEventText() {
       }),
     };
   };
+  // The season's table on a race card (GDD v1.54): the leader, the second, the founding club.
+  const raceVars = (event: EventRecord) => {
+    const race = event.facts.race;
+    if (!race) return {};
+    const [first, second] = race.rows;
+    const founding = race.rows.find((row) => row.clubId === race.foundingId);
+    const opening = !founding
+      ? "away"
+      : founding.place === 1
+        ? "own"
+        : founding.won === 0
+          ? "winless"
+          : undefined;
+    return {
+      ...termVars({ match: race.rounds - race.round }),
+      club: club(race.clubId),
+      leader: club(first?.clubId),
+      second: club(second?.clubId),
+      top: club(race.bet?.topId),
+      founding: club(race.foundingId ?? undefined),
+      points: first?.points ?? 0,
+      foundingPoints: founding?.points ?? 0,
+      place: founding?.place ?? 0,
+      count: race.gap,
+      round: race.round,
+      left: race.rounds - race.round,
+      season: race.season,
+      context: race.bet
+        ? race.bet.won
+          ? "won"
+          : "lost"
+        : race.kind === "opening"
+          ? opening
+          : race.kind === "close" && race.gap === 0
+            ? "level"
+            : undefined,
+    };
+  };
+  // The founder's own card (GDD v1.54), or one of their moves coming back years later.
+  const offerVars = (offer: NonNullable<EventRecord["facts"]["founder"]>["offers"][number]) => ({
+    ...termVars({}),
+    sport: snapshot.identity.sportName,
+    club: club(offer.clubId ?? undefined),
+    place: offer.place ?? "",
+    country: country(offer.countryId),
+    rival: names?.sports[offer.sportId ?? ""] ?? "",
+  });
+  const founderVars = (event: EventRecord) => {
+    const told = event.facts.founder;
+    if (!told) return {};
+    const [first] = told.offers;
+    return {
+      founder: snapshot.family[0]?.name ?? "",
+      ...(first && told.years > 0
+        ? { ...offerVars(first), years: told.years, context: first.id }
+        : {}),
+    };
+  };
+  const founderOffer = (event: EventRecord, choiceId: string) =>
+    event.facts.founder?.offers.find((offer) => offer.id === choiceId);
+  /** Why the founder could spend the time this way (GDD v1.54); null for every other choice. */
+  const choiceWhy = (event: EventRecord, choiceId: string): string | null => {
+    const offer = founderOffer(event, choiceId);
+    return offer ? t(`founder.why.${offer.id}`, offerVars(offer)) : null;
+  };
+  /** The club a race or founder choice's rating effect is about (GDD v1.54). */
+  const ratedClub = (event: EventRecord, choiceId: string): string =>
+    club(event.facts.race?.clubId ?? founderOffer(event, choiceId)?.clubId ?? undefined);
   /** The personal story a card tells (GDD v1.49), with its words. */
   const lifeStory = (event: EventRecord) =>
     snapshot.lifeStories.find((story) => story.id === event.facts.story?.storyId);
@@ -600,6 +683,8 @@ export function useEventText() {
       ...newsVars(event),
       ...championVars(event),
       ...reversalVars(event),
+      ...raceVars(event),
+      ...founderVars(event),
     };
     if (event.facts.reversal?.chapter === "late") return t("events.reversal.lateTitle", vars);
     // A championship's headline tells its final, in the words for that kind of final.
@@ -639,6 +724,8 @@ export function useEventText() {
     ...newsVars(event),
     ...championVars(event),
     ...reversalVars(event),
+    ...raceVars(event),
+    ...founderVars(event),
   });
   const body = (event: EventRecord) => {
     const told = lifeStory(event);
@@ -875,8 +962,13 @@ export function useEventText() {
     const rank = ["first", "second", "third"].indexOf(choiceId);
     const league = event.facts.seat?.candidates[rank];
     const side = forkSides(event)[rank];
+    const offer = founderOffer(event, choiceId);
+    const race = event.facts.race ? raceVars(event) : {};
     return t(`events.cards.${event.templateId}.choices.${choiceId}`, {
       ...storyVars(event),
+      ...race,
+      ...(offer && offerVars(offer)),
+      context: undefined,
       choice: league ? country(league) : side ? t(`growth.nodes.${side.nodeId}`) : "",
     });
   };
@@ -909,5 +1001,7 @@ export function useEventText() {
     noChange,
     answerPrice,
     choiceName,
+    choiceWhy,
+    ratedClub,
   };
 }

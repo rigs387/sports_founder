@@ -71,7 +71,11 @@ export function FlagshipScreen({ snapshot, names, busy, active, onAction }: Prop
           </strong>
           <p>
             {t(`flagship.formats.${flagship.format}`, { count: flagship.playoffClubs })}{" "}
-            {t("flagship.seasonEnds", { ...nouns, count: flagship.quartersLeft })}
+            {snapshot.offseasonOpen
+              ? t("flagship.offseasonOpen", nouns)
+              : flagship.quartersLeft > 0
+                ? t("flagship.seasonEnds", { ...nouns, count: flagship.quartersLeft })
+                : t("flagship.seasonOver", nouns)}
           </p>
         </div>
       </div>

@@ -21,8 +21,10 @@ import {
   type GrowthFactors,
   growthFactors,
   growthNode,
+  heldForTier,
   type LevelStatus,
   levelStatus,
+  levelTier,
   nextLevel,
   trackLevels,
   trackOpen,
@@ -284,6 +286,8 @@ export interface TrackSnapshot {
   share: number;
   open: boolean;
   unlockTier: number;
+  /** The PP tier the track waits for before its next level (GDD v1.54), or null. */
+  heldForTier: number | null;
   units: number;
   levelsOpen: number;
   levels: number;
@@ -505,7 +509,10 @@ export function growthNodeSnapshots(state: GameState, world: World): GrowthNodeS
       requires: [...node.requires],
       forkSiblings: fork ? fork.nodes.filter((id) => id !== node.id) : [],
       effects: node.effects,
-      unlockTier: world.growthTree.categories[node.category]?.unlockTier ?? 1,
+      unlockTier: Math.max(
+        levelTier(world, node.level),
+        categoryUnlockTier(world, node.category) ?? 1,
+      ),
     };
   });
 }
@@ -532,6 +539,7 @@ export function trackSnapshots(state: GameState, world: World): TrackSnapshot[] 
       share: shares[track],
       open: trackOpen(state, world, track),
       unlockTier: categoryUnlockTier(world, track) ?? 1,
+      heldForTier: heldForTier(state, world, track),
       units: here.units,
       levelsOpen: levels.filter((ids) => ids.some((id) => state.growthNodes.includes(id))).length,
       levels: levels.length,
@@ -543,7 +551,10 @@ export function trackSnapshots(state: GameState, world: World): TrackSnapshot[] 
         state.events.pending.find((event) => event.facts.growth?.forkId === here.waiting)?.id ??
         null,
       turnsToNext:
-        threshold === null || here.waiting !== null || flow <= 0
+        threshold === null ||
+        here.waiting !== null ||
+        heldForTier(state, world, track) !== null ||
+        flow <= 0
           ? null
           : Math.max(0, threshold - here.sinceLevel) / flow,
       efficiency: here.efficiency,

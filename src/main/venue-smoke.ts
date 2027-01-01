@@ -46,8 +46,8 @@ export async function verifyVenue(win: BrowserWindow, screenshot: (name: string)
     turnsPlayed += 1;
   };
 
-  // Up to two years, until an offseason where the next level can be built.
-  while (!((await open()) && (await buildable())) && turnsPlayed < 8) await endTurn();
+  // Up to ten years, until an offseason where the league can pay for the next level.
+  while (!((await open()) && (await buildable())) && turnsPlayed < 40) await endTurn();
   if (!(await buildable())) throw new Error("No offseason where a venue level could be built.");
   await click(".game-nav [data-view=offseason]");
   await wait(`!document.querySelector('${OFFSEASON}').hidden`);

@@ -2141,3 +2141,230 @@ cards:
     effects: []
     choices: []
     defaultChoice: null
+  # The season while it is played (GDD v1.54, src/sim/race.ts), told from the table: opening day (big in
+  # the first seasons, small news later), the title race (at most one decision) and how a bet ended.
+  - id: opening-day
+    kind: moment
+    weight: big
+    tone: positive
+    priority: 150
+    trigger: race
+    race: opening
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  - id: opening-day-later
+    kind: moment
+    weight: minor
+    noSlot: true
+    tone: positive
+    priority: 150
+    trigger: race
+    race: openingLater
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  - id: race-runaway
+    kind: decision
+    tone: pressure
+    priority: 200
+    trigger: race
+    race: runaway
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: hold
+    choices:
+      - id: sell-the-chase
+        quarters: 0
+        effects:
+          - { type: chaseBet, win: 1.3, lose: 0.85, quarters: 4 }
+      - id: celebrate-leader
+        quarters: 0
+        effects:
+          - { type: conversion, target: hardcore, factor: 1.15, quarters: 4 }
+          - { type: clubRating, target: champion, steps: 1 }
+      - id: save-last-round
+        quarters: 0.6
+        effects:
+          - { type: conversion, target: casual, factor: 1.25, quarters: 2 }
+      - id: hold
+        quarters: 0
+        effects: []
+  - id: race-close
+    kind: decision
+    tone: positive
+    priority: 200
+    trigger: race
+    race: close
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: hold
+    choices:
+      - id: free-to-watch
+        quarters: 0
+        effects:
+          - { type: conversion, target: casual, factor: 1.2, quarters: 4 }
+          - { type: conversion, target: hardcore, factor: 0.9, quarters: 4 }
+      - id: stoke-both
+        quarters: 0
+        effects:
+          - { type: conversion, target: hardcore, factor: 1.2, quarters: 4 }
+          - { type: conversion, target: casual, factor: 0.9, quarters: 4 }
+      - id: big-last-round
+        quarters: 0.6
+        effects:
+          - { type: conversion, target: casual, factor: 1.25, quarters: 2 }
+      - id: hold
+        quarters: 0
+        effects: []
+  - id: race-trouble
+    kind: decision
+    tone: pressure
+    priority: 200
+    trigger: race
+    race: trouble
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: hold
+    choices:
+      - id: help-them
+        quarters: 0.5
+        effects:
+          - { type: clubRating, target: champion, steps: 1 }
+      - id: tell-their-story
+        quarters: 0
+        effects:
+          - { type: conversion, target: hardcore, factor: 1.2, quarters: 4 }
+          - { type: conversion, target: casual, factor: 0.9, quarters: 4 }
+      - id: hold
+        quarters: 0
+        effects: []
+  - id: chase-settled
+    kind: moment
+    weight: minor
+    noSlot: true
+    tone: positive
+    priority: 150
+    trigger: race
+    race: bet
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  # The founder's move (GDD v1.54, src/sim/founder.ts): the card shows three of these, each true now.
+  # Its effects land in the offer's own country (the letter's is a neighbor).
+  - id: founders-move
+    kind: decision
+    tone: positive
+    priority: 100
+    trigger: founder
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: rest
+    choices:
+      - id: visit-club
+        quarters: 0
+        effects:
+          - { type: conversion, target: casual, factor: 1.12, quarters: 4 }
+      - id: school
+        quarters: 0
+        effects:
+          - { type: conversion, target: hardcore, factor: 1.08, quarters: 8 }
+      - id: newspaper
+        quarters: 0
+        effects:
+          - { type: conversion, target: casual, factor: 1.2, quarters: 2 }
+      - id: founding-club
+        quarters: 0
+        effects:
+          - { type: clubRating, target: champion, steps: 1 }
+      - id: workplace
+        quarters: 0
+        effects:
+          - { type: conversion, target: casual, factor: 1.06, quarters: 8 }
+      - id: field
+        quarters: 0
+        effects:
+          - { type: conversion, target: hardcore, factor: 1.12, quarters: 4 }
+      - id: letter
+        quarters: 0
+        effects:
+          - { type: spread, target: proximity, factor: 1.3, quarters: 4 }
+          - { type: spread, target: language, factor: 1.3, quarters: 4 }
+      - id: rival-match
+        quarters: 0
+        effects:
+          - { type: conversion, target: casual, factor: 1.25, quarters: 4 }
+          - { type: conversion, target: hardcore, factor: 0.9, quarters: 4 }
+      - id: rest
+        quarters: 0
+        effects: []
+  - id: founder-return
+    kind: moment
+    weight: big
+    tone: positive
+    priority: 150
+    trigger: founderReturn
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: 
+      - { type: conversion, target: hardcore, factor: 1.1, quarters: 8 }
+    choices: []
+    defaultChoice: null

@@ -96,7 +96,7 @@ describe("leading players", () => {
   it("staffs expansion clubs at the next season and leaves the first clubs' players alone", () => {
     let state = withLeague(start(), "brazil", "semi-pro");
     const founders = state.flagship.players;
-    while (state.flagship.seasons.length < 1) state = stepQuarter(state, world);
+    while (!state.flagship.offseason) state = stepQuarter(state, world);
     // Expansion clubs join when the offseason closes (GDD v1.24).
     expect(state.flagship.offseason).toBe(true);
     state = closeOffseason(state, world);

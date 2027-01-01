@@ -4,6 +4,7 @@ import {
   dealDemandSchema,
   dealSlotSchema,
   FINAL_KINDS,
+  FOUNDER_MOVES,
   healthLevelSchema,
   LIFE_STORY_KINDS,
   leagueTierSchema,
@@ -47,6 +48,43 @@ export const starFactsSchema = z.strictObject({
   matches: z.int().nonnegative(),
   clubScores: z.int().nonnegative(),
   seasons: z.int().nonnegative(),
+});
+
+/** The season's table as a race card tells it (GDD v1.54): opening day, the title race or a bet. */
+export const raceFactsSchema = z.strictObject({
+  kind: z.enum(["opening", "runaway", "close", "trouble", "bet"]),
+  season: z.int().positive(),
+  round: z.int().positive(),
+  rounds: z.int().positive(),
+  /** Points between the top two. */
+  gap: z.int().nonnegative(),
+  /** The club the card is about: the leader, or the founding club in trouble. */
+  clubId: z.int().positive(),
+  /** The founding club while it plays at the seat, else null. */
+  foundingId: z.int().positive().nullable(),
+  /** The top of the table, and the founding club wherever it stands. */
+  rows: z.array(
+    z.strictObject({
+      clubId: z.int().positive(),
+      place: z.int().positive(),
+      won: z.int().nonnegative(),
+      drawn: z.int().nonnegative(),
+      lost: z.int().nonnegative(),
+      points: z.int().nonnegative(),
+    }),
+  ),
+  /** A settled bet on the chase: whether it won, and who topped the final table. */
+  bet: z.strictObject({ won: z.boolean(), topId: z.int().positive() }).nullable(),
+});
+
+/** A way the founder can spend a turn (GDD v1.54), with the fact it is drawn from. */
+export const founderOfferSchema = z.strictObject({
+  id: z.enum(FOUNDER_MOVES),
+  /** Where its effects land. */
+  countryId: z.string().min(1),
+  clubId: z.int().positive().nullable(),
+  place: z.string().min(1).nullable(),
+  sportId: z.string().min(1).nullable(),
 });
 
 /** The legacy goals' ids (GDD v1.38), as the simulation lists them (LEGACY_GOALS). */
@@ -284,6 +322,12 @@ export const eventRecordSchema = z.strictObject({
         choice: z.enum(["kept", "passed"]).nullable(),
       })
       .optional(),
+    /** The season's table on a race card (GDD v1.54). */
+    race: raceFactsSchema.optional(),
+    /** The founder's offers (GDD v1.54), or the one that came back and the years since. */
+    founder: z
+      .strictObject({ offers: z.array(founderOfferSchema).min(1), years: z.int().nonnegative() })
+      .optional(),
   }),
   resolution: z
     .strictObject({
@@ -301,6 +345,8 @@ export const eventRecordSchema = z.strictObject({
     })
     .nullable(),
 });
+export type RaceFacts = z.infer<typeof raceFactsSchema>;
+export type FounderOffer = z.infer<typeof founderOfferSchema>;
 export const eventStateSchema = z.strictObject({
   nextId: z.int().positive(),
   landmarkCursor: z.int().nonnegative(),

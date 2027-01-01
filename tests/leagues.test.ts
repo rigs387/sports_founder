@@ -456,20 +456,19 @@ describe("offseasons", () => {
     expect(later(4)).toBe(8);
   });
 
-  it("opens on the turn after the season ends, and seasons after the first end on a turn boundary", () => {
-    for (const turnLength of [1, 2, 4]) {
-      const { open, state } = play(turnLength);
-      expect(open[0]).toBe(false);
-      for (const season of state.flagship.seasons.slice(1)) {
-        // A summary's quarter is the first quarter after the season's last.
-        expect(season.quarter % turnLength).toBe(0);
-      }
-    }
-  });
-
-  it("offers the season's cards while it is open", () => {
-    let state = createCampaign(world, setupFor(3));
-    while (!state.flagship.offseason) state = endTurn(state, world);
-    expect(state.events.pending.map((card) => card.templateId)).toContain("season-champion");
+  it("opens the quarter after the season ends (GDD v1.54), and every season ends in the same quarter", () => {
+    const { state } = play(1);
+    // The year's last turn has the champion, the next year's first the offseason.
+    for (const season of state.flagship.seasons) expect(season.quarter % 4).toBe(3);
+    let next = createCampaign(world, setupFor(3));
+    while (next.flagship.seasons.length === 0) next = endTurn(next, world);
+    expect(next.events.pending.map((card) => card.templateId)).toContain("season-champion");
+    expect(next.flagship.offseason).toBe(false);
+    next = endTurn(next, world);
+    expect(next.flagship.offseason).toBe(true);
+    expect(next.events.pending.map((card) => card.templateId)).not.toContain("season-champion");
+    next = endTurn(next, world);
+    expect(next.flagship).toMatchObject({ offseason: false, season: 2, quartersPlayed: 1 });
+    expect(next.flagship.seasonQuarters).toBe(3);
   });
 });

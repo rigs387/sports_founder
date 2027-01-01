@@ -9,6 +9,7 @@ import { campaignSports, startingFans } from "./fan-model";
 import { newFanVoices } from "./fan-voices";
 import { newFederation } from "./federation";
 import { newFlagship } from "./flagship";
+import { newFounder } from "./founder";
 import { newGrowth } from "./growth";
 import { newHallOfFame } from "./hall-of-fame";
 import { defaultIdentitySetup, foundSport, identityProblems } from "./identity";
@@ -108,6 +109,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     | "reversals"
     | "lifeStories"
     | "fanVoices"
+    | "founder"
     | "rivalLeagues"
     | "rivalStars"
     | "rivalTraditions"
@@ -170,6 +172,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     reversals: newReversals(setup.seed),
     lifeStories: newLifeStories(setup.seed),
     fanVoices: newFanVoices(setup.seed),
+    founder: newFounder(setup.seed),
     rivalLeagues: newRivalLeagues(world, countries, sports, 0),
     rivalStars: newRivalStars(setup.seed, world, countries, sports, 0),
     rivalTraditions: newRivalTraditions(world, countries, sports),
