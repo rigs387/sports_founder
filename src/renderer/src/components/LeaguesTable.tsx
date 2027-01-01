@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type { CountrySnapshot, TurnSnapshot } from "../../../sim";
+import { EliteStatus } from "../elite/EliteStatus";
 
 type Column =
   | "country"
@@ -12,7 +13,7 @@ type Column =
   | "cash"
   | "standouts"
   | "promotion";
-const TIER_ORDER = ["amateur", "semi-pro", "professional", "elite"];
+const TIER_ORDER = ["amateur", "semi-pro", "minor-pro", "professional"];
 const HEALTH_ORDER = ["near-collapse", "struggling", "healthy"];
 
 /**
@@ -51,7 +52,10 @@ export function LeaguesTable({
       case "country":
         return name(country.countryId);
       case "tier":
-        return TIER_ORDER.indexOf(league?.tier ?? "");
+        // Elite leagues above the rest, by their place.
+        return country.elite?.held
+          ? TIER_ORDER.length + 1 / (country.elite.rank ?? Number.POSITIVE_INFINITY)
+          : TIER_ORDER.indexOf(league?.tier ?? "");
       case "maxTier":
         return atSeat(country) ? TIER_ORDER.length : TIER_ORDER.indexOf(country.maxTier);
       case "health":
@@ -129,7 +133,10 @@ export function LeaguesTable({
                     {country.countryId === snapshot.flagship.countryId ? " ★" : ""}
                   </button>
                 </th>
-                <td>{t(`league.tiers.${league.tier}`)}</td>
+                <td>
+                  {t(`league.tiers.${league.tier}`)}{" "}
+                  <EliteStatus elite={country.elite} flagship={atSeat(country)} />
+                </td>
                 <td>
                   {atSeat(country)
                     ? t("league.table.noLimit")

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type { TurnSnapshot } from "../../../sim";
+import { RivalEliteStatus } from "../elite/EliteStatus";
 import { SPORT_ORDER } from "../sports/palette";
 import { SportChip } from "../sports/SportChip";
 import { sportName } from "../standings/StandingsPanel";
@@ -9,7 +10,7 @@ import { rivalLeagueRows } from "./rows";
 import { inTrouble, useRivalLeagueWords } from "./words";
 
 /**
- * The Leagues tab's Rivals view (GDD v1.50 topic 2): Professional and Elite rival leagues, troubled
+ * The Leagues tab's Rivals view (GDD v1.50 topic 2): Minor Pro and Professional rival leagues, troubled
  * first, then the biggest. A row opens the country.
  */
 export function RivalLeaguesTable({
@@ -84,7 +85,9 @@ export function RivalLeaguesTable({
                       })}
                     </button>
                   </th>
-                  <td>{t(`league.tiers.${league.tier}`)}</td>
+                  <td>
+                    {t(`league.tiers.${league.tier}`)} <RivalEliteStatus league={league} />
+                  </td>
                   <td>
                     <span className={`health-pill ${league.health}`}>
                       {t(`league.healthLevels.${league.health}`)}

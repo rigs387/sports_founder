@@ -4,6 +4,7 @@ import { budgetProblems } from "./budget";
 import { QUARTERS_PER_YEAR } from "./calendar";
 import { cultureProblems } from "./culture";
 import { dealProblems } from "./deals";
+import { eliteProblems } from "./elite";
 import { eventProblems } from "./events";
 import { fanVoiceProblems } from "./fan-voices";
 import { flagshipProblems } from "./flagship";
@@ -74,7 +75,7 @@ export function invariantsOf(state: GameState, world: World): string[] {
   }
   const fund = state.federation.cash;
   if (!Number.isFinite(fund) || fund < 0) problems.push(`federation cash ${fund} is invalid`);
-  problems.push(...budgetProblems(state, world));
+  problems.push(...budgetProblems(state, world), ...eliteProblems(state, world));
   const { resentment } = state;
   if (!(resentment.value >= 0 && resentment.value <= 1))
     problems.push(`anchor resentment ${resentment.value} is outside 0–1`);

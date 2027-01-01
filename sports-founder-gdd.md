@@ -3580,6 +3580,32 @@ Netherlands opened no page at all, while a routine signing did.
 - A card waits until the turn's decisions are answered, and can be closed.
 - A champion's headline says what was special: won by a few points, level on points, or several in a row.
 
+**What an Elite league is (v1.56, tech plan 2.43 session 6, build plan 2.48; decided 2026-12-31 from mockup
+pages).** Elite was a test each country passed alone: 127 soccer leagues in 2026, and 115 to 119 of the player's.
+Text in this document from before v1.56 calls the ladder's last two steps Professional and Elite; they are now Minor Pro
+and Professional.
+1. *What earns a place is a league's standing:* the share of the country who are lifelong fans, times the square root of
+   people × income per person. People count only up to 100 million, so China and the United States do not lead on size
+   alone.
+2. *Up to eight places a sport,* each with at least a fifth of the strongest league's standing. The rival sports
+   follow the same rule.
+3. *Elite is a place above the ladder.* The steps are Amateur, Semi-Pro, Minor Pro (was Professional) and
+   Professional (was Elite), with the same money and promotion tests. Only Professional leagues can be Elite.
+4. *Stars and attention move with a place.* Places are settled once a year, as the offseason opens. A league that falls
+   short has a year's notice, then loses the place; one that leaves the last step loses it at once. A
+   place widens a league's broadcasts, and an Elite flagship draws more players from abroad; while only others are Elite, it
+   draws fewer. Losing one turns 5% of the lifelong fans there casual, and the best player leaves for another Elite
+   league. Players the commissioner backs stay. Winning or losing a place is news; losing the flagship's, or a big
+   market's, is a front page.
+5. *The flagship earns its place,* and what the player has built counts: stadiums and the youth program up to 15% each,
+   stars and traditions up to 10% each. A card at the top of the Flagship tab and the offseason screen always says
+   whether the flagship is Elite, its rank, how far it is from a place, who is around it and what is still unbuilt. A short
+   status follows the flagship's name everywhere.
+6. *Goals:* "100 Elite leagues" is "100 Professional leagues", tier 4 asks for Minor Pro leagues on three
+   continents, and a new legacy goal asks for Elite leagues on four continents at once.
+7. *World championships:* a national team's strength follows its league's standing and levels off near the top, plus a
+   little for its best named players. The rival sports' championships use the same standing.
+
 **Steam Deck / controller:** designed in from the start — full controller navigation, readable at
 1280×800.
 

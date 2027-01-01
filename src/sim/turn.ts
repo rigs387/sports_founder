@@ -4,6 +4,7 @@ import { updateCulture } from "./culture";
 import { judgeClauses } from "./deal-clauses";
 import { breakDeals, offerDeals } from "./deals";
 import { syncDirectors } from "./directors";
+import { updateElite } from "./elite";
 import { eventBlocker, offerEvents, settleEvents } from "./events";
 import { updateFamily } from "./family";
 import { updateFanVoices } from "./fan-voices";
@@ -119,6 +120,8 @@ export function endTurn(state: GameState, world: World): GameState {
   next = updateCulture(next, world);
   // Other leagues' standouts age with the flagship's seasons and fill their places (GDD v1.37).
   next = updateStandouts(next, world);
+  // The year's Elite places, before the offseason's business (GDD v1.56).
+  next = updateElite(next, world, start.quarter);
   // An open offseason's deal offers, once, after culture so new famous grounds count (GDD v1.28).
   // Clauses are judged first, so a deal in its final season is judged before it ends (v1.29).
   next = offerDeals(judgeClauses(next, world), world);

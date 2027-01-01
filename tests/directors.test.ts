@@ -287,6 +287,7 @@ describe("directors' asks", () => {
       id: 900,
       name: "A B",
       countryId: "argentina",
+      bornIn: "argentina",
       birthplace: "x",
       birthSeason: 1,
       peakSkill: 90,

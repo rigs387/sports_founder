@@ -15,13 +15,16 @@ import {
   dealIncomePerQuarter,
   dealSlateShare,
   ESCALATION_LEVELS,
+  eliteSnapshot,
   endTurn,
   escalationIndex,
   eventBlocker,
   eventChoicePayer,
+  flagshipIsElite,
   type GameState,
   type Genome,
   type Landmark,
+  LEAGUE_TIERS,
   leagueCosts,
   leagueIncomePerQuarter,
   mediaReachFrom,
@@ -219,6 +222,7 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
   /** Decision answers by "card/choice"; a decision left to End Turn counts as its default. */
   const eventAnswers: Record<string, number> = {};
   let ppSpentOnEvents = 0;
+  const eliteTurns = { able: 0, held: 0 };
   // Late card rewards by kind (GDD v1.39), read once from each card as it is settled.
   const lateRewards = {
     cards: 0,
@@ -262,8 +266,8 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
   const slates: CampaignResult["deals"]["slates"] = [];
   let slateSeason: number | null = null;
   const dealIncomeShares: number[] = [];
-  // The Elite seat's income mix at the top PP tier (GDD v1.34, balanceTargets.money).
-  const eliteMix: { gate: number; media: number; commercial: number; annual: number }[] = [];
+  // The Professional seat's income mix at the top PP tier (GDD v1.34, balanceTargets.money).
+  const professionalMix: { gate: number; media: number; commercial: number; annual: number }[] = [];
   let nearCollapseTurns = 0;
   /** Clause judgements by kind (GDD v1.29): seasons met, seasons missed, partners who walked. */
   const clauses: CampaignResult["deals"]["clauses"] = {};
@@ -448,17 +452,22 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
       if (
         fans &&
         income > 0 &&
-        seatLeague.tier === "elite" &&
+        seatLeague.tier === "professional" &&
         current.ppTier === world.config.ppTiers.length
       ) {
         const seated = seatedCrowd(world, seat, seatLeague.venue.level, fans.hardcore);
         const gate =
-          revenuePerQuarter(world, seat, "elite", { ...fans, hardcore: seated }, current.ppTier)
-            .gate * ticketFactors(current, world, current.flagship.countryId).gate;
+          revenuePerQuarter(
+            world,
+            seat,
+            "professional",
+            { ...fans, hardcore: seated },
+            current.ppTier,
+          ).gate * ticketFactors(current, world, current.flagship.countryId).gate;
         const commercial = payingDeals(current.flagship)
           .filter((deal) => deal.slot !== "tv")
           .reduce((sum, deal) => sum + deal.annualValue / 4, 0);
-        eliteMix.push({
+        professionalMix.push({
           gate: gate / income,
           media: (income - gate - commercial) / income,
           commercial: commercial / income,
@@ -589,6 +598,14 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
     const before = step.state;
     state = endTurn(step.state, world);
     if (region && regionFrom !== null) recordReversal(region, state, world, regionFrom);
+    if (
+      state.countries.some(
+        (c) => c.countryId === state.flagship.countryId && c.league?.tier === LEAGUE_TIERS.at(-1),
+      )
+    ) {
+      eliteTurns.able += 1;
+      if (flagshipIsElite(state)) eliteTurns.held += 1;
+    }
     // Levels open by investment in the quarters and by fork cards answered (GDD v1.44).
     for (const landmark of state.landmarks.slice(landmarksBefore))
       if (landmark.kind === "levelOpened")
@@ -910,12 +927,12 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
         incomeShare:
           dealIncomeShares.reduce((sum, share) => sum + share, 0) /
           Math.max(1, dealIncomeShares.length),
-        eliteMix: eliteMix.length
+        professionalMix: professionalMix.length
           ? {
-              gate: mean(eliteMix.map((m) => m.gate)),
-              media: mean(eliteMix.map((m) => m.media)),
-              commercial: mean(eliteMix.map((m) => m.commercial)),
-              annual: mean(eliteMix.map((m) => m.annual)),
+              gate: mean(professionalMix.map((m) => m.gate)),
+              media: mean(professionalMix.map((m) => m.media)),
+              commercial: mean(professionalMix.map((m) => m.commercial)),
+              annual: mean(professionalMix.map((m) => m.annual)),
             }
           : null,
         slates,
@@ -1044,6 +1061,14 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
         tournamentSizes: state.worldChampionship.tournaments.map((entry) => entry.teams.length),
       },
       spend,
+      elite: {
+        ...eliteTurns,
+        rank: eliteSnapshot(state, world).flagship.rank,
+        won: count("eliteWon"),
+        noticed: count("eliteNotice"),
+        lost: count("eliteLost"),
+        playersLeft: state.landmarks.filter((l) => l.kind === "eliteLost" && l.player).length,
+      },
       championship: (() => {
         const { founded, tournaments } = state.worldChampionship;
         const seed = (t: (typeof tournaments)[number]) =>
@@ -1095,13 +1120,13 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
       },
       remembers: {
         players: state.hallOfFame.inductees.length,
-        // Seasons since the flagship's league first turned Professional (GDD v1.35: the Hall aims at
+        // Seasons since the flagship's league first turned Minor Pro (GDD v1.35: the Hall aims at
         // about one player a season from then on).
         proSeasons: (() => {
           const pro = state.landmarks.find(
             (l) =>
               l.kind === "leaguePromoted" &&
-              l.to === "professional" &&
+              l.to === "minor-pro" &&
               state.flagship.seasons.some((s) => s.countryId === l.countryId),
           );
           return pro ? state.flagship.seasons.filter((s) => s.quarter >= pro.quarter).length : 0;

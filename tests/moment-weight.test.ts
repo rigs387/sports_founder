@@ -32,18 +32,18 @@ describe("moment weight", () => {
   it("raises a big flagship moment to a headline at the headline tiers", () => {
     const state = until("season-champion", createCampaign(world, setupFor(3, "brazil")));
     expect(weightOf(state, "season-champion")).toBe("big");
-    const professional: GameState = {
+    const minorPro: GameState = {
       ...state,
       events: {
         ...state.events,
         pending: state.events.pending.map((event) =>
           event.templateId === "season-champion"
-            ? { ...event, facts: { ...event.facts, leagueTier: "professional" } }
+            ? { ...event, facts: { ...event.facts, leagueTier: "minor-pro" } }
             : event,
         ),
       },
     };
-    expect(weightOf(professional, "season-champion")).toBe("headline");
+    expect(weightOf(minorPro, "season-champion")).toBe("headline");
   });
 
   it("makes the sport's first star a headline and keeps minor moments minor", () => {

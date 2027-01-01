@@ -3115,7 +3115,7 @@ first would be redone. Overlaps are named in the sessions.
 | 3 | The first five years | 3 (timing), 4, 7 | Built 2026-12-31 (GDD v1.54), build plan 2.46 |
 | 4 | Founding the sport | 1 | Parked 2026-12-31: a longer session of its own, later (GDD Open Design Questions) |
 | 5 | The news page | 3 (look) | Built 2026-12-31 (GDD v1.55), build plan 2.47 |
-| 6 | What an Elite league is | 2, 21 | To design |
+| 6 | What an Elite league is | 2, 21 | Built 2026-12-31 (GDD v1.56), build plan 2.48 |
 | 7 | Rivals that rise and fall | 19, 20 | To design |
 | 8 | The World Championship | 12 | To design |
 | 9 | Stars | 13 | To design |
@@ -3228,6 +3228,8 @@ and the ideas shown are in the GDD's Open Design Questions; the first mockup is
 - **Goes with.** Session 1 (grouping, headlines); sessions 8 and 10 tell their stories on it.
 
 #### Session 6: What an Elite league is
+
+*Designed and built 2026-12-31 (GDD v1.56, build plan 2.48). The facts and questions below use the old tier names.*
 
 - **Facts.** In 2026 there are 127 Elite soccer leagues and 204 across all rivals; the player ended with 101.
   Elite needs 2% hardcore fans, 15,000 of them, and 5 million people: a test each country passes
@@ -3400,6 +3402,29 @@ before. Cards the fund could not pay: 262, was 46 (measured before the last chan
 - Four campaigns of 300 turns had 28 to 45 front pages each; a World Championship led 12 to 14 of them, and bad news 1
   to 6.
 - The first 20 turns are unchanged: 16.8 ask something, met by 12 of 12.
+
+### 2.48 Build Plan: What an Elite League Is (GDD v1.56)
+
+Plans before this one call the ladder's last two steps Professional and Elite: now Minor Pro and Professional.
+
+1. **The names.** Tier ids and words; save format 40.
+2. **Standing and places.** `src/sim/elite-places.ts`, `src/sim/elite.ts`, config `elite`, `GameState.elite`.
+3. **What a place does.** Broadcast and media reach, talent from abroad, the fans and the player a loss costs.
+4. **National teams** and rival championships on levelled standing.
+5. **On screen.** `EliteCard`, `EliteStatus`, the `elite` cards, the leagues tables, country card and Almanac; the new
+   legacy goal.
+6. **Measure,** then the runner's Elite places line, tests and the smoke.
+
+*Built 2026-12-31.* Measured on the builder bot:
+- 24 pacing campaigns against the same 24 on the commit before: #1 reached in 23 (21 before), won in 3 (4 before) by turn 340, tiers
+  4 and 5 at the same turns, no change in collapses. So few wins are not new: they need a session of their own.
+- Front pages on 14% of turns (12% before; target 5–15%).
+- Single campaigns of 280 turns: Brazil and Japan are Elite from about turn 90 and stay; Poland gains and loses the
+  eighth place; Nigeria kept its place in one run and lost it twice in another; New Zealand, well built, ends 23rd. 18 to
+  32 places won and 10 to 24 lost a campaign.
+- Title chances of the strongest team at turns 140–280 (simulated 4,000 times): 8–23% in four of the five campaigns, with
+  `nationalTeams.skillWeight` 0.025, 24–29% for a German flagship. At 0.05 one favorite reached 38%.
+- The flagship's country wins far fewer World Championships: 5 of 304, from 31 of 315. Its flagship stars count for less.
 
 ---
 

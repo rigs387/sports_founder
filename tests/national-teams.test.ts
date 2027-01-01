@@ -46,8 +46,9 @@ function withHardcore(state: GameState, countryId: string, share: number): GameS
 describe("national teams", () => {
   const base = createCampaign(world, setupFor(7, "brazil"));
   const rules = world.config.nationalTeams;
-  const tiers = { france: "semi-pro", japan: "professional", germany: "elite" } as const;
+  const tiers = { france: "semi-pro", japan: "minor-pro", germany: "professional" } as const;
   const leagues = withLeagues(base, tiers);
+  const fans = withHardcore(withHardcore(leagues, "germany", 0.2), "japan", 0.1);
   const strengthOf = (state: GameState, id: string) =>
     nationalTeams(state, world).find((team) => team.countryId === id)?.strength ?? Number.NaN;
 
@@ -55,25 +56,21 @@ describe("national teams", () => {
     // The anchor's founding league is Amateur.
     expect(nationalTeams(base, world)).toEqual([]);
     expect(nationalTeams(leagues, world).map((team) => team.countryId)).toEqual([
+      "france",
       "germany",
       "japan",
-      "france",
     ]);
-    expect(strengthOf(leagues, "france")).toBe(rules.tierBase["semi-pro"]);
     expect(nationalTeams(leagues, world).every((team) => team.players.length === 0)).toBe(true);
   });
 
-  it("are stronger where the sport has more hardcore fans, up to the full share", () => {
-    const some = withHardcore(leagues, "france", rules.hardcore.fullShare / 2);
-    const full = withHardcore(leagues, "france", rules.hardcore.fullShare);
-    const over = withHardcore(leagues, "france", rules.hardcore.fullShare * 2);
-    expect(strengthOf(some, "france")).toBeCloseTo(
-      rules.tierBase["semi-pro"] + rules.hardcore.weight / 2,
-    );
-    expect(strengthOf(full, "france")).toBeCloseTo(
-      rules.tierBase["semi-pro"] + rules.hardcore.weight,
-    );
-    expect(strengthOf(over, "france")).toBeCloseTo(strengthOf(full, "france"));
+  it("follow their league's standing, levelled near the top (GDD v1.56)", () => {
+    const level = (share: number) =>
+      strengthOf(withHardcore(fans, "france", share), "france") - strengthOf(fans, "germany");
+    const gains = [0.1, 0.2, 0.4, 0.8].map(level);
+    expect(gains).toEqual([...gains].sort((a, b) => a - b));
+    // Each doubling is worth less than the one before.
+    const steps = gains.slice(1).map((gain, i) => gain - (gains[i] ?? 0));
+    expect(steps).toEqual([...steps].sort((a, b) => b - a));
   });
 
   it("count the best three named nationals, standouts and flagship players alike", () => {
@@ -86,9 +83,8 @@ describe("national teams", () => {
     expect(germany?.players.map((player) => player.playerId)).toEqual(
       germans.map((player) => player.id),
     );
-    expect(germany?.strength).toBeCloseTo(
-      rules.tierBase.elite +
-        rules.skillWeight * germans.reduce((sum, player) => sum + player.skill, 0),
+    expect((germany?.strength ?? 0) - strengthOf(leagues, "germany")).toBeCloseTo(
+      rules.skillWeight * germans.reduce((sum, player) => sum + player.skill, 0),
     );
 
     // A French player leading a flagship club lifts France, which has no standouts of its own;
@@ -112,15 +108,15 @@ describe("national teams", () => {
     expect(france?.players).toEqual([
       { playerId: leader.id, name: leader.name, skill: 90, atFlagship: true },
     ]);
-    expect(france?.strength).toBeCloseTo(rules.tierBase["semi-pro"] + rules.skillWeight * 90);
+    expect((france?.strength ?? 0) - strengthOf(leagues, "france")).toBeCloseTo(
+      rules.skillWeight * 90,
+    );
     const lifted = nationalTeams(abroad, world).find((team) => team.countryId === "germany");
     expect(lifted?.players).toHaveLength(rules.players);
     expect(lifted?.players[0]?.atFlagship).toBe(true);
     expect(lifted?.strength).toBeCloseTo(
       (germany?.strength ?? 0) + rules.skillWeight * (95 - (germans[2]?.skill ?? 0)),
     );
-    // One star abroad is worth most of a league tier.
-    expect(strengthOf(abroad, "france")).toBeGreaterThan(rules.tierBase.professional - 5);
   });
 
   it("reach the screen as an order and names, with no strength or skill", () => {

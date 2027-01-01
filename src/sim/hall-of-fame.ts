@@ -110,14 +110,14 @@ export function hallPoints(facts: InducteeFacts, world: World): number {
 }
 
 /**
- * Whether a landmark is the kind of fact a first is read from. `professionalSince` is the quarter
- * each country's league first turned Professional (the first record crowd needs one).
+ * Whether a landmark is the kind of fact a first is read from. `minorProSince` is the quarter
+ * each country's league first turned Minor Pro (the first record crowd needs one).
  */
 function firstOf(
   first: HallFirst,
   landmark: Landmark,
   state: Pick<GameState, "identity">,
-  professionalSince: ReadonlyMap<string, number>,
+  minorProSince: ReadonlyMap<string, number>,
 ) {
   switch (first) {
     case "foundingTitle":
@@ -126,15 +126,15 @@ function firstOf(
       );
     case "firstStar":
       return landmark.kind === "firstStar";
+    case "firstMinorPro":
+      return landmark.kind === "leaguePromoted" && landmark.to === "minor-pro";
     case "firstProfessional":
       return landmark.kind === "leaguePromoted" && landmark.to === "professional";
-    case "firstElite":
-      return landmark.kind === "leaguePromoted" && landmark.to === "elite";
     case "firstRecordCrowd":
-      // Only once its league has turned Professional (GDD v1.32).
+      // Only once its league has turned Minor Pro (GDD v1.32).
       return (
         landmark.kind === "recordCrowd" &&
-        (professionalSince.get(landmark.countryId) ?? Number.POSITIVE_INFINITY) <= landmark.quarter
+        (minorProSince.get(landmark.countryId) ?? Number.POSITIVE_INFINITY) <= landmark.quarter
       );
     case "firstRankOne":
       return landmark.kind === "rankOneTaken";
@@ -213,7 +213,8 @@ export function builderFacts(term: DirectorTerm, world: World): BuilderFacts | n
     tierOnArrival: term.tierOnArrival,
     tierOnLeaving: term.tierOnLeaving,
     promotions: term.promotions,
-    reachedElite: term.tierOnArrival !== "elite" && term.tierOnLeaving === "elite",
+    reachedProfessional:
+      term.tierOnArrival !== "professional" && term.tierOnLeaving === "professional",
     hardcoreOnArrival: term.hardcoreOnArrival,
     hardcoreOnLeaving: term.hardcoreOnLeaving,
     quarters,
@@ -227,7 +228,7 @@ export function builderPoints(facts: BuilderFacts, world: World): number {
   const doublings = ratio > 1 ? Math.min(maxDoublings, Math.floor(Math.log2(ratio))) : 0;
   return (
     facts.promotions * points.promotion +
-    (facts.reachedElite ? points.reachedElite : 0) +
+    (facts.reachedProfessional ? points.reachedProfessional : 0) +
     doublings * points.hardcoreDoubling
   );
 }
@@ -521,17 +522,13 @@ const lastClub = (player: Player) => player.career.at(-1)?.clubId ?? player.club
 /** The sport's firsts so far (GDD v1.35), oldest first, read from the first landmark of each. */
 export function historySnapshot(state: GameState, world: World): HistorySnapshot[] {
   const year = (quarter: number) => yearOfQuarter(Math.max(0, quarter - 1), world.config);
-  const professionalSince = new Map<string, number>();
+  const minorProSince = new Map<string, number>();
   for (const l of state.landmarks)
-    if (
-      l.kind === "leaguePromoted" &&
-      l.to === "professional" &&
-      !professionalSince.has(l.countryId)
-    )
-      professionalSince.set(l.countryId, l.quarter);
+    if (l.kind === "leaguePromoted" && l.to === "minor-pro" && !minorProSince.has(l.countryId))
+      minorProSince.set(l.countryId, l.quarter);
   return world.config.hallOfFame.firsts
     .flatMap((first): (HistorySnapshot & { index: number })[] => {
-      const index = state.landmarks.findIndex((l) => firstOf(first, l, state, professionalSince));
+      const index = state.landmarks.findIndex((l) => firstOf(first, l, state, minorProSince));
       const landmark = state.landmarks[index];
       if (!landmark) return [];
       return [

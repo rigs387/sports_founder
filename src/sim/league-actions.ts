@@ -54,7 +54,7 @@ export interface LeagueActions {
       hardcoreDemoted: number;
       runningCostPerQuarter: number;
       /**
-       * A seat league abroad stepping below Professional loses the seat (GDD v1.40): where it
+       * A seat league abroad stepping below Minor Pro loses the seat (GDD v1.40): where it
        * goes when the offseason closes, and the hardcore fans then turning casual. Null otherwise.
        */
       seatLoss: { home: string; purists: number } | null;
@@ -99,7 +99,7 @@ export function leagueActions(state: GameState, world: World, index: number): Le
   const levels: Partial<Record<LeagueTierId, number>> = world.config.leagues.venue.promotionLevel;
   const venueNeeded = atSeat && promotion ? (levels[promotion.to] ?? 1) : 1;
   // The market's size caps its league, except at the seat (GDD v1.35).
-  const maxTier = world.derived[index]?.maxTier ?? "elite";
+  const maxTier = world.derived[index]?.maxTier ?? "professional";
   const tooSmall =
     !atSeat && promotion !== null && leagueTierIndex(promotion.to) > leagueTierIndex(maxTier);
   const bailout = bailoutTerms(state, world, index);

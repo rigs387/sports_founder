@@ -108,7 +108,7 @@ describe("leading players", () => {
   });
 
   it("keeps players with their dormant clubs when the seat moves; the new league gets its own", () => {
-    let state = withLeague(start(), "argentina", "professional");
+    let state = withLeague(start(), "argentina", "minor-pro");
     while (!offseasonOpen(state)) state = stepQuarter(state, world);
     const brazilians = state.flagship.players;
     state = endTurn(applyAction(state, world, { type: "moveSeat", countryId: "argentina" }), world);
@@ -117,7 +117,7 @@ describe("leading players", () => {
       identities(brazilians),
     );
     const argentines = state.flagship.players.slice(brazilians.length);
-    expect(argentines).toHaveLength(world.config.flagship.clubs.professional);
+    expect(argentines).toHaveLength(world.config.flagship.clubs["minor-pro"]);
     expect(argentines.every((p) => p.countryId === "argentina")).toBe(true);
     expect(checkInvariants(state, world)).toEqual([]);
   });

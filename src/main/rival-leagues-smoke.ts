@@ -5,7 +5,7 @@ import { COLLECT_NEWS } from "./smoke-news";
 
 /**
  * Rival leagues, stars and traditions on screen (GDD v1.50 topic 2, build plan 2.41 step 3), on a staged late-game year's
- * end (`rival-leagues.sfsave`): three of soccer's biggest Elite leagues in trouble, one of them
+ * end (`rival-leagues.sfsave`): three of soccer's biggest Professional leagues in trouble, one of them
  * just collapsed. The Leagues tab's Rivals view lists them first and filters by sport; a row opens
  * the country, whose card gives the league, the reason and what it means; the League health lens
  * shows soccer's leagues; and the collapse is in the journal. Then the stars and traditions, and the
@@ -137,7 +137,7 @@ export async function verifyRivalLeagues(
     if (!/Income down \d+% since \d{4}/.test(cornered) || !/defends here first/.test(cornered))
       throw new Error(`The cornered league's card reads: ${cornered}`);
     await screenshot("91-rival-league-cornered.png");
-    const fallen = troubled.find((row) => /Professional\s+Healthy/.test(row.text))?.country;
+    const fallen = troubled.find((row) => /Minor Pro\s+Healthy/.test(row.text))?.country;
     if (!fallen) throw new Error("No collapsed soccer league is listed");
     const rebuilding = await openCard(fallen);
     checkText("The rebuilding league's card", rebuilding);
@@ -193,7 +193,7 @@ export async function verifyRivalLeagues(
     await wait(`!!document.querySelector('[data-testid="event-story"] h3')`);
     const news = await text('[data-testid="event-story"]');
     checkText("The collapse's news", news);
-    if (!/Soccer league collapses in /.test(news) || !/from Elite to Professional/.test(news))
+    if (!/Soccer league collapses in /.test(news) || !/from Professional to Minor Pro/.test(news))
       throw new Error(`The collapse's news reads: ${news}`);
     await screenshot("93-rival-league-news.png");
     await click('[data-testid="events-close"]');
@@ -361,7 +361,7 @@ export async function verifyRivalLeagues(
     const listed = await evaluate<string>(
       `document.querySelector('[data-testid="rival-wing-trouble"]')?.innerText ?? ""`,
     );
-    if (!/Near-Collapse/i.test(listed) || !/Climbing back to Elite/.test(listed))
+    if (!/Near-Collapse/i.test(listed) || !/Climbing back to Professional/.test(listed))
       throw new Error(`The wing's troubled leagues read: ${listed}`);
     await evaluate(
       `document.querySelector('[data-testid="rival-wing-leagues"]').scrollIntoView({ block: "center" })`,

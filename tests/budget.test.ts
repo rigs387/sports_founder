@@ -74,12 +74,12 @@ const hardcoreIn = (state: GameState, id: string) =>
 
 describe("the fund's budget (GDD v1.53)", () => {
   it("a price follows the league that is there now", () => {
-    const pro = withLeague(start, "chile", "professional");
+    const pro = withLeague(start, "chile", "minor-pro");
     expect(marketPrice(start, world, at("chile"), 2)).toBeCloseTo(
       2 * runningCostPerQuarter(world, at("chile"), "amateur", []),
     );
     expect(marketPrice(pro, world, at("chile"), 2)).toBeCloseTo(
-      2 * runningCostPerQuarter(world, at("chile"), "professional", []),
+      2 * runningCostPerQuarter(world, at("chile"), "minor-pro", []),
     );
   });
 
@@ -123,7 +123,7 @@ describe("the fund's budget (GDD v1.53)", () => {
     expect(awaitsLeague(made, world, at("chile"))).toBe(false);
   });
 
-  it("carries a young league until it is Professional or at its country's ceiling", () => {
+  it("carries a young league until it is Minor Pro or at its country's ceiling", () => {
     const young = funded(withLeague(start, "chile"), 1e6);
     const price = carryPrice(world, at("chile"));
     const next = stepBudget(young, world, none);
@@ -131,7 +131,7 @@ describe("the fund's budget (GDD v1.53)", () => {
     expect(
       (leagueIn(next, "chile")?.cash ?? 0) - (leagueIn(young, "chile")?.cash ?? 0),
     ).toBeCloseTo(price);
-    const grown = funded(withLeague(start, "chile", "professional"), 1e6);
+    const grown = funded(withLeague(start, "chile", "minor-pro"), 1e6);
     expect(stepBudget(grown, world, none).federation.cash).toBe(1e6);
     // Tuvalu can never pass Amateur: founded, it costs nothing more.
     const tiny = funded(withLeague(start, "tuvalu"), 1e6);

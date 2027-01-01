@@ -7,6 +7,7 @@ import { offerCountermoveCards } from "./countermove-cards";
 import { venueStrength } from "./culture";
 import { offerDealCards } from "./deal-cards";
 import { askBlocker, grantAsk } from "./directors";
+import { offerEliteCards } from "./elite-cards";
 import type { EventRecord, EventState } from "./events-state";
 import { marketPrice, type Payer, pay, purseCash, seatPrice } from "./federation";
 import { activeClubs, backingPrice, moveClubRatings } from "./flagship";
@@ -416,7 +417,12 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
           state,
           world,
           recent,
-          offerMilestoneCards(state, world, recent, tournamentEvents),
+          offerEliteCards(
+            state,
+            world,
+            recent,
+            offerMilestoneCards(state, world, recent, tournamentEvents),
+          ),
         ),
       ),
     ),
@@ -451,6 +457,7 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
       card.trigger === "rivalNews" ||
       card.trigger === "reversal" ||
       card.trigger === "lifeStory" ||
+      card.trigger === "elite" ||
       card.trigger === "supportCut" ||
       card.trigger === "championshipCalledOff" ||
       card.trigger === "race" ||
@@ -1028,6 +1035,12 @@ function momentWeight(
 ): MomentWeight | null {
   if (card.weight !== "big") return card.weight;
   if (card.trigger === "hall") return classHeadline(state, event) ? "headline" : "big";
+  // The flagship's Elite place or a big market's, lost (GDD v1.56).
+  if (card.id === "elite-lost") {
+    const people = world.countries.find((c) => c.id === event.countryId)?.population ?? 0;
+    const big = people >= world.events.settings.rivalNews.bigMarketPopulation;
+    return event.facts.elite?.seat || big ? "headline" : "big";
+  }
   const told = event.facts.tradition;
   if (card.tradition === "born" && told)
     return state.culture.traditions[0]?.id === told.traditionId ? "headline" : "big";

@@ -255,7 +255,7 @@ describe("League Health Ladder", () => {
     const doomed = withCountry(rich, w, OTHER, {
       hardcore: 20_000,
       casual: 80_000,
-      league: { tier: "elite", cash: 0 },
+      league: { tier: "professional", cash: 0 },
     });
     let current = doomed;
     let turns = 0;
@@ -276,7 +276,7 @@ describe("League Health Ladder", () => {
     expect(() => endTurn(current, w)).not.toThrow();
   });
 
-  it("a professional league with slipping fans descends faster than an amateur one", () => {
+  it("a minor pro league with slipping fans descends faster than an amateur one", () => {
     const slipping = withConfig(frozenWithTurnLength(1), (config) => {
       config.dynamics.player.casualChurnRate = 0.15;
     });
@@ -290,9 +290,9 @@ describe("League Health Ladder", () => {
     });
     const pro = withCountry(start, slipping, ANCHOR, {
       ...fans,
-      league: { tier: "professional", cash },
+      league: { tier: "minor-pro", cash },
     });
-    expect(runningCostPerQuarter(slipping, index, "professional", [])).toBeGreaterThan(
+    expect(runningCostPerQuarter(slipping, index, "minor-pro", [])).toBeGreaterThan(
       runningCostPerQuarter(slipping, index, "amateur", []),
     );
 
@@ -399,7 +399,7 @@ describe("league actions are validated", () => {
     expect(checkAction(amateur, world, step)).toMatch(/amateur league cannot step down/);
     const legal = withCountry(start, world, ANCHOR, {
       hardcore: 1000,
-      league: { tier: "professional", health: "near-collapse" },
+      league: { tier: "minor-pro", health: "near-collapse" },
     });
     const after = applyAction(legal, world, step);
     expect(leagueOf(after, world, ANCHOR)).toMatchObject({

@@ -1,0 +1,71 @@
+/* Elite places (GDD v1.56): the short status beside a league's name and the flagship's card. */
+.elite-status {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: #5b4300;
+  background: #ffe9a8;
+}
+.elite-status[data-elite="out"] {
+  color: #41586a;
+  background: #e3ebf0;
+}
+.elite-status[data-elite="notice"] {
+  color: var(--warning);
+  background: #fff0eb;
+}
+.elite-card {
+  margin-bottom: 16px;
+  border-left: 5px solid #d9a514;
+}
+.elite-card[data-elite="out"] {
+  border-left-color: #8aa0b0;
+}
+.elite-card[data-elite="notice"] {
+  border-left-color: var(--warning);
+}
+.flagship-card.elite-card h2 {
+  margin-bottom: 4px;
+  font-size: 20px;
+  letter-spacing: -0.3px;
+  text-transform: none;
+  color: var(--ink);
+}
+.elite-card h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.elite-reach {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.elite-reach progress {
+  flex: 1 1 160px;
+  min-width: 0;
+  max-width: 420px;
+  height: 10px;
+  accent-color: #b98800;
+}
+.elite-building {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 16px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.elite-building li {
+  display: grid;
+  gap: 2px;
+}
+.elite-building meter {
+  width: 100%;
+  height: 10px;
+}

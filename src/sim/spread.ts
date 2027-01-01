@@ -1,4 +1,5 @@
 import { mediaReachBlocked } from "./countermoves";
+import { eliteCountries } from "./elite-places";
 import { eventFactors } from "./events";
 import { fandomScore } from "./fandom";
 import { backingEffects, broadcastEffects } from "./flagship";
@@ -77,6 +78,7 @@ export function computeExposure(
     | "flagship"
     | "agreement"
     | "directors"
+    | "elite"
   >,
   world: World,
 ): CountryExposure[] {
@@ -87,6 +89,11 @@ export function computeExposure(
   const backing = backingEffects(state.flagship, world);
   const backingSource = world.countries.findIndex((country) => country.id === backing.countryId);
   const broadcast = broadcastEffects(state, world);
+  // The player's other Elite leagues are followed further away too (GDD v1.56).
+  const elite = eliteCountries(state);
+  const followed = world.countries.map(
+    (country) => elite.has(country.id) && country.id !== state.flagship.countryId,
+  );
 
   return state.countries.map((countryState, target) => {
     const country = world.countries[target];
@@ -111,6 +118,7 @@ export function computeExposure(
       if (link.media <= 0) continue;
       let reach = link.media * perCapita;
       if (link.source === backingSource) reach *= backing.mediaReach;
+      if (followed[link.source]) reach *= world.config.elite.mediaReach;
       media += reach;
     }
     proximity *= factors.proximity * eventRates.proximity;

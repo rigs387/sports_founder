@@ -51,9 +51,9 @@ describe("shaping the sport", () => {
   });
 
   it("expansion adds flagship clubs; a compact league removes them", () => {
-    expect(clubTarget("elite", world, shapeFactors(world, ["expansion"]))).toBe(22);
-    expect(clubTarget("elite", world, shapeFactors(world, ["compact-league"]))).toBe(18);
-    expect(clubTarget("elite", world)).toBe(20);
+    expect(clubTarget("professional", world, shapeFactors(world, ["expansion"]))).toBe(22);
+    expect(clubTarget("professional", world, shapeFactors(world, ["compact-league"]))).toBe(18);
+    expect(clubTarget("professional", world)).toBe(20);
   });
 
   it("broadcast breaks cost the anchor's purists once, when the side is taken", () => {

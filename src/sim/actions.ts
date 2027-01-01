@@ -82,7 +82,7 @@ import { buildYouth, youthBlocker } from "./youth";
 //   stepDownLeague  restructure a Near-Collapse league one tier down
 //   bailoutLeague   the federation fund's cash for a league in trouble, with a cooldown
 //   setDials        split Prestige income across the growth tracks (GDD v1.44)
-//   moveSeat        ask to move the commissioner's seat to a Professional or Elite league, in the
+//   moveSeat        ask to move the commissioner's seat to a Minor Pro or Professional league, in the
 //                   offseason; it moves when the offseason closes (GDD v1.13, v1.24). Asking for
 //                   the current seat's country cancels a pending move.
 //   backStar        back a flagship star, in the offseason, for a one-time PP price
@@ -366,7 +366,7 @@ export function checkAction(state: GameState, world: World, action: Action): str
       case "window":
         return "an agreement is negotiated only in the offseason";
       case "union":
-        return "there is no union before the seat's league is Professional";
+        return "there is no union before the seat's league is Minor Pro";
       case "inForce":
         return "the agreement in force still covers next season";
       case "terms":
@@ -449,9 +449,9 @@ export function checkAction(state: GameState, world: World, action: Action): str
   if (action.type === "moveSeat") {
     if (countryIndexOf(world, action.countryId) < 0) return `unknown country "${action.countryId}"`;
     if (action.countryId === state.flagship.countryId) {
-      // A seat league stepped down below Professional cannot keep the seat (GDD v1.40).
+      // A seat league stepped down below Minor Pro cannot keep the seat (GDD v1.40).
       if (seatLost(state, world))
-        return "the seat's league is below Professional: the seat must leave";
+        return "the seat's league is below Minor Pro: the seat must leave";
       return state.flagship.pendingCountryId !== null ? null : "the seat is already there";
     }
     switch (seatBlocker(state, world, action.countryId, offseasonOpen(state))) {
@@ -462,7 +462,7 @@ export function checkAction(state: GameState, world: World, action: Action): str
       case "league":
         return `"${action.countryId}" has no league`;
       case "tier":
-        return "only a Professional or Elite league can take the seat";
+        return "only a Minor Pro or Professional league can take the seat";
       case null:
         return null;
     }
@@ -601,7 +601,7 @@ function applyLegal(state: GameState, world: World, action: Action): GameState {
           ),
         };
       });
-      // A seat league abroad below Professional loses the seat (GDD v1.40): it goes home when the
+      // A seat league abroad below Minor Pro loses the seat (GDD v1.40): it goes home when the
       // offseason closes, unless a move to another eligible league is asked for.
       return seatLost(stepped, world) && stepped.flagship.pendingCountryId === null
         ? {

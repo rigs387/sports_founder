@@ -5,7 +5,7 @@ import { CLEAR_TURN } from "./smoke-news";
 
 /**
  * The players' agreement (GDD v1.39, tech plan 2.25 step 2). The young smoke campaign's seat is
- * not Professional, so after the retirement step this loads the late-game campaign
+ * not Minor Pro, so after the retirement step this loads the late-game campaign
  * (`late-game.sfsave`) again, not retired this time, plays on to an
  * offseason with talks open, moves the share below the union's ask to see its read change,
  * reviews the ask and puts it to the union, then checks the terms in force and the narrow layout.

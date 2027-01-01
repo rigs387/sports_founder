@@ -11,6 +11,7 @@ import type {
   YouthRow,
 } from "../../../sim";
 import { TraditionList } from "../culture/traditions";
+import { EliteStatus, RivalEliteStatus } from "../elite/EliteStatus";
 import { useTermVars } from "../identity/terms";
 import { geometry } from "../map/model";
 import { useRivalLeagueWords } from "../rival-leagues/words";
@@ -230,7 +231,8 @@ export function CountryCard({
             <strong>
               {country.league
                 ? t("map.leagueName", { tier: t(`league.tiers.${country.league.tier}`) })
-                : t("league.none")}
+                : t("league.none")}{" "}
+              <EliteStatus elite={country.elite} flagship={country.countryId === seat} />
             </strong>
             <small>
               {country.league
@@ -392,6 +394,7 @@ function CountryRivals({ country }: { country: CountrySnapshot }) {
                     data-rebuilding={league.rebuilding !== null}
                   >
                     <span>{t("map.leagueName", { tier: t(`league.tiers.${league.tier}`) })}</span>
+                    <RivalEliteStatus league={league} />
                     <span className={`health-pill ${league.health}`}>
                       {t(`league.healthLevels.${league.health}`)}
                     </span>

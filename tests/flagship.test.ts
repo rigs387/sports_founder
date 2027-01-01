@@ -186,8 +186,8 @@ describe("a season", () => {
 });
 
 describe("the commissioner's seat", () => {
-  it("moves only in the offseason, only to a Professional or Elite league", () => {
-    let state = withLeague(start(), "argentina", "professional");
+  it("moves only in the offseason, only to a Minor Pro or Professional league", () => {
+    let state = withLeague(start(), "argentina", "minor-pro");
     state = withLeague(state, "uruguay", "semi-pro");
     state = closeOffseason(state, world);
     expect(checkAction(state, world, { type: "moveSeat", countryId: "argentina" })).toMatch(
@@ -195,7 +195,7 @@ describe("the commissioner's seat", () => {
     );
     state = toWindow(state);
     expect(checkAction(state, world, { type: "moveSeat", countryId: "uruguay" })).toMatch(
-      /Professional or Elite/,
+      /Minor Pro or Professional/,
     );
     expect(checkAction(state, world, { type: "moveSeat", countryId: "chile" })).toMatch(
       /no league/,
@@ -207,7 +207,7 @@ describe("the commissioner's seat", () => {
   });
 
   it("moves when the offseason closes, with the purist cost at the anchor it leaves", () => {
-    const window = toWindow(withLeague(start(), "argentina", "professional"));
+    const window = toWindow(withLeague(start(), "argentina", "minor-pro"));
     const state = applyAction(window, world, { type: "moveSeat", countryId: "argentina" });
     expect(state.flagship.pendingCountryId).toBe("argentina");
     const brazil = countryIndex(world, "brazil");
@@ -225,7 +225,7 @@ describe("the commissioner's seat", () => {
     expect(after.flagship.countryId).toBe("argentina");
     expect(after.flagship.pendingCountryId).toBeNull();
     const clubs = activeClubs(after.flagship);
-    expect(clubs).toHaveLength(world.config.flagship.clubs.professional);
+    expect(clubs).toHaveLength(world.config.flagship.clubs["minor-pro"]);
     expect(clubs.every((club) => club.countryId === "argentina")).toBe(true);
     const share = anchorSeatLeaveShare(state.resentment.value, world);
     const lost = stayed - (closed.countries[brazil]?.fans[PLAYER_INDEX]?.hardcore ?? 0);
@@ -238,7 +238,7 @@ describe("the commissioner's seat", () => {
   });
 
   it("can cancel a requested move before the offseason closes", () => {
-    let state = toWindow(withLeague(start(), "argentina", "professional"));
+    let state = toWindow(withLeague(start(), "argentina", "minor-pro"));
     state = applyAction(state, world, { type: "moveSeat", countryId: "argentina" });
     state = applyAction(state, world, { type: "moveSeat", countryId: "brazil" });
     expect(state.flagship.pendingCountryId).toBeNull();
@@ -246,7 +246,7 @@ describe("the commissioner's seat", () => {
   });
 
   it("returns home for free when a flagship abroad folds, and the old clubs come back", () => {
-    let state = toWindow(withLeague(start(), "argentina", "professional"));
+    let state = toWindow(withLeague(start(), "argentina", "minor-pro"));
     const homeClubs = activeClubs(state.flagship).map((club) => club.id);
     state = endTurn(applyAction(state, world, { type: "moveSeat", countryId: "argentina" }), world);
     expect(state.flagship.countryId).toBe("argentina");

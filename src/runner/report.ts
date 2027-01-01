@@ -205,8 +205,8 @@ export interface CampaignResult {
     breaches: Record<string, number>;
     /** Deal income's share of the flagship league's income, averaged over the turns played. */
     incomeShare: number;
-    /** The Elite seat's income mix at the top PP tier, averaged over those turns (GDD v1.34). */
-    eliteMix: { gate: number; media: number; commercial: number; annual: number } | null;
+    /** The Professional seat's income mix at the top PP tier, averaged over those turns (GDD v1.34). */
+    professionalMix: { gate: number; media: number; commercial: number; annual: number } | null;
     /** At each offseason: the seat league's tier and its slate share before and after the cap. */
     slates: { tier: LeagueTierId; before: number; after: number }[];
     /** Share of turns the flagship league spent at Near-Collapse. */
@@ -313,6 +313,16 @@ export interface CampaignResult {
     proposals: number;
     proposalsAccepted: number;
   };
+  /** Elite places (GDD v1.56): the flagship's turns on the last step and with a place, and news. */
+  elite: {
+    able: number;
+    held: number;
+    rank: number | null;
+    won: number;
+    noticed: number;
+    lost: number;
+    playersLeft: number;
+  };
   /** The federation fund (GDD v1.44): income by source, balances by turn, focus pace. */
   federation: {
     dues: number;
@@ -354,7 +364,7 @@ export interface CampaignResult {
   /** What the sport remembers (GDD v1.31): the Hall of Fame, chants, Culture nodes. */
   remembers: {
     players: number;
-    /** Flagship seasons since its league first turned Professional. */
+    /** Flagship seasons since its league first turned Minor Pro. */
     proSeasons: number;
     /** The turn of the first player induction, if any. */
     firstPlayerTurn: number | null;
@@ -919,7 +929,7 @@ export function remembersAggregate(results: CampaignResult[]) {
   const pick = (f: (r: CampaignResult) => number) => distribution(results.map(f));
   return {
     players: pick((r) => r.remembers.players),
-    // Hall players a season from Professional on (GDD v1.35: about one).
+    // Hall players a season from Minor Pro on (GDD v1.35: about one).
     perProSeason: median(
       results
         .filter((r) => r.remembers.proSeasons > 0)
@@ -1051,8 +1061,10 @@ export function dealsAggregate(results: CampaignResult[], target: readonly [numb
     demandsSigned: sum((r) => r.deals.demandsSigned),
     breaches: sum((r) => r.deals.breaches),
     incomeShare: distribution(results.map((r) => r.deals.incomeShare)),
-    eliteMix: (() => {
-      const mixes = results.flatMap((r) => (r.deals.eliteMix ? [r.deals.eliteMix] : []));
+    professionalMix: (() => {
+      const mixes = results.flatMap((r) =>
+        r.deals.professionalMix ? [r.deals.professionalMix] : [],
+      );
       return {
         campaigns: mixes.length,
         gate: median(mixes.map((m) => m.gate)),

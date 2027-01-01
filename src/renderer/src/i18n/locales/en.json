@@ -712,6 +712,30 @@
         "title": "The {{country}} league is close to collapse",
         "body": "The league that holds the commissioner's seat is running out of money. If nothing changes, it will fold or fall."
       },
+      "elite-won": {
+        "title": "{{country}} joins the sport's Elite",
+        "title_seat": "Your flagship is Elite",
+        "body": "{{country}} now has one of the {{places}} Elite leagues in {{sport}}, ranked {{rank}}. Its matches are followed further from home.",
+        "body_seat": "Your league in {{country}} is one of the {{places}} Elite leagues in {{sport}}, ranked {{rank}}. Its broadcasts reach further, and the best players abroad want to join."
+      },
+      "elite-notice": {
+        "title": "Your flagship has one year to stay Elite",
+        "body_weak": "Your league in {{country}} has fallen too far behind the strongest league in {{sport}}. If it has not caught up by the next offseason, it loses its Elite place, and may lose its best player with it.",
+        "body": "Your league in {{country}} has slipped to {{rank}} in {{sport}}, and only {{places}} leagues can be Elite. If it has not climbed back by the next offseason, it loses the place, and may lose its best player with it."
+      },
+      "elite-notice-abroad": {
+        "title": "{{country}} has one year to stay Elite",
+        "body_weak": "The league in {{country}} has fallen too far behind the strongest league in {{sport}}. If it has not caught up by the next offseason, it loses its Elite place.",
+        "body": "The league in {{country}} has slipped to {{rank}} in {{sport}}. If it has not climbed back by the next offseason, it loses its Elite place."
+      },
+      "elite-lost": {
+        "title": "{{country}} is no longer Elite",
+        "title_seat": "Your flagship is no longer Elite",
+        "body": "The league in {{country}} has lost its Elite place. Some of its lifelong fans have drifted away.",
+        "body_left": "The league in {{country}} has lost its Elite place, and {{player}} has left for {{to}}. Some of its lifelong fans have drifted away.",
+        "body_seat": "Your league in {{country}} has lost its Elite place. Its broadcasts reach less far, players abroad look elsewhere, and some lifelong fans have drifted away.",
+        "body_seatLeft": "Your league in {{country}} has lost its Elite place, and {{player}} has left for {{to}}. Its broadcasts reach less far, and some lifelong fans have drifted away."
+      },
       "market-lost": {
         "title": "{{subject}} takes first place in {{country}}",
         "body": "{{other}} was the country's first sport. It no longer is. {{Voice}} celebrated in {{country}}, and your fans there woke up second."
@@ -724,7 +748,8 @@
         "title": "A legacy goal is met",
         "title_everyContinent": "{{sport}} is #1 on every continent",
         "title_heartlands": "{{sport}} takes {{rival}}'s heartlands",
-        "title_eliteLeagues": "{{count}} Elite leagues",
+        "title_professionalLeagues": "{{count}} Professional leagues",
+        "title_eliteContinents": "Elite leagues on {{count}} continents",
         "title_everyMarket": "A league in every market",
         "title_century": "A century at the top",
         "title_hostEveryContinent": "The world has hosted",
@@ -732,7 +757,8 @@
         "body": "The sport has met one of its legacy goals. It is in the Almanac for good.",
         "body_everyContinent": "On every continent, more people now follow {{sport}} than any rival. Leads can be lost, but this day is in the Almanac for good.",
         "body_heartlands": "{{sport}} now leads {{rival}} in all {{count}} of the markets where {{rival}} was strongest when you began.",
-        "body_eliteLeagues": "{{count}} countries now have an Elite league. The top of the sport is no longer one place.",
+        "body_eliteContinents": "{{count}} continents now have an Elite league in {{sport}}. No part of the world owns the top of the sport.",
+        "body_professionalLeagues": "{{count}} countries now have a Professional league. The top of the sport is no longer one place.",
         "body_everyMarket": "Every one of the world's {{count}} markets has a league of its own.",
         "body_century": "{{sport}} has ended {{count}} years as the world's #1.",
         "body_hostEveryContinent": "The championship has now been played on every continent.",
@@ -1296,7 +1322,7 @@
       "familyHandoff": "{{from}} hands the family's place at the head of the sport to {{to}}.",
       "firstLeagueAbroad": "The first league abroad forms, in {{country}}.",
       "tier": "The sport reaches a new tier: {{name}}.",
-      "firstElite": "{{country}} has the sport's first Elite league.",
+      "firstProfessional": "{{country}} has the sport's first Professional league.",
       "firstStar": "{{player}} becomes the sport's first star.",
       "rankOneTaken": "{{sport}} becomes the world's #1 sport.",
       "rankOneLost": "{{rival}} takes #1 back.",
@@ -1385,8 +1411,8 @@
     "tiers": {
       "amateur": "Amateur",
       "semi-pro": "Semi-Pro",
-      "professional": "Professional",
-      "elite": "Elite"
+      "minor-pro": "Minor Pro",
+      "professional": "Professional"
     },
     "healthLevels": {
       "healthy": "Healthy",
@@ -1431,8 +1457,8 @@
       "restructureLoss": "{{share, number(style: percent)}} of hardcore fans become casual ({{count, number}} fans). They remain fans of your sport.",
       "restructureCash": "No cash or Prestige is spent. The current cash reserve is kept.",
       "restructureHealth": "Health resets to Struggling. Recovery still depends on the league finances and following.",
-      "restructureSeat_one": "Below Professional this league loses the commissioner's seat: it goes home to {{home}} when the offseason closes, and {{count, number}} more hardcore fan here turns casual as it leaves.",
-      "restructureSeat_other": "Below Professional this league loses the commissioner's seat: it goes home to {{home}} when the offseason closes, and {{count, number}} more hardcore fans here turn casual as it leaves.",
+      "restructureSeat_one": "Below Minor Pro this league loses the commissioner's seat: it goes home to {{home}} when the offseason closes, and {{count, number}} more hardcore fan here turns casual as it leaves.",
+      "restructureSeat_other": "Below Minor Pro this league loses the commissioner's seat: it goes home to {{home}} when the offseason closes, and {{count, number}} more hardcore fans here turn casual as it leaves.",
       "bailoutBalance": "After the rescue: {{cash, money}} in the league, {{fund, money}} left in the federation fund.",
       "cooldown_one": "Another bailout must wait {{count}} quarter.",
       "cooldown_other": "Another bailout must wait {{count}} quarters.",
@@ -1843,7 +1869,7 @@
   },
   "agreement": {
     "heading": "Players' agreement",
-    "noUnion": "The players form a union when the league reaches Professional. Until then there is nothing to bargain over.",
+    "noUnion": "The players form a union when the league reaches Minor Pro. Until then there is nothing to bargain over.",
     "summary_one": "{{share}}% of income to the players, {{count}} {{seasonNoun}}, {{cap}}, {{minWage}} minimum wage",
     "summary_other": "{{share}}% of income to the players, {{count}} {{seasonsNoun}}, {{cap}}, {{minWage}} minimum wage",
     "capOn": "salary cap",
@@ -2321,10 +2347,10 @@
     "switch": "Whose leagues",
     "yours": "Yours",
     "rivals": "Rivals",
-    "summary": "{{troubled, number}} of {{count, number}} Professional and Elite rival leagues in trouble or rebuilding",
+    "summary": "{{troubled, number}} of {{count, number}} Minor Pro and Professional rival leagues in trouble or rebuilding",
     "sport": "Sport",
     "allSports": "All sports",
-    "none": "No Professional or Elite league.",
+    "none": "No Minor Pro or Professional league.",
     "name": "{{sport}}, {{country}}",
     "columns": {
       "league": "League",
@@ -2386,8 +2412,8 @@
         "near-collapse": "Near-Collapse",
         "struggling": "Struggling",
         "watch": "Healthy, but watch",
-        "elite": "Elite",
         "professional": "Professional",
+        "minor-pro": "Minor Pro",
         "semi-pro": "Semi-Pro",
         "amateur": "Amateur",
         "none": "No league"
@@ -2560,6 +2586,50 @@
       }
     }
   },
+  "elite": {
+    "place_ordinal_one": "{{count}}st",
+    "place_ordinal_two": "{{count}}nd",
+    "place_ordinal_few": "{{count}}rd",
+    "place_ordinal_other": "{{count}}th",
+    "status": {
+      "held": "Elite: {{rank}}",
+      "heldUnranked": "Elite",
+      "notice": "{{rank}}: one year to stay Elite",
+      "noticeUnranked": "One year to stay Elite",
+      "out": "{{rank}}, not Elite",
+      "outUnranked": "Not Elite"
+    },
+    "card": {
+      "held": "Your flagship is Elite: {{rank}}",
+      "heldUnranked": "Your flagship is Elite",
+      "notice": "{{rank}}: one year to stay Elite",
+      "noticeUnranked": "One year to stay Elite",
+      "out": "Your flagship is not Elite: {{rank}}",
+      "outUnranked": "Your flagship is not Elite"
+    },
+    "why": {
+      "held": "It is one of your sport's {{places}} Elite leagues. Its broadcasts reach further, and the best players abroad want to join.",
+      "notice": "If it is not strong enough by the next offseason, it loses its place, some lifelong fans, and perhaps its best player.",
+      "recovered": "It is strong enough again. If it stays that way until the next offseason, it keeps its place.",
+      "waiting": "It is strong enough for a place. Places are settled when the next offseason opens, and it takes one if one is free.",
+      "out": "Only {{places}} leagues can be Elite. Until yours is, players abroad prefer the leagues that are. More lifelong fans at home and a better league move it up.",
+      "ladder": "Only {{top}} leagues can be Elite, and only {{places}} of them. Yours is {{tier}}."
+    },
+    "reachLabel": "Strength against {{last}} place",
+    "reach": "{{share, number(style: percent; maximumFractionDigits: 0)}} of the strength {{last}} place takes",
+    "reached": "{{ahead, number(style: percent; maximumFractionDigits: 0)}} above the strength {{last}} place takes",
+    "above": "Next above: {{country}}.",
+    "below": "Next below: {{country}}.",
+    "building": "What you have built makes the league stronger",
+    "parts": {
+      "venue": "Stadiums",
+      "youth": "Youth program",
+      "stars": "Stars",
+      "traditions": "Traditions"
+    },
+    "adds": "+{{lift, number(style: percent; maximumFractionDigits: 0)}} of a possible +{{most, number(style: percent; maximumFractionDigits: 0)}}",
+    "full": "+{{lift, number(style: percent; maximumFractionDigits: 0)}}, as much as it can"
+  },
   "flagship": {
     "eyebrow": "The commissioner's seat",
     "title": "The {{country}} league",
@@ -2646,7 +2716,7 @@
       "elsewhere": "The seat moves only from the offseason screen.",
       "choose": "Move the seat to",
       "placeholder": "Choose a league",
-      "none": "No other league is Professional or Elite yet. The seat can move only to one that is.",
+      "none": "No other league is Minor Pro or Professional yet. The seat can move only to one that is.",
       "closed": "The seat can move only in the offseason.",
       "review": "Review the move",
       "confirm": "Move the seat",
@@ -3025,7 +3095,8 @@
       "noMvps": "The first MVP will be named in {{year}}.",
       "noChampionship": "This sport has no world championship.",
       "leagues": "Leagues",
-      "leagueCounts": "{{elite, number}} Elite, {{professional, number}} Professional",
+      "eliteLeagues": "Elite: {{names, list}}",
+      "leagueCounts": "{{professional, number}} Professional, {{minorPro, number}} Minor Pro",
       "noTrouble": "None in trouble or rebuilding."
     },
     "eyebrow": "The Almanac",
@@ -3056,7 +3127,7 @@
     },
     "builders": {
       "heading": "The Builders",
-      "empty": "No builder has been inducted yet. League directors whose league rose while they held the job go in a few years after they leave: promotions, reaching Elite, and growing the hardcore fans. A director replaced, or one who resigned, never does.",
+      "empty": "No builder has been inducted yet. League directors whose league rose while they held the job go in a few years after they leave: promotions, reaching Professional, and growing the hardcore fans. A director replaced, or one who resigned, never does.",
       "role": "Ran the {{country}} league, {{from}} to {{to}}",
       "promotions": "Promotions",
       "rise": "League",
@@ -3069,7 +3140,7 @@
     },
     "history": {
       "heading": "{{sport}} history",
-      "empty": "The sport's firsts are written here as they happen: the founding club's first title, the first star, the first Professional league."
+      "empty": "The sport's firsts are written here as they happen: the founding club's first title, the first star, the first Minor Pro league."
     },
     "ballot": {
       "heading": "The ballot",
@@ -3096,7 +3167,8 @@
       "goals": {
         "everyContinent": "Be #1 on every continent",
         "heartlands": "Lead {{rival}} in its heartlands",
-        "eliteLeagues": "Elite leagues around the world",
+        "professionalLeagues": "Professional leagues around the world",
+        "eliteContinents": "Elite leagues on four continents at once",
         "everyMarket": "A league in every market",
         "century": "Years as the world's #1",
         "hostEveryContinent": "Host the championship on every continent",
@@ -3184,8 +3256,8 @@
     "firsts": {
       "foundingTitle": "{{year}}: {{club}}, the founding club, won its first title.",
       "firstStar": "{{year}}: {{player}} became the sport's first star.",
-      "firstProfessional": "{{year}}: the league in {{country}} became the first to turn Professional.",
-      "firstElite": "{{year}}: the league in {{country}} became the first Elite league.",
+      "firstMinorPro": "{{year}}: the league in {{country}} became the first to turn Minor Pro.",
+      "firstProfessional": "{{year}}: the league in {{country}} became the first Professional league.",
       "firstRecordCrowd": "{{year}}: the first record crowd, at the ground of {{club}}.",
       "firstRankOne": "{{year}}: the sport became the most followed in the world for the first time.",
       "won": "{{year}}: the sport held the top of the world long enough to win it."
@@ -3378,7 +3450,7 @@
     },
     "carried": {
       "heading": "Young leagues you support: {{count}}",
-      "intro": "Support ends when a league turns Professional, or reaches the highest tier its country allows.",
+      "intro": "Support ends when a league turns Minor Pro, or reaches the highest tier its country allows.",
       "unpaid_one": "{{count}} league is without support. Its health falls every year, and after about {{years}} years it folds.",
       "unpaid_other": "{{count}} leagues are without support. Their health falls every year, and after about {{years}} years they fold.",
       "row": "{{price, money}} a quarter",
@@ -4110,6 +4182,9 @@
       "national-name-born": "{{count}} countries have their own name for the sport: {{names}}",
       "national-name-lost": "{{count}} countries let go of their name for the sport: {{names}}",
       "chant-spread": "{{count}} chants are sung in new places: {{names}}",
+      "elite-won": "{{count}} leagues join the sport's Elite: {{names}}",
+      "elite-notice-abroad": "{{count}} leagues have one year to stay Elite: {{names}}",
+      "elite-lost": "{{count}} leagues are no longer Elite: {{names}}",
       "support-cut": "{{count}} young leagues lose their support: {{names}}",
       "youth-lost": "{{count}} youth programs lose a level: {{names}}",
       "deal-ended": "{{count}} deals have run their term: {{names}}",

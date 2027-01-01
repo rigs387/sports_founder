@@ -1,5 +1,6 @@
 import { CONTINENTS } from "../content";
 import { yearOfQuarter } from "./calendar";
+import { eliteContinents } from "./elite";
 import type { EventState } from "./events-state";
 import { landmarks } from "./records";
 import { countryStandings, standingsSnapshot } from "./standings";
@@ -67,7 +68,9 @@ export function legacyProgress(state: GameState, world: World): LegacyProgress[]
     return score(PLAYER_INDEX) > score(heartlandRival);
   }).length;
 
-  const elite = state.countries.filter((country) => country.league?.tier === "elite").length;
+  const professional = state.countries.filter(
+    (country) => country.league?.tier === "professional",
+  ).length;
   const withLeague = state.countries.filter((country) => country.league !== null).length;
   const yearsOnTop = standingsSnapshot(state, world).series.filter((year) => {
     const own = year.scores[PLAYER_SPORT_ID] ?? 0;
@@ -83,7 +86,8 @@ export function legacyProgress(state: GameState, world: World): LegacyProgress[]
   const progress: Record<LegacyGoalId, [number, number]> = {
     everyContinent: [ledContinents, CONTINENTS.length],
     heartlands: [wonHeartlands, home.length],
-    eliteLeagues: [elite, rules.eliteLeagues],
+    professionalLeagues: [professional, rules.professionalLeagues],
+    eliteContinents: [eliteContinents(state, world), rules.eliteContinents],
     everyMarket: [withLeague, state.countries.length],
     century: [yearsOnTop, rules.centuryYears],
     hostEveryContinent: [hosted.size, CONTINENTS.length],

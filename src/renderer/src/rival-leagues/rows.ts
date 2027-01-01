@@ -7,7 +7,7 @@ export interface RivalLeagueRow {
   hardcore: number;
 }
 
-const isBig = (tier: string) => tier === "professional" || tier === "elite";
+const isBig = (tier: string) => tier === "minor-pro" || tier === "professional";
 
 /** How pressing a league is: near collapse, struggling, rebuilding, then the rest. */
 function urgency(league: RivalLeagueSnapshot): number {
@@ -17,8 +17,8 @@ function urgency(league: RivalLeagueSnapshot): number {
 }
 
 /**
- * The Rivals view's rows (GDD v1.50 topic 2): Professional and Elite leagues, and those climbing
- * back to one of those tiers; troubled first, then by hardcore fans.
+ * The Rivals view's rows (GDD v1.50 topic 2): Minor Pro and Professional leagues, and those climbing
+ * back to one of those tiers; troubled first, then the Elite ones (GDD v1.56), then by hardcore fans.
  */
 export function rivalLeagueRows(snapshot: TurnSnapshot): RivalLeagueRow[] {
   return snapshot.countries
@@ -31,5 +31,10 @@ export function rivalLeagueRows(snapshot: TurnSnapshot): RivalLeagueRow[] {
           hardcore: country.sports.find((s) => s.sportId === league.sportId)?.hardcore ?? 0,
         })),
     )
-    .sort((a, b) => urgency(a.league) - urgency(b.league) || b.hardcore - a.hardcore);
+    .sort(
+      (a, b) =>
+        urgency(a.league) - urgency(b.league) ||
+        Number(b.league.elite) - Number(a.league.elite) ||
+        b.hardcore - a.hardcore,
+    );
 }

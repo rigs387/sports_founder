@@ -74,7 +74,7 @@ function play(league: RivalLeague, income: number, rate: number, quarters: numbe
 describe("rival leagues", () => {
   it("start Healthy at rest, at the tier their fans qualify for", () => {
     expect(start.rivalLeagues.length).toBeGreaterThan(500);
-    expect(england.tier).toBe("elite");
+    expect(england.tier).toBe("professional");
     for (const league of start.rivalLeagues) {
       const index = countryIndex(world, league.countryId);
       const fans = start.countries[index]?.fans.find((f) => f.sportId === league.sportId);
@@ -97,13 +97,13 @@ describe("rival leagues", () => {
   it("collapses one tier down with costs it can pay, and never folds", () => {
     const broke = { ...england, health: "near-collapse" as const, cash: 0 };
     const income = england.peakIncome * 0.5;
-    const { league, landmark } = stepRivalLeague(broke, income, "elite", world, 9, 9);
+    const { league, landmark } = stepRivalLeague(broke, income, "professional", world, 9, 9);
     expect(landmark).toMatchObject({
       kind: "rivalLeagueCollapsed",
-      from: "elite",
-      to: "professional",
+      from: "professional",
+      to: "minor-pro",
     });
-    expect(league).toMatchObject({ tier: "professional", health: "healthy" });
+    expect(league).toMatchObject({ tier: "minor-pro", health: "healthy" });
     expect(league.cost).toBeLessThan(income);
     expect(league.peakIncome).toBe(england.peakIncome);
     const bottom = stepRivalLeague({ ...broke, tier: "amateur" }, income, null, world, 9, 9);
@@ -114,17 +114,17 @@ describe("rival leagues", () => {
   it("climbs back once Healthy long enough, if the fans are there", () => {
     const fallen: RivalLeague = {
       ...england,
-      tier: "professional",
+      tier: "minor-pro",
       healthySince: 0,
-      fell: { tier: "elite", quarter: 0 },
+      fell: { tier: "professional", quarter: 0 },
     };
     const at = (quarter: number, qualified: LeagueTierId) =>
       stepRivalLeague(fallen, england.peakIncome, qualified, world, quarter, quarter);
-    expect(at(settings.climbQuarters - 1, "elite").landmark).toBeNull();
-    expect(at(settings.climbQuarters, "professional").landmark).toBeNull();
-    const back = at(settings.climbQuarters, "elite");
-    expect(back.landmark).toMatchObject({ kind: "rivalLeagueReturned", tier: "elite" });
-    expect(back.league).toMatchObject({ tier: "elite", fell: null });
+    expect(at(settings.climbQuarters - 1, "professional").landmark).toBeNull();
+    expect(at(settings.climbQuarters, "minor-pro").landmark).toBeNull();
+    const back = at(settings.climbQuarters, "professional");
+    expect(back.landmark).toMatchObject({ kind: "rivalLeagueReturned", tier: "professional" });
+    expect(back.league).toMatchObject({ tier: "professional", fell: null });
   });
 
   it("forms an Amateur league where a rival grows into one", () => {
@@ -173,9 +173,9 @@ describe("rival leagues", () => {
   it("shows the player its tier, health and lost income, with no money figures", () => {
     const state = withLeague({
       health: "struggling",
-      tier: "professional",
+      tier: "minor-pro",
       peakIncome: england.peakIncome * 2,
-      fell: { tier: "elite", quarter: 0 },
+      fell: { tier: "professional", quarter: 0 },
     });
     const shot = snapshot(state, world);
     const league = shot.countries[countryIndex(world, "england")]?.rivalLeagues.find(
@@ -183,16 +183,19 @@ describe("rival leagues", () => {
     );
     expect(league).toEqual({
       sportId: "soccer",
-      tier: "professional",
+      tier: "minor-pro",
       health: "struggling",
+      // One of soccer's Elite leagues in 2026 (GDD v1.56).
+      elite: true,
+      notice: false,
       incomeChange: expect.closeTo(-0.5, 3),
       peakYear: 2026,
-      rebuilding: { tier: "elite", year: 2026 },
+      rebuilding: { tier: "professional", year: 2026 },
     });
     // The Rivals view puts it first; the health lens lists it and colors every country once.
     const rows = rivalLeagueRows(shot);
     expect(rows[0]?.country.countryId).toBe("england");
-    expect(rows.every((r) => ["professional", "elite"].includes(r.league.tier))).toBe(true);
+    expect(rows.every((r) => ["minor-pro", "professional"].includes(r.league.tier))).toBe(true);
     const view = lensView("health", shot, "soccer");
     expect(view.listed).toEqual(["england"]);
     expect(view.fills.get("england")).toBe("struggling");
@@ -213,12 +216,19 @@ describe("rival leagues", () => {
       })),
       landmarks: landmarksToTell,
     });
-    const trouble = landmarks.rivalLeagueTroubled(1, 5, "england", "soccer", "elite");
-    const fell = landmarks.rivalLeagueCollapsed(1, 6, "germany", "soccer", "elite", "professional");
+    const trouble = landmarks.rivalLeagueTroubled(1, 5, "england", "soccer", "professional");
+    const fell = landmarks.rivalLeagueCollapsed(
+      1,
+      6,
+      "germany",
+      "soccer",
+      "professional",
+      "minor-pro",
+    );
     const pass = landmarks.sportPassed(1, 8, "rugby", "baseball", 2027);
     const news = told(known([trouble, fell]), [pass]);
     expect(news.map((e) => e.templateId)).toEqual(["rival-league-collapsed", "sport-passed"]);
-    expect(news[0]?.facts.rivalNews?.league).toEqual({ tier: "elite", to: "professional" });
+    expect(news[0]?.facts.rivalNews?.league).toEqual({ tier: "professional", to: "minor-pro" });
     expect(JSON.stringify(eventRecordSchema.parse(news[0]))).toBe(JSON.stringify(news[0]));
     expect(told(known([trouble])).map((e) => e.templateId)).toEqual(["rival-league-troubled"]);
     // Not before the year ends, not when it has passed, and not for small leagues.
@@ -250,7 +260,7 @@ describe("rival leagues", () => {
       );
     };
     expect(inEngland(withLeague({ health: "struggling" }))).toHaveLength(1);
-    const fallen = { tier: "professional", fell: { tier: "elite", quarter: 0 } } as const;
+    const fallen = { tier: "minor-pro", fell: { tier: "professional", quarter: 0 } } as const;
     expect(inEngland(withLeague({ health: "struggling", ...fallen }))).toEqual([]);
   });
 });

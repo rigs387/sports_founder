@@ -159,7 +159,7 @@ function deriveCountry(
     ),
     maxTier:
       content.config.leagues.ceilings.find((band) => country.population < band.below)?.maxTier ??
-      "elite",
+      "professional",
     wealthLevel: content.config.wealthLevels.thresholds.filter(
       (threshold) => country.incomePerPerson >= threshold,
     ).length,

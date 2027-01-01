@@ -153,13 +153,13 @@ describe("money (tech plan 2.17 step 2)", () => {
     expect(costs.wages).toBe(0);
     expect(costs.payroll).toBeCloseTo(world.config.flagship.payroll.baselineShare * running, 9);
     // Upkeep for every level above 1, wherever the league is, each priced by the tier it serves
-    // (level 2 Professional, level 3 Elite) while the league is smaller.
+    // (level 2 Minor Pro, level 3 Professional) while the league is smaller.
     const upkeep = leagueCosts(atLevel(noStars, brazil, 3), world, brazil).upkeep;
-    const at = (t: "professional" | "elite") =>
+    const at = (t: "minor-pro" | "professional") =>
       runningCostPerQuarter(world, brazil, t, noStars.growthNodes);
     expect(tier).toBe("amateur");
     expect(upkeep).toBeCloseTo(
-      world.config.leagues.venue.upkeepShare * (at("professional") + at("elite")),
+      world.config.leagues.venue.upkeepShare * (at("minor-pro") + at("professional")),
       9,
     );
   });
@@ -233,9 +233,9 @@ describe("building, fans and culture (tech plan 2.17 step 3)", () => {
     expect(state.flagship.offseason).toBe(true);
     const terms = venueTerms(state, world);
     if (!terms) throw new Error("No venue terms");
-    // Level 2 serves Professional: priced at its running cost, not the Amateur league's.
+    // Level 2 serves Minor Pro: priced at its running cost, not the Amateur league's.
     expect(state.countries[brazil]?.league?.tier).toBe("amateur");
-    const running = runningCostPerQuarter(world, brazil, "professional", state.growthNodes);
+    const running = runningCostPerQuarter(world, brazil, "minor-pro", state.growthNodes);
     expect(terms).toMatchObject({ level: 2, seasons: world.config.leagues.venue.buildSeasons[0] });
     expect(terms.price).toBeCloseTo(
       (world.config.leagues.venue.priceQuarters[0] ?? 0) * running,

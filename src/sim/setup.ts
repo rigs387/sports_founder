@@ -4,6 +4,7 @@ import { newBudget } from "./budget";
 import { tierEntry } from "./calendar";
 import { newCulture } from "./culture";
 import { newDirectors } from "./directors";
+import { newElite } from "./elite";
 import { emptyEvents } from "./events-state";
 import { campaignSports, startingFans } from "./fan-model";
 import { newFanVoices } from "./fan-voices";
@@ -106,6 +107,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     | "resentment"
     | "federation"
     | "budget"
+    | "elite"
     | "reversals"
     | "lifeStories"
     | "fanVoices"
@@ -152,6 +154,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
       genome.data.scoring,
     ),
   };
+  const rivalLeagues = newRivalLeagues(world, countries, sports, 0);
   // Key order follows the save schema, so a new campaign re-serializes byte-identically.
   return {
     ...foundSport(founded, world, identitySetup),
@@ -169,11 +172,12 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
       world.countries.findIndex((country) => country.id === setup.anchorCountryId),
     ),
     budget: newBudget(),
+    elite: newElite(world, countries, rivalLeagues),
     reversals: newReversals(setup.seed),
     lifeStories: newLifeStories(setup.seed),
     fanVoices: newFanVoices(setup.seed),
     founder: newFounder(setup.seed),
-    rivalLeagues: newRivalLeagues(world, countries, sports, 0),
+    rivalLeagues,
     rivalStars: newRivalStars(setup.seed, world, countries, sports, 0),
     rivalTraditions: newRivalTraditions(world, countries, sports),
     recap: newRecap({ sports, countries, landmarks: founded.landmarks }, world),

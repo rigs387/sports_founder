@@ -15,7 +15,7 @@ import {
 // year's rival news landmarks (`rival-news.ts`), no moment slot. A rival leading a country or
 // breaking into one is told only in the player's markets (the card's minFans of the player's
 // fans there); a sport passing another worldwide runs on the wire, told in the player's biggest
-// market. A rival's Professional or Elite league in trouble, collapsed or back at its old tier (GDD
+// market. A rival's Minor Pro or Professional league in trouble, collapsed or back at its old tier (GDD
 // v1.50) is told at the end of its year, as it stands then, and so is a legend's retirement. At most
 // `events.settings.rivalNews.perYear` a year, in RIVAL_NEWS_CARDS order, each biggest market first. A card's country cooldown keeps a close
 // race in one country from coming back as news every year. First place lost in a big market is the
@@ -71,7 +71,7 @@ const waitsForYearEnd = (l: Landmark): l is YearLandmark =>
   l.kind === "rivalLeagueReturned" ||
   l.kind === "rivalTraditionLost" ||
   l.kind === "rivalLegendRetired";
-const isBig = (tier: LeagueTierId) => tier === "professional" || tier === "elite";
+const isBig = (tier: LeagueTierId) => tier === "minor-pro" || tier === "professional";
 
 /**
  * The league, tradition and legend news of the year that ends this quarter (GDD v1.50): it happens in any quarter, but

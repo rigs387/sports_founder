@@ -21,7 +21,7 @@ import { invested, setupFor, withConfig, world } from "./helpers";
 // Playtest follow-ups (GDD v1.32, tech plan 2.19 step 1).
 
 /** A pending champion card for the latest recorded season, told at this league tier. */
-function championCard(state: GameState, tier: "amateur" | "professional"): GameState {
+function championCard(state: GameState, tier: "amateur" | "minor-pro"): GameState {
   const seasons = state.flagship.seasons;
   const card: EventRecord = {
     id: state.events.nextId,
@@ -61,10 +61,10 @@ describe("front pages for rare stories only", () => {
     const base = fresh();
     const [a = 0, b = 0] = clubIds(base).filter((id) => id !== base.identity.foundingClubId);
     const first = withSeason(base, a, b);
-    expect(weightOf(championCard(first, "professional"))).toBe("headline");
+    expect(weightOf(championCard(first, "minor-pro"))).toBe("headline");
     // The same club again, second title, no dynasty yet: a back page.
     const again = withSeason(first, a, b);
-    expect(weightOf(championCard(again, "professional"))).toBe("big");
+    expect(weightOf(championCard(again, "minor-pro"))).toBe("big");
     // Below the headline tiers even a first title stays a back page.
     expect(weightOf(championCard(first, "amateur"))).toBe("big");
   });
@@ -179,7 +179,7 @@ describe("Hall of Fame front pages and firsts with scale", () => {
     expect(weights).toEqual(["headline", "big"]);
   });
 
-  it("the first record crowd counts only once its league has turned Professional", () => {
+  it("the first record crowd counts only once its league has turned Minor Pro", () => {
     const base = fresh();
     const country = base.flagship.countryId;
     const [x = 0, y = 0] = clubIds(base).filter((id) => id !== base.identity.foundingClubId);
@@ -197,7 +197,7 @@ describe("Hall of Fame front pages and firsts with scale", () => {
       ...amateur,
       landmarks: [
         ...amateur.landmarks,
-        landmarks.leaguePromoted(1, 2, country, "semi-pro", "professional"),
+        landmarks.leaguePromoted(1, 2, country, "semi-pro", "minor-pro"),
         landmarks.recordCrowd(1, 3, country, 2, 900, x, 2),
       ],
     };

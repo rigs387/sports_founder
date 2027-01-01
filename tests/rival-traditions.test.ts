@@ -89,7 +89,7 @@ describe("rival traditions", () => {
 
   it("go down with their league, or when 40% of their best hardcore following is gone", () => {
     const gone = turn(start, 6, [
-      landmarks.rivalLeagueCollapsed(1, 6, "argentina", "soccer", "elite", "professional"),
+      landmarks.rivalLeagueCollapsed(1, 6, "argentina", "soccer", "professional", "minor-pro"),
     ]);
     expect(named(gone, "the River Derby").lost).toEqual({ quarter: 6, reason: "collapse" });
     expect(named(gone, "the Old Ground").lost).toBeNull();
@@ -147,13 +147,13 @@ describe("rival traditions", () => {
     // First place lost in a big market is a front page (GDD v1.55), and still names the tradition.
     expect(leads?.templateId).toBe("market-lost");
     expect(leads?.facts.rivalNews?.born?.moment).toBe("retook");
-    const collapse = (tier: "elite" | "semi-pro") =>
+    const collapse = (tier: "professional" | "semi-pro") =>
       tell(
         turn(start, 8, [
           landmarks.rivalLeagueCollapsed(1, 8, "argentina", "soccer", tier, "amateur"),
         ]),
       );
-    const big = collapse("elite");
+    const big = collapse("professional");
     expect(big.map((e) => e.templateId)).toEqual(["rival-league-collapsed"]);
     expect(big[0]?.facts.rivalNews?.lost).toEqual([{ moment: "start", name: "the River Derby" }]);
     const small = collapse("semi-pro");

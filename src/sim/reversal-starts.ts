@@ -1,5 +1,6 @@
 import type { ReversalCause, ReversalGroup } from "../content";
 import { QUARTERS_PER_YEAR } from "./calendar";
+import { leagueStanding, levelled } from "./elite-places";
 import { sportTotals } from "./fandom";
 import { landmarks } from "./records";
 import {
@@ -61,15 +62,18 @@ export function drawChampionship(
 ): ReversalChampionship | null {
   const settings = world.config.reversals.championships;
   const s = context.state.sports.findIndex((sport) => sport.id === sportId);
+  // The same rule as the player's national teams (GDD v1.56): standing, levelled near the top.
+  const levels = levelled(
+    context.countries.map((country, index) =>
+      leagueStanding(world, index, country.fans[s]?.hardcore ?? 0),
+    ),
+    world,
+  );
   const field = context.countries
-    .map((country, index) => {
-      const hardcore = country.fans[s]?.hardcore ?? 0;
-      const population = world.countries[index]?.population ?? 1;
-      return {
-        countryId: country.countryId,
-        strength: (hardcore / population) * hardcore ** settings.sizePower,
-      };
-    })
+    .map((country, index) => ({
+      countryId: country.countryId,
+      strength: (levels[index] ?? 0) ** settings.oddsPower,
+    }))
     .filter((team) => team.strength > 0)
     .sort((a, b) => b.strength - a.strength)
     .slice(0, settings.field);

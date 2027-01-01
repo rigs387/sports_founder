@@ -11,6 +11,7 @@ const LEADS: readonly string[] = [
   "sport-dethroned",
   "season-lost",
   "flagship-brink",
+  "elite-lost",
   "championship-champion",
   "market-lost",
 ];
@@ -57,6 +58,9 @@ export const TOGETHER: Readonly<Record<string, { as: string; by: NamedBy }>> = {
   "national-name-born": { as: "national-name-born", by: "country" },
   "national-name-lost": { as: "national-name-lost", by: "country" },
   "chant-spread": { as: "chant-spread", by: "name" },
+  "elite-won": { as: "elite-won", by: "country" },
+  "elite-notice-abroad": { as: "elite-notice-abroad", by: "country" },
+  "elite-lost": { as: "elite-lost", by: "country" },
   "support-cut": { as: "support-cut", by: "country" },
   "youth-lost": { as: "youth-lost", by: "country" },
   "deal-ended": { as: "deal-ended", by: "partner" },

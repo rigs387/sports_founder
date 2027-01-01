@@ -13,7 +13,7 @@ import {
 } from "../src/sim";
 import { countryIndex, setupFor, withConfig, world } from "./helpers";
 
-// Standouts (GDD v1.37): named players in Professional and Elite leagues other than the flagship.
+// Standouts (GDD v1.37): named players in Minor Pro and Professional leagues other than the flagship.
 
 /** The campaign with a league of each given tier, formed now. */
 function withLeagues(state: GameState, tiers: Record<string, LeagueTierId | null>): GameState {
@@ -35,8 +35,8 @@ const nextSeason = (state: GameState): GameState => ({
 
 describe("standouts", () => {
   const base = createCampaign(world, setupFor(7, "brazil"));
-  const leagues = { japan: "professional", germany: "elite", france: "semi-pro" } as const;
-  const founded = updateStandouts(withLeagues(base, { ...leagues, brazil: "elite" }), world);
+  const leagues = { japan: "minor-pro", germany: "professional", france: "semi-pro" } as const;
+  const founded = updateStandouts(withLeagues(base, { ...leagues, brazil: "professional" }), world);
   const namesIn = (state: GameState, id: string) =>
     state.standouts.players.filter((player) => player.countryId === id);
 
@@ -45,7 +45,7 @@ describe("standouts", () => {
     expect(updateStandouts(base, world)).toBe(base);
   });
 
-  it("give Professional leagues two and Elite leagues three, never the seat or lower tiers", () => {
+  it("give Minor Pro leagues two and Professional leagues three, never the seat or lower tiers", () => {
     expect(namesIn(founded, "japan")).toHaveLength(2);
     expect(namesIn(founded, "germany")).toHaveLength(3);
     expect(namesIn(founded, "france")).toHaveLength(0);
@@ -66,7 +66,7 @@ describe("standouts", () => {
   it("never touch the world's or the flagship's random sequence, and repeat exactly", () => {
     expect(founded.rng).toEqual(base.rng);
     expect(founded.flagship.rng).toEqual(base.flagship.rng);
-    const again = updateStandouts(withLeagues(base, { ...leagues, brazil: "elite" }), world);
+    const again = updateStandouts(withLeagues(base, { ...leagues, brazil: "professional" }), world);
     expect(again.standouts).toEqual(founded.standouts);
     // Nothing happens within a season once every place is filled.
     expect(updateStandouts(founded, world).standouts.players).toEqual(founded.standouts.players);
@@ -110,10 +110,10 @@ describe("standouts", () => {
       expect(state.flagship.season - player.birthSeason).toBeLessThanOrEqual(lastAge);
   });
 
-  it("are lost when a league folds or drops below Professional, the weakest first at a step down", () => {
+  it("are lost when a league folds or drops below Minor Pro, the weakest first at a step down", () => {
     const best = [...namesIn(founded, "germany")].sort((a, b) => b.skill - a.skill).slice(0, 2);
     const fallen = updateStandouts(
-      withLeagues(founded, { japan: null, germany: "professional" }),
+      withLeagues(founded, { japan: null, germany: "minor-pro" }),
       world,
     );
     expect(namesIn(fallen, "japan")).toHaveLength(0);

@@ -40,10 +40,10 @@ describe("the Rival sports wing", () => {
       expect(wing.lost).toEqual([]);
       expect(wing.championship?.editions ?? []).toEqual([]);
       const leagues = start.rivalLeagues.filter((league) => league.sportId === id);
-      expect(wing.elite).toBe(leagues.filter((league) => league.tier === "elite").length);
       expect(wing.professional).toBe(
         leagues.filter((league) => league.tier === "professional").length,
       );
+      expect(wing.minorPro).toBe(leagues.filter((league) => league.tier === "minor-pro").length);
     }
   });
 

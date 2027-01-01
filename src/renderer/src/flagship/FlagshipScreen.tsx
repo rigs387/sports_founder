@@ -7,6 +7,8 @@ import { TrophyCard } from "../culture/TrophyCard";
 import { useTraditionWords } from "../culture/traditions";
 import { DealsPanel } from "../deals/DealsPanel";
 import { useDealPartnerName } from "../deals/partners";
+import { EliteCard } from "../elite/EliteCard";
+import { EliteStatus } from "../elite/EliteStatus";
 import { Emblem } from "../identity/Emblem";
 import { useTermVars } from "../identity/terms";
 import { TicketsCard } from "../tickets/TicketsCard";
@@ -60,6 +62,7 @@ export function FlagshipScreen({ snapshot, names, busy, active, onAction }: Prop
         <div className="flagship-title">
           <span className="eyebrow">{t("flagship.eyebrow")}</span>
           <h1 id="flagship-title">{t("flagship.title", { country: seatName })}</h1>
+          <EliteStatus elite={snapshot.elite.flagship} flagship />
         </div>
         <div className="flagship-status">
           <strong>
@@ -90,6 +93,7 @@ export function FlagshipScreen({ snapshot, names, busy, active, onAction }: Prop
           {t("flagship.stoppage", { ...nouns, season: flagship.season, country: seatName })}
         </p>
       )}
+      <EliteCard snapshot={snapshot} names={names} />
       <div className="flagship-layout">
         <div className="flagship-main">
           <StarsPanel

@@ -63,8 +63,8 @@ describe("bulk promotion", () => {
       /offseason/,
     );
     expect(snapshot(closed, world).bulkPromotions).toEqual([]);
-    expect(checkAction(withLeagues(ids), world, { type: "promoteLeagues", to: "elite" })).toMatch(
-      /no league can be promoted to elite/,
-    );
+    expect(
+      checkAction(withLeagues(ids), world, { type: "promoteLeagues", to: "professional" }),
+    ).toMatch(/no league can be promoted to professional/);
   });
 });

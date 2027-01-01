@@ -37,7 +37,7 @@ ppPrices:
   minIncomePerQuarter: 10
 
 # Money on screen (GDD v1.34, docs/money/README.md): the simulation counts cash in its own unit and
-# the UI shows US dollars, cash × dollarsPerCash. Calibrated so a United States Elite flagship with
+# the UI shows US dollars, cash × dollarsPerCash. Calibrated so a United States Professional flagship with
 # a full deal slate at PP tier 5 earns the NFL's US$23B a year (2024): 2.52M cash in the playtest
 # save of 2026-10-08.
 money:
@@ -59,7 +59,7 @@ money:
 #   backingSlots           flagship stars the player can back at this tier (GDD v1.16)
 #   mediaRevenueMultiplier PP tier caps the size of media and sponsor deals (GDD Business Layer);
 #                          steep since v1.34 so media outgrows gate as the sport goes global (an
-#                          Elite seat at tier 5 earns about half from media, as the NFL does)
+#                          Professional seat at tier 5 earns about half from media, as the NFL does)
 ppTiers:
   - tier: 1
     fandomScoreRequired: 0
@@ -90,7 +90,7 @@ ppTiers:
     mediaRevenueMultiplier: 2.5
   - tier: 4
     fandomScoreRequired: 170000000
-    breadth: { type: leaguesOnContinents, leagueTier: professional, continents: 3 }
+    breadth: { type: leaguesOnContinents, leagueTier: minor-pro, continents: 3 }
     turnLengthQuarters: 1
     focusSlots: 4
     backingSlots: 2
@@ -495,7 +495,7 @@ standings:
 # country and never produces PP.
 leagues:
   # Per tier: runningCost per quarter (before the wealth and size factors below), minRunningCost (a
-  # floor on that result, so a tiny country's professional league still costs something), revenue
+  # floor on that result, so a tiny country's minor pro league still costs something), revenue
   # multiplier, and promotion INTO this tier: hardcore fans needed = max(minHardcore, hardcoreShare
   # × population), and the cash investors put in, in quarters of this tier's running cost (GDD
   # v1.34: promotion no longer spends savings; only a Healthy league can be promoted).
@@ -503,13 +503,13 @@ leagues:
   # straight away (GDD: early collapse very unlikely). The shares were raised for the real dataset
   # (2026-09-16) to sit near the fans a tier's running cost actually needs: promotion is still a
   # stretch that can sink a league, but no longer one a league qualifies for at a sixth of the
-  # revenue it will owe. The minRunningCost floors are what make a micro-market's professional
+  # revenue it will owe. The minRunningCost floors are what make a micro-market's minor-pro
   # league unaffordable however saturated it is (GDD: a tiny anchor is fragile).
   #
   # Money by tier (GDD v1.34, docs/money/README.md): revenue per fan is steep by tier (Amateur
-  # earns 0.02 of Elite's, as real amateur leagues earn next to nothing from their fans), and each
+  # earns 0.02 of Professional's, as real amateur leagues earn next to nothing from their fans), and each
   # tier's running costs were scaled by the same factor as its revenue (Amateur 0.05, Semi-Pro
-  # 0.25, Professional 0.625, Elite 1 of their pre-v1.34 values), so a tier's margins hold and a
+  # 0.25, Minor Pro 0.625, Professional 1 of their pre-v1.34 values), so a tier's margins hold and a
   # promotion is how a league gets rich. A league could no longer save up for a promotion from
   # Amateur money (40/60 naive-bot collapses against 10), so investors fund it (B8).
   tiers:
@@ -526,12 +526,12 @@ leagues:
       minRunningCost: 0.75
       revenueMultiplier: 0.15
       promotion: { hardcoreShare: 0.0012, minHardcore: 1500, investmentQuarters: 1 }
-    professional:
+    minor-pro:
       runningCost: 25
       minRunningCost: 12.5
       revenueMultiplier: 0.5
       promotion: { hardcoreShare: 0.006, minHardcore: 3000, investmentQuarters: 1 }
-    elite:
+    professional:
       runningCost: 90
       minRunningCost: 60
       revenueMultiplier: 1
@@ -557,7 +557,7 @@ leagues:
   #   gate  = hardcore × gatePerHardcore × (wealthFloor + (1 − wealthFloor) × wealth score)
   #   media = casual × mediaPerCasual × (mediaMarketFloor + (1 − floor) × media market score)
   #           × the PP tier's mediaRevenueMultiplier
-  # GDD v1.34: both ×2.5 for the tier rescale above (Elite's revenue multiplier is now 1). Media
+  # GDD v1.34: both ×2.5 for the tier rescale above (Professional's revenue multiplier is now 1). Media
   # outgrows gate late through the PP tier's mediaRevenueMultiplier (ppTiers), not here: a cut gate
   # starved young leagues (measured: 31/60 naive-bot collapses against 10).
   revenue:
@@ -591,7 +591,7 @@ leagues:
   # the clubs and leaves the game; the payout never takes more than that quarter's profit, so
   # it never reads as a loss to the health check.
   players:
-    fromTier: professional
+    fromTier: minor-pro
     share: 0.5
   payout:
     reserveYears: 3
@@ -600,13 +600,13 @@ leagues:
     hardcoreDemotionShare: 0.05
   # Market size ceilings (GDD v1.35): a league's tier is capped by its country's population, real
   # headcount only (Luxembourg's and the Faroes' real leagues are semi-pro however rich they are).
-  # The first band a country falls under applies; from 5 million a league may reach Elite. The
+  # The first band a country falls under applies; from 5 million a league may reach Professional. The
   # league holding the seat ignores its ceiling, and steps down to it when the seat leaves. Set
   # after a playtest where every fold was a micro-market promoted past what it could pay.
   ceilings:
     - { below: 50000, maxTier: amateur }
     - { below: 500000, maxTier: semi-pro }
-    - { below: 5000000, maxTier: professional }
+    - { below: 5000000, maxTier: minor-pro }
   # Bailout (GDD v1.44): the federation fund pays cashQuarters of the league's running cost into it,
   # then it cannot be used on that league again for cooldownQuarters.
   bailout:
@@ -615,12 +615,12 @@ leagues:
   # Venues (GDD v1.30): the flagship's league has a capacity level 1–5; other leagues stay at 1 and
   # are never capped. At the seat, gate is paid only on hardcore fans up to capacity =
   # capacityShare[level − 1] × population. Keyed to measured anchor hardcore shares (builder, four
-  # anchors, 2026-10-07: Semi-Pro 0.5–2%, Professional 3–5%, Elite 5% rising to 15–36%): level 1
-  # bites in mid Semi-Pro, 2 in Professional, 3 early in Elite, 4 and 5 late.
+  # anchors, 2026-10-07: Semi-Pro 0.5–2%, Minor Pro 3–5%, Professional 5% rising to 15–36%): level 1
+  # bites in mid Semi-Pro, 2 in Minor Pro, 3 early in Professional, 4 and 5 late.
   # Building level L (offseason only, one at a time, the seat's league) costs
   # priceQuarters[L − 2] × its cost basis in league cash and opens when the offseason closes
   # buildSeasons[L − 2] seasons later. A level's cost basis is the running cost of the tier it
-  # serves (the lowest whose promotionLevel needs it, else Elite) or the league's own tier if
+  # serves (the lowest whose promotionLevel needs it, else Professional) or the league's own tier if
   # higher, so a small league cannot build a big venue cheaply. Upkeep per quarter = upkeepShare ×
   # the cost basis of every level above 1. Hardcore conversion in the seat country × (1 + conversionBoost × level
   # × min(1, capacity ÷ hardcore)): the boost fades while fans overflow (no seat, no habit). A
@@ -635,8 +635,8 @@ leagues:
     # out exactly while fans are turned away (capacityShare above is still what caps the gate).
     groundSize: [3000, 12000, 30000, 55000, 80000]
     attendShare: 0.5
-    # GDD v1.34: level 2 is built by a Semi-Pro league at the Professional cost basis and level 3 by
-    # a Professional one at the Elite basis, so their quarters were scaled by the two tiers' money
+    # GDD v1.34: level 2 is built by a Semi-Pro league at the Minor Pro cost basis and level 3 by
+    # a Minor Pro one at the Professional basis, so their quarters were scaled by the two tiers' money
     # factors (0.4 and 0.625) to keep their timing.
     priceQuarters: [1.6, 5, 14, 20]
     buildSeasons: [1, 2, 2, 3]
@@ -645,7 +645,7 @@ leagues:
     recordMargin: 0.1
     # At the seat, promotion into a tier needs at least this venue level (decided 2026-10-07):
     # without it a careless promotion outran capacity and folded the anchor.
-    promotionLevel: { semi-pro: 1, professional: 2, elite: 3 }
+    promotionLevel: { semi-pro: 1, minor-pro: 2, professional: 3 }
     modernize:
       fromLevel: 4
       hardcoreDemotionShare: 0.02
@@ -725,7 +725,7 @@ anchorResentment:
 # (small countries together never hold much: facts.ignoredSmall has its own). A cause or a
 # starting country waits out its cooldown before starting another.
 # championships: each rival edition from fromYear draws a host and two finalists from the field
-# strongest countries (hardcore share × hardcore fans ^ sizePower; the host × hostBoost). A
+# strongest countries (levelled standing ^ oddsPower, GDD v1.56; the host × hostBoost). A
 # finalist from underdogRank or lower (0 is the favorite) is an underdog.
 # curve: strength (0-1) in the starting country builds, holds and fades, then it is over.
 # At full strength, rival: its conversion × (1 + boost). player: conversion × (1 − cut), casual
@@ -786,11 +786,11 @@ reversals:
     shortFormat: { minRivalShare: 0.2 }
     sharedSeason: { minRivalShare: 0.2 }
     oneWinner: { titles: 3, seasons: 5 }
-    manyMatches: { minMatches: 34, minTier: elite }
+    manyMatches: { minMatches: 34, minTier: professional }
     hotSummers: { climates: [tropical, arid] }
     noSpace: { minUrbanShare: 0.8 }
     folkGame: { minOtherShare: 0.05 }
-  championships: { field: 16, sizePower: 0.5, hostBoost: 2, underdogRank: 8 }
+  championships: { field: 16, oddsPower: 2, hostBoost: 2, underdogRank: 8 }
   curve: { buildQuarters: 16, peakQuarters: 16, fadeQuarters: 16 }
   rival: { casualConversionBoost: 0.3, hardcoreConversionBoost: 0.6 }
   player: { casualConversionCut: 0.3, casualChurnBoost: 0.5, hardcoreConversionCut: 0.5, turnoverBoost: 1.5 }
@@ -940,9 +940,29 @@ fanVoices:
   linesPerMood: 2
   jobs: [cafe, taxi, teacher, barber, nurse, baker, bus, tailor, shop, post, mechanic, librarian]
 
+# Elite places (GDD v1.56, build plan 2.48, src/sim/elite.ts): the top of each sport, settled once
+# a year among the leagues on the ladder's last step. A league's standing is its hardcore share of
+# the country × √(people × income per person), people counted up to populationCap. At most places a
+# sport, none below minShare of the strongest. The flagship's standing is × 1 + what the player has
+# built: each part's most, at the top venue, the top youth level, starsForFull stars and a full
+# tradition weight. A place held: the flagship's broadcast lift × broadcast, media reach out of
+# the player's other Elite leagues × mediaReach, and standouts abroad join the flagship at talent.held
+# × the chance with extraPlaces more a year (talent.without × when only others hold places). Lost:
+# hardcoreShare of the sport's hardcore fans there turn casual, and the best player may leave.
+elite:
+  populationCap: 100000000
+  places: 8
+  minShare: 0.2
+  building: { venue: 0.15, youth: 0.15, stars: 0.1, traditions: 0.1 }
+  starsForFull: 3
+  broadcast: 1.25
+  mediaReach: 1.25
+  talent: { held: 1.5, without: 0.5, extraPlaces: 1 }
+  loss: { hardcoreShare: 0.05 }
+
 # Rival leagues (GDD v1.50, build plan 2.41 step 1): each rival's league in each country where its
 # hardcore fans meet the player's thresholds (leagues.formation, tiers and ceilings). Income is
-# what its fans would pay an Elite league by leagues.revenue at the first PP tier's media rate.
+# what its fans would pay a Professional league by leagues.revenue at the first PP tier's media rate.
 # In 2026 a league costs (1 - margin) of its income. Cost closes 1/riseQuarters of the gap to that
 # share of income each quarter going up and 1/fallQuarters going down (wages signed in the good
 # times). It keeps at most reserveQuarters of cost in cash. Health reads leagues.health's runways
@@ -1043,7 +1063,7 @@ recap:
 #
 # The budget (GDD v1.53, src/sim/budget.ts). support: founding a league abroad costs
 # foundingQuarters of a Semi-Pro league's running cost there, then carryQuarters of it a quarter
-# until the league is Professional or at its country's ceiling. While countries wait, shareOfRest
+# until the league is Minor Pro or at its country's ceiling. While countries wait, shareOfRest
 # of what income is left after the other bills is set aside for them, and each loses waitingLoss
 # of its hardcore fans to casual a quarter. A league left unpaid falls a health rung every
 # rungQuarters. The budget page warns warningYears ahead.
@@ -1220,7 +1240,7 @@ awards: { score: 1, champion: 10, runnerUp: 5, playoffScore: 1, finalScore: 2 }
 # ballotShare × bar is on the ballot, and one passed over in ballotClasses classes drops off.
 # Classes of up to playersPerClass. The firsts are the Almanac's history, no longer inducted.
 # Bar measured on pacing (24 campaigns, 200 turns): 24 inducted 0.51 players a season from
-# Professional on, 16 inducts 0.66, about two in three retiring leading players (each club has one).
+# Minor Pro on, 16 inducts 0.66, about two in three retiring leading players (each club has one).
 hallOfFame:
   points: { starSeason: 3, playerOfSeason: 3, title: 2, topScorer: 2, record: 5, careerUnits: 15, topTen: 5, worldTitle: 4 }
   topRank: 10
@@ -1230,8 +1250,8 @@ hallOfFame:
   ballotShare: 0.5
   ballotClasses: 5
   shrineWeight: 0.1
-  pp: { amateur: 4, semi-pro: 6, professional: 8, elite: 12 }
-  firsts: [foundingTitle, firstStar, firstProfessional, firstElite, firstRecordCrowd, firstRankOne, won]
+  pp: { amateur: 4, semi-pro: 6, minor-pro: 8, professional: 12 }
+  firsts: [foundingTitle, firstStar, firstMinorPro, firstProfessional, firstRecordCrowd, firstRankOne, won]
   # The Almanac's all-time top scorers list.
   leaders: 10
   # The Almanac's most Player of the Season awards list (GDD v1.33).
@@ -1240,7 +1260,7 @@ hallOfFame:
   # A term counts after minQuarters, unless replaced or resigned or the league was left folded or
   # Near-Collapse; eligible waitYears after it ended. Plaque only (no shrine weight, no PP).
   builders:
-    points: { promotion: 4, reachedElite: 6, hardcoreDoubling: 3 }
+    points: { promotion: 4, reachedProfessional: 6, hardcoreDoubling: 3 }
     maxDoublings: 4
     minQuarters: 12
     waitYears: 2
@@ -1272,10 +1292,10 @@ identity:
 # They are created when a league reaches a tier with places, born in a real place of its country,
 # and age, announce a final season and retire by flagship.players' career rules; a retired
 # standout's place goes to a young replacement. They play no matches. peakLean is added to a new
-# standout's peak skill: Elite leagues raise better players.
+# standout's peak skill: Professional leagues raise better players.
 standouts:
-  places: { amateur: 0, semi-pro: 0, professional: 2, elite: 3 }
-  peakLean: { amateur: 0, semi-pro: 0, professional: 0, elite: 8 }
+  places: { amateur: 0, semi-pro: 0, minor-pro: 2, professional: 3 }
+  peakLean: { amateur: 0, semi-pro: 0, minor-pro: 0, professional: 8 }
   # Talent pull (GDD v1.37). A flagship club whose leading player retired gets a young
   # replacement at the season's end. While the offseason is open the best standout abroad who is
   # better than that replacement may take the place instead: on their own when the offseason
@@ -1283,7 +1303,7 @@ standouts:
   # player pays for the signing card, offered at most once in cardEverySeasons. The home league
   # gets a young replacement.
   talentPull:
-    perOffseason: { amateur: 0, semi-pro: 0, professional: 1, elite: 2 }
+    perOffseason: { amateur: 0, semi-pro: 0, minor-pro: 1, professional: 2 }
     chance: 0.5
     cardEverySeasons: 3
   # A flagship leading player born abroad is followed at home: the broadcast's link into their
@@ -1294,7 +1314,7 @@ standouts:
   # their league tier's weight × the season's form (1 ± form, rolled); the best wins. A line in
   # the season review and the Almanac; no other effect.
   playerOfYear:
-    tierWeight: { amateur: 0.5, semi-pro: 0.7, professional: 0.9, elite: 1 }
+    tierWeight: { amateur: 0.5, semi-pro: 0.7, minor-pro: 0.9, professional: 1 }
     flagshipWeight: 1.25
     form: 0.1
 
@@ -1307,7 +1327,7 @@ standouts:
 # its country. A director whose trait has scandals has one with chance scandal.chancePerYear: it
 # turns scandal.hardcoreLoss of the country's hardcore fans casual and is told as a card.
 directors:
-  salaryShare: { amateur: 0.04, semi-pro: 0.05, professional: 0.06, elite: 0.08 }
+  salaryShare: { amateur: 0.04, semi-pro: 0.05, minor-pro: 0.06, professional: 0.08 }
   severanceQuarters: 4
   candidates: 3
   traits:
@@ -1356,7 +1376,7 @@ directors:
 # refund), and a league above its tier's cap drops to it. The youth card warns below warnYears. Programs stay when focus leaves but
 # cannot be upgraded. skillLift (step 2) raises the peak skill of players drawn there later.
 youth:
-  maxLevel: { amateur: 0, semi-pro: 2, professional: 4, elite: 5 }
+  maxLevel: { amateur: 0, semi-pro: 2, minor-pro: 4, professional: 5 }
   priceQuarters: [2, 3, 5, 8, 12]
   buildSeasons: 1
   upkeepShare: 0.025
@@ -1366,17 +1386,15 @@ youth:
   skillLift: 2
 
 # National teams (GDD v1.37). Any country with a league at minTier or above fields one; nothing is
-# saved between championships. Strength (never shown as a number) = tierBase for the league, plus
-# up to hardcore.weight for the player's hardcore share of the population (full at fullShare),
-# plus skillWeight × the skill (1–100) of each of the best `players` named nationals, wherever
-# they play. So three stars are worth about as much as an Elite league: a country with a weak
-# league and its best players at the flagship can still be strong.
+# saved between championships. Strength (never shown as a number) is the league's standing (GDD v1.56:
+# `elite`), levelled as s ÷ (s + the eighth best league's) so that no giant runs away with it, plus
+# skillWeight × the skill (1–100) of each of the best `players` named nationals, wherever they
+# play. Between two teams, standing alone gives odds of (levelled ratio) ^ oddsPower.
 nationalTeams:
   minTier: semi-pro
-  tierBase: { amateur: 0, semi-pro: 20, professional: 35, elite: 45 }
-  hardcore: { weight: 15, fullShare: 0.2 }
+  oddsPower: 2
   players: 3
-  skillWeight: 0.15
+  skillWeight: 0.025
 
 # The World Championship (GDD v1.37). Founding is an offseason action, open once foundingTeams
 # countries can field a national team, for foundingQuarters of the federation fund's income a quarter
@@ -1431,14 +1449,15 @@ worldChampionship:
 # the simulation (LEGACY_GOALS); these are its numbers. Heartlands are the markets where
 # heartlands.sportId started with the most hardcore fans.
 legacyGoals:
-  eliteLeagues: 100
+  professionalLeagues: 100
+  eliteContinents: 4
   centuryYears: 100
   heartlands: { sportId: soccer, countries: 10 }
 
 flagship:
   # Clubs by the flagship league's tier. Promotion admits generated expansion clubs at the next
   # season start; a step-down drops the newest clubs.
-  clubs: { amateur: 8, semi-pro: 12, professional: 16, elite: 20 }
+  clubs: { amateur: 8, semi-pro: 12, minor-pro: 16, professional: 20 }
   # American format: the playoff field is the entry with the largest minClubs the league reaches.
   # Single-match knockouts, higher seed at home.
   playoffs:
@@ -1529,7 +1548,7 @@ flagship:
   # share is by scoring frequency because few scores make shares swing more (measured 2026-10-03,
   # flagship only, Brazil, 16 seeds × 40 seasons): a single 35% bar made stars in 13% of
   # low-scoring Amateur seasons and 10% of high-scoring ones, with the first star in season 1–2.
-  # These bars make stars in 9–10% of Amateur seasons at every frequency (Professional: low 10%,
+  # These bars make stars in 9–10% of Amateur seasons at every frequency (Minor Pro: low 10%,
   # medium 17%, high 16%), the first star at median season 5 / 2 / 5, and half fill the Amateur
   # star place. Stars lift runaway and foregone-league stories by a few points.
   stars:
@@ -1540,7 +1559,7 @@ flagship:
     # Unbacked stars move clubs unbackedMoveFactor times as often.
     clubShare: { low: 0.35, medium: 0.31, high: 0.3 }
     unbackedMoveFactor: 2
-    places: { amateur: 2, semi-pro: 3, professional: 5, elite: 6 }
+    places: { amateur: 2, semi-pro: 3, minor-pro: 5, professional: 6 }
     strengthPerSkill: 0.08
     moveChance: 0.25
     # Star cards (step 6). The breakout moment's PP by league tier (it takes no moment slot).
@@ -1552,7 +1571,7 @@ flagship:
     # 1 ÷ afterglowSeasons each season's end instead of stopping. Dropping a star at full
     # influence demotes dropDemotionShare of the player's hardcore fans in the flagship country.
     # A new all-time top scorer of a league is a record once it has played recordMinSeasons.
-    breakoutPP: { amateur: 3, semi-pro: 5, professional: 8, elite: 12 }
+    breakoutPP: { amateur: 3, semi-pro: 5, minor-pro: 8, professional: 12 }
     keepCashQuarters: 4
     mentorMaxAge: 24
     mentorCreditLift: 0.1
@@ -1625,7 +1644,7 @@ flagship:
     mediaReach: 0.3
   # The seat moves only to these league tiers (GDD v1.13); the anchor holds it from turn 1 at any
   # tier.
-  seatEligibleTiers: [professional, elite]
+  seatEligibleTiers: [minor-pro, professional]
   # The birthplace outlived (GDD v1.40): when the anchor league folds after the win with the seat
   # at home, a card offers this many eligible leagues, most hardcore fans first (the default).
   seatOrphan: { choices: 3 }
@@ -1661,7 +1680,7 @@ flagship:
   # The flagship season as cards (GDD v1.15). Read from the recorded season summary only.
   stories:
     # The champion moment's PP, by the flagship league's tier when the card arrives.
-    championPP: { amateur: 4, semi-pro: 6, professional: 10, elite: 15 }
+    championPP: { amateur: 4, semi-pro: 6, minor-pro: 10, professional: 15 }
     # One step of the clubRating effect, in rating points (ratings run rating.min..rating.max).
     ratingStep: 3
     # Dynasty: the same club's dynastyTitles-th straight title. Foregone league: foregoneTitles or
@@ -1696,7 +1715,7 @@ flagship:
   # its media link from the seat ÷ the strongest; the seat pays through its own league. It
   # multiplies with backed stars on the same channel.
   broadcast:
-    ceiling: { amateur: 0.05, semi-pro: 0.07, professional: 0.1, elite: 0.16 }
+    ceiling: { amateur: 0.05, semi-pro: 0.07, minor-pro: 0.1, professional: 0.16 }
     interest: { gripping: 1, ordinary: 0.7, dynasty: 0.5, runaway: 0.25 }
     health: { healthy: 1, struggling: 0.5, near-collapse: 0 }
     pulse:
@@ -1713,17 +1732,17 @@ flagship:
   # starting points, tuned so a full slate of ordinary offers is 100–120% of the media line it
   # replaces (balanceTargets.dealSlateShare). The value rates are a quarter's worth, like the media
   # line's mediaPerCasual; a deal's annual value is four quarters. Venues (2026-10-07) made more
-  # grounds famous (record crowds) and lifted the Elite slate to 122%; naming rights (0.000003 →
+  # grounds famous (record crowds) and lifted the Professional slate to 122%; naming rights (0.000003 →
   # 0.0000025) and the third sponsor slot (0.1 → 0.07) were trimmed to bring it back to 120%.
   deals:
     baselineShare: 0.4
-    sponsorSlots: { amateur: 1, semi-pro: 1, professional: 2, elite: 3 }
+    sponsorSlots: { amateur: 1, semi-pro: 1, minor-pro: 2, professional: 3 }
     offersPerSlot: { min: 2, max: 3 }
     seasons: { min: 1, max: 5 }
     value:
       # GDD v1.34: sponsors ×3.5 (sponsors and naming 15-30% of a full slate), naming rights ×0.1
       # (about 0.1% of revenue a ground, as real naming deals are), all ×2.5 for the tier rescale
-      # (Elite's revenue multiplier is now 1). Deals also grow with mediaRevenueMultiplier.
+      # (Professional's revenue multiplier is now 1). Deals also grow with mediaRevenueMultiplier.
       tvPerCasual: 0.000071875
       sponsorPerFan: 0.00004375
       namingPerHardcore: 0.000000625
@@ -1734,7 +1753,7 @@ flagship:
     # offer's own spread, gear-brand share and demand premium apply after it, so capped offers still
     # differ. It bites at PP tier 1 and trims the
     # windfall of a rich Semi-Pro flagship at tier 2 (measured 2026-10-06: a Semi-Pro flagship
-    # earned 1.3–6× its running cost when the builder promoted it); it never bound at Elite.
+    # earned 1.3–6× its running cost when the builder promoted it); it never bound at Professional.
     # GDD v1.34: × the growth of each tier's mediaRevenueMultiplier, so the cap bites where it did.
     capByPpTier: [ 0.6, 1.2, 2.33, 4.8, 13.6 ]
     # One demand or clause per offer, drawn in this order; every slot keeps an offer with neither.
@@ -1873,13 +1892,13 @@ balanceTargets:
   # beside it). Going without hurts; signing everything does not make the flagship unsinkable.
   # Tuned 2026-10-06 over builder campaigns at five anchors (brazil, sweden, albania, kazakhstan,
   # mauritius), seed 1, 150 turns, at each offseason: medians before the cap Amateur 1.05,
-  # Semi-Pro 1.03, Professional 1.06, Elite 1.19; after it 1.01, 0.76, 1.06, 1.19. Measured again
-  # on the 12 typical anchors, seeds 1–3, 200 turns, Elite read 1.20–1.21; the second and third
-  # sponsor shares were cut (0.3 → 0.25, 0.2 → 0.1) for Elite 1.18–1.19, Professional 1.05–1.08,
+  # Semi-Pro 1.03, Minor Pro 1.06, Professional 1.19; after it 1.01, 0.76, 1.06, 1.19. Measured again
+  # on the 12 typical anchors, seeds 1–3, 200 turns, Professional read 1.20–1.21; the second and third
+  # sponsor shares were cut (0.3 → 0.25, 0.2 → 0.1) for Professional 1.18–1.19, Minor Pro 1.05–1.08,
   # Amateur 1.05, Semi-Pro 1.03–1.04.
-  # Raised in GDD v1.34 (money benchmarked on real leagues): sponsors grew so a full Elite slate
+  # Raised in GDD v1.34 (money benchmarked on real leagues): sponsors grew so a full Professional slate
   # is a quarter of the seat's income, as real leagues' commercial lines are. Measured (builder, 5
-  # campaigns, 200 turns): Amateur 1.23, Semi-Pro 1.13, Professional 1.23, Elite 1.53.
+  # campaigns, 200 turns): Amateur 1.23, Semi-Pro 1.13, Minor Pro 1.23, Professional 1.53.
   dealSlateShare: [ 1.1, 1.6 ]
   # Growth levels open at the campaign's milestones (GDD v1.44 item 13, decided 2026-12-03): of the
   # 48 a campaign opens, when tiers 2, 3, 4 and 5 are first reached, and at the win; the last
@@ -1925,16 +1944,16 @@ balanceTargets:
     seeds: 1
     tieShare: 0.1
     minShare: 0.33
-  # The Elite seat's income at PP tier 5 by source (GDD v1.34, docs/money/README.md): real top
+  # The Professional seat's income at PP tier 5 by source (GDD v1.34, docs/money/README.md): real top
   # leagues earn about half from media (NFL ~52% national TV, Premier League ~53% broadcast), 15-25%
   # at the gate and 15-30% commercially. Media is the kept media line plus the TV deal; commercial
   # is sponsors and naming rights. Signed deals count, so a bot that leaves slots empty reads low.
   money:
     # Widened from 30% after measuring: typical anchors have weaker media markets than the US and
     # lean on the gate (33% median, builder, 5 campaigns), as smaller real leagues do.
-    eliteGate: [ 0.15, 0.35 ]
-    eliteMedia: [ 0.4, 0.65 ]
-    eliteCommercial: [ 0.1, 0.3 ]
+    professionalGate: [ 0.15, 0.35 ]
+    professionalMedia: [ 0.4, 0.65 ]
+    professionalCommercial: [ 0.1, 0.3 ]
   # Growth node dominance is judged strategy by strategy (decided 2026-09-21). One bot answers the
   # tree the same way every time, so the nodes it always buys read as dominant when they are only
   # that bot's signature: builder takes the grassroots spine, media-rush the media branch,

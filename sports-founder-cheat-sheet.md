@@ -19,7 +19,7 @@ year the offseason screen opens on the season review, then all league business i
 (stars, rules, promotions, the seat, the trophy; sponsors and TV later), prices against PP on hand.
 Moments have weight (v1.26): minor ones are toasts; big ones (champion, new star, tradition born,
 world championship, tier-up, #1) get a back-page window, and headlines a front page over a dimmed map
-(flagship big moments become headlines at Professional/Elite). Big moments come first and must be
+(flagship big moments become headlines at Minor Pro/Professional). Big moments come first and must be
 collected before Next Turn.
 
 **Win Condition:** #1 sport by global Fandom Score (hardcore + weighted casual fans, raw
@@ -86,7 +86,7 @@ edge, two misses in a row = the partner walks (no penalty). Rule demands kept at
 Venues (v1.30): flagship only, levels 1–5; gate paid only up to capacity (a population share);
 built with cash in the offseason over seasons, priced by the tier each level serves, upkeep when open; conversion boost fades when
 overflowing; record crowds are fame facts, past level 3 offends famous venues; levels stay with
-their country's league; promotion at the seat needs venue level 1/2/3 for Semi-Pro/Pro/Elite,
+their country's league; promotion at the seat needs venue level 1/2/3 for Semi-Pro/Minor Pro/Professional,
 and its review shows costs against capped revenue. Youth programs parked. Payroll (v1.30): flagship running cost splits into
 operations + payroll (same total without stars); each star adds a wage rising with seasons as a
 star and backed influence, shown in the Stars panel, never from skill; letting a star move saves it.
@@ -194,12 +194,12 @@ rivals defend hardest when you near #1.
 **Fan stories (v1.49):** In each large market with a league, and wherever your attention is, one regular says how the sport is doing there: growing, #1, challenged, slipping, neglected or steady, with the real fact below. On the country card, and about once a year as a bubble on the map. No effect.
 
 **Leagues:** One top league per country, forming at a hardcore threshold and rising through
-Amateur → Semi-Pro → Professional → Elite (player-chosen promotion). One player-assigned flagship
+Amateur → Semi-Pro → Minor Pro → Professional (player-chosen promotion). One player-assigned flagship
 league worldwide, and the player is its commissioner: it starts at the anchor and is the only league
 with deep management (named teams, standings, stars, real sponsor and TV deals with demands).
 Moving the seat happens only in the offseason and costs purists in the old country, whose league
 drops to the simple model. Only the flagship signs deals (v1.40). The birthplace outlived after the
-win moves the seat free by decision card; a seat league stepping down below Professional loses it. Flagship sim depth grows with tier: teams → stars → full rosters
+win moves the seat free by decision card; a seat league stepping down below Minor Pro loses it. Flagship sim depth grows with tier: teams → stars → full rosters
 (contracts drive payroll cost, not negotiation); other leagues stay simple. Delegation: no standing
 policies (cut v1.40); league directors only in focus countries, one trait each bending the simple
 model, paid from league cash, replaceable in the offseason; intervene anywhere anytime. No inbox: the map signals trouble, business happens in
@@ -214,7 +214,7 @@ chants and anthems; the homegrown gear brand is a deal partner only (a small, de
 sponsor at the flagship, always offered; not a tradition, v1.31). Founding character at creation (birthplace, ethos, colors and emblem, the sport's own
 terms) seeds which traditions form, never affinity.
 First build (v1.22): derby (3 of 5 top-two finishes), club rite (founding club's first title),
-star legacy (long star career or all-time record), national name (first Professional league),
+star legacy (long star career or all-time record), national name (first Minor Pro league),
 famous venue (titles and finals at a ground) and the trophy (named on the first champion card).
 Strength 0–1 renews from facts and decays; loss is a landmark. Weight cuts hardcore turnover and
 rival poaching/reclaim. Each tradition remembers its rulebook: offending amendments multiply
@@ -258,7 +258,7 @@ Weekly Challenge, ~6–10 at launch incl. 1900 start), 9x16 camera-friendly desi
 **Playtest follow-ups (v1.32):** no deal offer below a minimum value; minor news collects itself
 (option, on by default); front pages only for rare stories (first title, underdog, dynasty,
 foregone; the first star; the first Hall class or one with the current record holder); the first
-record crowd counts once its league is Professional; the offseason shows last season's scores.
+record crowd counts once its league is Minor Pro; the offseason shows last season's scores.
 Card PP scaling was tried and reverted (it ended the #1 contest); late rewards in what is scarce
 late are parked.
 
@@ -273,7 +273,7 @@ the season in review is a stats recap. No Britishisms by default. A leagues over
 eligible leagues by tier. Firsts take no moment slot and are skipped when stale.
 
 **Third playtest (v1.35):** league tiers are capped by population (under 50K Amateur, under 500K
-Semi-Pro, under 5M Professional, Elite from 5M); the flagship is exempt and steps down to its
+Semi-Pro, under 5M Minor Pro, Professional from 5M); the flagship is exempt and steps down to its
 ceiling when the seat leaves. Bulk promotion skips capped leagues and flags projected losses.
 A players' union CBA is parked as the late cash sink.
 National names are born when the sport becomes a country's #1 (lost when it isn't), from pools by
@@ -284,7 +284,7 @@ Stars come from any standout season (Player of the Season, top scorer, a club's 
 several a season; places 2/3/5/6 by tier, so stars outnumber backing slots (1/1/2/2/3). Unbacked
 stars move clubs twice as often. Breakout cards offer Back directly.
 The Hall counts careers (scores in rule units, all-time top 10), aims at about one player a season
-from Professional on, and votes from a ballot (above half the bar; drop off after N classes).
+from Minor Pro on, and votes from a ballot (above half the bar; drop off after N classes).
 Firsts move to the Almanac's "{Sport} History" timeline; the Hall is players only. A star legacy
 is born when its player enters the Hall.
 The growth tree becomes tracks: cheap small steps, a permanent fork every 3–4 levels that shapes
@@ -328,21 +328,27 @@ The news page (v1.55): one site for every story, "{Sport} Insider", with a pictu
 (crests and a score, a map close-up, a big number, a title history, a stamp). Front pages are rare (about one
 turn in ten) and include bad news: a big market, #1 or a season lost, a flagship near collapse. A season's end or
 several big stories get a page; one ordinary story is a card beside the map that Next Turn ignores.
+Elite leagues (v1.56): a place above the ladder (Amateur, Semi-Pro, Minor Pro, Professional). At most eight a
+sport, for rivals too, by share of the country × √(people up to 100 million × income per person), settled each
+offseason with a year's notice. What the player has built lifts the flagship by up to half. A place widens broadcasts and
+draws stars; losing one costs 5% of the hardcore fans there and perhaps the best player. A card on the Flagship tab and
+the offseason screen always says whether the flagship is Elite. National teams follow the same standing, levelled
+at the top.
 Saves live in Saved Games\Sports Founder with a Load screen and 3 rotating autosaves. Clicking the
 top bar rank opens Standings (every sport's Fandom Score, fans, #1 countries, trend chart); the
 country panel shows each sport there and the map has a "#1 sport" view.
 
-**The world stage (v1.37, topic 1):** Professional and Elite leagues other than the flagship have
+**The world stage (v1.37, topic 1):** Minor Pro and Professional leagues other than the flagship have
 named standouts (2 / 3): persistent, a hidden skill on the flagship's career curve, no matches, no
 effect on their own. Talent pull: each offseason the best standout abroad may join a flagship club
 as its leading player; the home country follows through the broadcast and they keep their
 nationality. Player of the Year (built): skill × tier weight × form, ×1.25 for the flagship's
 candidate, who wins about six in ten. A signing card lets the player pay PP to bring one in. (Built: a newcomer replaces
-a retired leader's untried replacement; 1 / 2 an offseason at a Professional / Elite seat; the
+a retired leader's untried replacement; 1 / 2 an offseason at a Minor Pro / Professional seat; the
 home country's broadcast link gains 0.25, 0.5 for a star.) Player of the Year is a line
 (flagship Player of the Season against the standouts, by tier). The Hall stays the flagship's.
-National teams (topic 2): any country with a Semi-Pro or better league fields one; strength is a
-base from league tier and hardcore share plus its best 3 named nationals wherever they play;
+National teams (topic 2): any country with a Semi-Pro or better league fields one; strength
+follows its league's standing (v1.56) plus its best 3 named nationals wherever they play;
 assembled from the records when a championship begins, never kept between; a ranked list on
 screen with numbers hidden; no cost to flagship clubs. (Built: tier base 20 / 35 / 45, up to 15
 for hardcore share, 0.15 × skill for each of three players; listed in the Almanac. Late on the
@@ -360,7 +366,7 @@ title; bots found it. Contest with it: #1 lost before the win in 20 of 35.)
 
 **Late game (v1.38):** seven legacy goals, listed from the start, earned at any time, met for
 good, no reward but a headline and an Almanac line: #1 on every continent, lead soccer in its 10
-heartlands, 100 Elite leagues (raised from five: bots reached five by turn 68), a league in
+heartlands, 100 Professional leagues (raised from five: bots reached five by turn 68), a league in
 every market, 100 years as #1, host on every continent, the birthplace wins the championship.
 Retire, any time after the win, behind a confirmation: it ends the campaign for good and opens a
 one-page retrospective (stats, fans by year, a timeline of turning points, legacy goals, world
@@ -380,7 +386,7 @@ and limited star wages, but the union dislikes it, more with more stars) and a m
 read (will sign, on the edge with the chance as a number, will refuse); one roll on confirming.
 A stoppage loses the whole flagship season (no champion, no gate or TV, the broadcast dark, deal
 clauses missed, hardcore fans at the seat turn casual, players age) and ends on the union's ask.
-The union forms when the flagship reaches Professional; Amateur and Semi-Pro leagues pay as today.
+The union forms when the flagship reaches Minor Pro; Amateur and Semi-Pro leagues pay as today.
 Late cards: early tiers keep PP; from tier 4 a card pays by its kind (season and business: cash
 into the flagship's reserve; tradition: tradition weight; star: a season more of pull; rival and
 sport: casual fans there). No PP sink is added: bots show no PP surplus since the growth tracks.

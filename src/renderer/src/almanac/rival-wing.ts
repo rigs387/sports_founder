@@ -11,6 +11,11 @@ export function rivalWing(snapshot: TurnSnapshot, sportId: string) {
   const ofSport = <T extends { sportId: string }>(list: readonly T[]) =>
     list.filter((item) => item.sportId === sportId);
   const traditions = ofSport(snapshot.rivalTraditions);
+  const elite = snapshot.countries.flatMap((country) =>
+    ofSport(country.rivalLeagues)
+      .filter((league) => league.elite)
+      .map(() => country.countryId),
+  );
   const tiers = snapshot.countries.flatMap((country) =>
     ofSport(country.rivalLeagues).map((league) => league.tier),
   );
@@ -24,7 +29,9 @@ export function rivalWing(snapshot: TurnSnapshot, sportId: string) {
       .sort((a, b) => b.lost.year - a.lost.year || b.tradition.id - a.tradition.id),
     /** Undefined for a sport with no world championship. */
     championship: ofSport(snapshot.rivalChampionships)[0],
-    elite: tiers.filter((tier) => tier === "elite").length,
+    /** The countries whose league is Elite (GDD v1.56). */
+    elite,
     professional: tiers.filter((tier) => tier === "professional").length,
+    minorPro: tiers.filter((tier) => tier === "minor-pro").length,
   };
 }

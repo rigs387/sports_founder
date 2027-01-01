@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type { Action, TurnSnapshot } from "../../../sim";
 import { BudgetCard } from "../budget/BudgetCard";
+import { EliteStatus } from "../elite/EliteStatus";
 import { RivalLeaguesTable } from "../rival-leagues/RivalLeaguesTable";
 import { BulkPromotion } from "./BulkPromotion";
 import { LeagueControls } from "./LeagueControls";
@@ -94,7 +95,13 @@ function YourLeagues({ snapshot, names, busy, initialCountryId, onAction, onInsp
       <div className="league-overview-heading">
         <div>
           <h3>{name(country.countryId)}</h3>
-          <p>{t("map.leagueName", { tier: t(`league.tiers.${country.league.tier}`) })}</p>
+          <p>
+            {t("map.leagueName", { tier: t(`league.tiers.${country.league.tier}`) })}{" "}
+            <EliteStatus
+              elite={country.elite}
+              flagship={country.countryId === snapshot.flagship.countryId}
+            />
+          </p>
         </div>
         <span className={`health-pill ${country.league.health}`}>
           {t(`league.healthLevels.${country.league.health}`)}

@@ -33,14 +33,14 @@ function withLeagues(state: GameState, tiers: Record<string, LeagueTierId>): Gam
 }
 
 /**
- * A campaign in its first offseason with an Elite seat, standouts abroad, and one club whose
+ * A campaign in its first offseason with a Professional seat, standouts abroad, and one club whose
  * leading player has just retired and been replaced by an untried rookie.
  */
 function offseasonWithOpening() {
   let state = createCampaign(world, setupFor(7, "brazil"));
   while (!state.flagship.offseason) state = endTurn(state, world);
   state = updateStandouts(
-    withLeagues(state, { brazil: "elite", japan: "professional", germany: "elite" }),
+    withLeagues(state, { brazil: "professional", japan: "minor-pro", germany: "professional" }),
     world,
   );
   const { flagship } = state;
@@ -93,7 +93,7 @@ describe("talent pull", () => {
     const top = Math.max(...state.standouts.players.map((player) => player.skill));
     expect(best.skill).toBe(top);
     expect(signingOffer(state, world)?.standout.id).toBe(best.id);
-    // No offseason, no opening; a seat below Professional draws no one.
+    // No offseason, no opening; a seat below Minor Pro draws no one.
     expect(openings({ ...state, flagship: { ...state.flagship, offseason: false } })).toEqual([]);
     expect(signingOffer(withLeagues(state, { brazil: "semi-pro" }), world)).toBeNull();
   });

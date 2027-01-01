@@ -63,7 +63,9 @@ const mid = (values: number[]): number | null => {
 /** One printed line (and the median counts) for a set of campaigns. */
 export function rivalLeaguesLine(tallies: RivalLeagueTally[]): string {
   const big = (t: RivalLeagueTally, kind: RivalLeagueTally["events"][number]["kind"]) =>
-    t.events.filter((e) => e.kind === kind && (e.tier === "professional" || e.tier === "elite"));
+    t.events.filter(
+      (e) => e.kind === kind && (e.tier === "minor-pro" || e.tier === "professional"),
+    );
   const spread = (values: number[]) =>
     `${mid(values) ?? 0} (${Math.min(...values)}-${Math.max(...values)})`;
   const collapses = tallies.map((t) => big(t, "collapse").length);
@@ -88,5 +90,5 @@ export function rivalLeaguesLine(tallies: RivalLeagueTally[]): string {
   const all = tallies.map((t) => t.events.filter((e) => e.kind === "collapse").length);
   const tiers = LEAGUE_TIERS.map((t) => `${t} ${mid(tallies.map((x) => x.tiers[t]))}`).join(", ");
   const ailing = tallies.map((t) => t.health.struggling + t.health["near-collapse"]);
-  return `Rival leagues (median, range): Professional and Elite troubles ${spread(tallies.map((t) => big(t, "trouble").length))}, collapses ${spread(collapses)}, back at their old tier ${spread(tallies.map((t) => big(t, "return").length))}; first collapse in year ${first ?? "-"}; every tier's collapses ${spread(all)}; by sport ${top((e) => e.sportId, 9)}; most often in ${top((e) => e.countryId, 8)}; at the end ${tiers}, ${mid(ailing) ?? 0} not Healthy`;
+  return `Rival leagues (median, range): Minor Pro and Professional troubles ${spread(tallies.map((t) => big(t, "trouble").length))}, collapses ${spread(collapses)}, back at their old tier ${spread(tallies.map((t) => big(t, "return").length))}; first collapse in year ${first ?? "-"}; every tier's collapses ${spread(all)}; by sport ${top((e) => e.sportId, 9)}; most often in ${top((e) => e.countryId, 8)}; at the end ${tiers}, ${mid(ailing) ?? 0} not Healthy`;
 }

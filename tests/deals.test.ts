@@ -464,10 +464,10 @@ describe("demands and breaches (step 4)", () => {
   it("a step-down below a tier floor breaks the deal: value lost, a penalty, the partner shuns", () => {
     const pro = setLeague(atOffers(), (l) => ({
       ...l,
-      tier: "professional",
+      tier: "minor-pro",
       health: "near-collapse",
     }));
-    const { state, offer } = signedWith(pro, { kind: "tierFloor", tier: "professional" });
+    const { state, offer } = signedWith(pro, { kind: "tierFloor", tier: "minor-pro" });
     const cash = cashOf(state);
     const after = applyAction(state, world, { type: "stepDownLeague", countryId: "brazil" });
     const { penaltySeasons, shunSeasons } = world.config.flagship.deals.breach;

@@ -1,4 +1,5 @@
 import { offseasonOpen } from "./calendar";
+import { eliteCountries, flagshipIsElite } from "./elite-places";
 import { activeClubs } from "./flagship";
 import { termsInForce } from "./league-costs";
 import { landmarks } from "./records";
@@ -48,8 +49,18 @@ export function openings(state: GameState): Opening[] {
  */
 export function bestAbroad(state: GameState, skill: number): Standout | null {
   const kept = new Set(state.directors.kept);
+  // A player who walked out on the flagship does not come back (GDD v1.56).
+  const gone = new Set(
+    state.flagship.players.filter((player) => player.leftFor !== null).map((player) => player.name),
+  );
   const candidates = state.standouts.players
-    .filter((player) => !player.finalSeason && player.skill > skill && !kept.has(player.id))
+    .filter(
+      (player) =>
+        !player.finalSeason &&
+        player.skill > skill &&
+        !kept.has(player.id) &&
+        !gone.has(player.name),
+    )
     .sort((a, b) => b.skill - a.skill || a.id - b.id);
   return candidates[0] ?? null;
 }
@@ -57,18 +68,28 @@ export function bestAbroad(state: GameState, skill: number): Standout | null {
 /** How many standouts the seat's league may draw on their own in one offseason. */
 export function pullPlaces(state: GameState, world: World): number {
   const seat = state.countries.find((country) => country.countryId === state.flagship.countryId);
-  return seat?.league ? world.config.standouts.talentPull.perOffseason[seat.league.tier] : 0;
+  if (!seat?.league) return 0;
+  const places = world.config.standouts.talentPull.perOffseason[seat.league.tier];
+  return places + (flagshipIsElite(state) ? world.config.elite.talent.extraPlaces : 0);
 }
 
 /**
  * The chance an opening draws a standout on its own: the minimum wage in force at the flagship
- * makes them more or less willing (GDD v1.39).
+ * makes them more or less willing (GDD v1.39). An Elite flagship draws them; one that is not,
+ * while other leagues are, does not (GDD v1.56).
  */
-export function pullChance(state: Pick<GameState, "agreement">, world: World): number {
+export function pullChance(
+  state: Pick<GameState, "agreement" | "elite" | "flagship">,
+  world: World,
+): number {
   const { minWage } = termsInForce(state, world);
+  const { held, without } = world.config.elite.talent;
+  const draw = flagshipIsElite(state) ? held : eliteCountries(state).size > 0 ? without : 1;
   return Math.min(
     1,
-    world.config.standouts.talentPull.chance * world.config.flagship.agreement.talentPull[minWage],
+    draw *
+      world.config.standouts.talentPull.chance *
+      world.config.flagship.agreement.talentPull[minWage],
   );
 }
 
@@ -108,7 +129,7 @@ export function joinFlagship(
   const joined: Player = {
     id: standout.id,
     name: standout.name,
-    countryId: standout.countryId,
+    countryId: standout.bornIn,
     birthplace: standout.birthplace,
     clubId,
     birthSeason: standout.birthSeason,
@@ -117,6 +138,7 @@ export function joinFlagship(
     starSince: null,
     finalSeason: false,
     retiredSeason: null,
+    leftFor: null,
     backing: null,
     career: [],
   };

@@ -16,7 +16,7 @@ import {
 import { setupFor, world } from "./helpers";
 
 // Seat follow-ups (GDD v1.40, tech plan 2.27): the birthplace outlived sends the seat abroad,
-// free; a seat league abroad stepped down below Professional loses the seat. One anchor, direct
+// free; a seat league abroad stepped down below Minor Pro loses the seat. One anchor, direct
 // calls.
 
 const at = (id: string) => world.countries.findIndex((c) => c.id === id);
@@ -47,8 +47,8 @@ function withLeagues(
 /** After the win, with the anchor's league folded and the seat dark at home. */
 function orphaned(): GameState {
   const state = withLeagues({
-    argentina: { tier: "professional", hardcore: 5_000 },
-    chile: { tier: "elite", hardcore: 9_000 },
+    argentina: { tier: "minor-pro", hardcore: 5_000 },
+    chile: { tier: "professional", hardcore: 9_000 },
     peru: { tier: "semi-pro", hardcore: 20_000 },
   });
   return {
@@ -110,10 +110,10 @@ describe("the birthplace outlived", () => {
   });
 });
 
-describe("a seat league stepped down below Professional", () => {
+describe("a seat league stepped down below Minor Pro", () => {
   it("loses the seat: home when the offseason closes, with the purist cost of leaving", () => {
     const base = withLeagues({
-      argentina: { tier: "professional", hardcore: 50_000, health: "near-collapse" },
+      argentina: { tier: "minor-pro", hardcore: 50_000, health: "near-collapse" },
     });
     const state = {
       ...base,
@@ -126,7 +126,7 @@ describe("a seat league stepped down below Professional", () => {
     expect(stepped.flagship.pendingCountryId).toBe("brazil");
     // Keeping the seat there is refused.
     expect(checkAction(stepped, world, { type: "moveSeat", countryId: "argentina" })).toMatch(
-      /below Professional/,
+      /below Minor Pro/,
     );
     const closed = closeOffseason(stepped, world);
     expect(closed.flagship.countryId).toBe("brazil");

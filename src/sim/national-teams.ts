@@ -1,10 +1,15 @@
+import { playerStandings } from "./elite";
+import { levelled } from "./elite-places";
 import { activeClubs } from "./flagship";
 import { leagueTierIndex } from "./leagues";
-import { type GameState, PLAYER_INDEX, type World } from "./types";
+import type { GameState, World } from "./types";
 
 // National teams (GDD v1.37): a country's best named players, wherever they play. Nothing here
 // is saved: a squad is read from the state when it is needed (the list on screen now, a World
 // Championship's field later), so no team exists between championships.
+
+/** A league with next to no fans still sends a team; this keeps its strength a finite number. */
+const MIN_LEVEL = 1e-3;
 
 export interface NationalPlayer {
   playerId: number;
@@ -16,7 +21,7 @@ export interface NationalPlayer {
 
 export interface NationalTeam {
   countryId: string;
-  /** League tier and hardcore share, plus the squad's skill. Never shown as a number. */
+  /** The league's levelled standing, plus the squad's skill. Never shown as a number. */
   strength: number;
   /** The best named nationals, best first; empty for a team that plays on its league alone. */
   players: NationalPlayer[];
@@ -49,7 +54,7 @@ function namedByCountry(state: GameState): Map<string, NationalPlayer[]> {
     });
   }
   for (const player of state.standouts.players)
-    add(player.countryId, {
+    add(player.bornIn, {
       playerId: player.id,
       name: player.name,
       skill: player.skill,
@@ -60,9 +65,10 @@ function namedByCountry(state: GameState): Map<string, NationalPlayer[]> {
 
 /**
  * Every national team that can be fielded now, strongest first (ties by content order); a guest
- * needs a league of any tier. Strength
- * is a base for the league's tier, plus the player's hardcore share of the population up to
- * `hardcore.fullShare`, plus the skill of the best `players` named nationals wherever they play.
+ * needs a league of any tier. Strength follows the league's standing (GDD v1.56), levelled near the
+ * top so no giant runs away with it, plus the skill of the best `players` named nationals
+ * wherever they play. It is in the odds' own units: between two teams, standing alone gives odds
+ * of (levelled ratio) ^ oddsPower.
  */
 export function nationalTeams(
   state: GameState,
@@ -72,13 +78,18 @@ export function nationalTeams(
 ): NationalTeam[] {
   const rules = world.config.nationalTeams;
   const named = namedByCountry(state);
+  const standings = playerStandings(state, world);
+  const level = new Map(
+    levelled(
+      standings.map((entry) => entry.value),
+      world,
+    ).map((value, i) => [standings[i]?.countryId ?? "", value]),
+  );
+  const unit = world.config.worldChampionship.upsetScale * rules.oddsPower;
   const teams: (NationalTeam & { index: number })[] = [];
   state.countries.forEach((country, index) => {
     const league = country.league;
     if (!league || !(fieldsTeam(state, world, index) || country.countryId === guestId)) return;
-    const population = world.countries[index]?.population ?? 0;
-    const hardcore = country.fans[PLAYER_INDEX]?.hardcore ?? 0;
-    const share = population > 0 ? hardcore / population : 0;
     const players = (named.get(country.countryId) ?? [])
       .sort((a, b) => b.skill - a.skill || a.playerId - b.playerId)
       .slice(0, rules.players);
@@ -86,8 +97,7 @@ export function nationalTeams(
       index,
       countryId: country.countryId,
       strength:
-        rules.tierBase[league.tier] +
-        rules.hardcore.weight * Math.min(1, share / rules.hardcore.fullShare) +
+        unit * Math.log10(Math.max(MIN_LEVEL, level.get(country.countryId) ?? 0)) +
         rules.skillWeight * players.reduce((sum, player) => sum + player.skill, 0),
       players,
     });

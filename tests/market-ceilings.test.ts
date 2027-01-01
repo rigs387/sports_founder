@@ -48,8 +48,8 @@ describe("market size ceilings", () => {
   it("caps each market by population", () => {
     expect(maxTier("gibraltar")).toBe("amateur");
     expect(maxTier("iceland")).toBe("semi-pro");
-    expect(maxTier("croatia")).toBe("professional");
-    expect(maxTier("germany")).toBe("elite");
+    expect(maxTier("croatia")).toBe("minor-pro");
+    expect(maxTier("germany")).toBe("professional");
   });
 
   it("blocks promotion past the ceiling, keeps capped leagues out of bulk promotion and shows each one's flow", () => {
@@ -70,7 +70,7 @@ describe("market size ceilings", () => {
       /too small/,
     );
     expect(bulkPromotable(state, world, "semi-pro")).toEqual(["hungary"]);
-    expect(bulkPromotable(state, world, "professional")).toEqual([]);
+    expect(bulkPromotable(state, world, "minor-pro")).toEqual([]);
     const terms = leagueActions(state, world, countryIndex(world, "hungary"))?.promoteLeague.terms;
     expect(terms?.flowPerQuarter).toBeCloseTo(
       (terms?.revenuePerQuarter ?? 0) - (terms?.runningCostPerQuarter ?? 0),
@@ -97,7 +97,11 @@ describe("market size ceilings", () => {
   });
 
   it("steps the old seat's league down to its ceiling when the seat leaves", () => {
-    const state = withLeagues(gibraltar, { gibraltar: "elite", austria: "professional" }, 30_000);
+    const state = withLeagues(
+      gibraltar,
+      { gibraltar: "professional", austria: "minor-pro" },
+      30_000,
+    );
     const moving = { ...state, flagship: { ...state.flagship, pendingCountryId: "austria" } };
     const index = countryIndex(world, "gibraltar");
     const next = closeOffseason(moving, world);
@@ -111,7 +115,7 @@ describe("market size ceilings", () => {
     expect(next.landmarks.at(-1)).toMatchObject({
       kind: "leagueSteppedDown",
       countryId: "gibraltar",
-      from: "elite",
+      from: "professional",
       to: "amateur",
     });
   });

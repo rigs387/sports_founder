@@ -158,7 +158,7 @@ describe("offering season cards", () => {
   });
 
   it("pays the champion moment by league tier", () => {
-    const pp = (tier: "amateur" | "elite") => {
+    const pp = (tier: "amateur" | "professional") => {
       const base = createCampaign(world, setupFor(7, "brazil"));
       const index = countryIndex(world, "brazil");
       const countries = [...base.countries];
@@ -174,7 +174,7 @@ describe("offering season cards", () => {
       return card?.effects;
     };
     expect(pp("amateur")).toEqual([{ type: "pp", amount: 4 }]);
-    expect(pp("elite")).toEqual([{ type: "pp", amount: 15 }]);
+    expect(pp("professional")).toEqual([{ type: "pp", amount: 15 }]);
   });
 
   it("never spends a moment slot on the champion; the story spends a decision slot", () => {

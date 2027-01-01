@@ -1158,16 +1158,16 @@ async function main(): Promise<number> {
     console.log(
       `  Deals: signed per campaign median ${fmt(deals.signedPerCampaign.median)} (${counts(deals.signed)}); demands signed ${counts(deals.demandsSigned)}; breaches ${counts(deals.breaches)}; deal income's share of the flagship's income median ${pct(deals.incomeShare.median ?? 0)}; turns at Near-Collapse median ${pct(deals.nearCollapseShare.median ?? 0)}, max ${pct(deals.nearCollapseShare.max ?? 0)}`,
     );
-    const mix = deals.eliteMix;
-    const [gLow, gHigh] = world.config.balanceTargets.money.eliteGate;
-    const [mLow, mHigh] = world.config.balanceTargets.money.eliteMedia;
-    const [cLow, cHigh] = world.config.balanceTargets.money.eliteCommercial;
+    const mix = deals.professionalMix;
+    const [gLow, gHigh] = world.config.balanceTargets.money.professionalGate;
+    const [mLow, mHigh] = world.config.balanceTargets.money.professionalMedia;
+    const [cLow, cHigh] = world.config.balanceTargets.money.professionalCommercial;
     const judge = (value: number | null, low: number, high: number) =>
       value === null ? "-" : `${pct(value)} ${value >= low && value <= high ? "met" : "MISSED"}`;
     console.log(
       mix.campaigns === 0
-        ? "  Elite seat income at the top tier: no campaign got there"
-        : `  Elite seat income at the top tier (${mix.campaigns} campaigns, medians): gate ${judge(mix.gate, gLow, gHigh)} [${pct(gLow)}-${pct(gHigh)}], media ${judge(mix.media, mLow, mHigh)} [${pct(mLow)}-${pct(mHigh)}], sponsors and naming ${judge(mix.commercial, cLow, cHigh)} [${pct(cLow)}-${pct(cHigh)}]; ${fmt((mix.annual ?? 0) * world.config.money.dollarsPerCash)} dollars a year`,
+        ? "  Professional seat income at the top tier: no campaign got there"
+        : `  Professional seat income at the top tier (${mix.campaigns} campaigns, medians): gate ${judge(mix.gate, gLow, gHigh)} [${pct(gLow)}-${pct(gHigh)}], media ${judge(mix.media, mLow, mHigh)} [${pct(mLow)}-${pct(mHigh)}], sponsors and naming ${judge(mix.commercial, cLow, cHigh)} [${pct(cLow)}-${pct(cHigh)}]; ${fmt((mix.annual ?? 0) * world.config.money.dollarsPerCash)} dollars a year`,
     );
     const clauseLine = Object.entries(deals.clauses)
       .map(
@@ -1192,7 +1192,7 @@ async function main(): Promise<number> {
     const deal = money.agreements;
     console.log(
       deal.total === 0
-        ? "  Players' agreements: none signed (no Professional seat)"
+        ? "  Players' agreements: none signed (no Minor Pro seat)"
         : `  Players' agreements: per campaign median ${fmt(deal.perCampaign.median)}; ${deal.proposed} of ${deal.total} proposed (the rest the union's ask at End Turn); stoppages ${deal.stoppages}; share median ${fmt(deal.share)}%, term median ${fmt(deal.term)} seasons; salary cap in ${deal.capped}; minimum wage low ${deal.minWages.low} / standard ${deal.minWages.standard} / high ${deal.minWages.high}`,
     );
     const lost = money.lost;
@@ -1284,6 +1284,12 @@ async function main(): Promise<number> {
     console.log(
       `  Club relocation: ${relocation.asks} asks (median ${fmt(relocation.perCampaign)} a campaign), ${relocation.moves} moves, owners' losses paid for staying ${millions(relocation.ownersLoss)}`,
     );
+    const eliteOf = (pick: (r: CampaignResult) => number) => fmt(median(results.map(pick)));
+    const eliteHeld = results.reduce((sum, r) => sum + r.elite.held, 0);
+    const eliteAble = results.reduce((sum, r) => sum + r.elite.able, 0);
+    console.log(
+      `  Elite places (per campaign, median): won ${eliteOf((r) => r.elite.won)}, noticed ${eliteOf((r) => r.elite.noticed)}, lost ${eliteOf((r) => r.elite.lost)} (${eliteOf((r) => r.elite.playersLeft)} with their best player); a Professional flagship was Elite on ${eliteAble > 0 ? pct(eliteHeld / eliteAble) : "0%"} of turns; its rank at the end ${results.map((r) => r.elite.rank ?? "-").join(", ")}`,
+    );
     const fund = federationAggregate(results);
     const usd = (cash: number) => {
       const value = cash * world.config.money.dollarsPerCash;
@@ -1334,7 +1340,7 @@ async function main(): Promise<number> {
     );
     const remembers = remembersAggregate(results);
     console.log(
-      `  Remembers: Hall of Fame players per campaign median ${fmt(remembers.players.median)} (max ${fmt(remembers.players.max)}; in ${remembers.withPlayers}/${results.length} campaigns, the first at turn median ${fmt(remembers.firstPlayerTurn)}), a season from Professional on median ${(remembers.perProSeason ?? 0).toFixed(2)} (target about 1); anchor shrine weight median ${fmt(remembers.anchorShrine.median)}; chants per campaign median ${fmt(remembers.chants.median)}, ${remembers.chantsSpread} spread abroad; Culture levels opened in ${remembers.boughtCulture}/${results.length} campaigns (median ${fmt(remembers.cultureNodes.median)})`,
+      `  Remembers: Hall of Fame players per campaign median ${fmt(remembers.players.median)} (max ${fmt(remembers.players.max)}; in ${remembers.withPlayers}/${results.length} campaigns, the first at turn median ${fmt(remembers.firstPlayerTurn)}), a season from Minor Pro on median ${(remembers.perProSeason ?? 0).toFixed(2)} (target about 1); anchor shrine weight median ${fmt(remembers.anchorShrine.median)}; chants per campaign median ${fmt(remembers.chants.median)}, ${remembers.chantsSpread} spread abroad; Culture levels opened in ${remembers.boughtCulture}/${results.length} campaigns (median ${fmt(remembers.cultureNodes.median)})`,
     );
     console.log(
       `  Builders: per campaign median ${fmt(remembers.builders.median)} (max ${fmt(remembers.builders.max)}; in ${remembers.withBuilders}/${results.length} campaigns); ${remembers.longTerms} terms long enough, ${remembers.builderTerms} that can earn, points min ${fmt(remembers.builderPoints.min)} / median ${fmt(remembers.builderPoints.median)} / p90 ${fmt(remembers.builderPoints.p90)} / max ${fmt(remembers.builderPoints.max)} against a bar of ${world.config.hallOfFame.builders.bar}`,

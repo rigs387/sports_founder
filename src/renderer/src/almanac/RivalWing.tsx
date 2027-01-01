@@ -168,11 +168,16 @@ export function RivalWing({ snapshot, names }: { snapshot: TurnSnapshot; names: 
             </ol>
           )}
           <h3>{t("almanac.rivals.leagues")}</h3>
+          {wing.elite.length > 0 && (
+            <p data-testid="rival-wing-elite">
+              {t("almanac.rivals.eliteLeagues", { names: wing.elite.map(country) })}
+            </p>
+          )}
           <p data-testid="rival-wing-leagues">
             <strong>
               {t("almanac.rivals.leagueCounts", {
-                elite: wing.elite,
                 professional: wing.professional,
+                minorPro: wing.minorPro,
               })}
             </strong>
           </p>

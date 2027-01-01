@@ -275,7 +275,7 @@ describe("each growth node effect changes what it names by the configured amount
   it("running cost: every tier's running cost shrinks by the amount, down to the floor", () => {
     const w = treeWorld([{ type: "runningCostReduction", amount: 0.2 }]);
     const index = countryIndex(w, ANCHOR);
-    for (const tier of ["amateur", "semi-pro", "professional", "elite"] as const) {
+    for (const tier of ["amateur", "semi-pro", "minor-pro", "professional"] as const) {
       const plain = runningCostPerQuarter(w, index, tier, []);
       expect(runningCostPerQuarter(w, index, tier, [TEST_NODE]) / plain).toBeCloseTo(0.8, 12);
     }
@@ -284,8 +284,8 @@ describe("each growth node effect changes what it names by the configured amount
       { type: "runningCostReduction", amount: 0.9 },
     ]);
     expect(
-      runningCostPerQuarter(stacked, index, "elite", [TEST_NODE]) /
-        runningCostPerQuarter(stacked, index, "elite", []),
+      runningCostPerQuarter(stacked, index, "professional", [TEST_NODE]) /
+        runningCostPerQuarter(stacked, index, "professional", []),
     ).toBeCloseTo(stacked.growthTree.limits.minFactor, 12);
   });
 

@@ -19,7 +19,7 @@ export type TimelineEntry = {
   | { kind: "firstLeagueAbroad"; countryId: string }
   /** A PP tier reached for the first time. */
   | { kind: "tier"; tier: number }
-  | { kind: "firstElite"; countryId: string }
+  | { kind: "firstProfessional"; countryId: string }
   | { kind: "firstStar"; playerId: number }
   | { kind: "rankOneTaken" }
   | { kind: "rankOneLost"; sportId: string }
@@ -59,8 +59,8 @@ export function timeline(state: GameState, world: World): TimelineEntry[] {
           entries.push({ ...at, kind: "firstLeagueAbroad", countryId: landmark.countryId });
         break;
       case "leaguePromoted":
-        if (landmark.to === "elite" && first("firstElite"))
-          entries.push({ ...at, kind: "firstElite", countryId: landmark.countryId });
+        if (landmark.to === "professional" && first("firstProfessional"))
+          entries.push({ ...at, kind: "firstProfessional", countryId: landmark.countryId });
         break;
       case "ppTierUp":
         if (landmark.to > peakTier) {

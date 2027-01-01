@@ -255,6 +255,8 @@ export interface Player {
   finalSeason: boolean;
   /** The last season the player played, once retired; null while playing. */
   retiredSeason: number | null;
+  /** Where the player went when the flagship lost its Elite place (GDD v1.56); null for the rest. */
+  leftFor: string | null;
   /**
    * The player's backing (GDD v1.16): the season it began and influence, 0–1. A star retired with
    * honors keeps a fading backing (the afterglow); `mentee` is the successor a backed star in their
@@ -812,6 +814,23 @@ export type Landmark =
       clubId: number;
       signed: boolean;
     }
+  /** A league of the player's took an Elite place or was given a year's notice (GDD v1.56). */
+  | {
+      kind: "eliteWon" | "eliteNotice";
+      turn: number;
+      quarter: number;
+      countryId: string;
+      rank: number | null;
+    }
+  /** It lost the place, and its best player may have left for another Elite league. */
+  | {
+      kind: "eliteLost";
+      turn: number;
+      quarter: number;
+      countryId: string;
+      rank: number | null;
+      player: { name: string; toId: string } | null;
+    }
   /** A young league went without the fund's support for the first quarter (GDD v1.53). */
   | { kind: "supportCut"; turn: number; quarter: number; countryId: string }
   /** The next World Championship was called off (GDD v1.53); the country is the seat's. */
@@ -926,7 +945,7 @@ export type Landmark =
     }
   /**
    * The commissioner's seat moved: by the player, home after a flagship folded, abroad from an
-   * outlived birthplace (orphaned), or home from a seat league stepped down below Professional
+   * outlived birthplace (orphaned), or home from a seat league stepped down below Minor Pro
    * (lost, GDD v1.40).
    */
   | {
@@ -1258,6 +1277,8 @@ export interface GameState {
   federation: FederationState;
   /** How the fund spends its income (GDD v1.53, tech plan 2.45). */
   budget: BudgetState;
+  /** The Elite places of every sport (GDD v1.56, build plan 2.48). */
+  elite: EliteState;
   /** Reversals running now (GDD v1.49, tech plan 2.40). */
   reversals: ReversalsState;
   /** Personal stories, running and finished (GDD v1.49, tech plan 2.40 step 6). */
@@ -1615,6 +1636,18 @@ export type LeagueOrder = (typeof LEAGUE_ORDERS)[number];
 export const PROGRAM_LEVELS = ["bare", "standard", "generous"] as const;
 export type ProgramLevel = (typeof PROGRAM_LEVELS)[number];
 
+/** A league's place at the top of its sport (GDD v1.56). On `notice` it has a year to recover. */
+export interface ElitePlace {
+  sportId: string;
+  countryId: string;
+  sinceYear: number;
+  notice: boolean;
+}
+
+export interface EliteState {
+  places: ElitePlace[];
+}
+
 /** The fund's budget (GDD v1.53): the player's choices and the money set aside. */
 export interface BudgetState {
   order: LeagueOrder;
@@ -1800,15 +1833,17 @@ export interface ChampionshipLift {
 }
 
 /**
- * A named standout of a Professional or Elite league other than the flagship (GDD v1.37): a
+ * A named standout of a Minor Pro or Professional league other than the flagship (GDD v1.37): a
  * person with a career curve and no club, matches or scores.
  */
 export interface Standout {
   /** Unique within the campaign, from the same sequence as the flagship's players. */
   id: number;
   name: string;
-  /** The league's country, where the standout was born in one of its real places. */
+  /** The league's country. */
   countryId: string;
+  /** The country of birth, and one of its real places: elsewhere once they moved (GDD v1.56). */
+  bornIn: string;
   birthplace: string;
   /** The flagship season the standout was born in, as for the flagship's players. */
   birthSeason: number;
@@ -1884,8 +1919,8 @@ export interface BuilderFacts {
   tierOnArrival: LeagueTierId;
   tierOnLeaving: LeagueTierId;
   promotions: number;
-  /** Whether the league reached Elite during the term. */
-  reachedElite: boolean;
+  /** Whether the league reached Professional during the term. */
+  reachedProfessional: boolean;
   hardcoreOnArrival: number;
   hardcoreOnLeaving: number;
   /** Quarters served. */

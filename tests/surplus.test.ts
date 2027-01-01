@@ -16,7 +16,7 @@ import { newVenue } from "../src/sim/venues";
 import { countryIndex, setupFor, world } from "./helpers";
 
 // The late surplus, step 1 (GDD v1.39, tech plan 2.25): every league pays its profit above a
-// reserve out to the clubs, and from Professional up the players are paid a share of income.
+// reserve out to the clubs, and from Minor Pro up the players are paid a share of income.
 
 const brazil = countryIndex(world, "brazil");
 const argentina = countryIndex(world, "argentina");
@@ -51,10 +51,10 @@ function withLeague(index: number, tier: LeagueTierId, cash: number): GameState 
 }
 
 describe("the players' share (tech plan 2.25 step 1)", () => {
-  it("from Professional up the players take a share of income; below it the costs are as before", () => {
-    const pro = withLeague(argentina, "professional", 0);
+  it("from Minor Pro up the players take a share of income; below it the costs are as before", () => {
+    const pro = withLeague(argentina, "minor-pro", 0);
     const income = leagueIncomePerQuarter(pro, world, argentina);
-    const running = runningCostPerQuarter(world, argentina, "professional", pro.growthNodes);
+    const running = runningCostPerQuarter(world, argentina, "minor-pro", pro.growthNodes);
     const costs = leagueCosts(pro, world, argentina);
     expect(costs.payroll).toBeCloseTo(world.config.leagues.players.share * income, 9);
     expect(costs.operations).toBeCloseTo(
@@ -71,7 +71,7 @@ describe("the players' share (tech plan 2.25 step 1)", () => {
   });
 
   it("at the seat the players take the agreement's share", () => {
-    const seat = withLeague(brazil, "elite", 0);
+    const seat = withLeague(brazil, "professional", 0);
     const income = leagueIncomePerQuarter(seat, world, brazil);
     expect(leagueCosts(seat, world, brazil).payroll).toBeCloseTo(
       (world.config.flagship.agreement.default.share / 100) * income,
@@ -82,12 +82,12 @@ describe("the players' share (tech plan 2.25 step 1)", () => {
 
 describe("the payout (tech plan 2.25 step 1)", () => {
   it("the reserve is the larger of a few years of costs and the next venue level", () => {
-    const state = withLeague(argentina, "elite", 0);
+    const state = withLeague(argentina, "professional", 0);
     const reserve = leagueReserve(state, world, argentina);
     const years = world.config.leagues.payout.reserveYears;
     const venue =
       (world.config.leagues.venue.priceQuarters[0] ?? 0) *
-      venueCostBasis(world, argentina, "elite", 2, state.growthNodes);
+      venueCostBasis(world, argentina, "professional", 2, state.growthNodes);
     expect(reserve).toBeCloseTo(
       Math.max(4 * years * leagueCosts(state, world, argentina).total, venue),
       6,
@@ -95,7 +95,7 @@ describe("the payout (tech plan 2.25 step 1)", () => {
   });
 
   it("pays out profit above the reserve, never more than the quarter's profit", () => {
-    const state = withLeague(argentina, "elite", 0);
+    const state = withLeague(argentina, "professional", 0);
     const country = state.countries[argentina];
     if (!country) throw new Error("no country");
     const step = (cash: number, income: number, cost: number) => {
@@ -113,7 +113,7 @@ describe("the payout (tech plan 2.25 step 1)", () => {
   });
 
   it("a league that pays out its profit stays healthy: the payout is not a loss", () => {
-    const start = withLeague(argentina, "elite", 100);
+    const start = withLeague(argentina, "professional", 100);
     const at = (cash: number, paidOut: number): GameState => {
       const countries = [...start.countries];
       const country = countries[argentina];

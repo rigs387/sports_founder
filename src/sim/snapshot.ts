@@ -6,6 +6,7 @@ import { offseasonOpen, turnLengthQuarters, turnsFor, yearOfQuarter } from "./ca
 import { type CultureSnapshot, cultureSnapshot } from "./culture";
 import { leagueIncomePerQuarter } from "./deals";
 import { type DirectorsSnapshot, directorsSnapshot } from "./directors";
+import { type EliteSnapshot, type EliteStanding, eliteSnapshot, eliteStandings } from "./elite";
 import { briefIds, type EventSnapshot, eventSnapshots } from "./events";
 import type { EventState } from "./events-state";
 import { type FamilyHeadSnapshot, familySnapshot } from "./family";
@@ -156,7 +157,7 @@ export interface CountrySnapshot {
   /** The highest league tier the market can hold unless it has the seat (GDD v1.35). */
   maxTier: LeagueTierId;
   /**
-   * The league's named standouts, best first (GDD v1.37): none at the seat or below Professional.
+   * The league's named standouts, best first (GDD v1.37): none at the seat or below Minor Pro.
    * Skill stays out of the snapshot; the order is all that shows.
    */
   standouts: StandoutSnapshot[];
@@ -197,6 +198,8 @@ export interface CountrySnapshot {
   rivals: RivalDefenseSnapshot[];
   /** The rivals' leagues here (GDD v1.50 topic 2). */
   rivalLeagues: RivalLeagueSnapshot[];
+  /** Where the player's league here stands among its sport's (GDD v1.56); null without one. */
+  elite: EliteStanding | null;
 }
 
 /** What the map shows of one rival in one country (GDD Rival AI: budgets are hidden). */
@@ -369,6 +372,8 @@ export interface TurnSnapshot {
   eventModifiers: EventState["modifiers"];
   /** The league the player runs as commissioner (GDD v1.11, v1.14). */
   flagship: FlagshipSnapshot;
+  /** The flagship's Elite place, or how far it is from one (GDD v1.56). */
+  elite: EliteSnapshot;
   /** The sport's name, founding club and ground, character, terms and emblem (GDD v1.18). */
   identity: IdentitySnapshot;
   /** The rule traits, their amendment options with price, backlash and hints (GDD v1.20). */
@@ -590,6 +595,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
       player.countryId !== state.flagship.countryId,
   );
   const rivalLeagues = rivalLeagueSnapshots(state, world);
+  const elite = eliteStandings(state, world);
   const countries = state.countries.map((countryState, index): CountrySnapshot => {
     const country = world.countries[index];
     const fans = countryState.fans[PLAYER_INDEX];
@@ -609,7 +615,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
       population: country.population,
       wealthLevel:
         world.config.wealthLevels.levels[world.derived[index]?.wealthLevel ?? 0]?.id ?? "",
-      maxTier: world.derived[index]?.maxTier ?? "elite",
+      maxTier: world.derived[index]?.maxTier ?? "professional",
       standouts: standoutsIn(state, country.id).map((player) => ({
         playerId: player.id,
         name: player.name,
@@ -685,6 +691,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
           .map((contest) => contest.targetId),
       })),
       rivalLeagues: rivalLeagues[index] ?? [],
+      elite: elite[index] ?? null,
     };
   });
   const track = state.tierTrack;
@@ -777,6 +784,7 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
     nationalTeams: nationalTeamSnapshots(state, world),
     worldChampionship: championshipSnapshot(state, world),
     legacy: legacySnapshot(state, world),
+    elite: eliteSnapshot(state, world),
     agreement: agreementSnapshot(state, world),
     directors: directorsSnapshot(state, world),
     resentment: resentmentSnapshot(state, world),

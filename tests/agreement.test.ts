@@ -26,7 +26,7 @@ const brazil = countryIndex(world, "brazil");
 const rules = world.config.flagship.agreement;
 
 /** Brazil's campaign at its first offseason, the seat's league at `tier`. */
-function firstOffseason(tier: "semi-pro" | "professional" = "professional"): GameState {
+function firstOffseason(tier: "semi-pro" | "minor-pro" = "minor-pro"): GameState {
   let state = createCampaign(world, setupFor(5, "brazil"));
   while (!state.flagship.offseason) state = endTurn(state, world);
   const countries = [...state.countries];
@@ -51,7 +51,7 @@ const propose = (state: GameState, terms: AgreementTerms) =>
   applyAction(state, world, { type: "proposeAgreement", terms });
 
 describe("when talks are open", () => {
-  it("there is no union below Professional, and talks open in the first Professional offseason", () => {
+  it("there is no union below Minor Pro, and talks open in the first Minor Pro offseason", () => {
     const semi = firstOffseason("semi-pro");
     expect(talksOpen(semi, world)).toBe(false);
     expect(checkAction(semi, world, { type: "proposeAgreement", terms: rules.default })).toMatch(
@@ -209,7 +209,7 @@ describe("what the levers do", () => {
     );
   });
 
-  it("the growth tree's salary cap leaves the negotiated share alone from Professional up", () => {
+  it("the growth tree's salary cap leaves the negotiated share alone from Minor Pro up", () => {
     const state = withTerms(firstOffseason(), rules.default);
     // No shipped level scales wages since GDD v1.44: a test level does.
     const capped = withWorld(world, (content) => {

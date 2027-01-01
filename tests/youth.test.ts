@@ -27,7 +27,7 @@ const seat = countryIndex(world, "brazil");
 const abroad = countryIndex(world, "argentina");
 
 /** A Brazil campaign in the offseason, its league at `tier` with `cash`. */
-function offseason(tier: LeagueTierId = "professional", cash = 1e9): GameState {
+function offseason(tier: LeagueTierId = "minor-pro", cash = 1e9): GameState {
   const state = createCampaign(world, setupFor(5, "brazil"));
   return {
     ...state,
@@ -53,7 +53,7 @@ describe("youth programs", () => {
       }),
     ).toMatch(/offseason/);
     const terms = youthTerms(base, world, "brazil");
-    const running = runningCostPerQuarter(world, seat, "professional", base.growthNodes);
+    const running = runningCostPerQuarter(world, seat, "minor-pro", base.growthNodes);
     expect(terms?.price).toBeCloseTo((world.config.youth.priceQuarters[0] ?? 0) * running);
     const bought = build(base);
     expect(bought.countries[seat]?.league?.cash).toBeCloseTo(1e9 - (terms?.price ?? 0));
@@ -74,7 +74,7 @@ describe("youth programs", () => {
 
   it("an open level lifts conversion and charges upkeep; a tier caps the level", () => {
     const base = offseason();
-    const at = (level: number, tier: LeagueTierId = "professional"): GameState => ({
+    const at = (level: number, tier: LeagueTierId = "minor-pro"): GameState => ({
       ...base,
       countries: base.countries.map((c, i) =>
         i === seat && c.league
@@ -84,10 +84,10 @@ describe("youth programs", () => {
     });
     const { conversionBoost, upkeepShare, maxLevel } = world.config.youth;
     expect(youthConversion(at(3), world, seat)).toBeCloseTo(1 + 3 * conversionBoost);
-    const running = runningCostPerQuarter(world, seat, "professional", base.growthNodes);
+    const running = runningCostPerQuarter(world, seat, "minor-pro", base.growthNodes);
     expect(leagueCosts(at(3), world, seat).youth).toBeCloseTo(3 * upkeepShare * running);
     expect(leagueCosts(at(0), world, seat).youth).toBe(0);
-    expect(youthTerms(at(maxLevel.professional), world, "brazil")).toBeNull();
+    expect(youthTerms(at(maxLevel["minor-pro"]), world, "brazil")).toBeNull();
     expect(
       checkAction(at(0, "amateur"), world, { type: "buildYouth", countryId: "brazil" }),
     ).toMatch(/top level/);
@@ -98,7 +98,7 @@ describe("youth programs", () => {
   });
 
   it("a league short of a year's upkeep loses a level and its build when the offseason closes", () => {
-    const base = offseason("professional", 0);
+    const base = offseason("minor-pro", 0);
     const poor: GameState = {
       ...base,
       countries: base.countries.map((c, i) =>
@@ -127,7 +127,7 @@ describe("youth programs", () => {
         4 *
         world.config.youth.upkeepShare *
         2 *
-        runningCostPerQuarter(world, seat, "professional", base.growthNodes);
+        runningCostPerQuarter(world, seat, "minor-pro", base.growthNodes);
       return {
         ...base,
         countries: base.countries.map((c, i) =>
@@ -182,7 +182,7 @@ describe("youth programs", () => {
   });
 
   it("a granted community drive sets up the next level free, unless it cannot", () => {
-    const base = offseason("professional", 0);
+    const base = offseason("minor-pro", 0);
     const event = {
       countryId: "brazil",
       facts: { director: { ask: "community-drive", directorId: 1 } },
@@ -233,7 +233,7 @@ describe("homegrown quality", () => {
   it("standouts drawn after a level opens peak higher; the same seed draws the same players", () => {
     const base = createCampaign(world, setupFor(5, "brazil"));
     const draw = (level: number) =>
-      updateStandouts(withProgram(base, abroad, "professional", level), world).standouts.players;
+      updateStandouts(withProgram(base, abroad, "minor-pro", level), world).standouts.players;
     const none = draw(0);
     const four = draw(4);
     expect(none.length).toBeGreaterThan(0);
@@ -252,8 +252,8 @@ describe("homegrown quality", () => {
 
   it("players already playing are unchanged when a level opens", () => {
     const base = createCampaign(world, setupFor(5, "brazil"));
-    const drawn = updateStandouts(withProgram(base, abroad, "professional", 0), world);
-    const opened = updateStandouts(withProgram(drawn, abroad, "professional", 4), world);
+    const drawn = updateStandouts(withProgram(base, abroad, "minor-pro", 0), world);
+    const opened = updateStandouts(withProgram(drawn, abroad, "minor-pro", 4), world);
     expect(opened.standouts.players).toEqual(drawn.standouts.players);
   });
 
@@ -262,7 +262,7 @@ describe("homegrown quality", () => {
     const club = base.flagship.players.find((p) => p.retiredSeason === null);
     if (!club) throw new Error("no leading player");
     const retiring = (level: number): GameState => {
-      const state = withProgram(base, seat, "professional", level);
+      const state = withProgram(base, seat, "minor-pro", level);
       return {
         ...state,
         flagship: {

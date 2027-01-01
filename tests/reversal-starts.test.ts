@@ -192,7 +192,7 @@ describe("what may start", () => {
     const seasons = (champions: number[], played: number): GameState => ({
       ...state,
       countries: state.countries.map((c) =>
-        c.countryId === "chile" ? { ...c, league: { ...league, tier: "elite" } } : c,
+        c.countryId === "chile" ? { ...c, league: { ...league, tier: "professional" } } : c,
       ),
       flagship: {
         ...state.flagship,

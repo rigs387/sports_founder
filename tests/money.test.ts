@@ -19,7 +19,7 @@ describe("money in dollars", () => {
     expect(text).not.toMatch(/\}\} in (league )?cash/);
   });
 
-  it("calibrates a full Elite slate in the United States near the NFL's revenue", () => {
+  it("calibrates a full Professional slate in the United States near the NFL's revenue", () => {
     // 2.52M cash a year in the playtest save (docs/money/README.md) against US$23B.
     const dollars = 2.52e6 * world.config.money.dollarsPerCash;
     expect(dollars).toBeGreaterThan(20e9);

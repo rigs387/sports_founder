@@ -9,6 +9,7 @@ import { BulkPromotion } from "../components/BulkPromotion";
 import { TrophyCard } from "../culture/TrophyCard";
 import { DealsPanel } from "../deals/DealsPanel";
 import { DirectorsCard } from "../directors/DirectorsCard";
+import { EliteCard } from "../elite/EliteCard";
 import { Seat } from "../flagship/FlagshipScreen";
 import { StarsPanel } from "../flagship/StarsPanel";
 import { AmendRules } from "../identity/AmendRules";
@@ -88,6 +89,7 @@ export function OffseasonScreen({ snapshot, names, busy, active, onAction, onWor
           </p>
         )}
       </section>
+      <EliteCard snapshot={snapshot} names={names} />
       <div className="offseason-business">
         <div className="offseason-column">
           <StarsPanel

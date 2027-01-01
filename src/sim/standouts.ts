@@ -10,7 +10,7 @@ import type {
 } from "./types";
 import { youthLevels, youthSkillLift } from "./youth";
 
-// Standouts (GDD v1.37): the named players of Professional and Elite leagues other than the
+// Standouts (GDD v1.37): the named players of Minor Pro and Professional leagues other than the
 // flagship. They are people with a career curve and nothing else: no club, no matches, no scores
 // and no effect on fans. They exist so that national teams and the flagship's talent pull have
 // real players with a real past to draw on.
@@ -71,6 +71,7 @@ function newStandout(
     id,
     name: drawName(world, rng, countryId, taken),
     countryId,
+    bornIn: countryId,
     birthplace: drawPlace(world, rng, countryId),
     birthSeason: season - age,
     peakSkill: peak,
@@ -251,6 +252,39 @@ export function departStandout(state: GameState, world: World, standoutId: numbe
   };
 }
 
+/**
+ * A player joins another league as a standout (GDD v1.56): one of the league's own, or a flagship
+ * player under a new id. Their place at home goes to a young replacement; where they arrive, the
+ * weakest makes room.
+ */
+export function transferStandout(
+  state: GameState,
+  world: World,
+  player: Standout,
+  toId: string,
+): GameState {
+  const known = state.standouts.players.some((entry) => entry.id === player.id);
+  const left = known ? departStandout(state, world, player.id) : state;
+  const id = known ? player.id : left.flagship.nextPlayerId;
+  const index = left.countries.findIndex((country) => country.countryId === toId);
+  const places = standoutPlaces(left, world, index);
+  const moved: Standout = { ...player, id, countryId: toId };
+  const here = [...standoutsIn(left, toId), moved]
+    .sort((a, b) => b.skill - a.skill || a.id - b.id)
+    .slice(0, places);
+  return {
+    ...left,
+    flagship: known ? left.flagship : { ...left.flagship, nextPlayerId: id + 1 },
+    standouts: {
+      ...left.standouts,
+      players: [
+        ...left.standouts.players.filter((entry) => entry.countryId !== toId),
+        ...here,
+      ].sort((a, b) => a.id - b.id),
+    },
+  };
+}
+
 /** Every way the standouts are invalid. */
 export function standoutProblems(state: GameState, world: World): string[] {
   const problems: string[] = [];
@@ -271,7 +305,7 @@ export function standoutProblems(state: GameState, world: World): string[] {
       problems.push(`standout ${player.id} has skill ${player.skill}`);
     if (!(player.peakSkill >= skill.min && player.peakSkill <= skill.max))
       problems.push(`standout ${player.id} has peak skill ${player.peakSkill}`);
-    if (!world.places[player.countryId]?.some((place) => place.name === player.birthplace))
+    if (!world.places[player.bornIn]?.some((place) => place.name === player.birthplace))
       problems.push(`standout ${player.id} was born in an unknown place "${player.birthplace}"`);
     counts.set(player.countryId, (counts.get(player.countryId) ?? 0) + 1);
   }

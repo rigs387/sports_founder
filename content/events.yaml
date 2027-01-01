@@ -13,7 +13,7 @@ settings:
   # the map) or headline (a front page). A season's champion moment becomes a headline while the
   # flagship league is at one of these tiers only if its season tells one of headlineStories (GDD
   # v1.32: a playtest saw 62 front pages in 75 seasons); the sport's first star always is one.
-  flagshipHeadlineTiers: [professional, elite]
+  flagshipHeadlineTiers: [minor-pro, professional]
   headlineStories: [firstTitle, underdog, dynasty]
   # Late card rewards by kind (GDD v1.39, decision 8a): from PP tier fromTier, card PP is noise (a
   # champion card paid 22.5 PP against about 4,700 a turn), so a card that pays PP pays in what its
@@ -373,7 +373,7 @@ cards:
     effects: []
     choices: []
     defaultChoice: null
-  # A rival's Professional or Elite league in trouble, collapsed or back at its old tier (GDD v1.50),
+  # A rival's Minor Pro or Professional league in trouble, collapsed or back at its old tier (GDD v1.50),
   # told at the year's end inside the same yearly limit; a collapse comes before all other news.
   - id: rival-league-collapsed
     kind: moment
@@ -1652,6 +1652,76 @@ cards:
     anchorOnly: false
     scope: campaign
     cooldownQuarters: 20
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  # Elite places (GDD v1.56, src/sim/elite-cards.ts): the year's places won, warned of and lost.
+  - id: elite-won
+    kind: moment
+    weight: big
+    tone: positive
+    priority: 200
+    trigger: elite
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  - id: elite-notice
+    kind: moment
+    weight: big
+    tone: pressure
+    priority: 200
+    trigger: elite
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  - id: elite-notice-abroad
+    kind: moment
+    weight: minor
+    tone: pressure
+    priority: 200
+    trigger: elite
+    noSlot: true
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  - id: elite-lost
+    kind: moment
+    weight: big
+    tone: pressure
+    priority: 200
+    trigger: elite
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
     health: []
     effects: []
     choices: []

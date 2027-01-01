@@ -20,7 +20,7 @@ import {
 // hardcore fans meet the player's own thresholds and market size ceilings. Money, in the sim's cash
 // unit, at one scale whatever the tier (a tier is standing, not money: a league that drops a tier
 // has not lost its fans' spending twice):
-//   income  what its fans there would pay an Elite league by the player's revenue formula, at the
+//   income  what its fans there would pay a Professional league by the player's revenue formula, at the
 //           first PP tier's media rate: rivals have no PP tier
 //   target  income × (1 − margin)
 //   cost    moves toward the target: up within about riseQuarters, down over fallQuarters (wages
@@ -38,7 +38,7 @@ import {
 
 /** What a rival's fans in a country would pay a full-size league there, per quarter. */
 export function rivalLeagueIncome(world: World, countryIndex: number, fans: SportFans): number {
-  return revenuePerQuarter(world, countryIndex, "elite", fans, 1).total;
+  return revenuePerQuarter(world, countryIndex, "professional", fans, 1).total;
 }
 
 /** The highest tier `hardcore` fans qualify for in a country, or null below the first. */
@@ -289,6 +289,9 @@ export interface RivalLeagueSnapshot {
   sportId: string;
   tier: LeagueTierId;
   health: HealthLevel;
+  /** Whether it holds an Elite place in its sport, and is on a year's notice (GDD v1.56). */
+  elite: boolean;
+  notice: boolean;
   /** Its income now against its best quarter's: -0.42 is 42% down; 0 at its peak. */
   incomeChange: number;
   peakYear: number;
@@ -298,9 +301,10 @@ export interface RivalLeagueSnapshot {
 
 /** Each country's rival leagues, in the countries' order. */
 export function rivalLeagueSnapshots(
-  state: Pick<GameState, "rivalLeagues" | "countries">,
+  state: Pick<GameState, "rivalLeagues" | "countries" | "elite">,
   world: World,
 ): RivalLeagueSnapshot[][] {
+  const places = new Map(state.elite.places.map((p) => [`${p.countryId}/${p.sportId}`, p]));
   // A quarter's number is its end, so its year is that of the quarter before.
   const year = (quarter: number) => yearOfQuarter(Math.max(0, quarter - 1), world.config);
   const byCountry = new Map<string, RivalLeague[]>();
@@ -317,6 +321,8 @@ export function rivalLeagueSnapshots(
         sportId: league.sportId,
         tier: league.tier,
         health: league.health,
+        elite: places.has(`${league.countryId}/${league.sportId}`),
+        notice: places.get(`${league.countryId}/${league.sportId}`)?.notice ?? false,
         incomeChange: league.peakIncome > 0 ? Math.min(0, income / league.peakIncome - 1) : 0,
         peakYear: year(league.peakQuarter),
         rebuilding: league.fell && { tier: league.fell.tier, year: year(league.fell.quarter) },

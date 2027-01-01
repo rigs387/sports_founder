@@ -54,7 +54,7 @@ describe("legacy goals", () => {
     expect(progress.map((goal) => goal.goalId)).toEqual([...LEGACY_GOALS]);
     expect(progress.every((goal) => goal.need > 0 && goal.have < goal.need)).toBe(true);
     expect(of(base, "everyMarket")).toEqual({ goalId: "everyMarket", have: 1, need: 213 });
-    expect(of(base, "eliteLeagues").need).toBe(rules.eliteLeagues);
+    expect(of(base, "professionalLeagues").need).toBe(rules.professionalLeagues);
     expect(base.legacy.done).toEqual([]);
     expect(updateLegacy(base, world)).toBe(base);
     expect(snapshot(base, world).legacy.goals.every((goal) => goal.done === null)).toBe(true);
@@ -77,32 +77,43 @@ describe("legacy goals", () => {
   });
 
   it("are met for good with a landmark and a headline, whatever happens after", () => {
-    const elite: GameState = {
+    const professional: GameState = {
       ...base,
       countries: base.countries.map((country, index) =>
-        index < rules.eliteLeagues
-          ? { ...country, league: { ...newLeague(world, index, 0, 0, []), tier: "elite" as const } }
+        index < rules.professionalLeagues
+          ? {
+              ...country,
+              league: { ...newLeague(world, index, 0, 0, []), tier: "professional" as const },
+            }
           : country,
       ),
     };
-    const met = updateLegacy(elite, world);
-    expect(met.legacy.done.map((entry) => entry.goalId)).toEqual(["eliteLeagues"]);
-    expect(met.landmarks.at(-1)).toMatchObject({ kind: "legacyGoal", goalId: "eliteLeagues" });
+    const met = updateLegacy(professional, world);
+    expect(met.legacy.done.map((entry) => entry.goalId)).toEqual(["professionalLeagues"]);
+    expect(met.landmarks.at(-1)).toMatchObject({
+      kind: "legacyGoal",
+      goalId: "professionalLeagues",
+    });
     expect(checkInvariants(met, world)).toEqual([]);
     // Met once: not recorded again.
     expect(updateLegacy(met, world)).toBe(met);
     // The leagues fold; the goal stays met and reads as met.
     const gone: GameState = { ...met, countries: base.countries };
-    expect(of(gone, "eliteLeagues").have).toBeLessThan(rules.eliteLeagues);
-    const listed = snapshot(gone, world).legacy.goals.find((g) => g.goalId === "eliteLeagues");
-    expect(listed).toMatchObject({ have: rules.eliteLeagues, need: rules.eliteLeagues });
+    expect(of(gone, "professionalLeagues").have).toBeLessThan(rules.professionalLeagues);
+    const listed = snapshot(gone, world).legacy.goals.find(
+      (g) => g.goalId === "professionalLeagues",
+    );
+    expect(listed).toMatchObject({
+      have: rules.professionalLeagues,
+      need: rules.professionalLeagues,
+    });
     expect(listed?.done?.turn).toBe(met.turn);
     // The card is a headline that takes no slot.
     const told = snapshot(offerEvents(met, world, 1), world).events.find(
       (event) => event.templateId === "legacy-goal",
     );
     expect(told?.weight).toBe("headline");
-    expect(told?.facts.legacy).toEqual({ goalId: "eliteLeagues" });
+    expect(told?.facts.legacy).toEqual({ goalId: "professionalLeagues" });
   });
 
   it("read the championship's record: hosts by continent and the anchor's title", () => {

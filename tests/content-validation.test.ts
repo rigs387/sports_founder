@@ -302,8 +302,15 @@ describe("content validation", () => {
     );
 
     const dir2 = copyOfContent();
-    editYaml(dir2, "config.yaml", ["leagues", "tiers", "elite", "runningCost"], setValue(0.01));
-    expect(loadError(dir2).message).toContain("config.yaml at leagues.tiers.elite.runningCost");
+    editYaml(
+      dir2,
+      "config.yaml",
+      ["leagues", "tiers", "professional", "runningCost"],
+      setValue(0.01),
+    );
+    expect(loadError(dir2).message).toContain(
+      "config.yaml at leagues.tiers.professional.runningCost",
+    );
 
     const dir3 = copyOfContent();
     editYaml(
@@ -401,9 +408,9 @@ describe("content validation", () => {
       ],
       [["rivalAI", "nearTop", "startRatio"], 1, "config.yaml at rivalAI.nearTop.startRatio"],
       [
-        ["leagues", "tiers", "elite", "promotion", "minHardcore"],
+        ["leagues", "tiers", "professional", "promotion", "minHardcore"],
         10,
-        "config.yaml at leagues.tiers.elite.promotion.minHardcore: must not be lower than the professional tier's",
+        "config.yaml at leagues.tiers.professional.promotion.minHardcore: must not be lower than the minor-pro tier's",
       ],
     ];
     for (const [path, value, expected] of cases) {
@@ -539,7 +546,7 @@ describe("flagship content validation", () => {
 
   it("club counts may not shrink as the league climbs", () => {
     const dir = copyOfContent();
-    editYaml(dir, "config.yaml", ["flagship", "clubs", "elite"], setValue(6));
+    editYaml(dir, "config.yaml", ["flagship", "clubs", "professional"], setValue(6));
     expect(loadError(dir).message).toContain("flagship.clubs: club counts must not shrink");
   });
 

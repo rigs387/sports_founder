@@ -160,6 +160,13 @@ export const MILESTONE_CARDS = [
   "flagship-brink",
 ] as const;
 export type MilestoneCard = (typeof MILESTONE_CARDS)[number];
+/** Elite places won, warned of and lost (GDD v1.56), picked by id: `elite-cards.ts`. */
+export const ELITE_CARDS = [
+  "elite-won",
+  "elite-notice",
+  "elite-notice-abroad",
+  "elite-lost",
+] as const;
 /** The flagship star facts a card can tell (GDD v1.16). */
 export const STAR_CARDS = [
   "breakout",
@@ -291,6 +298,8 @@ const template = z
       "lifeStory",
       /** A young league went without the fund's support (GDD v1.53), told from the landmark. */
       "supportCut",
+      /** An Elite place won, warned of or lost (GDD v1.56), told from the landmark. */
+      "elite",
       /** The next World Championship was called off (GDD v1.53), told from the landmark. */
       "championshipCalledOff",
       /** Opening day, the title race and a bet on it (GDD v1.54), told from the table. */
@@ -389,6 +398,15 @@ const template = z
         issue("Milestone cards are headlines with no effects");
       if (card.scope !== "campaign" || card.anchorOnly || card.health.length)
         issue("Milestone cards have campaign scope and no anchor or health filter");
+    }
+    if (card.trigger === "elite") {
+      if (!(ELITE_CARDS as readonly string[]).includes(card.id))
+        issue(`Elite cards are picked by id: one of ${ELITE_CARDS.join(", ")}`);
+      const weight = card.id === "elite-notice-abroad" ? "minor" : "big";
+      if (card.kind !== "moment" || card.weight !== weight || card.effects.length)
+        issue("Elite cards are big moments with no effects, a notice abroad a minor one");
+      if (card.scope !== "campaign" || card.anchorOnly || card.cooldownQuarters !== null)
+        issue("Elite cards follow recorded facts: campaign scope, any country, no cooldown");
     }
     raceIssues(card).forEach(issue);
     reversalIssues(card).forEach(issue);

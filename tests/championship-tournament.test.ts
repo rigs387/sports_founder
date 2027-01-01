@@ -26,11 +26,11 @@ import { setupFor, withConfig, world } from "./helpers";
 // The World Championship's tournament, effects and cards (GDD v1.37, tech plan 2.23 step 6).
 
 const rules = world.config.worldChampionship;
-const TIERS: LeagueTierId[] = ["elite", "professional", "semi-pro", "semi-pro"];
+const TIERS: LeagueTierId[] = ["professional", "minor-pro", "semi-pro", "semi-pro"];
 
 /**
  * A campaign in its first offseason with a founded championship due after the coming season:
- * sixteen countries besides the seat have leagues (four Elite, four Professional, eight
+ * sixteen countries besides the seat have leagues (four Professional, four Minor Pro, eight
  * Semi-Pro) and casual fans, and `host` picks which seed hosts.
  */
 function dueTournament(host: (teams: string[]) => string): { state: GameState; field: string[] } {

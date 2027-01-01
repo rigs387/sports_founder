@@ -91,7 +91,8 @@ export const founderOfferSchema = z.strictObject({
 export const LEGACY_GOAL_IDS = [
   "everyContinent",
   "heartlands",
-  "eliteLeagues",
+  "professionalLeagues",
+  "eliteContinents",
   "everyMarket",
   "century",
   "hostEveryContinent",
@@ -320,6 +321,14 @@ export const eventRecordSchema = z.strictObject({
         kind: z.enum(LIFE_STORY_KINDS),
         chapter: z.enum(["decision", "return", "end"]),
         choice: z.enum(["kept", "passed"]).nullable(),
+      })
+      .optional(),
+    /** An Elite place won, warned of or lost (GDD v1.56): its rank and who left for where. */
+    elite: z
+      .strictObject({
+        rank: z.int().min(1).nullable(),
+        seat: z.boolean(),
+        player: z.strictObject({ name: z.string().min(1), toId: z.string().min(1) }).nullable(),
       })
       .optional(),
     /** The season's table on a race card (GDD v1.54). */

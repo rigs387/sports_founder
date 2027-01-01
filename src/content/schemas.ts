@@ -275,14 +275,14 @@ const byTradition = <T extends z.ZodType>(value: T) =>
 /**
  * The closed vocabulary of the sport's firsts the Almanac's history tells (GDD v1.35; the Hall's
  * Moments wing before), each read from the first landmark of its kind: the founding club's first
- * title, the sport's first star, its first Professional and Elite leagues, the first record
+ * title, the sport's first star, its first Minor Pro and Professional leagues, the first record
  * crowd, first taking #1 and the win.
  */
 export const HALL_FIRSTS = [
   "foundingTitle",
   "firstStar",
+  "firstMinorPro",
   "firstProfessional",
-  "firstElite",
   "firstRecordCrowd",
   "firstRankOne",
   "won",
@@ -612,7 +612,7 @@ const clampSchema = z
 // ---- Leagues (GDD League tiers, League Health Ladder) ---------------------------------------
 
 /** League professionalization tiers, lowest first. Fixed by design; numbers live in config. */
-export const leagueTierSchema = z.enum(["amateur", "semi-pro", "professional", "elite"]);
+export const leagueTierSchema = z.enum(["amateur", "semi-pro", "minor-pro", "professional"]);
 export const LEAGUE_TIERS = leagueTierSchema.options;
 export type LeagueTierId = z.infer<typeof leagueTierSchema>;
 
@@ -734,7 +734,7 @@ const riskRange = z
   .strictObject({ low: z.number().min(0).max(1), high: z.number().min(0).max(1) })
   .refine((range) => range.high > range.low, { message: "high must be above low" });
 const byLeagueTier = <T extends z.ZodType>(value: T) =>
-  z.strictObject({ amateur: value, "semi-pro": value, professional: value, elite: value });
+  z.strictObject({ amateur: value, "semi-pro": value, "minor-pro": value, professional: value });
 /** A rule a partner wants: one step of `axis` toward `toward`. Checked against the genome at load. */
 const ruleWishSchema = z.strictObject({ axis: z.string().min(1), toward: z.string().min(1) });
 
@@ -1137,8 +1137,8 @@ export const configFileSchema = z.strictObject({
     tiers: z.strictObject({
       amateur: leagueTierConfigSchema,
       "semi-pro": leagueTierConfigSchema,
+      "minor-pro": leagueTierConfigSchema,
       professional: leagueTierConfigSchema,
-      elite: leagueTierConfigSchema,
     }),
     formation: z.strictObject({
       minHardcore: z.int().min(1),
@@ -1211,8 +1211,8 @@ export const configFileSchema = z.strictObject({
       recordMargin: z.number().min(0),
       promotionLevel: z.strictObject({
         "semi-pro": z.int().min(1).max(5),
+        "minor-pro": z.int().min(1).max(5),
         professional: z.int().min(1).max(5),
-        elite: z.int().min(1).max(5),
       }),
       modernize: z.strictObject({
         fromLevel: z.int().min(2).max(5),
@@ -1332,7 +1332,7 @@ export const configFileSchema = z.strictObject({
     }),
     championships: z.strictObject({
       field: z.int().min(2),
-      sizePower: z.number().min(0),
+      oddsPower: z.number().positive(),
       hostBoost: z.number().positive(),
       underdogRank: z.int().min(1),
     }),
@@ -1462,6 +1462,27 @@ export const configFileSchema = z.strictObject({
     }),
     linesPerMood: z.int().min(1),
     jobs: z.array(id).min(1),
+  }),
+  /** Elite places (GDD v1.56, src/sim/elite.ts): see content/config.yaml. */
+  elite: z.strictObject({
+    populationCap: z.int().positive(),
+    places: z.int().min(1),
+    minShare: unitInterval,
+    building: z.strictObject({
+      venue: z.number().min(0),
+      youth: z.number().min(0),
+      stars: z.number().min(0),
+      traditions: z.number().min(0),
+    }),
+    starsForFull: z.int().min(1),
+    broadcast: z.number().min(1),
+    mediaReach: z.number().min(1),
+    talent: z.strictObject({
+      held: z.number().min(1),
+      without: unitInterval,
+      extraPlaces: z.int().min(0),
+    }),
+    loss: z.strictObject({ hardcoreShare: unitInterval }),
   }),
   /** Rival leagues (GDD v1.50, src/sim/rival-leagues.ts): see content/config.yaml. */
   rivalLeagues: z.strictObject({
@@ -1737,13 +1758,13 @@ export const configFileSchema = z.strictObject({
      * The Builders wing (GDD v1.40): league directors on points from their finished terms. A term
      * counts once it lasted minQuarters, ended neither replaced nor resigned, and left the league
      * standing and not Near-Collapse; its director is eligible waitYears after it ended. Points:
-     * each promotion, reaching Elite, and each doubling of the hardcore fans over the term (at
+     * each promotion, reaching Professional, and each doubling of the hardcore fans over the term (at
      * most maxDoublings). The best at or above the bar go in, perClass a class, plaque only.
      */
     builders: z.strictObject({
       points: z.strictObject({
         promotion: z.number().min(0),
-        reachedElite: z.number().min(0),
+        reachedProfessional: z.number().min(0),
         hardcoreDoubling: z.number().min(0),
       }),
       maxDoublings: z.number().positive(),
@@ -1844,8 +1865,8 @@ export const configFileSchema = z.strictObject({
       skillLift: z.number().min(0),
     })
     .refine((y) => y.maxLevel.amateur <= y.maxLevel["semi-pro"], "caps must rise with the tier")
-    .refine((y) => y.maxLevel["semi-pro"] <= y.maxLevel.professional, "caps must rise")
-    .refine((y) => y.maxLevel.professional <= y.maxLevel.elite, "caps must rise"),
+    .refine((y) => y.maxLevel["semi-pro"] <= y.maxLevel["minor-pro"], "caps must rise")
+    .refine((y) => y.maxLevel["minor-pro"] <= y.maxLevel.professional, "caps must rise"),
   /**
    * National teams (GDD v1.37): a country with a league at minTier or above fields one. Strength
    * is tierBase for its league, plus hardcore.weight × the player's hardcore share of the
@@ -1854,8 +1875,7 @@ export const configFileSchema = z.strictObject({
    */
   nationalTeams: z.strictObject({
     minTier: leagueTierSchema,
-    tierBase: byLeagueTier(z.number().min(0)),
-    hardcore: z.strictObject({ weight: z.number().min(0), fullShare: z.number().positive() }),
+    oddsPower: z.number().positive(),
     players: z.int().min(1),
     skillWeight: z.number().min(0),
   }),
@@ -1908,12 +1928,13 @@ export const configFileSchema = z.strictObject({
     flopCasualLoss: unitInterval,
   }),
   /**
-   * Legacy goals (GDD v1.38): eliteLeagues leagues at Elite; centuryYears recorded years as the
+   * Legacy goals (GDD v1.38): professionalLeagues leagues at Professional; centuryYears recorded years as the
    * world's #1; and leading heartlands.sportId in the heartlands.countries markets where it
    * started with the most hardcore fans.
    */
   legacyGoals: z.strictObject({
-    eliteLeagues: z.int().min(1),
+    professionalLeagues: z.int().min(1),
+    eliteContinents: z.int().min(1),
     centuryYears: z.int().min(1),
     heartlands: z.strictObject({ sportId: z.string().min(1), countries: z.int().min(1) }),
   }),
@@ -1933,8 +1954,8 @@ export const configFileSchema = z.strictObject({
     clubs: z.strictObject({
       amateur: z.int().min(2),
       "semi-pro": z.int().min(2),
+      "minor-pro": z.int().min(2),
       professional: z.int().min(2),
-      elite: z.int().min(2),
     }),
     /** American format: the playoff field for the most clubs at or above each size. */
     playoffs: z.array(z.strictObject({ minClubs: z.int().min(2), clubs: z.int().min(2) })).min(1),
@@ -2038,16 +2059,16 @@ export const configFileSchema = z.strictObject({
       places: z.strictObject({
         amateur: z.int().min(0),
         "semi-pro": z.int().min(0),
+        "minor-pro": z.int().min(0),
         professional: z.int().min(0),
-        elite: z.int().min(0),
       }),
       strengthPerSkill: z.number().min(0),
       moveChance: unitInterval,
       breakoutPP: z.strictObject({
         amateur: z.number().min(0),
         "semi-pro": z.number().min(0),
+        "minor-pro": z.number().min(0),
         professional: z.number().min(0),
-        elite: z.number().min(0),
       }),
       keepCashQuarters: z.number().min(0),
       mentorMaxAge: z.int().min(0),
@@ -2132,8 +2153,8 @@ export const configFileSchema = z.strictObject({
         championPP: z.strictObject({
           amateur: z.number().min(0),
           "semi-pro": z.number().min(0),
+          "minor-pro": z.number().min(0),
           professional: z.number().min(0),
-          elite: z.number().min(0),
         }),
         ratingStep: z.number().positive(),
         dynastyTitles: z.int().min(2),
@@ -2152,8 +2173,8 @@ export const configFileSchema = z.strictObject({
       ceiling: z.strictObject({
         amateur: z.number().min(0),
         "semi-pro": z.number().min(0),
+        "minor-pro": z.number().min(0),
         professional: z.number().min(0),
-        elite: z.number().min(0),
       }),
       interest: seasonInterestMap(unitInterval),
       health: z.strictObject({
@@ -2264,11 +2285,11 @@ export const configFileSchema = z.strictObject({
       tieShare: z.number().min(0),
       minShare: unitInterval,
     }),
-    /** The Elite seat's income mix at the top PP tier, [low, high] shares (GDD v1.34). */
+    /** The Professional seat's income mix at the top PP tier, [low, high] shares (GDD v1.34). */
     money: z.strictObject({
-      eliteGate: z.tuple([unitInterval, unitInterval]),
-      eliteMedia: z.tuple([unitInterval, unitInterval]),
-      eliteCommercial: z.tuple([unitInterval, unitInterval]),
+      professionalGate: z.tuple([unitInterval, unitInterval]),
+      professionalMedia: z.tuple([unitInterval, unitInterval]),
+      professionalCommercial: z.tuple([unitInterval, unitInterval]),
     }),
   }),
 });

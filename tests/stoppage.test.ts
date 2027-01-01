@@ -23,7 +23,7 @@ import { countryIndex, setupFor, world } from "./helpers";
 const brazil = countryIndex(world, "brazil");
 const rules = world.config.flagship.agreement;
 
-/** Brazil's campaign at its first offseason, the seat's league Professional. */
+/** Brazil's campaign at its first offseason, the seat's league Minor Pro. */
 function firstOffseason(): GameState {
   let state = createCampaign(world, setupFor(5, "brazil"));
   while (!state.flagship.offseason) state = endTurn(state, world);
@@ -33,11 +33,11 @@ function firstOffseason(): GameState {
   const fans = country.fans.map((sport, s) =>
     s === PLAYER_INDEX ? { ...sport, casual: 5_000_000, hardcore: 500_000 } : sport,
   );
-  // A cushion: Professional costs on early income would fold the league either way.
+  // A cushion: Minor Pro costs on early income would fold the league either way.
   countries[brazil] = {
     ...country,
     fans,
-    league: { ...country.league, tier: "professional", cash: 1_000_000 },
+    league: { ...country.league, tier: "minor-pro", cash: 1_000_000 },
   };
   return { ...state, countries };
 }

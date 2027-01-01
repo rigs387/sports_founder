@@ -77,16 +77,16 @@ describe("the Builders wing", () => {
     expect(past?.healthOnLeaving).toBe(state.countries[index]?.league?.health);
   });
 
-  it("scores promotions, Elite and hardcore doublings; short, fired or wrecked earn nothing; a resignation earns", () => {
+  it("scores promotions, Professional and hardcore doublings; short, fired or wrecked earn nothing; a resignation earns", () => {
     const facts = builderFacts(term(), world);
     expect(facts && builderPoints(facts, world)).toBe(
       config.points.promotion + 2 * config.points.hardcoreDoubling,
     );
-    const elite = builderFacts(
-      term({ tierOnArrival: "professional", tierOnLeaving: "elite" }),
+    const professional = builderFacts(
+      term({ tierOnArrival: "minor-pro", tierOnLeaving: "professional" }),
       world,
     );
-    expect(elite?.reachedElite).toBe(true);
+    expect(professional?.reachedProfessional).toBe(true);
     expect(builderFacts(term({ reason: "resigned" }), world)).toEqual(facts);
     for (const bad of [
       term({ toQuarter: config.minQuarters - 1 }),

@@ -13,6 +13,7 @@ import { FocusControls } from "./components/FocusControls";
 import { LeagueControls } from "./components/LeagueControls";
 import { SaveLoadControls } from "./components/SaveLoadControls";
 import { toAnswer } from "./decisions/decisions";
+import { EliteStatus } from "./elite/EliteStatus";
 import { FanBubble, FanOnCard, useFanBubble } from "./fans/FanVoice";
 import { FlagshipScreen } from "./flagship/FlagshipScreen";
 import { BackedStars } from "./flagship/StarsPanel";
@@ -713,6 +714,10 @@ export function App() {
                     )}
                   </p>
                 )}
+                <EliteStatus
+                  elite={hovered.elite}
+                  flagship={hovered.countryId === snapshot?.flagship.countryId}
+                />
                 {snapshot && hovered.countryId === snapshot.flagship.countryId && (
                   <BackedStars stars={snapshot.flagship.stars} />
                 )}

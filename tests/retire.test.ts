@@ -93,7 +93,7 @@ describe("the retrospective", () => {
         landmarks.rankOneLost(2, 10, "soccer"),
         landmarks.seatMoved(2, 10, ANCHOR, "germany", "moved"),
         landmarks.seatMoved(2, 11, "germany", ANCHOR, "returned"),
-        landmarks.legacyGoal(2, 11, ANCHOR, "eliteLeagues"),
+        landmarks.legacyGoal(2, 11, ANCHOR, "professionalLeagues"),
       ],
     };
     expect(timeline(state, world).map((entry) => entry.kind)).toEqual([

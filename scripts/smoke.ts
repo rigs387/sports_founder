@@ -118,6 +118,7 @@ const MID_GAME_TURN = 40;
   );
   writeFileSync(join(outDir, "grouped.sfsave"), serializeSave(stageGrouped(chosen, world)));
   writeFileSync(join(outDir, "budget.sfsave"), serializeSave(stageBudget(chosen, world)));
+  writeFileSync(join(outDir, "elite.sfsave"), serializeSave(stageElite(chosen, world)));
   writeFileSync(join(outDir, "stories.sfsave"), serializeSave(stageStories(chosen, world)));
   writeFileSync(
     join(outDir, "rival-leagues.sfsave"),
@@ -216,6 +217,44 @@ function stageBudget(late: GameState, world: World): GameState {
           : country,
     ),
     budget: { ...state.budget, unpaid: [{ countryId: "egypt", quarters: 2 }] },
+  };
+}
+
+/**
+ * A flagship on notice with a turn to go before the places are settled (GDD v1.56): its league has
+ * lost most of its lifelong fans, so the next turn takes its place and its best player.
+ */
+function stageElite(late: GameState, world: World): GameState {
+  let state = late;
+  while (state.quarter % 4 !== 3) state = endTurn(state, world);
+  const seat = state.flagship.countryId;
+  const others = state.elite.places.filter((p) => p.sportId === "player" && p.countryId !== seat);
+  return {
+    ...state,
+    countries: state.countries.map((country) =>
+      country.countryId === seat && country.league
+        ? {
+            ...country,
+            league: {
+              ...country.league,
+              tier: "professional" as const,
+              health: "healthy" as const,
+            },
+            fans: country.fans.map((fans, sport) =>
+              sport === PLAYER_INDEX
+                ? { ...fans, hardcore: Math.round(fans.hardcore * 0.4) }
+                : fans,
+            ),
+          }
+        : country,
+    ),
+    elite: {
+      places: [
+        ...state.elite.places.filter((p) => p.sportId !== "player"),
+        ...others.slice(0, world.config.elite.places - 1),
+        { sportId: "player", countryId: seat, sinceYear: 2060, notice: true },
+      ],
+    },
   };
 }
 
@@ -374,7 +413,7 @@ function speakingMark(state: GameState, world: World): string | undefined {
 }
 
 /**
- * Rival leagues (GDD v1.50): at the end of a year, the biggest Elite soccer league is close to
+ * Rival leagues (GDD v1.50): at the end of a year, the biggest Professional soccer league is close to
  * collapse, the second collapses this turn (the year's first rival news) and the third struggles.
  */
 function stageRivalLeagues(state: GameState, world: World): GameState {
@@ -385,7 +424,7 @@ function stageRivalLeagues(state: GameState, world: World): GameState {
       .find((c) => c.countryId === countryId)
       ?.fans.find((f) => f.sportId === "soccer")?.hardcore ?? 0;
   const biggest = staged.rivalLeagues
-    .filter((l) => l.sportId === "soccer" && l.tier === "elite" && l.fell === null)
+    .filter((l) => l.sportId === "soccer" && l.tier === "professional" && l.fell === null)
     .sort((a, b) => hardcore(b.countryId) - hardcore(a.countryId));
   const trouble = [
     { health: "near-collapse", quarters: 2.5 },
@@ -451,7 +490,7 @@ function stageRivalStars(state: GameState, world: World): GameState {
 }
 
 /**
- * Rival traditions (GDD v1.50 topic 4): at a year's end one goes down with its Elite league, and
+ * Rival traditions (GDD v1.50 topic 4): at a year's end one goes down with its Professional league, and
  * another has lost the fans who kept it.
  */
 function stageRivalTraditions(state: GameState, world: World): GameState {
@@ -459,13 +498,14 @@ function stageRivalTraditions(state: GameState, world: World): GameState {
   for (let turn = 0; turn < 40; turn += 1) {
     if (staged.quarter % 4 === 3) {
       const living = staged.rivalTraditions.list.filter((t) => t.lost === null);
-      const elite = (t: (typeof living)[number]) =>
+      const professional = (t: (typeof living)[number]) =>
         staged.rivalLeagues.find(
-          (l) => l.countryId === t.countryId && l.sportId === t.sportId && l.tier === "elite",
+          (l) =>
+            l.countryId === t.countryId && l.sportId === t.sportId && l.tier === "professional",
         );
-      const doomed = living.find((t) => elite(t));
+      const doomed = living.find((t) => professional(t));
       const fading = living.find((t) => t.countryId !== doomed?.countryId && t.moment !== "start");
-      const league = doomed && elite(doomed);
+      const league = doomed && professional(doomed);
       if (league && fading) {
         const told = endTurn(
           {

@@ -12,7 +12,7 @@ import { youthUpkeep } from "./youth";
 // size, cut by growth nodes) and upkeep on venue levels above 1. At the seat the running cost is
 // split into operations and the payroll baseline, and each star playing there adds a wage that
 // rises with their seasons as a star and their backed influence. Never from skill.
-// From Professional up (GDD v1.39) the players are paid a share of the league's income instead
+// From Minor Pro up (GDD v1.39) the players are paid a share of the league's income instead
 // of the baseline: the flagship's agreement at the seat (its share and minimum wage), the fixed
 // share everywhere else.
 // A league director (GDD v1.40, never at the seat) is paid a salary and their trait scales the
@@ -20,9 +20,9 @@ import { youthUpkeep } from "./youth";
 // Every league pays the federation dues (GDD v1.44): `federation.duesShare` of its income.
 
 export interface LeagueCosts {
-  /** The running cost less the payroll baseline (all of it away from the seat below Professional). */
+  /** The running cost less the payroll baseline (all of it away from the seat below Minor Pro). */
   operations: number;
-  /** The players: the baseline at the seat, or the players' share of income from Professional up. */
+  /** The players: the baseline at the seat, or the players' share of income from Minor Pro up. */
   payroll: number;
   /** Star wages at the seat. */
   wages: number;
@@ -153,7 +153,7 @@ export function leagueCosts(
       total: operations + upkeep + youth + dues,
     };
   // The growth tree's salary cap or star pay scales star wages, and the payroll baseline below
-  // Professional (GDD v1.35); from Professional up the agreement's share is what is paid
+  // Minor Pro (GDD v1.35); from Minor Pro up the agreement's share is what is paid
   // (GDD v1.39). The agreement's own cap limits each star's wage.
   const wage = shapeFactors(world, state).wageFactor;
   const payroll = share === null ? players * wage : players;

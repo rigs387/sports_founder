@@ -62,7 +62,7 @@ describe("stars", () => {
 
   it("makes no star when no place is open", () => {
     const content = withConfig(world, (config) => {
-      config.flagship.stars.places = { amateur: 0, "semi-pro": 0, professional: 0, elite: 0 };
+      config.flagship.stars.places = { amateur: 0, "semi-pro": 0, "minor-pro": 0, professional: 0 };
     });
     const state = playSeasons(start(content), 4, content);
     expect(state.flagship.players.every((p) => p.starSince === null)).toBe(true);

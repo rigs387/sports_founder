@@ -18,7 +18,7 @@ import { championshipBill } from "./world-championship";
 
 // The federation fund's budget (GDD v1.53, tech plan 2.45). Each quarter, after the leagues pay
 // their dues, `stepBudget` spends in this order:
-//   1. support for young leagues abroad, in the player's order, until each turns Professional or
+//   1. support for young leagues abroad, in the player's order, until each turns Minor Pro or
 //      reaches its country's ceiling;
 //   2. the world program (from `program.fromTier`), a share of income that keeps hardcore fans;
 //   3. money set aside for the next World Championship, then for new leagues;
@@ -57,8 +57,8 @@ export function carried(state: Pick<GameState, "countries" | "anchorCountryId">,
     const country = state.countries[index];
     if (!country?.league || country.countryId === state.anchorCountryId) return false;
     const until = Math.min(
-      leagueTierIndex("professional"),
-      leagueTierIndex(world.derived[index]?.maxTier ?? "elite"),
+      leagueTierIndex("minor-pro"),
+      leagueTierIndex(world.derived[index]?.maxTier ?? "professional"),
     );
     return leagueTierIndex(country.league.tier) < until;
   };

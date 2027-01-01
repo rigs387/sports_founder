@@ -4,6 +4,7 @@ import type { EventRecord, EventSnapshot, ReversalTerms } from "../../../sim";
 import { useAwardWords } from "../awards/words";
 import { cursedSeasons, useTraditionWords } from "../culture/traditions";
 import { useDealPartnerName } from "../deals/partners";
+import { useOrdinal } from "../elite/EliteStatus";
 import { Effects } from "../growth/GrowthScreen";
 import { PLAIN_TERMS, useTermVars } from "../identity/terms";
 import { mapSettings } from "../map/model";
@@ -250,6 +251,7 @@ export function useEventText() {
   const starWords = useRivalStarWords();
   const rivalTraditionWords = useRivalTraditionWords();
   const awards = useAwardWords(snapshot);
+  const ordinal = useOrdinal();
   const dealPartnerName = useDealPartnerName(names, snapshot?.identity.sportName ?? "");
   if (!snapshot) return null;
   const country = (id: string) => names?.countries[id] ?? id;
@@ -649,6 +651,33 @@ export function useEventText() {
     country: country(offer.countryId),
     rival: names?.sports[offer.sportId ?? ""] ?? "",
   });
+  /** An Elite place won, warned of or lost (GDD v1.56). */
+  const eliteVars = (event: EventRecord) => {
+    const told = event.facts.elite;
+    if (!told) return {};
+    const { places } = snapshot.elite;
+    const gone = told.player;
+    // Noticed while still high up: too far behind the strongest league, not pushed out by others.
+    const weak = event.templateId.startsWith("elite-notice") && (told.rank ?? places + 1) <= places;
+    const context = weak
+      ? "weak"
+      : event.templateId.startsWith("elite-notice")
+        ? undefined
+        : told.seat
+          ? gone
+            ? "seatLeft"
+            : "seat"
+          : gone
+            ? "left"
+            : undefined;
+    return {
+      places,
+      rank: told.rank === null ? "" : ordinal(told.rank),
+      player: gone?.name ?? "",
+      to: gone ? country(gone.toId) : "",
+      context,
+    };
+  };
   const founderVars = (event: EventRecord) => {
     const told = event.facts.founder;
     if (!told) return {};
@@ -689,6 +718,9 @@ export function useEventText() {
       ...reversalVars(event),
       ...raceVars(event),
       ...founderVars(event),
+      ...eliteVars(event),
+      // A title only says whether it is the flagship's.
+      ...(event.facts.elite?.seat && { context: "seat" }),
     };
     if (event.facts.reversal?.chapter === "late") return t("events.reversal.lateTitle", vars);
     // A championship's headline tells its final, in the words for that kind of final.
@@ -739,6 +771,7 @@ export function useEventText() {
     ...reversalVars(event),
     ...raceVars(event),
     ...founderVars(event),
+    ...eliteVars(event),
   });
   const body = (event: EventRecord) => {
     const told = lifeStory(event);

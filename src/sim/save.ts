@@ -39,7 +39,7 @@ import { MAX_SEED } from "./rng";
 import { type GameState, LEAGUE_ORDERS, MIN_WAGES, PROGRAM_LEVELS, type World } from "./types";
 
 /** Bump when the save shape changes, and add a migration from the previous version. */
-export const SAVE_FORMAT_VERSION = 39;
+export const SAVE_FORMAT_VERSION = 40;
 
 export class SaveError extends Error {
   override name = "SaveError";
@@ -448,6 +448,21 @@ const landmarkSchema = z.discriminatedUnion("kind", [
     countryId: z.string().min(1),
   }),
   z.strictObject({
+    kind: z.enum(["eliteWon", "eliteNotice"]),
+    turn: z.int().min(1),
+    quarter: count,
+    countryId: z.string().min(1),
+    rank: z.int().min(1).nullable(),
+  }),
+  z.strictObject({
+    kind: z.literal("eliteLost"),
+    turn: z.int().min(1),
+    quarter: count,
+    countryId: z.string().min(1),
+    rank: z.int().min(1).nullable(),
+    player: z.strictObject({ name: z.string().min(1), toId: z.string().min(1) }).nullable(),
+  }),
+  z.strictObject({
     kind: z.literal("supportCut"),
     turn: z.int().min(1),
     quarter: count,
@@ -738,6 +753,7 @@ const flagshipSchema = z.strictObject({
       starSince: z.int().min(1).nullable(),
       finalSeason: z.boolean(),
       retiredSeason: z.int().min(1).nullable(),
+      leftFor: z.string().min(1).nullable(),
       backing: z
         .strictObject({
           season: z.int().min(1),
@@ -1052,7 +1068,7 @@ const gameStateSchema = z.strictObject({
             tierOnArrival: leagueTierSchema,
             tierOnLeaving: leagueTierSchema,
             promotions: count,
-            reachedElite: z.boolean(),
+            reachedProfessional: z.boolean(),
             hardcoreOnArrival: z.number().min(0),
             hardcoreOnLeaving: z.number().min(0),
             quarters: count,
@@ -1069,6 +1085,7 @@ const gameStateSchema = z.strictObject({
         id: z.int().min(1),
         name: z.string().min(1),
         countryId: z.string().min(1),
+        bornIn: z.string().min(1),
         birthplace: z.string().min(1),
         birthSeason: z.int(),
         peakSkill: z.number(),
@@ -1206,6 +1223,16 @@ const gameStateSchema = z.strictObject({
     leagueCash: z.number().min(0),
     unpaid: z.array(z.strictObject({ countryId: z.string().min(1), quarters: z.int().min(1) })),
     returned: z.number().min(0),
+  }),
+  elite: z.strictObject({
+    places: z.array(
+      z.strictObject({
+        sportId: z.string().min(1),
+        countryId: z.string().min(1),
+        sinceYear: z.int(),
+        notice: z.boolean(),
+      }),
+    ),
   }),
   // Joined format 38 without a bump (GDD v1.49, reversals): older saves have none running, on the
   // random stream their seed gives a new campaign (deserializeSave).

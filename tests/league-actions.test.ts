@@ -71,7 +71,7 @@ describe("league action quotes and eligibility", () => {
   });
 
   it("restructuring quotes the actual fan demotion and keeps all money", () => {
-    const state = make({ tier: "professional", health: "near-collapse" }, 50, 1234);
+    const state = make({ tier: "minor-pro", health: "near-collapse" }, 50, 1234);
     const offer = view(state)?.actions.stepDownLeague;
     expect(offer?.blocker).toBeNull();
     const after = applyAction(state, world, action("stepDownLeague"));

@@ -461,6 +461,26 @@ export const landmarks = {
     quarter,
     countryId,
   }),
+  eliteWon: (turn: number, quarter: number, countryId: string, rank: number | null): Landmark => ({
+    kind: "eliteWon",
+    turn,
+    quarter,
+    countryId,
+    rank,
+  }),
+  eliteNotice: (
+    turn: number,
+    quarter: number,
+    countryId: string,
+    rank: number | null,
+  ): Landmark => ({ kind: "eliteNotice", turn, quarter, countryId, rank }),
+  eliteLost: (
+    turn: number,
+    quarter: number,
+    countryId: string,
+    rank: number | null,
+    player: { name: string; toId: string } | null,
+  ): Landmark => ({ kind: "eliteLost", turn, quarter, countryId, rank, player }),
   supportCut: (turn: number, quarter: number, countryId: string): Landmark => ({
     kind: "supportCut",
     turn,

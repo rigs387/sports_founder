@@ -234,9 +234,9 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   places (`content/places.yaml`) with invented nicknames; never invent places. One season a year; the
   format (European table or American playoffs) is chosen at creation (`GameState.seasonFormat`).
   Matches roll on the flagship's own RNG stream, so the world's random sequence never depends on the
-  flagship. `moveSeat` (offseason only, Professional or Elite league) moves the seat when the
+  flagship. `moveSeat` (offseason only, Minor Pro or Professional league) moves the seat when the
   offseason closes, with a purist hardcore cost; a folded flagship abroad sends the seat home free.
-  Seat follow-ups (GDD v1.40, tech plan 2.27): a seat league abroad below Professional has lost
+  Seat follow-ups (GDD v1.40, tech plan 2.27): a seat league abroad below Minor Pro has lost
   the seat (`seatLost`): `closeOffseason` sends it home with the leaving cost unless a move to
   another eligible league was asked for, and `moveSeat` cannot keep it. After the win, a seat
   dark at an anchor with no league (`seatOrphaned`) gets the `seat-orphaned` card
@@ -320,7 +320,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   a load and every End Turn, so the renderer never sees one waiting; the sim's own `endTurn` leaves
   them, as bots and tests expect; GDD v1.51); a champion card is a front page at
   the headline tiers only for `events.settings.headlineStories`; a Hall class only if it is the
-  first or inducts the current record holder; the first record crowd needs a Professional league;
+  first or inducts the current record holder; the first record crowd needs a Minor Pro league;
   in the offseason the flagship shows last season's scores (`shownTally`). Card PP is not scaled
   with the sport: measured, it ended the #1 contest.
 - Firsts on time (GDD v1.34): a card with `noSlot` (minor moments) never waits for a moment slot;
@@ -441,7 +441,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   tier and the agreements.
 - The players' agreement (GDD v1.39, tech plan 2.25 step 2) is `src/sim/agreement.ts` and
   `GameState.agreement` (terms in force, seasons covered, `stoppageSeason`, its own random
-  stream). The union forms with a Professional seat; talks open in the offseason before the
+  stream). The union forms with a Minor Pro seat; talks open in the offseason before the
   first uncovered season (`talksOpen`). `proposeAgreement` makes one roll against `unionRead`;
   a refusal records a stoppage and signs `unionAsk` on the shortest term; `settleAgreement`
   (End Turn, before `closeOffseason`) takes the ask with no roll. Each signing is an
@@ -452,7 +452,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   The levers (step 3, config `flagship.agreement.cap` and `.talentPull`): a cap in force
   (`capInForce`, `flagship.ts`) evens ratings in `driftRatings` and limits `starWage`; the
   minimum wage scales `pullChance` (`talent.ts`); the union counts minimum-wage points at
-  `union.minWageWeight`. The agreement owns pay from Professional up: the growth tree's
+  `union.minWageWeight`. The agreement owns pay from Minor Pro up: the growth tree's
   `wageFactor` scales star wages and the payroll baseline below it, never the negotiated share.
 - The stoppage (GDD v1.39, tech plan 2.25 step 4): a refused offer loses the season
   `agreement.stoppageSeason`. `seasonStopped` (`calendar.ts`) is read where each effect
@@ -578,7 +578,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   plan 2.26 step 4) is `HallOfFameState.builders`: league directors chosen in the same class
   (`chooseBuilders`) from their best finished term. `builderFacts` gates a term
   (`hallOfFame.builders.minQuarters`, not replaced (a resignation earns), league standing and not
-  Near-Collapse) and `builderPoints` scores it (promotions, reaching Elite, hardcore doublings).
+  Near-Collapse) and `builderPoints` scores it (promotions, reaching Professional, hardcore doublings).
   Plaque only. The class landmark counts `builders`, so a class card may name builders only.
   The sport's firsts (`HALL_FIRSTS`,
   config `hallOfFame.firsts`) are the Almanac's history (`historySnapshot`), never inducted. The
@@ -591,7 +591,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   chant's first follower abroad is a `chantSpread` landmark and a minor moment. The homegrown gear brand
   is not a tradition.
 - Standouts (GDD v1.37) live in `src/sim/standouts.ts` and `GameState.standouts`: named players
-  of Professional and Elite leagues other than the flagship (`standouts.places`), with a career
+  of Minor Pro and Professional leagues other than the flagship (`standouts.places`), with a career
   curve and no club, matches or effect. `updateStandouts` runs once per `endTurn` after culture,
   on its own random stream: they age and retire by the flagship's career rules when the flagship
   starts a new season, and leagues are trimmed and filled to their places. Ids come from
@@ -601,7 +601,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `StandoutsState.playersOfYear`; a line in the season recap and the Almanac's roll, no effect.
 - National teams (GDD v1.37) are `src/sim/national-teams.ts`, pure functions of the state and
   never saved: a country with a league at `nationalTeams.minTier` or above fields one, on its
-  league tier, the player's hardcore share and its best named nationals wherever they play
+  league's levelled standing (GDD v1.56) and its best named nationals wherever they play
   (flagship leaders by birth country, and standouts). Strength and skill stay out of the
   snapshot (`TurnSnapshot.nationalTeams`: rank and names); the list is in the Almanac.
 - The World Championship (GDD v1.37) lives in `src/sim/world-championship.ts` and
@@ -681,7 +681,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   `src/sim/rival-leagues.ts` and `GameState.rivalLeagues` (one list, countries then sports in
   order; a league is never removed), config `rivalLeagues`. `stepRivalLeagues` runs each quarter
   in `stepQuarter` after the rival AI, with no randomness. Money is at one scale at every tier
-  (`rivalLeagueIncome`: an Elite league at the first PP tier's media rate), so a tier is standing
+  (`rivalLeagueIncome`: an Professional league at the first PP tier's media rate), so a tier is standing
   only. Cost follows income fast up and slowly down; a collapse drops one tier with costs it can
   pay (`fell` keeps the highest tier it fell from until it is back). Landmarks:
   `rivalLeagueTroubled`, `rivalLeagueCollapsed`, `rivalLeagueReturned`. Trouble turns shares of the
@@ -693,7 +693,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   best quarter) feeds the country card's rival list, the Leagues tab's Rivals view
   (`src/renderer/src/rival-leagues/`: `useRivalLeagueWords` has every line of reason and meaning)
   and the League health lens's sport menu (`lensView(id, snapshot, sportId)`). Their news is
-  `yearNews` in `rival-news-cards.ts`: Professional and Elite only, read at the year's end;
+  `yearNews` in `rival-news-cards.ts`: Minor Pro and Professional only, read at the year's end;
   `RIVAL_NEWS_CARDS` is the order a year's rival news is told. Smoke:
   `src/main/rival-leagues-smoke.ts` (`SF_SMOKE_ONLY=rival-leagues`).
 - Rival stars (GDD v1.50 topic 3, build plan 2.41 step 4) are `src/sim/rival-stars.ts` and
@@ -797,6 +797,19 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   the Leagues tab the program is read-only) and `ChampionshipCard.tsx`. Bots: `runBudget` in `policy.ts`; every run prints a Fund
   budget line. Tests that need leagues abroad fund them with `funded`. Smoke: `src/main/budget-smoke.ts`
   (`SF_SMOKE_ONLY=budget`).
+- Elite places (GDD v1.56, build plan 2.48) are `src/sim/elite.ts` (settlement, effects, snapshot) and
+  `src/sim/elite-places.ts` (the standing formula and who holds a place; imports only types, so anything may read it),
+  state `GameState.elite.places` (every sport), config `elite`. The ladder is `amateur`, `semi-pro`, `minor-pro`,
+  `professional` (documents before v1.56 call the last two Professional and Elite); Elite is never a tier. `updateElite` runs in
+  `endTurn` after `updateStandouts`, only when a year ends: a holder out of the top `places` gets `notice`, then loses the
+  place; one off the last step loses it at once. The flagship's standing is × `flagshipLift` (`flagshipBuilding`: venue,
+  youth, stars, traditions). Held: `broadcastEffects`, `computeExposure` (`mediaReach`), `pullChance`, `pullPlaces`. Lost:
+  hardcore fans (rivals too) and `bestPlayerLeaves` (`transferStandout`; a flagship player gets `Player.leftFor` and a new id
+  abroad; backed ones stay). `Standout.bornIn` is the birth country, `countryId` the league's. Landmarks `eliteWon`, `eliteNotice`,
+  `eliteLost` are the player's sport only; cards `src/sim/elite-cards.ts` (trigger `elite`, no slot). National teams and
+  `drawChampionship` use the same standing, `levelled`. UI: `src/renderer/src/elite/` (`EliteCard`, `EliteStatus`: the flagship
+  always says where it stands). Every run prints an Elite places line. Smoke: `src/main/elite-smoke.ts`
+  (`SF_SMOKE_ONLY=elite`).
 - The title race (GDD v1.54, build plan 2.46) is `src/sim/race.ts`, config `race`: `raceFacts` reads the ranked table
   (`rankTable`; `flagship.table` itself is unsorted), `offerRaceCards` tells opening day and, a quarter before the end, at most one of
   `race-runaway`, `race-close`, `race-trouble`. The `chaseBet` effect does nothing until `seasonChampion`, when
@@ -866,8 +879,8 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   decisions with their content-defined free, no-effect default before simulating quarters.
   New cards are offered after the turn from real audience, league and rival facts. Choices and
   collections go through `applyAction`; temporary effects are local and expire by quarter.
-- Save format 39 (GDD v1.53: `GameState.budget`) has no migrations: while only the designer plays, always
-  from a new save, older saves are refused. History: format 38; format 37 (GDD v1.45, tech plan 2.36 step 3: the six new rivals) has no migration, and
+- Save format 40 (GDD v1.56: the league tiers' new names and `GameState.elite`) has no migrations: while only the designer plays, always
+  from a new save, older saves are refused. History: format 39 (GDD v1.53, the budget); format 38; format 37 (GDD v1.45, tech plan 2.36 step 3: the six new rivals) has no migration, and
   the chain from formats 1–36 was removed with its tests: a world of eight rivals cannot be read
   into a campaign begun with two, so every older save is refused with the usual "no migration"
   message. Format 38 (GDD v1.47, build plan 2.38 step 3) adds `CountryState.contests`; its

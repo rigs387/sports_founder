@@ -11,6 +11,7 @@ import {
 import { clubGround, ethosFactor, traditionWeights, weighs } from "./culture";
 import { type DealsSnapshot, dealsSnapshot, exclusiveTv, lapseOffers, newDeals } from "./deals";
 import { exhibitionsNow } from "./directors";
+import { flagshipIsElite } from "./elite-places";
 import { pay, purseCash, seatPrice } from "./federation";
 import { demoteHardcore, leagueTierIndex, runningCostPerQuarter } from "./leagues";
 import { leadStory } from "./press";
@@ -332,6 +333,7 @@ function newPlayer(
     starSince: null,
     finalSeason: false,
     retiredSeason: null,
+    leftFor: null,
     backing: null,
     career: [],
   };
@@ -358,6 +360,28 @@ function staffClubs(
     next = { ...next, players: [...next.players, player], nextPlayerId: next.nextPlayerId + 1 };
   }
   return next;
+}
+
+/** A club's leading player walks out for a league abroad (GDD v1.56); a young one steps in. */
+export function playerLeaves(
+  state: GameState,
+  world: World,
+  playerId: number,
+  toId: string,
+): GameState {
+  const rng = restoreRng(state.flagship.rng);
+  const players = state.flagship.players.map((player) =>
+    player.id === playerId
+      ? { ...player, retiredSeason: state.flagship.season - 1, finalSeason: false, leftFor: toId }
+      : player,
+  );
+  const flagship = staffClubs(
+    { ...state.flagship, players },
+    world,
+    rng,
+    youthLevels(state.countries, state, world),
+  );
+  return { ...state, flagship: { ...flagship, rng: saveRng(rng) } };
 }
 
 const EMPTY_TALLY = { matches: 0, scores: 0, playoffScores: 0, finalScores: 0 };
@@ -565,7 +589,10 @@ function followedReach(
  * of its own links: it pays for a failing league through the league.
  */
 export function broadcastEffects(
-  state: Pick<GameState, "flagship" | "countries" | "quarter" | "agreement" | "directors">,
+  state: Pick<
+    GameState,
+    "flagship" | "countries" | "quarter" | "agreement" | "directors" | "elite"
+  >,
   world: World,
 ): BroadcastEffects {
   const settings = world.config.flagship.broadcast;
@@ -589,7 +616,9 @@ export function broadcastEffects(
     };
   }
 
-  const ceiling = settings.ceiling[league.tier];
+  // An Elite place carries the broadcast further (GDD v1.56).
+  const ceiling =
+    settings.ceiling[league.tier] * (flagshipIsElite(state) ? world.config.elite.broadcast : 1);
   const health = settings.health[league.health];
   const since = own ? state.quarter - (flagship.seasons[last]?.quarter ?? 0) : Infinity;
   const fade = Math.max(0, 1 - since / settings.pulse.fadeQuarters);
@@ -1441,7 +1470,7 @@ export function moveClubRatings(
   };
 }
 
-/** Whether a country's league can take the seat (GDD v1.13): Professional or Elite. */
+/** Whether a country's league can take the seat (GDD v1.13): Minor Pro or Professional. */
 export function seatEligible(league: LeagueState | null, world: World): boolean {
   return league !== null && world.config.flagship.seatEligibleTiers.includes(league.tier);
 }
@@ -1813,7 +1842,7 @@ export function seatOrphaned(state: GameState, world: World): boolean {
 }
 
 /**
- * The leagues an orphaned seat may go to (GDD v1.40): Professional and Elite leagues, most of the
+ * The leagues an orphaned seat may go to (GDD v1.40): Minor Pro and Professional leagues, most of the
  * player's hardcore fans first (ties: content order), at most `flagship.seatOrphan.choices`.
  */
 export function orphanCandidates(state: GameState, world: World): string[] {
@@ -1894,7 +1923,7 @@ function toCeiling(
   const index = indexOf(world, countryId);
   const country = countries[index];
   const league = country?.league;
-  const maxTier = world.derived[index]?.maxTier ?? "elite";
+  const maxTier = world.derived[index]?.maxTier ?? "professional";
   if (!country || !league || leagueTierIndex(league.tier) <= leagueTierIndex(maxTier))
     return { countries, landmark: null };
   const drops = leagueTierIndex(league.tier) - leagueTierIndex(maxTier);
@@ -1929,7 +1958,7 @@ export function closeOffseason(state: GameState, world: World): GameState {
   let flagship = state.flagship;
   let countries = state.countries;
   const found: Landmark[] = [];
-  // A seat league abroad below Professional loses the seat (GDD v1.40): home, unless a move to
+  // A seat league abroad below Minor Pro loses the seat (GDD v1.40): home, unless a move to
   // another eligible league was asked for.
   const lost = seatLost(state, world);
   const asked = flagship.pendingCountryId;

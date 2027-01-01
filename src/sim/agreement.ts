@@ -18,7 +18,7 @@ import {
 } from "./types";
 
 // The players' agreement at the flagship (GDD v1.39, tech plan 2.25 step 2). The union forms when
-// the seat's league reaches Professional; talks open in the offseason before the first season the
+// the seat's league reaches Minor Pro; talks open in the offseason before the first season the
 // agreement in force does not cover. The player sets four levers and sees the union's read (will
 // sign, a chance of a stoppage, will refuse); confirming makes one roll on the talks' own stream.
 // End Turn takes the union's ask, which never rolls. A failed roll is a stoppage: the season is
@@ -41,7 +41,7 @@ const seatIndex = (state: Pick<GameState, "flagship">, world: World) =>
   world.countries.findIndex((country) => country.id === state.flagship.countryId);
 
 /** Whether the seat's league is at the tier where players are professionals. */
-function seatProfessional(state: GameState, world: World): boolean {
+function seatMinorPro(state: GameState, world: World): boolean {
   const league = state.countries[seatIndex(state, world)]?.league;
   return (
     !!league &&
@@ -49,17 +49,17 @@ function seatProfessional(state: GameState, world: World): boolean {
   );
 }
 
-/** The union exists once the seat's league turned Professional or an agreement was signed. */
+/** The union exists once the seat's league turned Minor Pro or an agreement was signed. */
 export function unionFormed(state: GameState, world: World): boolean {
-  return state.agreement.current !== null || seatProfessional(state, world);
+  return state.agreement.current !== null || seatMinorPro(state, world);
 }
 
 /**
- * Talks are open in the offseason when the seat's league is Professional or above and the next
+ * Talks are open in the offseason when the seat's league is Minor Pro or above and the next
  * season (`flagship.season` while the offseason is open) is not covered by an agreement.
  */
 export function talksOpen(state: GameState, world: World): boolean {
-  if (!offseasonOpen(state) || !seatProfessional(state, world)) return false;
+  if (!offseasonOpen(state) || !seatMinorPro(state, world)) return false;
   const current = state.agreement.current;
   return current === null || state.flagship.season > current.throughSeason;
 }
@@ -135,7 +135,7 @@ export function agreementBlocker(
   offer: AgreementTerms,
 ): AgreementBlocker | null {
   if (!offseasonOpen(state)) return "window";
-  if (!seatProfessional(state, world)) return "union";
+  if (!seatMinorPro(state, world)) return "union";
   if (!talksOpen(state, world)) return "inForce";
   return validTerms(offer, world) ? null : "terms";
 }

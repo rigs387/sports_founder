@@ -78,7 +78,7 @@ export function countryIndex(w: World, id: string): number {
  */
 export function cardless(base: World): World {
   const { culture, flagship } = base.config;
-  const silent = { amateur: 0, "semi-pro": 0, professional: 0, elite: 0 };
+  const silent = { amateur: 0, "semi-pro": 0, "minor-pro": 0, professional: 0 };
   return {
     ...base,
     config: {

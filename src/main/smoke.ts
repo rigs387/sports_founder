@@ -11,6 +11,7 @@ import { verifyTraditions } from "./culture-smoke";
 import { verifyDeals } from "./deals-smoke";
 import { verifyDecisions } from "./decision-smoke";
 import { verifyDirectors } from "./directors-smoke";
+import { verifyElite } from "./elite-smoke";
 import { verifyEvents } from "./event-smoke";
 import { verifyFans } from "./fan-smoke";
 import { verifyFirstYears } from "./first-years-smoke";
@@ -218,6 +219,12 @@ async function run(
     if (errors.length) throw new Error(JSON.stringify(errors));
     return;
   }
+  if (process.env.SF_SMOKE_ONLY === "elite") {
+    const only = await verifyElite(win, outDir, filePrompts, screenshot);
+    console.log(`[smoke] ${JSON.stringify(only)}`);
+    if (errors.length) throw new Error(JSON.stringify(errors));
+    return;
+  }
   if (process.env.SF_SMOKE_ONLY === "first-years") {
     const only = await verifyFirstYears(win, outDir, filePrompts, screenshot);
     console.log(`[smoke] ${JSON.stringify(only)}`);
@@ -332,6 +339,8 @@ async function run(
   const grouped = await verifyGrouped(win, outDir, filePrompts, screenshot);
   // The fund's budget and the World Championship's bill (GDD v1.53).
   const budget = await verifyBudget(win, outDir, filePrompts, screenshot);
+  // The flagship's Elite place (GDD v1.56): on notice, then lost.
+  const elite = await verifyElite(win, outDir, filePrompts, screenshot);
   // The first years (GDD v1.54), from a new campaign.
   const firstYears = await verifyFirstYears(win, outDir, filePrompts, screenshot);
   const news = await verifyNews(win, outDir, filePrompts, screenshot);
@@ -350,6 +359,7 @@ async function run(
     fans,
     grouped,
     budget,
+    elite,
     firstYears,
     news,
     turnsPlayed: TURNS_TO_PLAY,
