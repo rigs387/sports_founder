@@ -1,11 +1,14 @@
 import type { MilestoneCard } from "../content";
 import { turnsFor } from "./calendar";
 import type { EventState } from "./events-state";
+import { topLoss } from "./top-fight";
 import { type GameState, type Landmark, PLAYER_INDEX, type World } from "./types";
 
 // The campaign's turning points as front pages (GDD v1.55): the sport's first time at #1, #1 lost,
 // the win, and a flagship league close to collapse. Told from the turn's landmarks and the seat
-// league's health, no moment slot and no effects. `scope` and the cooldown keep each of them rare.
+// league's health, no moment slot and no effects. Losing #1 says why (`top-fight.ts`), every time it happens. `scope` and the cooldown keep each of them rare.
+
+const AGAIN: MilestoneCard = "sport-dethroned-again";
 
 interface Milestone {
   card: MilestoneCard;
@@ -43,19 +46,20 @@ export function offerMilestoneCards(
     const card = world.events.cards.find((c) => c.trigger === "milestone" && c.id === told.card);
     if (!card) continue;
     const last = offered[card.id];
-    if (
+    const rests =
       last !== undefined &&
       (card.cooldownQuarters === null ||
-        state.turn - last < turnsFor(card.cooldownQuarters, state.ppTier, world.config))
-    )
-      continue;
+        state.turn - last < turnsFor(card.cooldownQuarters, state.ppTier, world.config));
+    // #1 lost again while its front page rests is an ordinary story (build plan 2.54).
+    const templateId = !rests ? card.id : card.id === "sport-dethroned" ? AGAIN : null;
+    if (templateId === null) continue;
     const country = state.countries.find((c) => c.countryId === told.countryId);
     const fans = country?.fans[PLAYER_INDEX];
     if (!country || !fans) continue;
-    offered[card.id] = state.turn;
+    if (!rests) offered[card.id] = state.turn;
     pending.push({
       id: nextId++,
-      templateId: card.id,
+      templateId,
       countryId: country.countryId,
       turn: state.turn,
       quarter: told.quarter,
@@ -75,6 +79,8 @@ export function offerMilestoneCards(
         championship: null,
         legacy: null,
         stoppage: null,
+        ...(told.card === "sport-dethroned" &&
+          told.rivalId && { topLoss: topLoss(state, world, told.rivalId) }),
       },
       resolution: null,
     });

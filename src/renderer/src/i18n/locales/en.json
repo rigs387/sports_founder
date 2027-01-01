@@ -787,6 +787,10 @@
         "title": "{{sport}} loses first place to {{rival}}",
         "body": "{{rival}} is the world's biggest sport again. Winning the world means holding first place without a break, so the count starts over."
       },
+      "sport-dethroned-again": {
+        "title": "{{rival}} takes first place back",
+        "body": "{{sport}} is second in the world again, and the count starts over."
+      },
       "sport-won": {
         "title": "The world's game is {{sport}}",
         "body": "{{sport}} has held first place long enough that nobody calls it a surprise. What began in {{country}} now belongs to everyone. You have won, and you can play on for as long as you like."
@@ -3777,8 +3781,8 @@
       },
       "effects": {
         "bare": "Hardcore fans everywhere drift away faster than usual.",
-        "standard": "Hardcore fans age out at the usual rate.",
-        "generous": "Hardcore fans everywhere stay longer than usual."
+        "standard": "Hardcore fans everywhere stay a little longer.",
+        "generous": "Hardcore fans everywhere stay much longer."
       },
       "dropped": "There was no money for that, so the program runs at {{level}}.",
       "window": "You can change the program only in the offseason."
@@ -5051,6 +5055,36 @@
         "The biggest upset came last: {{champion}} beat {{runnerUp}} {{score}} in the {{sportName}} final"
       ]
     }
+  },
+  "topLoss": {
+    "ahead": "{{rival}} leads by {{ahead, number(style: percent; maximumFractionDigits: 1)}} of your Fandom Score.",
+    "aheadThin": "{{rival}} leads by less than 0.1% of your Fandom Score.",
+    "heading": "What did it, over the past year",
+    "thin": "No single blow did it. The lead was too thin to last an ordinary year.",
+    "causes": {
+      "championship": {
+        "title": "A world championship year",
+        "text": "Thanks to {{tournament}}, {{fans, number(notation: compact; maximumSignificantDigits: 2)}} people became fans of {{rivalIn}} or turned hardcore."
+      },
+      "boom": {
+        "title": "{{rival}} is booming",
+        "text": "The boom won it {{fans, number(notation: compact; maximumSignificantDigits: 2)}} new or hardcore fans."
+      },
+      "defense": {
+        "title": "Youth programs and media blitzes",
+        "text": "{{rival}} answered you in {{countries}} and won {{fans, number(notation: compact; maximumSignificantDigits: 2)}} new or hardcore fans."
+      },
+      "reclaim": {
+        "title": "Fans won back",
+        "text": "Rivals took {{fans, number(notation: compact; maximumSignificantDigits: 2)}} of your hardcore fans in {{countries}}."
+      },
+      "reversal": {
+        "title": "Reversals",
+        "text": "The mood turned against you in {{countries}}. It cost you {{fans, number(notation: compact; maximumSignificantDigits: 2)}} new, lasting or hardcore fans."
+      }
+    },
+    "countries_one": "{{count}} country",
+    "countries_other": "{{count}} countries"
   },
   "news": {
     "putAway": "Put this story away",

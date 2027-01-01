@@ -702,7 +702,7 @@ describe("rivals defend harder near global #1", () => {
     };
   }
 
-  it("intensity is 1 far from #1 and at its maximum once the player leads by peakRatio", () => {
+  it("intensity is 1 far from #1 and at its maximum once the player passes peakRatio", () => {
     const far = createCampaign(world, setupFor(1, ANCHOR_COUNTRY));
     const near = nearTop(far);
     const best = Math.max(
@@ -733,7 +733,7 @@ describe("rivals defend harder near global #1", () => {
     expect(levelOf(near, world, ANCHOR_COUNTRY)).toBe("entrenched");
   });
 
-  it("intensity rises linearly from startRatio and peaks a little past #1, at peakRatio", () => {
+  it("intensity rises linearly from startRatio and peaks at peakRatio", () => {
     const state = nearTop(createCampaign(world, setupFor(1, ANCHOR_COUNTRY)));
     const totals = sportTotals(state, world);
     const player = totals[PLAYER_INDEX]?.fandomScore ?? 0;

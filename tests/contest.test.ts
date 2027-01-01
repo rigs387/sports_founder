@@ -257,6 +257,13 @@ describe("reclaim", () => {
     expect(lost).toBe(
       Math.round((1_000_000 - floor) * still.config.rivalAI.countermoves.reclaim.sharePerQuarter),
     );
+    // Counted for the news of losing #1 (build plan 2.54).
+    expect(after.topFight.at(-1)?.causes.find(({ id }) => id === "reclaim")).toEqual({
+      id: "reclaim",
+      casual: 0,
+      hardcore: lost,
+      countries: ["argentina"],
+    });
     expect(fans(after, PLAYER_INDEX)?.casual).toBe(
       (fans(before, PLAYER_INDEX)?.casual ?? 0) + lost,
     );

@@ -509,3 +509,23 @@
     font-size: 24px;
   }
 }
+
+/* Why #1 was lost (build plan 2.54). */
+.loss-causes h4 {
+  margin: 8px 0 4px;
+  font-size: 13px;
+}
+.loss-causes dl {
+  font-size: 13px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: 8px 18px;
+  margin: 0;
+}
+.loss-causes dt {
+  font-weight: 700;
+}
+.loss-causes dd {
+  margin: 2px 0 0;
+  line-height: 1.45;
+}

@@ -307,7 +307,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   or several stories) or card (one ordinary story, `NewsSlip.tsx`, shown once decisions are answered; `unread` is 0, so
   Next Turn never waits and the sim's `endTurn` banks it). Headlines: `momentWeight` (the first star, Hall class and
   tradition; `headlineStories`), the `milestone` cards (`src/sim/milestone-cards.ts`: `sport-first`,
-  `sport-dethroned`, `sport-won`, `flagship-brink`) and `market-lost`, the one headline among the rival news cards, outside
+  `sport-dethroned` (its repeat, `sport-dethroned-again`, is big), `sport-won`, `flagship-brink`) and `market-lost`, the one headline among the rival news cards, outside
   `perYear`, for a country of `rivalNews.bigMarketPopulation` or more. The lead's picture is `artOf` (`news/art.ts`, pure)
   drawn by `NewsArt.tsx`; a new kind of picture (player faces are planned) goes in both. Club crests are
   `src/renderer/src/crests/` (from the club's id and name; the founding club wears the emblem). Every run prints a News line
@@ -893,6 +893,12 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
 - The late-game smoke step (`src/main/retire-smoke.ts`) runs last but one on its own campaign:
   `scripts/smoke.ts` has a bot play 350 turns and saves `late-game.sfsave` before launching.
   Use that save for any screen the young smoke campaign cannot reach.
+- Why #1 was lost (GDD v1.62, build plan 2.54) is `src/sim/top-fight.ts` and `GameState.topFight`: each quarter
+  `stepCountryFans` counts what each of `TOP_FIGHT_CAUSES` (`src/content/events.ts`) moved between the player and the leading
+  rival, the last `topFight.quarters` are kept, and `topLoss` names the biggest. Presentation only: no rule may read it. A
+  `sport-dethroned` card carries it as `facts.topLoss`; a loss while that front page rests is the big
+  `sport-dethroned-again`, so every loss is told. Words: `topLoss` in the locale file, drawn by
+  `src/renderer/src/news/LossCauses.tsx` (news page, slip, mark story, board). Smoke: `SF_SMOKE_ONLY=news`.
 - The win hold is a contest (GDD v1.8): near #1 (`rivalAI.nearTop`) rival intensity peaks just past
   parity, rivals defend wherever the player holds ground in their territory, and they may buy more
   countermoves per quarter. The runner reports how many campaigns lost #1 before winning; the
@@ -902,8 +908,10 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   (build plan 2.38 step 6, 2026-12-18) the contest is tuned by `nearTop`, championship sizes and
   the defensive countermoves' sizes (media blitz and youth boosts, a tenth of their old size: at
   full size no campaign reached #1); trends and the correction answer to the drift check alone.
-  `peakRatio` 1.005 puts reclaim (bought only at the ramp's peak) just past parity; it is
-  steeper still (53% at 1.0, 22% at 1.02). The runner reports, never judges, the hold after
+  Retuned 2027-01-01 (GDD v1.62, build plan 2.54), once the sessions since had taken it to 81%: `peakRatio` 0.98 (was 1.005;
+  reclaim is bought only at the ramp's peak, so it now meets the player before #1), reclaim's `sharePerQuarter` 0.003 (was
+  0.005), and the fund's standard world program keeps some hardcore fans (`turnover` 0.9). 54% on 48 campaigns with seeds
+  never used for tuning. Measure it over at least 48 campaigns: 24 can be off by 15 points. The runner reports, never judges, the hold after
   the win (`firstLossAfterWin`, `afterWinTopShare`).
 
 ## Steam
@@ -939,7 +947,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   decisions with their content-defined free, no-effect default before simulating quarters.
   New cards are offered after the turn from real audience, league and rival facts. Choices and
   collections go through `applyAction`; temporary effects are local and expire by quarter.
-- Save format 45 (GDD v1.61: fans' news and memories; 44 was GDD v1.60, 43 was GDD v1.59, 42 was GDD v1.58, 41 was GDD v1.57, 40 was GDD v1.56) has no migrations: while only the designer plays, always
+- Save format 46 (GDD v1.62: what moved first place; 45 was GDD v1.61, 44 was GDD v1.60, 43 was GDD v1.59, 42 was GDD v1.58, 41 was GDD v1.57, 40 was GDD v1.56) has no migrations: while only the designer plays, always
   from a new save, older saves are refused. History: format 39 (GDD v1.53, the budget); format 38; format 37 (GDD v1.45, tech plan 2.36 step 3: the six new rivals) has no migration, and
   the chain from formats 1–36 was removed with its tests: a world of eight rivals cannot be read
   into a campaign begun with two, so every older save is refused with the usual "no migration"

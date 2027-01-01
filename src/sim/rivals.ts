@@ -99,7 +99,7 @@ export function escalationIndex(level: EscalationLevel): number {
 /**
  * How hard every rival defends right now: 1 while the player is far from global #1, rising to
  * maxIntensity as the player's Fandom Score passes the best rival's, reaching it at peakRatio (a
- * little past #1, so a narrow lead draws the hardest defense) and staying there beyond.
+ * little before #1, so the hardest defense meets the player on the way up) and staying there beyond.
  */
 export function defenseIntensity(
   state: Pick<GameState, "sports" | "countries">,

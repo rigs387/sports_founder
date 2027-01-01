@@ -23,6 +23,7 @@ import {
   STAR_ANSWERS,
   STAR_OUTCOMES,
   STAR_STORY_KINDS,
+  TOP_FIGHT_CAUSES,
   TRADITION_ANSWERS,
   TRADITION_ASKS,
   TRADITION_MODES,
@@ -52,7 +53,7 @@ import { MAX_SEED } from "./rng";
 import { type GameState, LEAGUE_ORDERS, MIN_WAGES, PROGRAM_LEVELS, type World } from "./types";
 
 /** Bump when the save shape changes, and add a migration from the previous version. */
-export const SAVE_FORMAT_VERSION = 45;
+export const SAVE_FORMAT_VERSION = 46;
 
 export class SaveError extends Error {
   override name = "SaveError";
@@ -1436,6 +1437,20 @@ const gameStateSchema = z.strictObject({
       }),
     ),
   }),
+  topFight: z.array(
+    z.strictObject({
+      quarter: count,
+      rivalId: z.string().min(1),
+      causes: z.array(
+        z.strictObject({
+          id: z.enum(TOP_FIGHT_CAUSES),
+          casual: count,
+          hardcore: count,
+          countries: z.array(z.string().min(1)),
+        }),
+      ),
+    }),
+  ),
   swings: z.strictObject({
     rng: z.array(z.number()).min(1),
     nextId: z.int().min(1),

@@ -8,6 +8,7 @@ import { mapSettings } from "../map/model";
 import { useGameStore } from "../state/game-store";
 import { StorySoFar } from "../stories/StorySoFar";
 import { artOf } from "./art";
+import { LossCauses } from "./LossCauses";
 import { Masthead } from "./Masthead";
 import { NewsArt } from "./NewsArt";
 import { newsSize, ownEffects, pageStories, rewardsOf } from "./news";
@@ -206,6 +207,7 @@ export function StoryText({
       {lines.map((line) => (
         <p key={line}>{line}</p>
       ))}
+      <LossCauses event={event} />
       <RaceTable event={event} />
       <StorySoFar event={event} />
       {effects.length > 0 && (

@@ -254,6 +254,11 @@ poaching:
   # defense slows the pull further"). The "other" bucket never defends: it always takes the full pull.
   defenseResistance: { none: 1, watching: 1, defending: 0.75, entrenched: 0.5 }
 
+# What moved first place (build plan 2.54, src/sim/top-fight.ts): the news of losing #1 names up to `causes`
+# of them from the last `quarters`, each at least minShare of all they moved and thinShare of the rival's
+# Fandom Score; with none that big, the lead was only thin. Presentation only.
+topFight: { quarters: 4, causes: 3, minShare: 0.15, thinShare: 0.002 }
+
 # Generational turnover (GDD Late-Game Pressure): every year a small share of the player's and every
 # rival's hardcore fans ages out, in every country. The "other sports" bucket is exempt (decided
 # 2026-09-13): it stands for unmodeled sports and only recruits back its poaching losses.
@@ -304,9 +309,9 @@ rivalAI:
     effect: 0.25
   # All rivals defend harder as the player approaches global #1 (defending their position, not
   # hunting). ratio = player Fandom Score ÷ the best rival's; intensity rises linearly from 1 at
-  # startRatio to maxIntensity at peakRatio and stays there beyond. peakRatio sits a little past 1
-  # (step 7, 2026-09-19): a narrow lead draws the hardest defense, so #1 is contested until the
-  # player pulls clear, instead of a flat defense the leader simply outgrows. Intensity divides the
+  # startRatio to maxIntensity at peakRatio and stays there beyond. peakRatio sits just before 1
+  # (build plan 2.54; a little past it before): the hardest defense meets the player on the way to #1
+  # and stays on. Intensity divides the
   # escalation thresholds and multiplies budget income and movesPerQuarter (rounded down).
   # maxIntensity was 4 with two rivals; with all eight (GDD v1.45 topic 8, retuned 2026-12-05;
   # builder, 12 typical anchors × 5 seeds) #1 was lost before the win in 72% of campaigns. Read
@@ -318,9 +323,13 @@ rivalAI:
   # read at 1.0 / 1.005 / 1.01 / 1.02 (maxIntensity 3.75): 53% / 42% / 33% / 22% lost before
   # the win, and 27/36, 46/60, 30/36, 32/36 won by turn 340; steep, so move it in small steps.
   # 1.005: 42%, the win in year 70.
+  # Retuned with the sessions since (build plan 2.54, 2027-01-01; builder, 56 campaigns, 340 turns): #1
+  # was lost before the win in 81% and 21 of 56 won, always to soccer and mostly by about 1%. The defense
+  # now peaks just before #1 (0.98), each reclaim takes less (0.003, was 0.005), and the fund's standard
+  # program keeps some hardcore fans (federation.program): 57% lost it, 35 of 56 won.
   nearTop:
     startRatio: 0.85
-    peakRatio: 1.005
+    peakRatio: 0.98
     maxIntensity: 3.75
     # Near #1 rivals defend their global position, not just where the player is gaining (step 7,
     # 2026-09-19: escalation keyed only to the player's gains fell away at the top as markets
@@ -388,7 +397,7 @@ rivalAI:
     # fans there. While it runs, sharePerQuarter of the player's hardcore fans there above the
     # turnover floor switch to the rival each quarter (× the growth tree's countermove factor).
     # Ground won above home ages away after it ends.
-    reclaim: { minLevel: entrenched, baseCost: 2500, durationQuarters: 12, sharePerQuarter: 0.005, minNearTopProgress: 1 }
+    reclaim: { minLevel: entrenched, baseCost: 2500, durationQuarters: 12, sharePerQuarter: 0.003, minNearTopProgress: 1 }
     # Rival casual conversion × (1 + casualConversionBoost) in that country.
     # Media blitz and youth program sizes tune the #1 contest (GDD v1.47 topic 4.3, revised
     # 2026-12-18, build plan 2.38 step 6): on the shared fan model, without the old cap at a
@@ -1145,7 +1154,7 @@ recap:
 # of its hardcore fans to casual a quarter. A league left unpaid falls a health rung every
 # rungQuarters. The budget page warns warningYears ahead.
 # program: from PP tier fromTier, a share of income keeps hardcore fans; turnover multiplies how
-# fast they age out (standard is the ordinary rate). From the same tier the fund saves at most
+# fast they age out (1 is the ordinary rate; standard was 1 and generous 0.8 before build plan 2.54). From the same tier the fund saves at most
 # savingsYears of income and the rest goes back to the leagues. championshipShareOfIncome is the
 # most set aside a quarter for the next World Championship.
 federation:
@@ -1164,8 +1173,8 @@ federation:
     fromTier: 4
     levels:
       bare: { incomeShare: 0.25, turnover: 1.5 }
-      standard: { incomeShare: 0.45, turnover: 1 }
-      generous: { incomeShare: 0.65, turnover: 0.8 }
+      standard: { incomeShare: 0.45, turnover: 0.9 }
+      generous: { incomeShare: 0.65, turnover: 0.7 }
   savingsYears: 2
   championshipShareOfIncome: 0.25
 

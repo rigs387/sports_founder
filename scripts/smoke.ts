@@ -29,6 +29,7 @@ import {
   type TraditionStory,
   type World,
 } from "../src/sim";
+import { offerMilestoneCards } from "../src/sim/milestone-cards";
 import { landmarks } from "../src/sim/records";
 import { offerStarCards } from "../src/sim/star-cards";
 import { offerSwingCards } from "../src/sim/swing-cards";
@@ -129,6 +130,10 @@ const MID_GAME_TURN = 40;
   writeFileSync(join(outDir, "grouped.sfsave"), serializeSave(stageGrouped(chosen, world)));
   writeFileSync(join(outDir, "budget.sfsave"), serializeSave(stageBudget(chosen, world)));
   writeFileSync(join(outDir, "swings.sfsave"), serializeSave(stageSwings(chosen, world)));
+  for (const again of [false, true]) {
+    const name = `dethroned${again ? "-again" : ""}.sfsave`;
+    writeFileSync(join(outDir, name), serializeSave(stageDethroned(chosen, world, again)));
+  }
   writeFileSync(join(outDir, "championship.sfsave"), serializeSave(stageTournament(chosen, world)));
   writeFileSync(join(outDir, "elite.sfsave"), serializeSave(stageElite(chosen, world)));
   for (const endings of [false, true]) {
@@ -249,6 +254,30 @@ function stageBudget(late: GameState, world: World): GameState {
  * A flagship on notice with a turn to go before the places are settled (GDD v1.56): its league has
  * lost most of its lifelong fans, so the next turn takes its place and its best player.
  */
+/**
+ * First place lost, or lost again soon after (build plan 2.54): the causes are the campaign's own last
+ * year, at the first moment from here with two of them to tell. Only the loss itself is staged.
+ */
+function stageDethroned(late: GameState, world: World, again: boolean): GameState {
+  let state = late;
+  for (let played = 0; played < 20; played += 1) {
+    const { "sport-dethroned": _told, ...offered } = state.events.offered;
+    const events = {
+      ...state.events,
+      pending: [],
+      offered: again ? { ...offered, "sport-dethroned": state.turn - 1 } : offered,
+    };
+    const lost = [landmarks.rankOneLost(state.turn, state.quarter, "soccer")];
+    const staged = {
+      ...state,
+      events: offerMilestoneCards({ ...state, events }, world, lost, events),
+    };
+    if ((staged.events.pending.at(-1)?.facts.topLoss?.causes.length ?? 0) >= 2) return staged;
+    state = endTurn(runBot("builder", state, world).state, world);
+  }
+  throw new Error("No lost first place to stage");
+}
+
 /**
  * A rival sport's slump as news today and at its lowest next turn, another's boom over next turn, and a
  * country a third defends harder (GDD v1.57).
@@ -432,7 +461,8 @@ function stageTraditionStories(late: GameState, world: World, endings: boolean):
       nextId: state.traditionStories.nextId + stories.length,
       askedSeason: season,
       running: endings ? [] : [...running, ...stories],
-      finished: endings ? [...finished, ...running, ...stories] : finished,
+      // A question of the campaign's own has no outcome yet, so it is left out.
+      finished: endings ? [...finished, ...stories] : finished,
     },
   };
   const facts = stories.map((told) =>

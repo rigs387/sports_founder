@@ -2,7 +2,7 @@
 // Counts describe the checklist below, not effort, time remaining, or release readiness.
 window.SF_PROGRESS = {
   updated: "2027-01-01",
-  design: "GDD v1.61",
+  design: "GDD v1.62",
   stage: "Phase 1 · make it matter",
   markets: 213,
   headline: "The world works. Give it a history.",
@@ -13,14 +13,14 @@ window.SF_PROGRESS = {
     "Recognizable teams, an emerging star, a consequential choice, and a recorded achievement that helps the sport spread.",
   verification: {
     date: "2027-01-01",
-    tests: 967,
+    tests: 968,
     files: 119,
-    note: "With fans, family and lives (build plan 2.53): type checks, purity, Biome on src, tests and scripts (warnings only, no errors), and 967 tests in 119 files passed. The full UI smoke passed, with a new step for the goodbye, the child asked again, the fan's request, the family card, the family's opinion and People. 28 builder campaigns were compared with the commit before.",
+    note: "With the fight for #1 retuned (build plan 2.54): type checks, purity, Biome on src, tests and scripts (warnings only, no errors), and 968 tests in 119 files passed. The full UI smoke passed, with a new step for losing #1 and losing it again. The no-player drift check passed. Measured on 48 campaigns with unused seeds and 10 from harder countries.",
     smokeDate: "2027-01-01",
     smoke:
       "UI smoke passed: it shows each map lens at turn 40 and late in a campaign (GDD v1.48), its key, hover, country card, bar and routes; after a star card it opens the flagship's Stars panel in both layouts (no overflow, every table row naming its leading player), plays to the offseason, backs a star through the review step, sees the influence bar, and finds the backed star named in Brazil's map tooltip; it founds the sport on the new second setup page (name, club in a real town, terms, emblem), opens the Rulebook in both layouts, sees star cards in the sport's terms, opens the soccer world championship card, and amends a rule through the review step late in the campaign; it then finds traditions in the Rulebook, the trophy card and tradition tags on the flagship screen, and the seat country's traditions with map pennants, in both layouts with no overflow; save/resume continued identically. On the world map a decision pops up with its country outlined and the selection untouched; each choice lists all its effects, a paid choice asks first, a free one answers at once, Decide later answers nothing and a moment toast collects; the next offseason opens its own screen on the season in review, with no overflow in either layout. The flagship screen shows its Broadcast card, and the United States tooltip names the broadcast from Brazil's seat. On the offseason screen it signs a deal through the review (a demand states what a breach costs), sees it in its slot in both layouts with no overflow, and finds the Flagship tab's Deals card read-only. It then reviews and builds the next venue level on the offseason screen (the review states the price and when it opens), checks the narrow layout, and finds the Flagship tab's venue card read-only. Last, it plays on until a Hall of Fame class is inducted, shoots the class card, opens the Almanac (plaques, the Moments wing, the Waiting list, records) in both layouts with no overflow, and follows a plaque to its country, whose card names its Hall of Fame players. The pop-up step also sees a minor story collected automatically (Auto-collect on by default) and, with it off, a toast collected by click. On the late-game save's offseason it opens the director's ask on the board (declining states the patience it costs), finds five league directors, reviews a candidate (the review states the severance), appoints them, and checks the narrow layout. On the late-game save the Almanac shows a Builders plaque (one builder inducted). On the offseason screen it reviews a ticket price raise (the review states the hardcore fans it costs) and asks for cheap prices, then puts them back. The founding page names the founder and family (side by side, the launch control still fits), the season in review is signed by the head of the family, and the late-game Almanac shows the Family wing (two heads handed over). On the late-game offseason the Youth programs card lists the seat and focus leagues (Amateur ones say they need a promotion, programs kept after focus left are read-only), reviews and funds a level (the review states the price, when it opens and that only later players benefit), checks the narrow layout and the Flagship tab's read-only card, and the seat's country card shows its youth level.. The flagship step first puts a focus slot back on the anchor (resentment, GDD v1.40) and plays on until the broadcast reaches the United States, and the late-game anchor's country card shows its resentment and why. The backable star's card shows three spend levels in dollars on the board, and on a staged late-game save a community drive pops up with its three levels side by side, cheap naming its catch and lavish greyed out naming the federation fund; the cheap drive is funded through the confirmation. The standings list all nine sports with their glyphs, color the player and the top three rivals with no end labels overlapping, hide and show a sport from the legend, and fit a narrow window; the #1 sport view (home view) keys only the sports leading somewhere, most countries first, draws glyphs and, with patterns on, hatches every sport; hovering the United States names American football; the United States card lists its eight rivals, three then +5 more, American football labeled dominant, in both layouts; the retrospective's chart is the same. The rival news step (late-game save) shows every sport's five-year change and 19 pass marks on the standings, Belarus contesting soccer, and a wire toast in the rival's voice.",
   },
-  eventDeck: { current: 140, target: "40–60" },
+  eventDeck: { current: 141, target: "40–60" },
   phases: [
     {
       name: "Phase 0",
@@ -51,7 +51,7 @@ window.SF_PROGRESS = {
     {
       system: "world",
       title: "The jaapeli playtest: 13 design sessions",
-      text: "Tech plan 2.43, queued 2026-12-31: (1) quick fixes (GDD v1.52, built 2026-12-31, build plan 2.44); (2) what things cost (GDD v1.53, built 2026-12-31, build plan 2.45); (3) the first five years (GDD v1.54, built 2026-12-31, build plan 2.46); (4) founding the sport (parked 2026-12-31: a longer session of its own, later; GDD Open Design Questions); (5) the news page (GDD v1.55, built 2026-12-31, build plan 2.47); (6) what an Elite league is (GDD v1.56, built 2026-12-31, build plan 2.48); (7) rivals that rise and fall (GDD v1.57, built 2027-01-01, build plan 2.49); (8) the World Championship (GDD v1.58, built 2027-01-01, build plan 2.50); (9) stars (GDD v1.59, built 2027-01-01, build plan 2.51); (10) traditions with a story (GDD v1.60, built 2027-01-01, build plan 2.52); (11) fans, family and lives (GDD v1.61, built 2027-01-01, build plan 2.53); (12) the Your Sport page; (13) introductions and page layout. One at a time, mockups first. Proposed to come before items 7–12 of the remaining build order, to confirm in session 1.",
+      text: "Tech plan 2.43, queued 2026-12-31: (1) quick fixes (GDD v1.52, built 2026-12-31, build plan 2.44); (2) what things cost (GDD v1.53, built 2026-12-31, build plan 2.45); (3) the first five years (GDD v1.54, built 2026-12-31, build plan 2.46); (4) founding the sport (parked 2026-12-31: a longer session of its own, later; GDD Open Design Questions); (5) the news page (GDD v1.55, built 2026-12-31, build plan 2.47); (6) what an Elite league is (GDD v1.56, built 2026-12-31, build plan 2.48); (7) rivals that rise and fall (GDD v1.57, built 2027-01-01, build plan 2.49); (8) the World Championship (GDD v1.58, built 2027-01-01, build plan 2.50); (9) stars (GDD v1.59, built 2027-01-01, build plan 2.51); (10) traditions with a story (GDD v1.60, built 2027-01-01, build plan 2.52); (11) fans, family and lives (GDD v1.61, built 2027-01-01, build plan 2.53), then the fight for #1 retuned (GDD v1.62, built 2027-01-01, build plan 2.54); (12) the Your Sport page; (13) introductions and page layout. One at a time, mockups first. Proposed to come before items 7–12 of the remaining build order, to confirm in session 1.",
       tag: "Next design",
     },
     {
@@ -148,6 +148,13 @@ window.SF_PROGRESS = {
     },
   ],
   history: [
+    {
+      date: "2027-01-01",
+      type: "Built",
+      title: "The fight for #1, retuned (GDD v1.62, build plan 2.54)",
+      text: "First place was lost before the win in 81% of the campaigns that reached it, always to soccer and mostly by about 1%. The rivals' defense now peaks just before #1, each reclaim takes less, and the world program keeps more hardcore fans. On 48 campaigns with seeds never used for tuning: 54% lost it (target 35–65%) and 32 won. The news now says what did it, with the fans each cause moved, and tells every loss.",
+      system: "rivals",
+    },
     {
       date: "2027-01-01",
       type: "Built",
@@ -1631,7 +1638,8 @@ window.SF_PROGRESS = {
         ["built", "Defense budgets, escalation and six countermove types, reclaim included"],
         ["built", "Rival world championships on real quadrennial cycles"],
         ["built", "Slow two-way poaching, aging and rival home levels"],
-        ["built", "Contested victory hold: about half lose #1 before the win (53%)"],
+        ["built", "Contested victory hold: about half lose #1 before the win (54%, 2027-01-01)"],
+        ["built", "The news says why #1 was lost, every time (GDD v1.62, build plan 2.54)"],
         ["built", "Rivals escalate sooner and spend first in big rich markets"],
         [
           "built",

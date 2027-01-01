@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { EventRecord } from "../../../sim";
 import { answerable, toAnswer } from "../decisions/decisions";
 import { RaceTable } from "../flagship/RaceTable";
+import { LossCauses } from "../news/LossCauses";
 import { RewardLine } from "../news/NewsPage";
 import { asStories } from "../news/news";
 import { useGameStore } from "../state/game-store";
@@ -221,6 +222,7 @@ export function EventBoard() {
                   </span>
                   <h3>{title(selected)}</h3>
                   <p>{text.body(selected)}</p>
+                  <LossCauses event={selected} />
                   {text.factLines(selected).map((line) => (
                     <p key={line}>{line}</p>
                   ))}

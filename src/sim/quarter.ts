@@ -34,7 +34,13 @@ import { ppWeights, quarterPpIncome } from "./prices";
 import { landmarks, yearlySnapshot } from "./records";
 import { resentmentDemotionShare, stepResentment } from "./resentment";
 import { startReversals } from "./reversal-starts";
-import { advanceReversals, playerHold, rivalryShelter, rivalSurge } from "./reversals";
+import {
+  advanceReversals,
+  type PlayerHold,
+  playerHold,
+  rivalryShelter,
+  rivalSurge,
+} from "./reversals";
 import { stepRivalLeagues } from "./rival-leagues";
 import { rivalNewsLandmarks } from "./rival-news";
 import { rivalTraditionShelter } from "./rival-traditions";
@@ -45,6 +51,7 @@ import { type CountryExposure, computeExposure } from "./spread";
 import { rivalryLift } from "./star-facts";
 import { grudge, swingFactor } from "./swings";
 import { ticketFactors } from "./tickets";
+import { type FightFlows, fightFlows, recordTopFight } from "./top-fight";
 import { activeTournament, type Tournament, tournamentsStarting } from "./tournaments";
 import { investIncome } from "./tracks";
 import {
@@ -64,6 +71,7 @@ import {
   type World,
 } from "./types";
 import { venueConversion } from "./venues";
+import { standing } from "./win";
 import { youthConversion } from "./youth";
 
 // Quarterly simulation (GDD Fan Model, Sport Genome, Spread Model, Rival AI, Business Layer). Every
@@ -144,6 +152,10 @@ export function stepQuarter(
   // Each tradition does one thing of its own (GDD v1.60).
   const traditions = traditionPulls(state, world);
   const flows: QuarterFlows[] = [];
+  // What moved first place, for the news of losing it (build plan 2.54).
+  const { leadingRivalId } = standing(state, world);
+  const leading = state.sports.findIndex((sport) => sport.id === leadingRivalId);
+  const fights: (FightFlows | null)[] = [];
   let seatIncome = 0;
   const tournaments = new Map(
     state.sports.map((sport) => [sport.id, activeTournament(sport.id, state.quarter, config)]),
@@ -300,7 +312,9 @@ export function stepQuarter(
       },
       config,
       rng,
+      leading < 0 ? null : { rival: leading, hold },
     );
+    fights[index] = stepped.fight;
     const moved = stepped.country;
     flows[index] = {
       ...stepped.flows,
@@ -402,6 +416,7 @@ export function stepQuarter(
     rivalLeagues: rivalLeagues.leagues,
     countries,
     flagship: flagshipQuarter.flagship,
+    topFight: recordTopFight(state, world, quarter, leadingRivalId, fights),
     culture: creditTraditions(state, world, traditions, flows, seatIncome),
     resentment: stepResentment(state, world, quarter),
     federation: payFederation(
@@ -460,9 +475,12 @@ function stepCountryFans(
   shelter: { turnover: number; poaching: number; rivals: readonly number[] | null },
   config: Config,
   rng: Rng,
+  /** The leading rival's index and the player's hold here: what moved first place is counted. */
+  top: { rival: number; hold: PlayerHold } | null,
 ): {
   country: CountryState;
   casualGain: number;
+  fight: FightFlows | null;
   flows: Pick<QuarterFlows, "casualGain" | "hardcoreGain" | "poached" | "agedOut">;
 } {
   const { noise } = config.dynamics;
@@ -600,8 +618,27 @@ function stepCountryFans(
     poached: own?.poached ?? 0,
     agedOut: own?.agedOut ?? 0,
   };
+  const leader = top ? flows[top.rival] : undefined;
+  const leaderId = top ? sports[top.rival]?.id : undefined;
+  const fight =
+    top && own && leader && leaderId
+      ? fightFlows(
+          countryState,
+          leaderId,
+          { config },
+          { casualGain: leader.casualGain, hardcoreGain: leader.hardcoreGain * scale },
+          { ...own, hardcoreGain: own.hardcoreGain * scale },
+          {
+            countermoves: factors.countermoveEffect * (rivals.pushes[top.rival] ?? 1),
+            tournament: tournaments.get(leaderId) ?? null,
+            surge: rivals.surges[top.rival] ?? { casual: 1, hardcore: 1 },
+            swing: rivals.swings[top.rival] ?? 1,
+            hold: top.hold,
+          },
+        )
+      : null;
   if (reclaims.length === 0)
-    return { country: { ...countryState, fans: moved }, casualGain, flows: told };
+    return { country: { ...countryState, fans: moved }, casualGain, fight, flows: told };
   const indexOf = new Map(sports.map((sport, index) => [sport.id, index]));
   const reclaimable = moved.map((fans) => Math.max(0, fans.hardcore - turnoverFloor));
   const available = [...reclaimable];
@@ -623,6 +660,7 @@ function stepCountryFans(
     available[target] = (available[target] ?? 0) - won;
     change[target] = (change[target] ?? 0) - won;
     change[winner] = (change[winner] ?? 0) + won;
+    if (fight && target === PLAYER_INDEX) fight.reclaim.hardcore += won;
   }
   const fans = moved.map((fan, index) => {
     const delta = change[index] ?? 0;
@@ -635,7 +673,7 @@ function stepCountryFans(
       };
     return fan;
   });
-  return { country: { ...countryState, fans }, casualGain, flows: told };
+  return { country: { ...countryState, fans }, casualGain, fight, flows: told };
 }
 
 /**

@@ -1755,6 +1755,13 @@ export const configFileSchema = z.strictObject({
     shelter: z.strictObject({ perTradition: unitInterval, max: unitInterval }),
   }),
   /** The turn recap (GDD v1.51, src/sim/recap.ts): see content/config.yaml. */
+  /** Why #1 was lost, on the news page (build plan 2.54). */
+  topFight: z.strictObject({
+    quarters: z.int().min(1),
+    causes: z.int().min(1),
+    minShare: unitInterval,
+    thinShare: unitInterval,
+  }),
   recap: z.strictObject({
     maxMarks: z.int().min(1),
     repeatQuarters: z.int().min(0),
@@ -1796,8 +1803,8 @@ export const configFileSchema = z.strictObject({
           standard.incomeShare < generous.incomeShare &&
           bare.turnover > standard.turnover &&
           standard.turnover > generous.turnover &&
-          standard.turnover === 1,
-        "program levels must cost more and keep more fans in turn, with standard changing nothing",
+          standard.turnover <= 1,
+        "program levels must cost more and keep more fans in turn, with standard never losing any",
       ),
     savingsYears: z.number().positive(),
     championshipShareOfIncome: unitInterval,

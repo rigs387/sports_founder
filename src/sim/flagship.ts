@@ -1709,6 +1709,7 @@ export function stepFlagshipQuarter(
     | "worldChampionship"
     | "starStories"
     | "traditionStories"
+    | "topFight"
     | "quarter"
   >,
   countries: CountryState[],

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { EventRecord } from "../../../sim";
 import { useEventText } from "../components/event-text";
+import { LossCauses } from "./LossCauses";
 import { RewardLine } from "./NewsPage";
 import "./news.css";
 
@@ -48,6 +49,7 @@ export function MarkStory({
       </header>
       <h3 id="mark-story-title">{text.title(event)}</h3>
       <p>{text.body(event)}</p>
+      <LossCauses event={event} />
       {text.factLines(event).map((line) => (
         <p key={line}>{line}</p>
       ))}

@@ -69,6 +69,48 @@ describe("the campaign's turning points", () => {
     expect(ids(offer(state, [landmarks.won(20, 20, 8)])).at(-1)).toBe("sport-won");
   });
 
+  it("losing it again soon is an ordinary story, and both say what did it", () => {
+    const base = createCampaign(world, setupFor(5, "brazil"));
+    const quarter = (q: number, rivalId: string) => ({
+      quarter: q,
+      rivalId,
+      causes: [
+        {
+          id: "championship" as const,
+          casual: 9e6,
+          hardcore: 9e6,
+          countries: ["brazil", "france"],
+        },
+        {
+          id: "reclaim" as const,
+          casual: 0,
+          hardcore: 2e7,
+          countries: [q === 8 ? "spain" : "italy"],
+        },
+        { id: "boom" as const, casual: 1, hardcore: 1, countries: ["italy"] },
+      ],
+    });
+    const state = {
+      ...base,
+      topFight: [quarter(7, "cricket"), quarter(8, "soccer"), quarter(9, "soccer")],
+    };
+    const lost = offer(state, [landmarks.rankOneLost(9, 9, "soccer")]);
+    const page = lost.pending.at(-1);
+    expect(page?.templateId).toBe("sport-dethroned");
+    // The biggest first, the year's quarters added up, a tiny one left out; another rival's never counts.
+    expect(page?.facts.topLoss?.causes).toEqual([
+      { id: "reclaim", fans: 4e7, countries: 2 },
+      { id: "championship", fans: 3.6e7, countries: 2 },
+    ]);
+    const again = offer({ ...state, events: lost }, [landmarks.rankOneLost(9, 9, "soccer")]);
+    expect(again.pending.at(-1)).toMatchObject({
+      templateId: "sport-dethroned-again",
+      facts: { rivalId: "soccer", topLoss: page?.facts.topLoss },
+    });
+    const quiet = offer({ ...state, topFight: [] }, [landmarks.rankOneLost(9, 9, "soccer")]);
+    expect(quiet.pending.at(-1)?.facts.topLoss?.causes).toEqual([]);
+  });
+
   it("warns once while the seat's league is close to collapse", () => {
     const state = createCampaign(world, setupFor(5, "brazil"));
     expect(ids(offer(state, []))).not.toContain("flagship-brink");

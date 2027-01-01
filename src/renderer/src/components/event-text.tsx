@@ -1261,10 +1261,14 @@ export function useEventText() {
   };
   /** A new star's season in one line, beside others (GDD v1.51). */
   const starLine = (event: EventRecord) => t("decisions.stars.line", bodyVars(event));
+  const sport = (sportId: string) => names?.sports[sportId] ?? sportId;
+  const tournament = (sportId: string) => names?.tournaments[sportId] ?? "";
   return {
     country,
     club,
     player,
+    sport,
+    tournament,
     title,
     tabName,
     starLine,

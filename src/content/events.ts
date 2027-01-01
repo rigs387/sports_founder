@@ -174,10 +174,14 @@ const ATTENTION = REVERSAL_ANSWERS.filter((answer) => answer !== "money") as rea
  */
 export const CHAMPIONSHIP_CARDS = ["champion", "star", "seatRun", "underdog"] as const;
 export type ChampionshipCard = (typeof CHAMPIONSHIP_CARDS)[number];
+/** What moves first place (`src/sim/top-fight.ts`): `defense` is the rival's youth programs and media blitzes. */
+export const TOP_FIGHT_CAUSES = ["championship", "boom", "defense", "reclaim", "reversal"] as const;
+export type TopFightCause = (typeof TOP_FIGHT_CAUSES)[number];
 /** The campaign's turning points (GDD v1.55), picked by id: `milestone-cards.ts`. */
 export const MILESTONE_CARDS = [
   "sport-first",
   "sport-dethroned",
+  "sport-dethroned-again",
   "sport-won",
   "flagship-brink",
 ] as const;
@@ -463,8 +467,9 @@ const template = z
     if (card.trigger === "milestone") {
       if (!(MILESTONE_CARDS as readonly string[]).includes(card.id))
         issue(`Milestone cards are picked by id: one of ${MILESTONE_CARDS.join(", ")}`);
-      if (card.kind !== "moment" || card.weight !== "headline" || card.effects.length)
-        issue("Milestone cards are headlines with no effects");
+      const weight = card.id === "sport-dethroned-again" ? "big" : "headline";
+      if (card.kind !== "moment" || card.weight !== weight || card.effects.length)
+        issue("Milestone cards are headlines with no effects, #1 lost again soon a big moment");
       if (card.scope !== "campaign" || card.anchorOnly || card.health.length)
         issue("Milestone cards have campaign scope and no anchor or health filter");
     }

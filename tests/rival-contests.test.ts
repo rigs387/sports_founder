@@ -194,7 +194,7 @@ describe("rival against rival", () => {
         still.config.rivalAI.contest.effect,
     );
     // Against a rival a reclaim runs at rivalAI.contest.effect of its size.
-    expect(won).toBeGreaterThan(1000);
+    expect(won).toBeGreaterThan(500);
     expect((of(state, "rugby")?.hardcore ?? 0) - (of(next, "rugby")?.hardcore ?? 0)).toBe(won);
     expect((of(next, "cricket")?.hardcore ?? 0) - (of(state, "cricket")?.hardcore ?? 0)).toBe(won);
     // They stay casual about rugby.

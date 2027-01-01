@@ -112,6 +112,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     | "budget"
     | "elite"
     | "swings"
+    | "topFight"
     | "reversals"
     | "lifeStories"
     | "starStories"
@@ -179,6 +180,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     ),
     budget: newBudget(),
     elite: newElite(world, countries, rivalLeagues),
+    topFight: [],
     swings: newSwings(setup.seed),
     reversals: newReversals(setup.seed),
     lifeStories: newLifeStories(setup.seed),

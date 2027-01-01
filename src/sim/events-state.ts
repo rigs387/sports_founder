@@ -14,6 +14,7 @@ import {
   SLUMP_CAUSES,
   STAR_OUTCOMES,
   STAR_STORY_KINDS,
+  TOP_FIGHT_CAUSES,
   TRADITION_ASKS,
   TRADITION_OUTCOMES,
   timedEventEffectSchema,
@@ -417,6 +418,19 @@ export const eventRecordSchema = z.strictObject({
       .optional(),
     /** A rival sport's boom or slump (GDD v1.57). */
     swing: swingFactsSchema.optional(),
+    /** Why #1 was lost (build plan 2.54): how far ahead the rival is, and the biggest causes. */
+    topLoss: z
+      .strictObject({
+        ahead: z.number().nonnegative(),
+        causes: z.array(
+          z.strictObject({
+            id: z.enum(TOP_FIGHT_CAUSES),
+            fans: z.int().nonnegative(),
+            countries: z.int().nonnegative(),
+          }),
+        ),
+      })
+      .optional(),
     /** A regular's goodbye (GDD v1.61). */
     farewell: farewellSchema.optional(),
   }),

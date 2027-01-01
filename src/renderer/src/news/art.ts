@@ -116,11 +116,12 @@ export function artOf(event: EventRecord, snapshot: TurnSnapshot): Art {
   if (
     templateId === "sport-first" ||
     templateId === "sport-won" ||
-    templateId === "sport-dethroned"
+    templateId === "sport-dethroned" ||
+    templateId === "sport-dethroned-again"
   )
     return {
       kind: "number",
-      value: templateId === "sport-dethroned" ? 2 : 1,
+      value: templateId.startsWith("sport-dethroned") ? 2 : 1,
       rank: true,
       of: { rank: true },
     };

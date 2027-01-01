@@ -128,6 +128,25 @@ export async function verifyNews(
         await endTurn();
       }
     }
+    // Losing first place says why, on its front page and when it happens again soon (build plan 2.54).
+    for (const [save, shown, name] of [
+      ["dethroned.sfsave", PAGE, "103-news-dethroned.png"],
+      ["dethroned-again.sfsave", SLIP, "104-news-dethroned-again.png"],
+    ] as const) {
+      await load(save);
+      await wait(`!!document.querySelector('${shown}')`);
+      await checkWords(shown);
+      const causes = await evaluate<number>(
+        `document.querySelectorAll('${shown} [data-testid="loss-causes"] [data-cause]').length`,
+      );
+      if (causes < 2) throw new Error(`Losing first place names ${causes} causes.`);
+      await delay(300);
+      await screenshot(name);
+      if (shown === PAGE) {
+        await click('[data-testid="news-continue"]');
+        await wait(`${READY} && !document.querySelector('${PAGE}')`);
+      }
+    }
     for (const [size, count] of Object.entries(sizes))
       if (count === 0) throw new Error(`No ${size} of news came up in 48 turns.`);
   } finally {

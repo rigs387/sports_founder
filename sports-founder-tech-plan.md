@@ -3121,6 +3121,7 @@ first would be redone. Overlaps are named in the sessions.
 | 9 | Stars | 13 | Built 2027-01-01 (GDD v1.59, build plan 2.51) |
 | 10 | Traditions with a story | 8 | Built 2027-01-01 (GDD v1.60, build plan 2.52) |
 | 11 | People: fans, family, lives | 9, 10 | Built 2027-01-01 (GDD v1.61, build plan 2.53) |
+| 11b | The fight for #1, retuned | (balance) | Built 2027-01-01 (GDD v1.62, build plan 2.54) |
 | 12 | The Your Sport page | 11 | To design |
 | 13 | Introductions and page layout | 14 | To design |
 
@@ -3515,6 +3516,18 @@ two answers are covered by tests and the smoke only.
 `src/renderer/src/people/`, `src/renderer/src/fans/words.ts`, `src/main/people-smoke.ts`, `tests/people.test.ts`.
 28 builder campaigns against 5ad9d1e: median fans at turns 100–300 unchanged (0.1% at most); #1 lost at least once in
 20 of the 23 that reached it (21 of 24 before), so the contest still needs its own retune (target 35–65%).
+
+### 2.54 Build Plan: The Fight for #1, Retuned (GDD v1.62)
+
+1. **Facts.** Ablations near #1 and the same campaigns on older versions: the loss rate rose from 57% to 81% across GDD v1.52–1.61, no single session to blame.
+2. **Numbers.** `nearTop.peakRatio` 1.005 → 0.98, reclaim `sharePerQuarter` 0.005 → 0.003, world program `turnover` standard 1 → 0.9 and generous 0.8 → 0.7.
+3. **Why it was lost.** `src/sim/top-fight.ts` counts what each cause moved, a year of it in `GameState.topFight`; `facts.topLoss` on the card; `LossCauses.tsx`.
+4. **Every loss told.** The big card `sport-dethroned-again` while the front page rests.
+
+**Built 2027-01-01.** All four steps. Save format 46. Tuned on 56 campaigns (57%, 35 won), then confirmed on 48 with unused
+seeds: 26 of 48 lost #1 before the win (54%), 32 won, tiers 2–5 in years 4.5 / 7.8 / 17.5 / 37.8. Harder countries 6 of 10 won.
+Drift check passed: leader changes 6% (8% with booms and slumps, limit 10%), 66% of five-year spans (target 50–75%).
+Rejected: reclaims alone (64%), and a smaller World Cup as well (45%, 45 of 56 won: too easy).
 
 ---
 

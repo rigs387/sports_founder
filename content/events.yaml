@@ -1925,6 +1925,24 @@ cards:
     effects: []
     choices: []
     defaultChoice: null
+  # Lost again while the front page rests: an ordinary story (build plan 2.54).
+  - id: sport-dethroned-again
+    kind: moment
+    weight: big
+    tone: pressure
+    priority: 200
+    trigger: milestone
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
   - id: sport-won
     kind: moment
     weight: headline

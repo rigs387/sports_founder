@@ -21,6 +21,7 @@ import type {
   SwingCause,
   TicketStance,
   TimedCountermoveKind,
+  TopFightCause,
   TraditionAnswer,
   TraditionAsk,
   TraditionMode,
@@ -1430,9 +1431,18 @@ export interface GameState {
   rivalTraditions: RivalTraditionsState;
   /** What the turn recap shows, and what the next one compares with (GDD v1.51): no rule reads it. */
   recap: RecapState;
+  /** What moved first place, the last year's quarters, oldest first (build plan 2.54). */
+  topFight: TopFightQuarter[];
 }
 
 /** The turn recap (GDD v1.51; src/sim/recap.ts). Lists are in content's country order. */
+export interface TopFightQuarter {
+  quarter: number;
+  /** The rival with the biggest Fandom Score that quarter. */
+  rivalId: string;
+  causes: { id: TopFightCause; casual: number; hardcore: number; countries: string[] }[];
+}
+
 export interface RecapState {
   /** Landmarks already told. */
   landmarksRead: number;

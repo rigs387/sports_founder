@@ -124,13 +124,13 @@ describe("save and resume", () => {
     );
   });
 
-  it("refuses every save older than format 45, with no migration (GDD v1.61)", () => {
-    expect(SAVE_FORMAT_VERSION).toBe(45);
+  it("refuses every save older than format 46, with no migration (GDD v1.62)", () => {
+    expect(SAVE_FORMAT_VERSION).toBe(46);
     const text = serializeSave(createCampaign(world, setupFor(3)));
-    for (const version of [1, 43]) {
+    for (const version of [1, 45]) {
       const old = JSON.stringify({ ...JSON.parse(text), formatVersion: version });
       expect(() => deserializeSave(old, world)).toThrow(
-        new RegExp(`format version ${version}; this build reads version 45 and has no migration`),
+        new RegExp(`format version ${version}; this build reads version 46 and has no migration`),
       );
     }
   });
