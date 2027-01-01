@@ -16,7 +16,7 @@ import { offerAwardCards, offerHallCards } from "./hall-cards";
 import { classHeadline, classPP } from "./hall-of-fame";
 import { eventFamily, lateReward, lateRewardsOn, rewardRecord } from "./late-rewards";
 import { offerLegacyCards } from "./legacy";
-import { outletOf, wireOutlet } from "./press";
+import { offerMilestoneCards } from "./milestone-cards";
 import { acceptProposal, proposalBlocker, proposalFacts } from "./proposals";
 import { offerRaceCards } from "./race";
 import { moveClub, relocationBlocker } from "./relocation";
@@ -396,7 +396,8 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
     dealEvents,
     caps.moment - used("moment", dealEvents.pending),
   );
-  // Rival news (GDD v1.47 topic 5): minor toasts, no slot, capped a year.
+  // Rival news (GDD v1.47 topic 5): minor toasts, no slot, capped a year. The campaign's turning
+  // points (GDD v1.55) take none either.
   // A reversal's chapters (GDD v1.49) take no slot either.
   // Nor does a personal story's, told before the reversal it may start.
   const newsEvents = offerReversalCards(
@@ -411,7 +412,12 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
         state,
         world,
         recent,
-        offerRivalNewsCards(state, world, recent, tournamentEvents),
+        offerRivalNewsCards(
+          state,
+          world,
+          recent,
+          offerMilestoneCards(state, world, recent, tournamentEvents),
+        ),
       ),
     ),
   );
@@ -436,6 +442,7 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
       card.trigger === "championship" ||
       card.trigger === "legacy" ||
       card.trigger === "stoppage" ||
+      card.trigger === "milestone" ||
       card.trigger === "directorAsk" ||
       card.trigger === "ruleProposed" ||
       card.trigger === "growthFork" ||
@@ -1010,8 +1017,8 @@ export function settleEvents(state: GameState, world: World): GameState {
 /**
  * A moment's weight on the world map (GDD v1.26, v1.32): the card's own, raised to a headline for
  * a season's champion at a headline tier when the season tells a rare story, the breakout of the
- * sport's first star, the first Hall of Fame class (or one inducting the current scoring record
- * holder) and the anthem's birth. Decisions have none.
+ * sport's first star, its first Hall of Fame class and its first tradition (GDD v1.55: only the
+ * first of each). Decisions have none.
  */
 function momentWeight(
   state: GameState,
@@ -1020,16 +1027,10 @@ function momentWeight(
   event: EventRecord,
 ): MomentWeight | null {
   if (card.weight !== "big") return card.weight;
-  // The first Hall of Fame class, or one with a scoring record holder; the anthem (GDD v1.31).
   if (card.trigger === "hall") return classHeadline(state, event) ? "headline" : "big";
   const told = event.facts.tradition;
-  // A new era and a lifted curse's redemption are headlines (GDD v1.35).
-  if (card.tradition === "born" && (told?.type === "era" || told?.type === "redemption"))
-    return "headline";
-  if (card.tradition === "born" && told?.type === "chant") {
-    const anthem = state.culture.traditions.find((t) => t.type === "chant");
-    return anthem?.id === told.traditionId ? "headline" : "big";
-  }
+  if (card.tradition === "born" && told)
+    return state.culture.traditions[0]?.id === told.traditionId ? "headline" : "big";
   // A season at a headline tier is front-page news only when it tells a rare story (GDD v1.32).
   const season = event.facts.season;
   const tier = event.facts.leagueTier;
@@ -1089,11 +1090,6 @@ export function eventSnapshots(state: GameState, world: World) {
       family: eventFamily(event),
       /** Who pays for its choices (GDD v1.44). */
       payer: eventChoicePayer(event),
-      // The paper the story runs in (GDD v1.33): presentation only.
-      outlet:
-        card.trigger === "rivalTournament" || card.id === "sport-passed"
-          ? wireOutlet(world)
-          : outletOf(state, world, event.countryId, event.quarter),
       tone: card.tone,
       story: card.story,
       star: card.star,

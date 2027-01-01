@@ -4,12 +4,27 @@ import type { EventRecord, EventSnapshot, RecapMark, TurnSnapshot } from "../../
 // The turn's news (GDD v1.51 topic 3), as pure functions of the snapshot: which stories the page tells
 // and in what order, what they paid, and the story behind a mark on the map.
 
+/** Front pages that lead any other (GDD v1.55), the biggest first. */
+const LEADS: readonly string[] = [
+  "sport-won",
+  "sport-first",
+  "sport-dethroned",
+  "season-lost",
+  "flagship-brink",
+  "championship-champion",
+  "market-lost",
+];
+
 /**
  * The page's stories: the turn's big and headline moments, the weightiest first (GDD v1.26), then in
  * the order they happened. The first one leads.
  */
 export function bigMoments(events: readonly EventSnapshot[]): EventSnapshot[] {
-  const rank = (event: EventSnapshot) => (event.weight === "headline" ? 0 : 1);
+  const rank = (event: EventSnapshot) => {
+    if (event.weight !== "headline") return LEADS.length + 1;
+    const lead = LEADS.indexOf(event.templateId);
+    return lead < 0 ? LEADS.length : lead;
+  };
   return events
     .filter((event) => event.kind === "moment" && event.weight !== "minor")
     .sort((a, b) => rank(a) - rank(b) || a.quarter - b.quarter || a.id - b.id);
@@ -81,6 +96,25 @@ export function pageStories(events: readonly EventSnapshot[], small: readonly Ev
     small: asStories(small.filter((event) => !joins(event))),
   };
 }
+
+/**
+ * How big the turn's news is (GDD v1.55): a front page for a headline, a page for a season's end or
+ * several stories, and for one ordinary story a card beside the map, which Next Turn does not wait
+ * for. Null with no big news.
+ */
+export type NewsSize = "front" | "page" | "card";
+export function newsSize(events: readonly EventSnapshot[]): NewsSize | null {
+  const big = bigMoments(events);
+  const [lead] = big;
+  if (!lead) return null;
+  if (lead.weight === "headline") return "front";
+  const seasonEnd = big.some(({ templateId }) => templateId === "season-champion");
+  return seasonEnd || asStories(big).length > 1 ? "page" : "card";
+}
+
+/** The stories Next Turn waits for: every one on a page, none on a card. */
+export const unread = (events: readonly EventSnapshot[]): number =>
+  newsSize(events) === "card" ? 0 : bigMoments(events).length;
 
 type Told = Pick<TurnSnapshot, "events" | "eventHistory">;
 

@@ -29,7 +29,7 @@ describe("the runner's window count", () => {
     expect(tally.oneEach).toBeGreaterThanOrEqual(
       tally.stories + tally.decisions + tally.withoutChoice,
     );
-    const [windows] = windowsLines([tally]);
+    const [windows] = windowsLines([tally], world);
     expect(windows).toContain(`Windows: ${tally.newsPages + tally.decisionWindows} in 24 turns`);
   });
 

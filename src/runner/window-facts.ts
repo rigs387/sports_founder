@@ -1,5 +1,5 @@
 import { asksNow, decisionTabs, withoutChoice } from "../renderer/src/decisions/decisions";
-import { asStories, bigMoments } from "../renderer/src/news/news";
+import { asStories, bigMoments, newsSize } from "../renderer/src/news/news";
 import {
   type Action,
   applyAction,
@@ -19,6 +19,9 @@ import {
 export interface WindowTally {
   turns: number;
   newsPages: number;
+  /** Full front pages among them, and one-story cards beside the map (GDD v1.55), which are no window. */
+  frontPages: number;
+  newsCards: number;
   decisionWindows: number;
   /** Turns with no window, and the most one turn opened. */
   quietTurns: number;
@@ -48,6 +51,8 @@ export interface WindowTally {
 export const newWindowTally = (): WindowTally => ({
   turns: 0,
   newsPages: 0,
+  frontPages: 0,
+  newsCards: 0,
   decisionWindows: 0,
   quietTurns: 0,
   mostWindows: 0,
@@ -71,7 +76,10 @@ export function recordWindows(tally: WindowTally, ended: GameState, world: World
   const bank = (state: GameState, action: Action) =>
     checkAction(state, world, action) === null ? applyAction(state, world, action) : state;
   const arrived = bank(ended, { type: "collectMinorMoments" });
-  const cards = bigMoments(eventSnapshots(arrived, world));
+  const shown = eventSnapshots(arrived, world);
+  const cards = bigMoments(shown);
+  const size = newsSize(shown);
+  const page = size === "front" || size === "page";
   // Cards of one kind are one story (GDD v1.52).
   const stories = asStories(cards).length;
   const read = bank(arrived, { type: "collectMoments" });
@@ -80,7 +88,7 @@ export function recordWindows(tally: WindowTally, ended: GameState, world: World
   const asks = asksNow(events, []);
   const decisions = tabs.reduce((sum, tab) => sum + tab.open.length, 0);
   const noChoice = withoutChoice(events).length;
-  const windows = (stories > 0 ? 1 : 0) + (asks ? 1 : 0);
+  const windows = (page ? 1 : 0) + (asks ? 1 : 0);
   const recap = ended.recap.last;
   const marks = recap?.marks.length ?? 0;
 
@@ -96,7 +104,9 @@ export function recordWindows(tally: WindowTally, ended: GameState, world: World
     tally.early.nothing += !asked && stories === 0 && !read.flagship.offseason ? 1 : 0;
   }
   tally.turns += 1;
-  tally.newsPages += stories > 0 ? 1 : 0;
+  tally.newsPages += page ? 1 : 0;
+  tally.frontPages += size === "front" ? 1 : 0;
+  tally.newsCards += size === "card" ? 1 : 0;
   tally.decisionWindows += asks ? 1 : 0;
   tally.quietTurns += windows === 0 ? 1 : 0;
   tally.mostWindows = Math.max(tally.mostWindows, windows);
@@ -126,8 +136,9 @@ export function earlyLine(tallies: readonly WindowTally[], world: World): string
   return `First ${target.turns} turns: ${mean((e) => e.decisions)} ask something new (target ${target.decisions}, fewest ${Math.min(...full.map((e) => e.decisions))}), ${mean((e) => e.nothing)} outside the offseason with neither a decision nor big news (at most ${target.nothing}, most ${Math.max(...full.map((e) => e.nothing))}); met by ${met} of ${full.length} campaigns`;
 }
 
-/** Two lines over every campaign: the windows and the marks. */
-export function windowsLines(tallies: readonly WindowTally[]): string[] {
+/** Lines over every campaign: the windows, the news by size and the marks. */
+export function windowsLines(tallies: readonly WindowTally[], world: World): string[] {
+  const { min, max } = world.config.balanceTargets.frontPageShare;
   const sum = (read: (t: WindowTally) => number) => tallies.reduce((n, t) => n + read(t), 0);
   const most = (read: (t: WindowTally) => number) => Math.max(0, ...tallies.map(read));
   const turns = Math.max(
@@ -141,6 +152,7 @@ export function windowsLines(tallies: readonly WindowTally[]): string[] {
   const oneEach = sum((t) => t.oneEach);
   return [
     `Windows: ${news + asks} in ${sum((t) => t.turns)} turns (${each(news + asks)} a turn, most ${most((t) => t.mostWindows)}; one a card would be ${oneEach}, ${each(oneEach)} a turn): news pages ${news} (${sum((t) => t.stories)} stories, most ${most((t) => t.mostStories)} on one), decision windows ${asks} (${sum((t) => t.decisions)} decisions on ${sum((t) => t.tabs)} tabs, most ${most((t) => t.mostTabs)} in one); decisions with nothing to choose ${sum((t) => t.withoutChoice)}; no window on ${share(sum((t) => t.quietTurns))} of turns`,
+    `News: front pages on ${share(sum((t) => t.frontPages))} of turns (target ${Math.round(100 * min)}–${Math.round(100 * max)}%), other pages on ${share(news - sum((t) => t.frontPages))}, a card beside the map on ${share(sum((t) => t.newsCards))}`,
     `Marks: ${each(sum((t) => t.marks))} a turn; none on ${share(sum((t) => t.unmarkedTurns))} of turns, the limit reached on ${share(sum((t) => t.fullTurns))} (${sum((t) => t.hiddenMarks)} marks not shown)`,
   ];
 }

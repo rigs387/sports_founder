@@ -196,9 +196,14 @@ export async function verifyPopups(
   // One page for a turn's news (GDD v1.51): several stories and the small news in brief, all banked
   // by one Continue. Small news alone opens nothing.
   const PAGE = '[data-testid="news-page"]';
+  const SLIP = '[data-testid="news-slip"]';
+  const TOLD = `${PAGE}, ${SLIP}, [data-testid="event-popup"]`;
   let page: { stories: number; brief: number; text: string } | null = null;
   for (let more = 0; !page && more < 24; more += 1) {
-    await evaluate(`document.querySelector('[data-testid="game"]').dataset.status`);
+    // A turn with big news settles on its page, its card, or the decisions the card waits behind.
+    await wait(`document.querySelector('[data-testid="game"]').dataset.status === 'ready'`);
+    for (let tries = 0; tries < 40 && (await moments()) !== 0 && !(await exists(TOLD)); tries += 1)
+      await delay(50);
     if (await exists(PAGE)) {
       const seen = await evaluate<{ stories: number; brief: number; text: string }>(`(() => {
         const page = document.querySelector('${PAGE}');
@@ -243,7 +248,13 @@ export async function verifyPopups(
       await delay();
       if ((await exists(PAGE)) || (await moments()) !== 0)
         throw new Error("One Continue must bank every story.");
-    } else if ((await moments()) !== 0) throw new Error("A story waits without a news page.");
+    } else if ((await moments()) !== 0) {
+      while (await exists('[data-testid="event-popup-later"]')) {
+        await click('[data-testid="event-popup-later"]');
+        await delay();
+      }
+      if (!(await exists(SLIP))) throw new Error("A story waits without a news page or a card.");
+    }
     if (page) break;
     await toWorld();
     while (await exists('[data-testid="event-popup-later"]'))

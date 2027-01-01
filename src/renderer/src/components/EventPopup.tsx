@@ -3,11 +3,12 @@ import type { TurnSnapshot } from "../../../sim";
 import { DecisionWindow } from "../decisions/DecisionWindow";
 import { asksNow } from "../decisions/decisions";
 import { NewsPage } from "../news/NewsPage";
-import { bigMoments } from "../news/news";
+import { NewsSlip } from "../news/NewsSlip";
+import { bigMoments, newsSize } from "../news/news";
 import { useGameStore } from "../state/game-store";
 
 // Event windows (GDD v1.25, v1.51): after Next Turn the turn's news comes first, on one page, then its
-// decisions, in one window. The news cannot be skipped. The board stays as the journal.
+// decisions, in one window. A page of news cannot be skipped. The board stays as the journal.
 
 /**
  * The decisions put away to look at the map, kept while the player looks at other screens: the window
@@ -37,16 +38,20 @@ export function EventLayer({
 }) {
   const { snapshot } = useGameStore();
   const news = bigMoments(snapshot?.events ?? [])[0];
+  // One ordinary story is a card beside the map (GDD v1.55), once the decisions are out of the way.
+  const card = newsSize(snapshot?.events ?? []) === "card";
+  const shown = snapshot?.outcome || (card && left.asks) ? null : (news ?? null);
   // The lead story's country is outlined on the map; the decision window outlines its own.
-  const outlined = snapshot?.outcome ? null : (news?.countryId ?? null);
+  const outlined = shown?.countryId ?? null;
+  const told = shown?.id ?? null;
   useEffect(() => {
-    if (!outlined) return;
+    if (!outlined || told === null) return;
     onHighlight(outlined);
     return () => onHighlight(null);
-  }, [outlined, onHighlight]);
+  }, [outlined, told, onHighlight]);
   if (!snapshot || snapshot.outcome) return null;
-  if (news) return <NewsPage onBurst={onBurst} />;
-  if (!left.asks) return null;
+  if (news && !card) return <NewsPage onBurst={onBurst} />;
+  if (!left.asks) return card ? <NewsSlip key={news?.id} /> : null;
   return (
     <DecisionWindow
       key={snapshot.turn}

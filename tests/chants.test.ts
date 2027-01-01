@@ -131,14 +131,18 @@ describe("chants", () => {
 });
 
 describe("chant cards (tech plan 2.18 step 4)", () => {
-  it("the anthem's birth is a headline; a later chant's is a big moment", () => {
+  it("a chant's birth is a big moment; only the sport's first tradition is a headline (GDD v1.55)", () => {
     const state = fresh();
     const [a = 0, b = 0, c = 0] = clubIds(state).filter(
       (id) => id !== state.identity.foundingClubId,
     );
     const first = offerEvents(play(state, a, b), anyAge, 4);
     const anthem = eventSnapshots(first, anyAge).find((e) => e.facts.tradition?.type === "chant");
-    expect(anthem).toMatchObject({ templateId: "tradition-born", weight: "headline" });
+    expect(anthem).toMatchObject({ templateId: "tradition-born" });
+    const oldest = first.culture.traditions[0]?.id;
+    const born = eventSnapshots(first, anyAge).filter((e) => e.templateId === "tradition-born");
+    for (const event of born)
+      expect(event.weight).toBe(event.facts.tradition?.traditionId === oldest ? "headline" : "big");
     const second = offerEvents(play(first, c, a), anyAge, 4);
     const later = eventSnapshots(second, anyAge).filter((e) => e.facts.tradition?.type === "chant");
     expect(later.at(-1)?.weight).toBe("big");

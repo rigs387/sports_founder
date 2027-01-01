@@ -22,6 +22,7 @@ import { verifyLeagues } from "./league-smoke";
 import { verifyLenses } from "./lens-smoke";
 import { verifyMap } from "./map-smoke";
 import { setMotion } from "./motion-smoke";
+import { verifyNews } from "./news-smoke";
 import { verifyPopups } from "./popup-smoke";
 import { verifyRecap } from "./recap-smoke";
 import { verifyRetirement } from "./retire-smoke";
@@ -223,6 +224,12 @@ async function run(
     if (errors.length) throw new Error(JSON.stringify(errors));
     return;
   }
+  if (process.env.SF_SMOKE_ONLY === "news") {
+    const only = await verifyNews(win, outDir, filePrompts, screenshot);
+    console.log(`[smoke] ${JSON.stringify(only)}`);
+    if (errors.length) throw new Error(JSON.stringify(errors));
+    return;
+  }
   if (process.env.SF_SMOKE_ONLY === "grouped") {
     const only = await verifyGrouped(win, outDir, filePrompts, screenshot);
     console.log(`[smoke] ${JSON.stringify(only)}`);
@@ -327,6 +334,7 @@ async function run(
   const budget = await verifyBudget(win, outDir, filePrompts, screenshot);
   // The first years (GDD v1.54), from a new campaign.
   const firstYears = await verifyFirstYears(win, outDir, filePrompts, screenshot);
+  const news = await verifyNews(win, outDir, filePrompts, screenshot);
   // Rival news, direction and fights between rivals (GDD v1.47 topic 5) on the late-game save.
   const rivalNews = await verifyRivalNews(win, outDir, filePrompts, screenshot);
   const rivalLeagues = await verifyRivalLeagues(win, outDir, filePrompts, screenshot);
@@ -343,6 +351,7 @@ async function run(
     grouped,
     budget,
     firstYears,
+    news,
     turnsPlayed: TURNS_TO_PLAY,
     before,
     after: current,

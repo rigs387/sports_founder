@@ -3114,7 +3114,7 @@ first would be redone. Overlaps are named in the sessions.
 | 2 | What things cost | 15, 22 | Built 2026-12-31 (GDD v1.53), build plan 2.45 |
 | 3 | The first five years | 3 (timing), 4, 7 | Built 2026-12-31 (GDD v1.54), build plan 2.46 |
 | 4 | Founding the sport | 1 | Parked 2026-12-31: a longer session of its own, later (GDD Open Design Questions) |
-| 5 | The news page | 3 (look) | To design |
+| 5 | The news page | 3 (look) | Built 2026-12-31 (GDD v1.55), build plan 2.47 |
 | 6 | What an Elite league is | 2, 21 | To design |
 | 7 | Rivals that rise and fall | 19, 20 | To design |
 | 8 | The World Championship | 12 | To design |
@@ -3384,6 +3384,22 @@ before. Cards the fund could not pay: 262, was 46 (measured before the last chan
 - The builder bot puts 60/40 in Grassroots and Media before tier 3. Spreading over four tracks at once slowed it.
 - Fixed on the way: a flagship folding between seasons kept the old clubs' table, a trophy lost before it was named
   could still be named, and the growth board's key showed a missing string.
+
+### 2.47 Build Plan: The News Page (GDD v1.55)
+
+1. **One site.** The outlets, their word lists and the wire go; the masthead is named after the sport.
+2. **What earns a front page.** `momentWeight`, `headlineStories`, the `milestone` cards
+   (`src/sim/milestone-cards.ts`) and `market-lost` among the rival news.
+3. **Three sizes.** `newsSize` and `unread` (`src/renderer/src/news/news.ts`), `NewsSlip` for one ordinary story.
+4. **Pictures and crests.** `artOf` (pure) and `NewsArt`; `src/renderer/src/crests/`.
+5. **Motion**, then the runner's News line, tests and the smoke.
+
+*Built 2026-12-31.* Measured on 12 builder anchors, one seed each, 220 turns at most:
+- Front pages on 11% of turns (target 5–15%), other pages on 24%, a card on 29%. A page that stops the player opens on 35% of
+  turns. On two mockup campaigns of 300 turns, before this, it was 62–63%.
+- Four campaigns of 300 turns had 28 to 45 front pages each; a World Championship led 12 to 14 of them, and bad news 1
+  to 6.
+- The first 20 turns are unchanged: 16.8 ask something, met by 12 of 12.
 
 ---
 

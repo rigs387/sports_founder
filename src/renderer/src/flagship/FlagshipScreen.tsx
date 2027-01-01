@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type { Action, ClubSnapshot, MatchResult, TurnSnapshot } from "../../../sim";
+import { ClubCrest } from "../crests/ClubCrest";
 import { TrophyCard } from "../culture/TrophyCard";
 import { useTraditionWords } from "../culture/traditions";
 import { DealsPanel } from "../deals/DealsPanel";
@@ -258,14 +259,7 @@ function LeagueTable({
                 <td className="position">{index + 1}</td>
                 <th scope="row" className="club">
                   <span className="club-name">
-                    {founding && (
-                      <Emblem
-                        {...snapshot.identity.emblem}
-                        primary={snapshot.identity.colors.primary}
-                        secondary={snapshot.identity.colors.secondary}
-                        size={16}
-                      />
-                    )}
+                    <ClubCrest snapshot={snapshot} clubId={row.clubId} size={16} />
                     <span>{clubName(row.clubId)}</span>
                     {founding && (
                       <small className="founding" data-testid="flagship-founding">

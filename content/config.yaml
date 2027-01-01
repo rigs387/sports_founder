@@ -1028,7 +1028,7 @@ recap:
   repeatQuarters: 8
   stories:
     ground: [reversal-spread]
-    leader: [national-name-born, rival-new-leader]
+    leader: [national-name-born, market-lost, rival-new-leader]
     following: [first-following]
     league: [league-arrival, moving-up]
 
@@ -1811,6 +1811,8 @@ balanceTargets:
   # The first years (GDD v1.54): of the first `turns` turns, at least `decisions` ask something new
   # that can be chosen, and at most `nothing` outside the offseason have neither a decision nor big news.
   earlyTurns: { turns: 20, decisions: 15, nothing: 2 }
+  # Full front pages (GDD v1.55), as a share of turns: rare enough to matter, about one in ten.
+  frontPageShare: { min: 0.05, max: 0.15 }
   # The drift check (GDD v1.47 topic 3 decisions 4-6, build plan 2.38 step 2): `--experiment drift`
   # plays the none bot with no player at all (no founding fans, slot or league: an inert player
   # still spreads), one campaign per seed (--campaigns, 3; the anchor makes no difference), for

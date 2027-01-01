@@ -26,7 +26,7 @@ function seasons(start: GameState, results: [number, number][], w = world): Game
 }
 
 describe("eras and the Invincibles", () => {
-  it("names an era at three straight titles, grows it with the run, and makes it a headline", () => {
+  it("names an era at three straight titles, grows it with the run, and makes it big news", () => {
     const start = fresh();
     const [, a = 0, b = 0, c = 0] = clubIds(start);
     const two = seasons(start, [
@@ -45,7 +45,7 @@ describe("eras and the Invincibles", () => {
     const told = eventSnapshots(offered, world).find(
       (e) => e.facts.tradition?.type === "era" && e.templateId === "tradition-born",
     );
-    expect(told?.weight).toBe("headline");
+    expect(told?.weight).toBe("big");
   });
 
   it("remembers an unbeaten champion as the Invincibles", () => {
@@ -106,7 +106,7 @@ describe("curses", () => {
     expect(
       told.some((e) => e.templateId === "tradition-lost" && e.facts.tradition?.type === "curse"),
     ).toBe(false);
-    expect(told.find((e) => e.facts.tradition?.type === "redemption")?.weight).toBe("headline");
+    expect(told.find((e) => e.facts.tradition?.type === "redemption")?.weight).toBe("big");
   });
 
   it("falls on a former champion after a drought", () => {
@@ -231,6 +231,8 @@ describe("national names by market size", () => {
     const told = (id: string) =>
       offered.find((e) => e.countryId === id && e.facts.tradition?.type === "nationalName");
     expect(told("uruguay")).toMatchObject({ templateId: "national-name-born", weight: "minor" });
-    expect(told("china")).toMatchObject({ templateId: "tradition-born", weight: "big" });
+    // The test's first tradition is the sport's first: a front page (GDD v1.55).
+    expect(told("china")).toMatchObject({ templateId: "tradition-born" });
+    expect(told("china")?.weight).not.toBe("minor");
   });
 });

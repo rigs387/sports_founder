@@ -14,7 +14,7 @@ settings:
   # flagship league is at one of these tiers only if its season tells one of headlineStories (GDD
   # v1.32: a playtest saw 62 front pages in 75 seasons); the sport's first star always is one.
   flagshipHeadlineTiers: [professional, elite]
-  headlineStories: [firstTitle, underdog, dynasty, foregone]
+  headlineStories: [firstTitle, underdog, dynasty]
   # Late card rewards by kind (GDD v1.39, decision 8a): from PP tier fromTier, card PP is noise (a
   # champion card paid 22.5 PP against about 4,700 a turn), so a card that pays PP pays in what its
   # story is about instead; a card that pays no PP still pays nothing. Small and local, never PP,
@@ -31,8 +31,11 @@ settings:
   # one country changed leader a year, a third of a break-in and a sixth of a worldwide pass, with
   # close races (Wales, Latvia, Jamaica) flipping back and forth; so at most perYear a year, and
   # the new-leader card's country cooldown keeps a flipping race to one toast a decade.
+  # First place lost to a rival in a country of at least bigMarketPopulation people is a front page
+  # (GDD v1.55), outside perYear.
   rivalNews:
     perYear: 2
+    bigMarketPopulation: 15000000
   lateRewards:
     fromTier: 4
     cashQuarters: 1
@@ -313,6 +316,23 @@ cards:
     anchorOnly: false
     scope: campaign
     cooldownQuarters: 1
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  - id: market-lost
+    kind: moment
+    weight: headline
+    tone: pressure
+    priority: 200
+    trigger: rivalNews
+    minQuarter: 0
+    minFans: 1000
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: country
+    cooldownQuarters: 40
     health: []
     effects: []
     choices: []
@@ -1085,7 +1105,7 @@ cards:
     defaultChoice: null
   - id: star-record
     kind: moment
-    weight: big
+    weight: headline
     tone: positive
     priority: 200
     trigger: star
@@ -1563,6 +1583,75 @@ cards:
     anchorOnly: false
     scope: campaign
     cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  # The campaign's turning points (GDD v1.55, src/sim/milestone-cards.ts): front pages.
+  - id: sport-first
+    kind: moment
+    weight: headline
+    tone: positive
+    priority: 200
+    trigger: milestone
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  - id: sport-dethroned
+    kind: moment
+    weight: headline
+    tone: pressure
+    priority: 200
+    trigger: milestone
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: 20
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  - id: sport-won
+    kind: moment
+    weight: headline
+    tone: positive
+    priority: 200
+    trigger: milestone
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  - id: flagship-brink
+    kind: moment
+    weight: headline
+    tone: pressure
+    priority: 200
+    trigger: milestone
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: 20
     health: []
     effects: []
     choices: []

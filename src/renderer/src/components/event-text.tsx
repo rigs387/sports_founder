@@ -237,6 +237,9 @@ export function Effect({ effect, star = {} }: { effect: EventEffect; star?: Star
   );
 }
 
+/** A table won by this many points or fewer is told by its margin. */
+const CLOSE_TITLE = 3;
+
 /** Titles, bodies and named facts for event cards, read from the current snapshot. */
 export function useEventText() {
   const { t, i18n } = useTranslation();
@@ -677,6 +680,7 @@ export function useEventText() {
     if (told && event.facts.story) return storyWords.title(told, event.facts.story.chapter);
     const vars = {
       country: country(event.countryId),
+      sport: snapshot.identity.sportName,
       rival: names?.sports[event.facts.rivalId ?? ""] ?? "",
       ...voiceVars(event),
       ...textVars(event),
@@ -695,6 +699,14 @@ export function useEventText() {
       return list[variantOf(event.id, list.length)] ?? "";
     }
     const base = `events.cards.${event.templateId}`;
+    // A champion's headline says what was special about the title (GDD v1.55).
+    const season = event.facts.season;
+    if (event.templateId === "season-champion" && season) {
+      if (season.streak > 2) return t(`${base}.title`, { ...vars, context: "again" });
+      const close = season.format === "european" && season.pointsGap <= CLOSE_TITLE;
+      if (close && season.pointsGap === 0) return t(`${base}.title`, { ...vars, context: "level" });
+      if (close) return t(`${base}.title`, { ...vars, context: "close", count: season.pointsGap });
+    }
     const context = (vars as { context?: string }).context;
     if (context && i18n.exists(`${base}.title_${context}`)) return t(`${base}.title`, vars);
     let variants = 1;
@@ -709,6 +721,7 @@ export function useEventText() {
   };
   const bodyVars = (event: EventRecord) => ({
     country: country(event.countryId),
+    sport: snapshot.identity.sportName,
     fans: event.facts.casual + event.facts.hardcore,
     hardcore: event.facts.hardcore,
     rival: names?.sports[event.facts.rivalId ?? ""] ?? "",

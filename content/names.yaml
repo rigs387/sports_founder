@@ -385,21 +385,6 @@ traditions:
       - { id: temple-ring, type: venue, countryId: thailand, name: the Temple Ring }
       - { id: belt-of-the-plains, type: trophy, countryId: kazakhstan, name: the Belt of the Plains }
 
-# Press (GDD v1.33, v1.34, v1.40): each country's invented outlet is its biggest place and one of
-# these words ("Houston Sports Desk"), picked by a stable key: modern, neutral and digital (v1.34
-# dropped the British football words), clear of real outlets. A country whose primary language
-# sphere has its own words uses them ("Bogotá Deportes Hoy"); every other country the English
-# words. Rival world championships run on the wire.
-press:
-  words: [Sports Desk, Live, Daily, Insider, Report, Network, Pulse, Now]
-  wordsBySphere:
-    spanish: [Deportes, Deportes Hoy, En Vivo, Al Día, Noticias, Red Deportiva, Pulso, Ahora]
-    french: [Sport, Sport Matin, Direct, Info, Actu, Réseau Sport, Hebdo, Soir]
-    portuguese: [Esporte, Ao Vivo, Diário, Notícias, Agora, Rede Esportiva, Pulso, Hoje]
-    german: [Sport, Sport Heute, Live, Sportnetz, Nachrichten, Am Abend, Puls, Jetzt]
-    italian: [Sport, Sport Oggi, In Diretta, Notizie, Rete Sport, Adesso, Polso, Ora]
-  wire: Worldwide Sports Wire
-
 # Flagship deal partners (GDD v1.28): invented broadcasters and sponsors, never real brands or
 # broadcasters. Ids are stable (a shunned partner is remembered by id). Naming-rights partners are
 # drawn from the sponsors. The homegrown gear brand is named from the sport (locale), not here.

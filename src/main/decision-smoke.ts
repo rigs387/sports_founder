@@ -66,21 +66,7 @@ export async function verifyDecisions(
     await wait(`${GAME}.status === "ready"`);
     await wait(`!document.querySelector(".save-dialog header button").disabled`);
     await click(".save-dialog header button");
-    await click(".game-nav [data-view=world]");
-    // A decision with nothing to choose is a line of news, not a question.
-    await wait(`!!document.querySelector('[data-testid="news-continue"]')`);
-    const news = await evaluate<string[]>(
-      `[...document.querySelectorAll('[data-testid="news-no-choice"]')].map((li) => li.textContent)`,
-    );
-    check(
-      news.some((line) => /^New star: \S/.test(line)) &&
-        news.length > 1 &&
-        !/\{\{|\bevents\.|\bnews\.|undefined/.test(news.join()),
-      `Decisions with nothing to choose must be told in brief: ${news.join(" | ")}`,
-    );
-    await screenshot("87d-news-no-choice.png");
-    await click('[data-testid="news-continue"]');
-    // The loaded offseason's page follows the news: the decisions wait on the map.
+    // The loaded offseason's page opens at once: the decisions wait on the map.
     await wait(`document.querySelector('[data-testid="offseason-screen"]')?.hidden === false`);
     await click(".game-nav [data-view=world]");
     await wait(`!!document.querySelector('${POPUP}')`);
@@ -173,6 +159,19 @@ export async function verifyDecisions(
     const waits = await evaluate<string>(`${NEXT}.textContent`);
     check(/^\d+ decisions? left/.test(waits), `Next Turn must count what is left: ${waits}`);
     await screenshot("90b-decisions-put-away.png");
+    // A decision with nothing to choose is a line of news, not a question.
+    // One ordinary story is on the card, out once the decisions are put away (GDD v1.55).
+    await wait(`!!document.querySelector('[data-testid="news-slip"]')`);
+    const news = await evaluate<string[]>(
+      `[...document.querySelectorAll('[data-testid="news-no-choice"]')].map((li) => li.textContent)`,
+    );
+    check(
+      news.some((line) => /^New star: \S/.test(line)) &&
+        news.length > 1 &&
+        !/\{\{|\bevents\.|\bnews\.|undefined/.test(news.join()),
+      `Decisions with nothing to choose must be told in brief: ${news.join(" | ")}`,
+    );
+    await screenshot("87d-news-no-choice.png");
     await evaluate(`${NEXT}.click()`);
     await wait(`!!document.querySelector('${POPUP}')`);
     check((await evaluate<string>(`${GAME}.turn`)) === turn, "Answering must not advance time");

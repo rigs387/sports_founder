@@ -129,8 +129,17 @@ export async function verifyRecap(
     const seconds = (Date.now() - began) / 1000;
     check(seconds > 1.6 && seconds < 2.6, `The recap took ${seconds} seconds`);
     await delay(100);
-    check(await evaluate<boolean>(`!!${WINDOW}`), "The news should open once the recap is over");
-    check(!(await evaluate<boolean>(PAGE)), "The offseason screen opened before the news");
+    // A news page comes before the offseason's; one ordinary story is a card that holds nothing up
+    // (GDD v1.55), so the offseason opens at once.
+    const unread =
+      (await evaluate<string>(
+        `document.querySelector('[data-testid="end-turn"]').dataset.news`,
+      )) !== "0";
+    check(
+      await evaluate<boolean>(unread ? `!!${WINDOW}` : PAGE),
+      "The news or the offseason should open once the recap is over",
+    );
+    check(!unread || !(await evaluate<boolean>(PAGE)), "The offseason opened before the news");
     await delay(400);
     await screenshot("80b-news-after-recap.png");
     await evaluate(COLLECT_NEWS);
@@ -193,7 +202,7 @@ export async function verifyRecap(
     const lag = await evaluate<number>(`new Promise((resolve) => { const from = performance.now();
       const look = () => ${allLanded} || performance.now() - from > 3000 ? resolve(performance.now() - from) : setTimeout(look, 5); look(); })`);
     check(lag < 1000, "Escape left marks in the air");
-    check(await evaluate<boolean>(`!!${WINDOW}`), "No window opened after Escape");
+    check(await evaluate<boolean>(`!!${WINDOW} || ${PAGE}`), "Nothing opened after Escape");
 
     // A quiet turn: its windows open at once.
     await load("recap-quiet.sfsave");

@@ -423,22 +423,10 @@ export function classPP(
   return count * world.config.hallOfFame.pp[tier];
 }
 
-/**
- * Whether a class is front-page news (GDD v1.31, v1.32): the sport's first class, or one inducting
- * the all-time scoring record holder of the day (the latest record landmark by the class's end).
- */
+/** Whether a class is front-page news (GDD v1.55): only the sport's first. */
 export function classHeadline(state: GameState, event: Pick<EventRecord, "facts">): boolean {
-  const hall = event.facts.hall;
-  if (!hall) return false;
   const first = state.hallOfFame.inductees[0];
-  if (first && hall.inducteeIds.includes(first.id)) return true;
-  const inductees = state.hallOfFame.inductees.filter((i) => hall.inducteeIds.includes(i.id));
-  const quarter = inductees[0]?.quarter ?? 0;
-  let holder: number | null = null;
-  for (const landmark of state.landmarks)
-    if (landmark.kind === "scoringRecord" && landmark.quarter <= quarter)
-      holder = landmark.playerId;
-  return holder !== null && inductees.some((inductee) => inductee.playerId === holder);
+  return !!first && !!event.facts.hall?.inducteeIds.includes(first.id);
 }
 
 // ---- What the player sees (the Almanac, GDD v1.31, v1.35) -------------------------------------

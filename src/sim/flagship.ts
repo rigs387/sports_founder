@@ -13,7 +13,7 @@ import { type DealsSnapshot, dealsSnapshot, exclusiveTv, lapseOffers, newDeals }
 import { exhibitionsNow } from "./directors";
 import { pay, purseCash, seatPrice } from "./federation";
 import { demoteHardcore, leagueTierIndex, runningCostPerQuarter } from "./leagues";
-import { leadStory, type Outlet, outletOf } from "./press";
+import { leadStory } from "./press";
 import { landmarks } from "./records";
 import { anchorSeatLeaveShare } from "./resentment";
 import { openingMonthAway, playersAway } from "./reversals";
@@ -2293,15 +2293,18 @@ export interface FlagshipSnapshot {
     matchCrowd: number | null;
   })[];
   /**
-   * The last season's front page (GDD v1.33): the seat outlet, the rare story it leads with (or
-   * null), and the traditions born and Hall of Fame inductees its end brought. Null before one.
+   * The last season's front page (GDD v1.33): the rare story it leads with (or null), the top two's
+   * points, and the traditions born and Hall of Fame inductees its end brought. Null before one.
    */
   frontPage: {
-    outlet: Outlet;
+    season: number;
+    points: [number, number] | null;
     story: SeasonStory | null;
     traditionIds: number[];
     inducteeIds: number[];
   } | null;
+  /** Every finished season's champion, oldest first, for a title history (GDD v1.55). */
+  titleHistory: { season: number; championId: number }[];
   /** Countries whose league could take the seat in the offseason (GDD v1.13). */
   seatTargets: string[];
   /** Share of the seat country's hardcore fans who turn casual if the seat moves away. */
@@ -2397,8 +2400,10 @@ export function flagshipSnapshot(state: GameState, world: World): FlagshipSnapsh
       const index = flagship.seasons.length - 1;
       const last = flagship.seasons[index];
       if (!last) return null;
+      const [first, second] = last.standings;
       return {
-        outlet: outletOf(state, world, last.countryId, last.quarter),
+        season: last.season,
+        points: first && second ? [first.points, second.points] : null,
         story: leadStory(state, world, index),
         traditionIds: state.culture.traditions
           .filter((t) => t.bornQuarter >= last.quarter)
@@ -2408,6 +2413,7 @@ export function flagshipSnapshot(state: GameState, world: World): FlagshipSnapsh
           .map((i) => i.id),
       };
     })(),
+    titleHistory: flagship.seasons.map(({ season, championId }) => ({ season, championId })),
     recentSeasons: flagship.seasons
       .slice(-RECENT_SEASONS)
       .reverse()

@@ -144,7 +144,8 @@ describe("rival traditions", () => {
         { ...state.events, pending: [] },
       ).pending;
     const [leads] = tell(turn(start, 8, [retook(8, "germany")]));
-    expect(leads?.templateId).toBe("rival-new-leader");
+    // First place lost in a big market is a front page (GDD v1.55), and still names the tradition.
+    expect(leads?.templateId).toBe("market-lost");
     expect(leads?.facts.rivalNews?.born?.moment).toBe("retook");
     const collapse = (tier: "elite" | "semi-pro") =>
       tell(

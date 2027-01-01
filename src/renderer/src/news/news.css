@@ -18,7 +18,7 @@
 .news-page {
   display: flex;
   flex-direction: column;
-  width: min(720px, 100%);
+  width: min(780px, 100%);
   max-height: 100%;
   overflow: hidden;
   color: var(--ink);
@@ -38,12 +38,213 @@
   gap: 10px;
   padding: 8px 20px;
   color: #fff;
-  background: var(--sport-primary);
-  border-bottom: 3px solid var(--sport-secondary);
+  background: #163c5e;
+  border-bottom: 4px solid #d8b23a;
+}
+.news-page[data-tone="pressure"] .news-masthead {
+  background: #5f2334;
+  border-color: #f2a600;
 }
 .news-masthead strong {
-  font-size: 17px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+.news-sections {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin: 0;
+  padding: 6px 20px;
+  font-size: 12.5px;
+  font-weight: 600;
+  list-style: none;
+  color: #66788f;
+  border-bottom: 1px solid #c6d8e4;
+}
+.news-sections .is-told {
+  color: var(--ink);
+  box-shadow: 0 3px 0 #d8b23a;
+}
+/* The lead (GDD v1.55): its picture beside its words, edge to edge. */
+.news-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  margin: -14px -20px 0;
+}
+.news-lead-text {
+  padding: 16px 20px 10px;
+}
+.news-art {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  min-height: 190px;
+  overflow: hidden;
+  padding: 12px;
+  color: #fff;
+  text-align: center;
+  font-weight: 700;
+  background: #163c5e;
+}
+.is-headline .news-art {
+  min-height: 270px;
+}
+.news-art b {
+  font-size: 60px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.news-art.is-number {
+  background: #8f5f06;
+}
+.news-art.is-number b {
+  font-size: 72px;
+}
+.news-art.is-score {
+  padding: 0;
+  place-content: stretch;
+  justify-items: stretch;
+}
+.news-score {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: linear-gradient(105deg, var(--a) 50%, var(--b) 50.2%);
+}
+.news-score > div {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px;
+  font-size: 13.5px;
+}
+.news-history {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  width: 280px;
+  max-width: 100%;
+  height: 110px;
+}
+.news-history i {
+  flex: 1;
+  height: 16%;
+  background: #6fb4e8;
+}
+.news-history .is-won {
+  height: 100%;
+  background: #f0c64a;
+}
+.news-art.is-stamp {
+  background: #5f2334;
+}
+.news-art.is-stamp b {
+  max-width: 260px;
+  padding: 8px 16px;
+  font-size: 30px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  border: 5px solid #fff;
+  transform: rotate(-6deg);
+}
+.news-art.is-map {
+  background: #3f7f99;
+}
+.news-art.is-map svg:not(.sport-chip) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.news-art.is-map path {
+  vector-effect: non-scaling-stroke;
+}
+.news-art.is-map > svg path {
+  fill: #9fc4b4;
+  stroke: #3f7f99;
+  stroke-width: 1px;
+}
+.news-art.is-map > svg .is-told {
+  fill: #f0c64a;
+  stroke: #fff;
+  stroke-width: 2.5px;
+}
+.news-art.is-map > strong {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  padding: 2px 9px;
+  font-size: 16px;
+  background: #163c5e;
+  border-radius: 5px;
+}
+.news-flip {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.news-flip > * {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  background: #fff;
+  border-radius: 6px;
+}
+/* One ordinary story, beside the map (GDD v1.55). */
+.news-slip {
+  position: absolute;
+  z-index: 5;
+  top: 96px;
+  left: 24px;
+  width: min(330px, calc(100% - 48px));
+  max-height: calc(100% - 240px);
+  overflow-y: auto;
+  padding-bottom: 10px;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid #2d5482;
+  border-radius: 10px;
+  box-shadow:
+    0 5px 0 #2d5482,
+    0 14px 30px rgb(16 40 70 / 0.25);
+  animation: news-in 0.35s ease-out;
+}
+.news-slip .news-masthead {
+  padding: 5px 44px 5px 12px;
+  border-bottom-width: 3px;
+}
+.news-slip .news-masthead strong {
+  font-size: 15px;
+}
+.news-slip .news-masthead > span {
+  font-size: 12px;
+}
+.news-slip > .icon-button {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  color: #fff;
+  background: transparent;
+  border: 0;
+}
+.news-slip > article {
+  padding: 9px 14px 0;
+}
+.news-slip > .news-rewards {
+  padding: 0 14px;
 }
 .news-masthead > span {
   margin-left: auto;
@@ -55,13 +256,13 @@
   overflow-y: auto;
   padding: 14px 20px 12px;
 }
-.news-story > small {
+.news-story small {
   display: block;
   font-size: 11.5px;
   font-weight: 700;
   color: var(--family);
 }
-.news-story > small b {
+.news-story small b {
   margin-right: 8px;
   padding: 2px 8px;
   color: #fff;
@@ -77,6 +278,10 @@
 }
 .is-headline .news-story h2 {
   font-size: 34px;
+}
+/* A name such as "the Lagos Arena Cup" may open a headline. */
+.news-story :is(h2, h3)::first-letter {
+  text-transform: uppercase;
 }
 .news-story h3 {
   margin: 2px 0 3px;
@@ -125,13 +330,16 @@
   padding-top: 10px;
   border-top: 1px solid #c6d8e4;
 }
-.news-brief h3 {
+.news-brief :is(h3, h4) {
   margin: 0 0 3px;
   font-size: 13px;
 }
 .news-brief ul {
   font-size: 13px;
   line-height: 1.55;
+}
+.news-slip > .news-brief {
+  padding: 0 14px 10px;
 }
 .news-page > footer,
 .mark-story > footer {
@@ -221,7 +429,44 @@
     opacity: 0;
   }
 }
+/* A front page arrives in under a second (GDD v1.55): the site, the picture, the headline, the rest. */
+.is-headline .news-masthead {
+  animation: news-drop 0.25s ease-out;
+}
+.is-headline .news-art {
+  animation: news-wipe 0.4s 0.12s ease-out both;
+}
+.is-headline .news-lead h2 {
+  animation: news-rise 0.3s 0.4s ease-out both;
+}
+.is-headline .news-lead p,
+.is-headline .news-lead-text > small,
+.is-headline .news-more,
+.is-headline .news-brief {
+  animation: news-fade 0.3s 0.6s both;
+}
+@keyframes news-drop {
+  from {
+    transform: translateY(-100%);
+  }
+}
+@keyframes news-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes news-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .news-layer.is-headline :is(.news-masthead, .news-art, h2, p, small, .news-more, .news-brief),
+  .news-slip,
   .news-page,
   .news-layer.is-headline {
     animation: none;
@@ -236,6 +481,22 @@
   }
   .news-page {
     max-height: 70vh;
+  }
+  .news-lead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .news-art,
+  .is-headline .news-art {
+    min-height: 150px;
+  }
+  .news-slip {
+    position: fixed;
+    top: auto;
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    width: auto;
+    max-height: 45vh;
   }
   /* The map's lower edge is out of sight there. */
   .mark-story {

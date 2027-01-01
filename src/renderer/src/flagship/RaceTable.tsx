@@ -1,10 +1,13 @@
 import { useTranslation } from "react-i18next";
 import type { EventRecord } from "../../../sim";
 import { useEventText } from "../components/event-text";
+import { ClubCrest } from "../crests/ClubCrest";
+import { useGameStore } from "../state/game-store";
 
 /** The table a race card tells (GDD v1.54): the top clubs, and the founding club wherever it is. */
 export function RaceTable({ event }: { event: Pick<EventRecord, "facts"> }) {
   const { t } = useTranslation();
+  const { snapshot } = useGameStore();
   const text = useEventText();
   const race = event.facts.race;
   if (!text || !race || race.rows.length === 0) return null;
@@ -32,6 +35,7 @@ export function RaceTable({ event }: { event: Pick<EventRecord, "facts"> }) {
           <tr key={row.clubId} className={row.clubId === race.clubId ? "is-told" : undefined}>
             <td>{row.place}</td>
             <th scope="row" className="club">
+              {snapshot && <ClubCrest snapshot={snapshot} clubId={row.clubId} size={16} />}{" "}
               {text.club(row.clubId)}
               {row.clubId === race.foundingId && <small> {t("race.founding")}</small>}
             </th>

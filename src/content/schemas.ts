@@ -347,16 +347,6 @@ export const namesFileSchema = z.strictObject({
     second: z.array(z.string().min(1)).min(1),
   }),
   /**
-   * Press (GDD v1.33): sports-paper words for each country's invented outlet ("The {place}
-   * {word}") and the international wire rival world championships run on. `wordsBySphere`
-   * (GDD v1.40) replaces the words for a country whose primary language sphere is listed.
-   */
-  press: z.strictObject({
-    words: z.array(z.string().min(1)).min(1),
-    wordsBySphere: z.record(id, z.array(z.string().min(1)).min(1)),
-    wire: z.string().min(1),
-  }),
-  /**
    * Flagship deal partners (GDD v1.28): invented names, never real brands or broadcasters. Ids are
    * stable (a shunned partner is remembered by id).
    */
@@ -2195,6 +2185,8 @@ export const configFileSchema = z.strictObject({
       decisions: z.int().min(0),
       nothing: z.int().min(0),
     }),
+    /** Full front pages as a share of turns (GDD v1.55). */
+    frontPageShare: z.strictObject({ min: unitInterval, max: unitInterval }),
     /** The drift check (GDD v1.47 topic 3, build plan 2.38 step 2): the world without the player. */
     drift: z.strictObject({
       worldTolerance: unitInterval,

@@ -18,19 +18,8 @@ import {
 // market. A rival's Professional or Elite league in trouble, collapsed or back at its old tier (GDD
 // v1.50) is told at the end of its year, as it stands then, and so is a legend's retirement. At most
 // `events.settings.rivalNews.perYear` a year, in RIVAL_NEWS_CARDS order, each biggest market first. A card's country cooldown keeps a close
-// race in one country from coming back as news every year.
-
-/** The landmark each rival news card tells. */
-const TOLD: Record<RivalNewsCard, Landmark["kind"]> = {
-  "rival-league-collapsed": "rivalLeagueCollapsed",
-  "rival-league-troubled": "rivalLeagueTroubled",
-  "rival-league-returned": "rivalLeagueReturned",
-  "rival-legend-retired": "rivalLegendRetired",
-  "rival-tradition-lost": "rivalTraditionLost",
-  "sport-passed": "sportPassed",
-  "rival-new-leader": "rivalLeads",
-  "rival-breaks-in": "rivalBreaksIn",
-};
+// race in one country from coming back as news every year. First place lost in a big market is the
+// front-page `market-lost` (GDD v1.55), outside the yearly limit.
 
 const playerFans = (state: GameState, countryId: string): number => {
   const fans = state.countries.find((c) => c.countryId === countryId)?.fans[PLAYER_INDEX];
@@ -119,8 +108,17 @@ export function yearNews(
   });
 }
 
+const isBigMarket = (world: World, countryId: string): boolean =>
+  (world.countries.find((c) => c.id === countryId)?.population ?? 0) >=
+  world.events.settings.rivalNews.bigMarketPopulation;
+
 /** What one landmark would tell, before the cap; null when it is not news to this player. */
-function told(state: GameState, landmark: Landmark, market: string | null): Told | null {
+function told(
+  state: GameState,
+  world: World,
+  landmark: Landmark,
+  market: string | null,
+): Told | null {
   const fact = ({ moment, name }: RivalTradition): TraditionFact => ({ moment, name });
   // Born in this moment, if it was not a renewal (GDD v1.50 topic 4).
   const bornHere = (l: { sportId: string; countryId: string }, moment: RivalTraditionMoment) => {
@@ -172,7 +170,11 @@ function told(state: GameState, landmark: Landmark, market: string | null): Told
           };
     case "rivalLeads":
       return {
-        card: "rival-new-leader",
+        // First place lost in a big market is front-page news (GDD v1.55).
+        card:
+          landmark.fromId === "player" && isBigMarket(world, landmark.countryId)
+            ? "market-lost"
+            : "rival-new-leader",
         landmark,
         countryId: landmark.countryId,
         sportId: landmark.sportId,
@@ -237,11 +239,10 @@ export function offerRivalNewsCards(
       .map((c) => [c.id as RivalNewsCard, c] as const),
   );
   const market = biggestMarket(state);
-  const order = RIVAL_NEWS_CARDS.map((id) => TOLD[id]);
   const yearOf = (landmark: Landmark) => Math.ceil(landmark.quarter / QUARTERS_PER_YEAR);
   const candidates = [...recent.filter((l) => !waitsForYearEnd(l)), ...yearNews(state)]
     .flatMap((landmark) => {
-      const news = told(state, landmark, market);
+      const news = told(state, world, landmark, market);
       return news ? [news] : [];
     })
     .filter((news) => {
@@ -252,7 +253,7 @@ export function offerRivalNewsCards(
     .sort(
       (a, b) =>
         yearOf(a.landmark) - yearOf(b.landmark) ||
-        order.indexOf(a.landmark.kind) - order.indexOf(b.landmark.kind) ||
+        RIVAL_NEWS_CARDS.indexOf(a.card) - RIVAL_NEWS_CARDS.indexOf(b.card) ||
         playerFans(state, b.countryId) - playerFans(state, a.countryId),
     );
   if (candidates.length === 0) return events;
@@ -264,7 +265,8 @@ export function offerRivalNewsCards(
     const card = cards.get(news.card);
     if (!card) continue;
     const count = toldInYear.get(yearOf(news.landmark)) ?? 0;
-    if (count >= perYear) continue;
+    const capped = card.weight === "minor";
+    if (capped && count >= perYear) continue;
     const key = card.scope === "campaign" ? card.id : `${card.id}/${news.countryId}`;
     // Cooldowns run between turns: one year's news may tell several passes at once.
     const last = events.offered[key];
@@ -277,7 +279,7 @@ export function offerRivalNewsCards(
     const country = state.countries.find((c) => c.countryId === news.countryId);
     const fans = country?.fans[PLAYER_INDEX];
     if (!country || !fans) continue;
-    toldInYear.set(yearOf(news.landmark), count + 1);
+    if (capped) toldInYear.set(yearOf(news.landmark), count + 1);
     offered[key] = state.turn;
     const rivalId = news.sportId === "player" ? news.otherId : news.sportId;
     pending.push({

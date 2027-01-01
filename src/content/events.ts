@@ -124,8 +124,12 @@ export const TRADITION_CARD_IDS: readonly (readonly [string, TraditionCard])[] =
  * Rival news (GDD v1.47 topic 5), picked by id in this order within a year: a sport passing
  * another worldwide, a rival becoming a country's #1, a rival breaking into a country.
  */
-/** Rival news (GDD v1.47, v1.50), in the order a year's news is told. */
+/**
+ * Rival news (GDD v1.47, v1.50), in the order a year's news is told. A big market lost (GDD v1.55) is
+ * front-page news and counts toward no limit; the rest are minor.
+ */
 export const RIVAL_NEWS_CARDS = [
+  "market-lost",
   "rival-league-collapsed",
   "sport-passed",
   "rival-tradition-lost",
@@ -148,6 +152,14 @@ const ATTENTION = REVERSAL_ANSWERS.filter((answer) => answer !== "money") as rea
 /** A World Championship's stories (GDD v1.37): the champion, the seat's run, an underdog's. */
 export const CHAMPIONSHIP_CARDS = ["champion", "seatRun", "underdog"] as const;
 export type ChampionshipCard = (typeof CHAMPIONSHIP_CARDS)[number];
+/** The campaign's turning points (GDD v1.55), picked by id: `milestone-cards.ts`. */
+export const MILESTONE_CARDS = [
+  "sport-first",
+  "sport-dethroned",
+  "sport-won",
+  "flagship-brink",
+] as const;
+export type MilestoneCard = (typeof MILESTONE_CARDS)[number];
 /** The flagship star facts a card can tell (GDD v1.16). */
 export const STAR_CARDS = [
   "breakout",
@@ -251,6 +263,8 @@ const template = z
       "championship",
       "legacy",
       "stoppage",
+      /** A turning point of the campaign (GDD v1.55), told from its landmark or the seat's health. */
+      "milestone",
       /** A scandal-prone league director's scandal (GDD v1.40), told from the landmark. */
       "directorScandal",
       /** A league director's ask (GDD v1.41): one card an offseason, told by `ask`. */
@@ -362,10 +376,19 @@ const template = z
     if (card.trigger === "rivalNews") {
       if (!(RIVAL_NEWS_CARDS as readonly string[]).includes(card.id))
         issue(`Rival news cards are picked by id: one of ${RIVAL_NEWS_CARDS.join(", ")}`);
-      if (card.kind !== "moment" || card.weight !== "minor" || !card.noSlot)
-        issue("Rival news cards are minor moments with no slot");
+      const weight = card.id === "market-lost" ? "headline" : "minor";
+      if (card.kind !== "moment" || card.weight !== weight || card.noSlot !== (weight === "minor"))
+        issue("Rival news cards are minor moments with no slot, a big market lost a headline");
       if (card.anchorOnly || card.health.length || card.effects.length)
         issue("Rival news cards have no anchor or health filter and no effects");
+    }
+    if (card.trigger === "milestone") {
+      if (!(MILESTONE_CARDS as readonly string[]).includes(card.id))
+        issue(`Milestone cards are picked by id: one of ${MILESTONE_CARDS.join(", ")}`);
+      if (card.kind !== "moment" || card.weight !== "headline" || card.effects.length)
+        issue("Milestone cards are headlines with no effects");
+      if (card.scope !== "campaign" || card.anchorOnly || card.health.length)
+        issue("Milestone cards have campaign scope and no anchor or health filter");
     }
     raceIssues(card).forEach(issue);
     reversalIssues(card).forEach(issue);
@@ -802,7 +825,11 @@ export const eventsFileSchema = z
          * income × (1 + incomeShare).
          */
         /** Rival news toasts (GDD v1.47 topic 5): at most this many a year. */
-        rivalNews: z.strictObject({ perYear: z.int().positive() }),
+        rivalNews: z.strictObject({
+          perYear: z.int().positive(),
+          /** People a country needs for first place lost there to be a front page (GDD v1.55). */
+          bigMarketPopulation: z.int().positive(),
+        }),
         lateRewards: z.strictObject({
           fromTier: z.int().positive(),
           cashQuarters: z.number().positive(),

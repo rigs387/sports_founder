@@ -56,7 +56,7 @@
       "hall": "Hall of Fame",
       "rival": "World",
       "business": "Business",
-      "sport": "{{sport}} Now"
+      "sport": "{{sport}}"
     },
     "newsFirst_one": "Read the news first: {{count}} story waits",
     "newsFirst_other": "Read the news first: {{count}} stories wait",
@@ -319,6 +319,10 @@
         "title": "Champions of {{country}}",
         "title_v1": "{{champion}} are champions of {{country}}",
         "title_v2": "{{champion}} take the title in {{country}}",
+        "title_close_one": "{{champion}}, by {{count}} point",
+        "title_close_other": "{{champion}}, by {{count}} points",
+        "title_level": "{{champion}} take it, level on points",
+        "title_again": "{{champion}} again: {{streak}} titles in a row",
         "body_european": "{{champion}} won {{seasonNoun}} {{season}} of the {{country}} league, with {{runnerUp}} runners-up. Another name on the trophy, another chapter in the league's story.",
         "body_american": "{{champion}} beat {{runnerUp}} in the final to win {{seasonNoun}} {{season}} of the {{country}} league. Another name on the trophy, another chapter in the league's story."
       },
@@ -691,6 +695,26 @@
         "title": "{{country}} shock the world",
         "body": "Nobody gave {{country}} a chance at {{name}}. They reached the last four before {{opponent}} ended the run, and the sport has a new home.",
         "body_final": "Nobody gave {{country}} a chance at {{name}}. They reached the final before {{opponent}} ended the run, and the sport has a new home."
+      },
+      "sport-first": {
+        "title": "{{sport}} is the biggest sport in the world",
+        "body": "No sport on Earth has a greater following today than {{sport}}. It all began in {{country}}. Now it has to be kept: every rival is looking at you."
+      },
+      "sport-dethroned": {
+        "title": "{{sport}} loses first place to {{rival}}",
+        "body": "{{rival}} is the world's biggest sport again. Winning the world means holding first place without a break, so the count starts over."
+      },
+      "sport-won": {
+        "title": "The world's game is {{sport}}",
+        "body": "{{sport}} has held first place long enough that nobody calls it a surprise. What began in {{country}} now belongs to everyone. You have won, and you can play on for as long as you like."
+      },
+      "flagship-brink": {
+        "title": "The {{country}} league is close to collapse",
+        "body": "The league that holds the commissioner's seat is running out of money. If nothing changes, it will fold or fall."
+      },
+      "market-lost": {
+        "title": "{{subject}} takes first place in {{country}}",
+        "body": "{{other}} was the country's first sport. It no longer is. {{Voice}} celebrated in {{country}}, and your fans there woke up second."
       },
       "season-lost": {
         "title": "Players walk out: the {{seasonNoun}} is cancelled",
@@ -3108,7 +3132,7 @@
     "countryNote": "Legends from here keep fans holding on longer."
   },
   "press": {
-    "local": "{{place}} {{word}}",
+    "name": "{{sport}} Insider",
     "dateline": "{{SeasonNoun}} {{season}} · {{year}}",
     "recap": "{{SeasonNoun}} {{season}} in review · {{year}}",
     "recapLost": "No champion this year",
@@ -4045,6 +4069,21 @@
     }
   },
   "news": {
+    "putAway": "Put this story away",
+    "sections": "Sections in the news",
+    "art": {
+      "value": "{{value, number}}",
+      "crowd": "fans in the ground",
+      "rank": "in the world",
+      "rankValue": "#{{value}}",
+      "history": "{{club}}: titles won, year by year",
+      "stamps": {
+        "lost": "No {{seasonNoun}} this year",
+        "brink": "On the brink",
+        "goal": "Goal met",
+        "calledOff": "Called off"
+      }
+    },
     "inBrief": "In brief",
     "noChoice": "{{title}}. {{why}}",
     "noChoiceStars_one": "New star: {{names}}. {{why}}",

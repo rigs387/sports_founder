@@ -24,7 +24,7 @@ import { isKeyLens, LENS_IDS, type LensId, lensView } from "./lens/lens";
 import { heatBands, mapSettings } from "./map/model";
 import { type MapCommand, type MapHover, type MarkHover, WorldMap } from "./map/WorldMap";
 import { MarkStory } from "./news/MarkStory";
-import { bigMoments, storyOf } from "./news/news";
+import { storyOf, unread } from "./news/news";
 import { OffseasonScreen } from "./offseason/OffseasonScreen";
 import { RecapLine, RecapTip } from "./recap/RecapLine";
 import { useRecap } from "./recap/useRecap";
@@ -90,7 +90,7 @@ export function App() {
     () => (snapshot && isKeyLens(lens) ? lensView(lens, snapshot, leaguesOf) : null),
     [snapshot, lens, leaguesOf],
   );
-  const news = snapshot ? bigMoments(snapshot.events).length : 0;
+  const news = snapshot ? unread(snapshot.events) : 0;
   const decisions = snapshot && !snapshot.outcome ? toAnswer(snapshot.events).length : 0;
   const fullPage =
     overview === "growth" ||
@@ -894,7 +894,7 @@ export function App() {
           </label>
         </div>
         <EventBoard key={campaignRevision} />
-        {/* The news cannot be skipped (GDD v1.26, v1.51): Next Turn waits until it has been read,
+        {/* A page of news cannot be skipped (GDD v1.26, v1.55): Next Turn waits until it has been read,
             then until every decision is answered (v1.52). Away from the map, or with the decision
             window put away, it leads back to them. It is off while the recap plays. */}
         <button

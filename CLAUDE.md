@@ -300,17 +300,21 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   the first Hall player (`HallSnapshot.awardNamerId`, `useAwardWords` in
   `src/renderer/src/awards/`); the top scorer's prize is "the {Score} Crown". Lines only, plus one
   `first-award` moment (trigger `award`).
-- Press (GDD v1.33) is presentation only and never saved: `src/sim/press.ts` gives each event
-  snapshot its `outlet` (a country's biggest place + a `names.yaml press.words` word once its
-  league formed; the sport's paper before; the wire for rival championships) and the flagship
-  snapshot its `frontPage` (the season's facts). Outlet words follow the country's primary
-  language sphere where `press.wordsBySphere` lists it (GDD v1.40), English words elsewhere;
-  English-sphere players are named from regional pools (North American, Australasian,
-  Caribbean; British stays `english`). Digital since v1.34: minor moments are one line
-  each in the news page's "In brief", big ones news-site stories, headlines breaking news; five
-  cards have `title_v1`/`title_v2` variants picked by a stable hash; the offseason's season in
-  review is the `SeasonRecap` stats card (`src/renderer/src/press/`). Default English is neutral,
-  not British (GDD v1.34).
+- The sport's news site (GDD v1.55, build plan 2.47) is presentation only and never saved. Every story runs on
+  "{Sport} Insider" (`press.name`, `news/Masthead.tsx`); there are no outlets per country. `src/sim/press.ts` keeps
+  `leadStory`, and the flagship snapshot its `frontPage` (the last season's facts, the top two's points) and
+  `titleHistory`. Sizes are `newsSize` in `news.ts`: front (a headline leads; `LEADS` is their order), page (a season's end
+  or several stories) or card (one ordinary story, `NewsSlip.tsx`, shown once decisions are answered; `unread` is 0, so
+  Next Turn never waits and the sim's `endTurn` banks it). Headlines: `momentWeight` (the first star, Hall class and
+  tradition; `headlineStories`), the `milestone` cards (`src/sim/milestone-cards.ts`: `sport-first`,
+  `sport-dethroned`, `sport-won`, `flagship-brink`) and `market-lost`, the one headline among the rival news cards, outside
+  `perYear`, for a country of `rivalNews.bigMarketPopulation` or more. The lead's picture is `artOf` (`news/art.ts`, pure)
+  drawn by `NewsArt.tsx`; a new kind of picture (player faces are planned) goes in both. Club crests are
+  `src/renderer/src/crests/` (from the club's id and name; the founding club wears the emblem). Every run prints a News line
+  (`balanceTargets.frontPageShare`). Smoke: `src/main/news-smoke.ts` (`SF_SMOKE_ONLY=news`).
+  English-sphere players are named from regional pools (North American, Australasian, Caribbean; British stays
+  `english`). Cards with `title_v1`/`title_v2` pick a variant by a stable hash; the offseason's season in review is the
+  `SeasonRecap` stats card (`src/renderer/src/press/`). Default English is neutral, not British (GDD v1.34).
 - Playtest follow-ups (GDD v1.32): no deal offer below `flagship.deals.minOfferDollars` (in dollars since v1.34); minor
   moments bank themselves (`collectMinorMoments`, applied by the worker's `bank` after a new campaign,
   a load and every End Turn, so the renderer never sees one waiting; the sim's own `endTurn` leaves
@@ -343,12 +347,12 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   counts with the renderer's own pure functions (`news.ts`, `decisions.ts`), the one place the
   runner imports from the renderer, so keep those two free of React and the DOM.
 - Moments have weight (GDD v1.26): every moment card in `content/events.yaml` has `weight` (minor,
-  big, headline); `eventSnapshots` resolves it (big flagship cards become headlines at
-  `settings.flagshipHeadlineTiers`; the first star's breakout is a headline) and adds a `family`
+  big, headline); `eventSnapshots` resolves it (headlines: the news site, GDD v1.55) and adds a `family`
   (season, star, tradition, rival, business, sport) for the card's look. Deal news
   (`src/sim/deal-cards.ts`, GDD v1.28) is told from the `dealBroken` and `dealEnded` landmarks and
   takes no moment slot. Big and headline moments come first,
-  on the turn's one news page (GDD v1.51), which cannot be skipped: Next Turn waits (`data-news`). Smoke steps run `COLLECT_NEWS` (`src/main/smoke-news.ts`) before ending a
+  on the turn's one news page (GDD v1.51), which cannot be skipped: Next Turn waits (`data-news`), except for one
+  ordinary story, which is a card (GDD v1.55). Smoke steps run `COLLECT_NEWS` (`src/main/smoke-news.ts`) before ending a
   turn or checking that Next Turn is enabled.
 - The news page (GDD v1.51, build plan 2.42 step 3) is `src/renderer/src/news/`: `news.ts` (pure:
   `bigMoments` in the page's order, `rewardsOf`, `storyOf`), `NewsPage.tsx` (the lead with its

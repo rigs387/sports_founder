@@ -46,6 +46,7 @@ export async function verifyFirstYears(
   const GAME = `document.querySelector('[data-testid="game"]').dataset`;
   const POPUP = '[data-testid="event-popup"]';
   const NEWS = '[data-testid="news-page"]';
+  const CARD = '[data-testid="news-slip"]';
   const PAGE = `document.querySelector('[data-testid="offseason-screen"]')?.hidden === false`;
   const turn = () => evaluate<number>(`Number(${GAME}.turn)`);
   const endTurn = async () => {
@@ -107,11 +108,14 @@ export async function verifyFirstYears(
     check(/tier 2/i.test(reason), `Level 5 should wait for tier 2: ${reason}`);
     await screenshot("first-90-growth-open.png");
 
-    // Opening day, with the table after the first matches.
+    // Opening day, with the table after the first matches: one story, so a card (GDD v1.55), out once
+    // the decisions are put away.
     await endTurn();
-    await wait(`!!document.querySelector('${NEWS}')`);
-    const opening = await textOf(`${NEWS} [data-event-template="opening-day"]`);
-    check(await exists(`${NEWS} [data-testid="race-table"]`), "Opening day should show the table");
+    if (await exists('[data-testid="event-popup-later"]'))
+      await click('[data-testid="event-popup-later"]');
+    await wait(`!!document.querySelector('${CARD}')`);
+    const opening = await textOf(`${CARD} [data-event-template="opening-day"]`);
+    check(await exists(`${CARD} [data-testid="race-table"]`), "Opening day should show the table");
     await screenshot("first-91-opening-day.png");
     await narrow("first-91b-opening-day-narrow.png");
 

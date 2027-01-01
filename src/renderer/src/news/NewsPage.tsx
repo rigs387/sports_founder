@@ -4,16 +4,18 @@ import type { EventRecord, EventSnapshot } from "../../../sim";
 import { Effect, useEventText } from "../components/event-text";
 import { NEW_STAR, withoutChoice } from "../decisions/decisions";
 import { RaceTable } from "../flagship/RaceTable";
-import { Emblem } from "../identity/Emblem";
 import { mapSettings } from "../map/model";
-import { useOutletName } from "../press/outlet";
 import { useGameStore } from "../state/game-store";
 import { StorySoFar } from "../stories/StorySoFar";
-import { ownEffects, pageStories, rewardsOf } from "./news";
+import { artOf } from "./art";
+import { Masthead } from "./Masthead";
+import { NewsArt } from "./NewsArt";
+import { newsSize, ownEffects, pageStories, rewardsOf } from "./news";
 import "./news.css";
 
-// One news page a turn (GDD v1.51 topic 3): the turn's big and headline moments on a news site's page
-// (GDD v1.34), the weightiest leading, then the small news in brief and what it all paid. Continue
+// One news page a turn (GDD v1.51 topic 3): the turn's big and headline moments on the sport's own news
+// site (GDD v1.55), the weightiest leading with a picture, then the small news in brief and what it all
+// paid. One ordinary story has no page: it is the card beside the map (`NewsSlip`). Continue
 // banks every reward at once, and Next Turn waits for it, so no big story slips by (GDD v1.26). A
 // headline leads as breaking news over a dimmed map, and its country bursts on the way out.
 
@@ -21,7 +23,6 @@ export function NewsPage({ onBurst }: { onBurst: (countryId: string) => void }) 
   const { t, i18n } = useTranslation();
   const { snapshot, status, dispatchAction } = useGameStore();
   const text = useEventText();
-  const outletName = useOutletName(snapshot?.identity.sportName ?? "");
   if (!snapshot || !text) return null;
   const inBrief = snapshot.newsInBrief.flatMap(
     (id) => snapshot.eventHistory.find((event) => event.id === id) ?? [],
@@ -31,20 +32,10 @@ export function NewsPage({ onBurst }: { onBurst: (countryId: string) => void }) 
   if (!leading) return null;
   const [lead] = leading.cards;
   const { identity } = snapshot;
+  const families = new Set(stories.flatMap(({ cards }) => cards.map(({ family }) => family)));
   const headline = lead.weight === "headline";
   const lines = small.slice(0, mapSettings.news.briefLines);
-  // Decisions with nothing to choose are news (GDD v1.51), new stars together.
   const noChoice = withoutChoice(snapshot.events);
-  const newStars = noChoice.filter((event) => event.templateId === NEW_STAR);
-  const why = (event: EventSnapshot) => {
-    const blocker = event.choices.find((choice) => choice.blocker)?.blocker;
-    return blocker
-      ? t(`events.blockers.${blocker}`, {
-          count: event.reversalTerms?.openings,
-          payer: t(`events.payers.${event.payer}`),
-        })
-      : "";
-  };
   const section = (event: EventSnapshot) =>
     t("events.popup.dateline", {
       country: text.country(event.countryId),
@@ -59,6 +50,8 @@ export function NewsPage({ onBurst }: { onBurst: (countryId: string) => void }) 
         aria-labelledby="news-lead"
         data-testid="news-page"
         data-weight={lead.weight}
+        data-size={newsSize(snapshot.events)}
+        data-tone={lead.tone}
         data-country={lead.countryId}
         data-stories={1 + rest.length}
         style={
@@ -68,17 +61,14 @@ export function NewsPage({ onBurst }: { onBurst: (countryId: string) => void }) 
           } as CSSProperties
         }
       >
-        <header className="news-masthead">
-          <Emblem
-            {...identity.emblem}
-            primary={identity.colors.primary}
-            secondary={identity.colors.secondary}
-            size={26}
-            label={identity.sportName}
-          />
-          <strong>{outletName(lead.outlet)}</strong>
-          <span>{text.dateOf(lead)}</span>
-        </header>
+        <Masthead snapshot={snapshot} date={text.dateOf(lead)} />
+        <ul className="news-sections" aria-label={t("news.sections")}>
+          {FAMILIES.map((family) => (
+            <li key={family} className={families.has(family) ? "is-told" : undefined}>
+              {t(`events.mastheads.${family}`, { sport: identity.sportName })}
+            </li>
+          ))}
+        </ul>
         {/* A long page scrolls between its masthead and Continue. */}
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: keyboards scroll it too */}
         <div className="news-body" tabIndex={0}>
@@ -89,16 +79,19 @@ export function NewsPage({ onBurst }: { onBurst: (countryId: string) => void }) 
             data-weight={lead.weight}
             data-family={lead.family}
           >
-            <small>
-              {headline && <b data-testid="news-breaking">{t("events.popup.breaking")}</b>}
-              {section(lead)}
-            </small>
-            <h2 id="news-lead">{text.together(everyCard(leading)) ?? text.title(lead)}</h2>
-            {everyCard(leading).length > 1 ? (
-              <StoryCards story={leading} />
-            ) : (
-              <StoryText event={lead} lines={text.factLines(lead)} />
-            )}
+            <NewsArt art={artOf(lead, snapshot)} snapshot={snapshot} />
+            <div className="news-lead-text">
+              <small>
+                {headline && <b data-testid="news-breaking">{t("events.popup.breaking")}</b>}
+                {section(lead)}
+              </small>
+              <h2 id="news-lead">{text.together(everyCard(leading)) ?? text.title(lead)}</h2>
+              {everyCard(leading).length > 1 ? (
+                <StoryCards story={leading} />
+              ) : (
+                <StoryText event={lead} lines={text.factLines(lead)} />
+              )}
+            </div>
           </article>
           {rest.length > 0 && (
             <div className="news-more">
@@ -134,24 +127,7 @@ export function NewsPage({ onBurst }: { onBurst: (countryId: string) => void }) 
             <section className="news-brief" data-testid="news-brief">
               <h3>{t("news.inBrief")}</h3>
               <ul>
-                {newStars[0] && (
-                  <li data-testid="news-no-choice">
-                    {t("news.noChoiceStars", {
-                      count: newStars.length,
-                      names: new Intl.ListFormat(i18n.language).format(
-                        newStars.map((event) => text.player(event.facts.star?.playerId)),
-                      ),
-                      why: why(newStars[0]),
-                    })}
-                  </li>
-                )}
-                {noChoice
-                  .filter((event) => event.templateId !== NEW_STAR)
-                  .map((event) => (
-                    <li key={event.id} data-testid="news-no-choice">
-                      {t("news.noChoice", { title: text.title(event), why: why(event) })}
-                    </li>
-                  ))}
+                <NoChoiceLines events={noChoice} />
                 {lines.map((cards) => (
                   <li
                     key={cards[0].id}
@@ -188,6 +164,9 @@ export function NewsPage({ onBurst }: { onBurst: (countryId: string) => void }) 
   );
 }
 
+/** The site's sections, in order: one for each card family. */
+const FAMILIES = ["season", "star", "tradition", "hall", "business", "rival", "sport"] as const;
+
 type PageStory = ReturnType<typeof pageStories>["stories"][number];
 const everyCard = ({ cards, joined }: PageStory): [EventRecord, ...EventRecord[]] => [
   ...cards,
@@ -195,7 +174,7 @@ const everyCard = ({ cards, joined }: PageStory): [EventRecord, ...EventRecord[]
 ];
 
 /** A story of several cards of one kind (GDD v1.52): each under its own line. */
-function StoryCards({ story }: { story: PageStory }) {
+export function StoryCards({ story }: { story: PageStory }) {
   const text = useEventText();
   return (
     <>
@@ -209,7 +188,7 @@ function StoryCards({ story }: { story: PageStory }) {
   );
 }
 
-function StoryText({
+export function StoryText({
   event,
   lines,
 }: {
@@ -265,5 +244,44 @@ export function RewardLine({
         <li data-reward="traditions">{t("news.rewards.traditions", { count: traditions })}</li>
       )}
     </ul>
+  );
+}
+
+/** Decisions with nothing to choose are news (GDD v1.51), on the page and the card: new stars together. */
+export function NoChoiceLines({ events }: { events: readonly EventSnapshot[] }) {
+  const { t, i18n } = useTranslation();
+  const text = useEventText();
+  if (!text) return null;
+  const newStars = events.filter((event) => event.templateId === NEW_STAR);
+  const why = (event: EventSnapshot) => {
+    const blocker = event.choices.find((choice) => choice.blocker)?.blocker;
+    return blocker
+      ? t(`events.blockers.${blocker}`, {
+          count: event.reversalTerms?.openings,
+          payer: t(`events.payers.${event.payer}`),
+        })
+      : "";
+  };
+  return (
+    <>
+      {newStars[0] && (
+        <li data-testid="news-no-choice">
+          {t("news.noChoiceStars", {
+            count: newStars.length,
+            names: new Intl.ListFormat(i18n.language).format(
+              newStars.map((event) => text.player(event.facts.star?.playerId)),
+            ),
+            why: why(newStars[0]),
+          })}
+        </li>
+      )}
+      {events
+        .filter((event) => event.templateId !== NEW_STAR)
+        .map((event) => (
+          <li key={event.id} data-testid="news-no-choice">
+            {t("news.noChoice", { title: text.title(event), why: why(event) })}
+          </li>
+        ))}
+    </>
   );
 }

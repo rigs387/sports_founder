@@ -1269,7 +1269,11 @@ async function main(): Promise<number> {
     console.log(`  ${rivalLeaguesLine(results.map((r) => r.rivalLeagues))}`);
     console.log(`  ${rivalStarsLine(results.map((r) => r.rivalStars))}`);
     console.log(`  ${rivalTraditionsLine(results.map((r) => r.rivalTraditions))}`);
-    for (const line of windowsLines(results.map((r) => r.windows))) console.log(`  ${line}`);
+    for (const line of windowsLines(
+      results.map((r) => r.windows),
+      world,
+    ))
+      console.log(`  ${line}`);
     console.log(
       `  ${earlyLine(
         results.map((r) => r.windows),

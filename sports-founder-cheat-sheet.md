@@ -268,7 +268,7 @@ TV offers (fewer, 50% smaller), never blocks, and is told as a big moment.
 Venues show Attendance against Max capacity (grounds 3K–80K by level; modernizing tears old ones
 down). Scorelines are realistic by scoring rule (about 1.5 / 20 / 90 a side), score-counted
 numbers normalized by the rule's average.
-Press is digital and weighted (push, article, breaking banner); outlets "Houston Sports Desk";
+Press is digital and weighted (push, article, breaking banner); one site, "{Sport} Insider" (v1.55);
 the season in review is a stats recap. No Britishisms by default. A leagues overview promotes all
 eligible leagues by tier. Firsts take no moment slot and are skipped when stale.
 
@@ -324,6 +324,10 @@ The first five years (v1.54): all four growth tracks are open from turn 1 and ti
 levels). Every quarter has one job: the offseason, opening day, the title race (at most one
 decision), the champion. Until the sport reaches tier 2, a turn that asks nothing else offers the
 founder's move: three ways to spend their time, free, some of which come back years later.
+The news page (v1.55): one site for every story, "{Sport} Insider", with a picture drawn from the lead's facts
+(crests and a score, a map close-up, a big number, a title history, a stamp). Front pages are rare (about one
+turn in ten) and include bad news: a big market, #1 or a season lost, a flagship near collapse. A season's end or
+several big stories get a page; one ordinary story is a card beside the map that Next Turn ignores.
 Saves live in Saved Games\Sports Founder with a Load screen and 3 rotating autosaves. Clicking the
 top bar rank opens Standings (every sport's Fandom Score, fans, #1 countries, trend chart); the
 country panel shows each sport there and the map has a "#1 sport" view.
@@ -384,7 +388,7 @@ sport: casual fans there). No PP sink is added: bots show no PP surplus since th
 **Awards (v1.33):** the flagship's Player of the Season (composite of scores, club finish, playoff
 and final scores) and the top scorer's prize; Hall of Fame points; named after the first Hall of
 Fame player once there is one; lines on the champion card, season review, Almanac and Stars panel,
-no new cards. Player of the Year parked until other leagues have named players. Press (v1.33): an
+no new cards. Player of the Year parked until other leagues have named players. Press (v1.33; outlets replaced by one site in v1.55): an
 invented outlet per country (its biggest place + a sports-paper word) once its league forms, the
 sport's own paper before; mastheads show the outlet; 2–3 headline variants for frequent cards; the
 offseason's season in review is the seat outlet's front page; presentation only. Save format 24
