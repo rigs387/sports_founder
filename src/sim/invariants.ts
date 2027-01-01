@@ -22,6 +22,7 @@ import { driftSteps, rulesProblems } from "./rules";
 import { standoutProblems } from "./standouts";
 import { starStoryProblems } from "./star-stories";
 import { swingProblems } from "./swings";
+import { traditionStoryProblems } from "./tradition-stories";
 import {
   ESCALATION_LEVELS,
   type GameState,
@@ -56,6 +57,7 @@ export function invariantsOf(state: GameState, world: World): string[] {
     ...answerProblems(state, world),
     ...lifeStoryProblems(state, world),
     ...starStoryProblems(state),
+    ...traditionStoryProblems(state),
     ...fanVoiceProblems(state, world),
   ];
 

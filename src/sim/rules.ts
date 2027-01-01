@@ -157,7 +157,8 @@ export function offendedTraditions(
   const from = state.genome[axis];
   return state.culture.traditions.filter((tradition) => {
     const rule = tradition.rules[axis];
-    // Curses and matchday food hold no rules (GDD v1.35).
+    // Curses, food and plain facts hold no rules (GDD v1.35), and a ground stands whatever is played on it.
+    if (tradition.type === "venue") return false;
     if (!living(tradition) || !weighs(tradition.type) || rule === undefined) return false;
     return driftSteps(axis, rule, option, world) > driftSteps(axis, rule, from, world);
   });

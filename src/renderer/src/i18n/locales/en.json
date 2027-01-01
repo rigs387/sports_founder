@@ -138,7 +138,8 @@
       "noStar_other": "You need {{count}} stars free to send.",
       "ruleUsed": "You already changed a rule this year.",
       "noRule": "Your rules already go as far this way as they can.",
-      "attentionBusy": "Your attention is already on another region. It is free when that is over, or if you pull out at its turning point."
+      "attentionBusy": "Your attention is already on another region. It is free when that is over, or if you pull out at its turning point.",
+      "tradition": "It is too late for that."
     },
     "cards": {
       "open-doors": {
@@ -634,31 +635,16 @@
       },
       "tradition-born": {
         "title": "A tradition is born: {{name}}",
-        "title_v1": "{{name}} becomes a tradition",
+        "title_v1": "{{Name}} becomes a tradition",
         "title_v2": "Fans keep a new tradition: {{name}}",
-        "body_derby": "{{clubA}} and {{clubB}} keep meeting when it matters: {{count}} times in the last {{span}} {{seasonsNoun}}. Their fans now call it {{name}}.",
-        "body_rite": "{{club}} won their first title. Before every home {{matchOne}} their fans now keep {{name}}.",
-        "body_legacy": "{{player}} retired after a great career as a star. In {{country}} people now call that way of playing {{name}}.",
-        "body_nationalName": "Your sport is now the most followed in {{country}}, and people there have their own name for it: {{name}}.",
-        "body_era": "{{club}} have won {{count}} titles in a row. Fans everywhere call it {{name}}.",
-        "body_curse": "{{club}} keep falling short, and their fans have started to talk about {{name}}.",
-        "body_invincibles": "{{club}} won the title without losing once all {{seasonNoun}}. They will be remembered as {{name}}.",
-        "body_signatureMove": "{{player}} has done it so often that the move has a name: {{name}}. Kids everywhere are trying it.",
+        "body_derby": "{{clubA}} and {{clubB}} keep meeting when it matters. Their fans now call it {{name}}, and nobody is neutral. While both are good, it brings casual fans and money.",
         "body_matchdayFood": "At {{ground}}, no {{matchOne}} is complete without {{name}}.",
         "body_redemption": "The curse is over after {{cursed}} {{seasonsNoun}}: {{club}} are champions at last. Their fans will never forget {{name}}.",
-        "body_venue": "{{ground}} has seen {{count}} titles and finals. It is now one of the famous grounds of the sport.",
+        "body_venue": "{{ground}} has seen too much to be just a ground. It is famous now: hardcore fans in {{country}} hold on longer because of it.",
         "body_trophy": "The first {{seasonNoun}} of the league in {{country}} is over, and its champions lifted {{name}}. You can give the trophy its own name now, free, on the flagship screen.",
-        "body_chant": "{{club}} won a title nobody will forget, and their fans sang {{name}} all the way home. They have not stopped since.",
+        "body_chant": "{{club}} won a title nobody will forget, and their fans sang {{name}} all the way home. They have not stopped since. Wherever it is sung, casual fans turn hardcore faster.",
         "title_anthem": "The sport has its anthem: {{name}}",
-        "body_anthem": "{{club}} won a title nobody will forget, and their fans sang {{name}} all the way home. Now every crowd knows the words: the sport has its anthem."
-      },
-      "national-name-born": {
-        "title": "{{country}} has its own name for the sport: {{name}}",
-        "body": "Your sport is now the most followed in {{country}}, and people there call it {{name}}."
-      },
-      "national-name-lost": {
-        "title": "{{name}} fades in {{country}}",
-        "body": "Your sport is no longer the most followed in {{country}}, and fewer people there call it {{name}}."
+        "body_anthem": "{{club}} won a title nobody will forget, and their fans sang {{name}} all the way home. Now every crowd knows the words: the sport has its anthem. Wherever it is sung, casual fans turn hardcore faster."
       },
       "curse-born": {
         "title": "Fans fear {{name}}",
@@ -666,7 +652,7 @@
       },
       "chant-spread": {
         "title": "They are singing {{name}} in {{abroad}}",
-        "body": "Fans in {{abroad}} have taken up {{name}}, the song of {{club}}. Where it is sung, fans hold on longer."
+        "body": "Fans in {{abroad}} have taken up {{name}}, the song of {{club}}. Casual fans there now turn hardcore faster."
       },
       "first-award": {
         "title": "{{Award}} goes to {{player}}",
@@ -900,7 +886,7 @@
       },
       "venue-modernized": {
         "title": "Level {{level}}, and the old grounds are gone",
-        "body": "The league in {{country}} opened a modern level {{level}} venue. More fans have a seat, but fans of the famous grounds feel betrayed: some purists have turned casual, and the grounds' traditions have worn."
+        "body": "The league in {{country}} opened a modern level {{level}} ground. More fans have a seat, and fewer of them stand."
       },
       "venue-record": {
         "title": "A record crowd at {{ground}}",
@@ -912,11 +898,24 @@
       },
       "tradition-lost": {
         "title": "A tradition is lost: {{name}}",
-        "body_faded": "Nothing has happened in years to keep {{name}} alive, and fans in {{country}} have let it go.",
-        "body_folded": "The league in {{country}} folded, and {{name}} went with it.",
-        "body_broken": "{{name}} did not survive the change to the rules. Its fans in {{country}} no longer keep it.",
-        "body_renamed": "{{name}} is history: the trophy has a new name.",
-        "body_lifted": "{{name}} is lifted: {{club}} are champions again."
+        "title_derby_faded": "A derby needs two",
+        "title_venue_modernized": "It has 40 elevators and no smell",
+        "body": "{{Name}} is gone.",
+        "body_derby_faded": "One of its clubs spent too long at the bottom, and {{name}} is over. The last one was played on a Tuesday. The mayor is happy.",
+        "body_derby_broken": "{{Name}} did not survive the changes. It is a {{matchOne}} now, like any other.",
+        "body_venue_modernized": "The new ground is open. An old man asks a steward where the standing end was. It was the parking garage.",
+        "body_venue_faded": "Nothing big has happened at {{ground}} for years. People still go there, but nobody travels to see it.",
+        "body_venue_broken": "After everything that was done to it, {{ground}} is a ground like any other.",
+        "body_chant_faded": "Nobody under forty knows the second verse of {{name}}. This year nobody started it.",
+        "body_chant_broken": "After all the changes, {{name}} no longer fits the game. The fans of {{club}} have stopped singing it.",
+        "body_derby_folded": "The league in {{country}} folded, and {{name}} went with it.",
+        "body_venue_folded": "The league in {{country}} folded, and {{name}} went with it.",
+        "body_chant_folded": "The league in {{country}} folded, and {{name}} went with it.",
+        "body_trophy_folded": "The league in {{country}} folded, and {{name}} went with it.",
+        "body_matchdayFood_folded": "The league in {{country}} folded, and {{name}} went with it.",
+        "body_trophy_renamed": "{{Name}} is history: the trophy has a new name.",
+        "body_trophy_broken": "{{Name}} did not survive the changes to the rules. The champions still get something to lift.",
+        "body_trophy_faded": "No champion has lifted {{name}} for years."
       },
       "reversal-generational-star": {
         "title": "{{country}} has a once-in-a-generation star",
@@ -1226,6 +1225,95 @@
           "stadiums": "Play in its empty stadiums",
           "leave": "Leave it alone"
         }
+      },
+      "tradition-returned": {
+        "title": "It is back: {{name}}",
+        "body": "{{Name}} is back.",
+        "body_derby": "{{clubA}} and {{clubB}} are both good again, and they have found each other at the top. Nobody had to pay for it.",
+        "body_venue": "Big days have returned to {{ground}}, and so have the people who travel to see it.",
+        "body_chant": "{{club}} won a title worth singing about, and somebody remembered the second verse of {{name}}."
+      },
+      "tradition-derby": {
+        "title": "Two clubs, one grudge",
+        "title_town": "One town, two clubs, {{titles}} titles",
+        "tab": "The derby",
+        "body": "{{clubA}} have {{titlesA}}, {{clubB}} have {{titlesB}}, and both sets of fans can tell you about the other’s luckiest. The police have asked what you plan to do about {{name}}.",
+        "body_town": "{{clubA}} have {{titlesA}}, {{clubB}} have {{titlesB}}. The mayor of {{town}} has asked whether {{name}} could be moved to a Tuesday.",
+        "choices": {
+          "weekend": "Give it a weekend of its own",
+          "apart": "Keep them apart",
+          "leave": "Leave it alone"
+        }
+      },
+      "tradition-falling": {
+        "title": "{{about}} are going down the table",
+        "tab": "{{about}}",
+        "body": "They finished {{place}}, and it was not their first bad {{seasonNoun}}. {{Name}} gets shorter every year: people leave at halftime.",
+        "choices": {
+          "help": "Help {{about}} back up",
+          "one-sided": "Let it be one-sided"
+        }
+      },
+      "tradition-curse": {
+        "title": "{{about}}, always {{about}}",
+        "tab": "The curse",
+        "body": "Second {{meetings}} times before anyone called it a curse, and never champions since. This {{seasonNoun}} they finished {{place}}, and their fans have started to hope, which has never ended well.",
+        "body_drought": "They have been champions, and it was {{waited}} {{seasonsNoun}} ago. This {{seasonNoun}} they finished {{place}}, and their fans have started to hope, which has never ended well.",
+        "choices": {
+          "invite": "Invite a priest, a witch and a statistician",
+          "sell-curse": "Sell the curse",
+          "deny": "Say that curses do not exist"
+        }
+      },
+      "tradition-ground": {
+        "title": "A famous ground is in the way",
+        "tab": "The old ground",
+        "body": "You have ordered the new stands. {{ground}} is where they are supposed to go. {{about}} would like to know whether you have ever been there.",
+        "choices": {
+          "around": "Build around it",
+          "wait": "Wait",
+          "build": "Build anyway"
+        }
+      },
+      "tradition-chant": {
+        "title": "{{Name}} has traveled",
+        "tab": "The chant",
+        "body": "It started as the song of {{club}}. It is sung in other countries now, and a phone company would like to use it in a commercial.",
+        "choices": {
+          "sell-chant": "Sell it",
+          "keep-chant": "Keep it for the stands",
+          "club": "Let {{about}} decide"
+        }
+      },
+      "tradition-story": {
+        "title": "{{Name}}",
+        "body": "{{Name}}",
+        "title_quiet": "The quietest derby in the country",
+        "body_quiet": "Nobody was hurt at {{name}}. Nobody sang either.",
+        "title_still": "They still meet",
+        "body_still": "{{Name}} goes its own way. Now and then it decides a title, and then everyone remembers why it exists.",
+        "title_monday": "The weekend everybody takes off",
+        "body_monday": "{{about}} are back up in {{place}} place, and the schools close on the Monday after {{name}}. Your help is still called unfair, but now only by {{about}}’s rivals. {{moved, number}} people became casual fans.",
+        "title_spent": "The money is gone",
+        "body_spent": "{{about}} finished {{place}}. They have a new training ground, a new coach and a new fountain. {{Name}} is as one-sided as it was.",
+        "title_last-day": "The whole country is watching {{about}}",
+        "body_last-day": "They are {{place}}, with a quarter of the {{seasonNoun}} left. You find out with everyone else. The matches are played by the same rules as any other.",
+        "title_watched": "The statistician was right",
+        "body_watched": "{{about}} finished {{place}}, and everyone you invited saw it. {{moved, number}} casual fans have had enough.",
+        "title_mug": "The mug sells better than the shirt",
+        "body_mug": "{{about}} have asked you to stop. Casual fans like a curse. The hardcore fans who have to live with it are leaving faster than before.",
+        "title_shrug": "A {{place}} place, and a shrug",
+        "body_shrug": "{{Name}} lives on without you. It can still be lifted by a title, any year.",
+        "title_stand": "One old stand in a new ground",
+        "body_stand": "It leaks, and it is always the first to sell out. {{ground}} stays famous.",
+        "title_queue": "The line goes around the block twice",
+        "body_queue": "{{ground}} is still famous, and still small. You earn less than you could. You can order the stands again in any offseason.",
+        "title_song": "Two thousand people, one verse, no telephone",
+        "body_song": "A {{matchOne}} abroad, and the whole ground knows the second verse of {{name}}. It is the sport’s own song now. Where it is sung, casual fans turn hardcore even faster.",
+        "title_advert": "Please stop singing the phone song",
+        "body_advert": "Everybody knows the tune of {{name}}. The people who wrote it no longer sing it. {{moved, number}} hardcore fans turned casual.",
+        "title_undersold": "They sold it for less",
+        "body_undersold": "{{club}} let the phone company have {{name}} and told you afterwards. You got the commercial without the money. {{moved, number}} hardcore fans turned casual."
       }
     },
     "arrived": "Already landed, whatever you choose:",
@@ -2173,7 +2261,7 @@
     "offseasonOnly": "Venues are built on the offseason screen.",
     "build": "Review level {{level}}",
     "review": "The league pays {{price, money}} of its {{cash, money}} now. Level {{level}} opens before {{seasonNoun}} {{season}}; the old stands keep working until then.",
-    "modernize": "Level {{level}} modernizes the grounds. Fans of {{names}} will feel betrayed: some purists turn casual, and those traditions wear.",
+    "modernize": "Level {{level}} tears down the old stands, and {{names}} is in the way. You will be asked what to do about it as soon as you order.",
     "modernizeNone": "Level {{level}} modernizes the grounds. No ground here is famous yet, so nobody minds.",
     "confirm": "Build level {{level}}",
     "back": "Back",
@@ -2289,8 +2377,7 @@
     "clauseTerms_one": "Judged at every {{seasonNoun}}'s end: met pays a bonus of {{bonus, money}} and earns a better renewal; one miss and {{partner}} walks, the rest of the deal lost.",
     "clauseTerms_other": "Judged at every {{seasonNoun}}'s end: met pays a bonus of {{bonus, money}} and earns a better renewal; {{count}} misses in a row and {{partner}} walks, the rest of the deal lost.",
     "breach": "Break a demand and the deal ends: the rest of its money is lost, the league pays {{penalty, money}}, and {{partner}} will not deal with the sport for {{seasons}} {{seasonsNoun}}.",
-    "betrayal_venue": "{{ground}} is one of the sport's famous grounds. A sponsor's name on it wears its fame down, cuts its pilgrims while the name stands, and turns some hardcore fans casual in {{country}}.",
-    "betrayal_rite": "{{ground}} is where fans keep {{tradition}}. A sponsor's name on it offends the rite and turns some hardcore fans casual in {{country}}.",
+    "betrayal_venue": "{{ground}} is one of the sport’s famous grounds. A sponsor’s name on it wears its fame down, and it keeps only half as many hardcore fans while the name stands. Some turn casual in {{country}} at once.",
     "sign": "Sign",
     "review": "Review",
     "confirm": "Sign with {{partner}}",
@@ -3490,8 +3577,8 @@
       "redemption": "redemptions"
     },
     "heading": "Traditions",
-    "intro": "Traditions are born only from what happened. They make fans hold on longer and resist rival pull, and they push back against changes that break them.",
-    "none": "No traditions yet. They are born from what happens: repeated finals, first titles, great careers, famous grounds.",
+    "intro": "Traditions are born only from what happened. Four kinds have a story, and each does one thing of its own: a derby, a famous ground, a chant and a curse. A lost one returns only if what made it happens again. It cannot be bought.",
+    "none": "No traditions yet. They are born from what happens: clubs that keep meeting at the top, grounds that see titles, last-day wins, and clubs that never win.",
     "typeHome": "{{type}}",
     "typeAbroad": "{{type}}, held from {{country}}",
     "strength": "{{name}}: {{word}}",
@@ -3500,7 +3587,6 @@
       "steady": "steady",
       "fading": "fading"
     },
-    "effect": "Fans who keep traditions here hold on longer and resist rival pull.",
     "rivalHeading": "Rival traditions",
     "rivalLine": "{{name}} · {{type}} of {{sport}}",
     "names": {
@@ -3533,25 +3619,11 @@
     "lost": {
       "faded": "Faded away in {{year}}.",
       "folded": "Lost with its league in {{year}}.",
-      "broken": "Broken by a rule change in {{year}}.",
+      "broken": "Worn out by changes in {{year}}.",
       "renamed": "Renamed in {{year}}.",
-      "lifted": "Lifted in {{year}}."
-    },
-    "groups": {
-      "rivalries": "Rivalries",
-      "people": "People",
-      "clubs": "Clubs and grounds",
-      "records": "Eras and records",
-      "country": "Country and league"
-    },
-    "page": {
-      "back": "All traditions",
-      "born": "Born",
-      "bornIn": "{{year}}, in {{country}}",
-      "origin": "How it began",
-      "seasons": "Seasons on record",
-      "followers": "Also kept in",
-      "lost": "Lost"
+      "lifted": "Lifted in {{year}}.",
+      "sold": "Sold in {{year}}.",
+      "modernized": "Torn down in {{year}}."
     },
     "byType": {
       "derby": "Derbies",
@@ -3575,7 +3647,7 @@
     "leaving_other": "Leaving breaks faith with {{count}} traditions here: {{names}}.",
     "tags": {
       "derby": "Derby",
-      "rite": "Rite",
+      "curse": "Curse",
       "venue": "Famous ground"
     },
     "trophy": {
@@ -3596,7 +3668,63 @@
       }
     },
     "marker": "{{count}} traditions held here",
-    "rule": "{{trait}}: {{option}}"
+    "rule": "{{trait}}: {{option}}",
+    "places_one": "{{used}} of {{count}} place taken.",
+    "places_other": "{{used}} of {{count}} places taken.",
+    "morePlaces": "A Minor Pro league has room for three, a Professional one for four. When all are taken, a new one waits until one is lost.",
+    "sleeping": "Lost, and not forgotten",
+    "sleepingNote": "These can come back, if it happens again.",
+    "factsHeading": "On the record",
+    "factsNone": "Nothing yet. Long careers, unbeaten seasons and titles in a row are written down here.",
+    "ownName": "People here call the sport {{name}}. While it stays their favorite, hardcore fans hold on longer.",
+    "recorded": {
+      "legacy": "{{player}} entered the Hall of Fame, and people still play that way in {{country}}.",
+      "signatureMove": "{{player}} did it so often that it got a name.",
+      "rite": "{{club}} won their first title, and their fans have done the same thing before every home {{matchOne}} since.",
+      "era": "{{club}} won {{count}} titles in a row.",
+      "invincibles": "{{club}} had the best {{seasonNoun}} the league has seen.",
+      "redemption": "{{club}} ended a wait of {{cursed}} {{seasonsNoun}}."
+    },
+    "card": {
+      "since": "{{type}}, since {{year}}",
+      "abroad": "Also followed in {{names}}.",
+      "fans": {
+        "derby": "Casual fans so far",
+        "venue": "Hardcore fans kept so far",
+        "chant": "Hardcore fans won so far",
+        "curse": "Hardcore fans it has cost so far"
+      },
+      "lastSeason": "Last {{seasonNoun}}",
+      "income": "Money for the league so far",
+      "money": "{{amount, money}}",
+      "lostFans_one": "{{count, number}} hardcore fan turned casual over it.",
+      "lostFans_other": "{{count, number}} hardcore fans turned casual over it.",
+      "lostIf": "Lost if",
+      "liftedBy": "Lifted by",
+      "ends": {
+        "derby": "one of its clubs stays in the lower half of the table.",
+        "venue": "nothing big happens there for years, or modern stands take its place.",
+        "chant": "{{club}} win nothing for years, or the song is sold.",
+        "curse": "a title for {{club}}. The longer it has lasted, the more casual fans turn hardcore."
+      },
+      "weak": "{{club}} are there now.",
+      "returns": {
+        "derby": "Returns if the two keep meeting at the top again.",
+        "venue": "Returns if the ground sees enough titles, finals or record crowds again.",
+        "chant": "Returns if the club wins another title against the odds, or in a close finish."
+      },
+      "modes": {
+        "weekend": "It has a weekend of its own, and the league pays for it every {{seasonNoun}}.",
+        "apart": "The fans are kept apart: it brings less, and it does not weaken.",
+        "invited": "The whole country has been invited to watch.",
+        "sold": "There is a mug. It costs more hardcore fans while it lasts, and wins more when it is lifted.",
+        "around": "The new stands are being built around it.",
+        "advert": "It is in a phone commercial.",
+        "kept": "It was kept out of the commercials.",
+        "song": "It is the sport’s own song now."
+      }
+    },
+    "factsMore": "{{count}} older"
   },
   "budget": {
     "heading": "The fund's budget",
@@ -4544,8 +4672,6 @@
       "rival-countermove": "Rivals hit back {{count}} times: {{names}}",
       "tradition-born": "{{count}} traditions are born: {{names}}",
       "tradition-lost": "{{count}} traditions are lost: {{names}}",
-      "national-name-born": "{{count}} countries have their own name for the sport: {{names}}",
-      "national-name-lost": "{{count}} countries let go of their name for the sport: {{names}}",
       "chant-spread": "{{count}} chants are sung in new places: {{names}}",
       "elite-won": "{{count}} leagues join the sport's Elite: {{names}}",
       "elite-notice-abroad": "{{count}} leagues have one year to stay Elite: {{names}}",
@@ -4644,6 +4770,34 @@
       "stop_full": "Frees the place now. {{leaves, number(style: percent; maximumFractionDigits: 0)}} of the fans they won stop following, and some hardcore fans take it badly.",
       "keep": "Costs nothing. After another {{seasonNoun}} like this, {{loss, number(style: percent; maximumFractionDigits: 0)}} of the fans they won stop following.",
       "farewell_backed": "They retire in front of a full house, and the fans they won stay. The record stands."
+    }
+  },
+  "traditionStories": {
+    "titles_one": "{{count}} title",
+    "titles_other": "{{count}} titles",
+    "titles_zero": "no titles",
+    "miracle_one": "{{count, number}} casual fan turned hardcore.",
+    "miracle_other": "{{count, number}} casual fans turned hardcore.",
+    "prices": {
+      "weekend": "{{amount, money}} a {{seasonNoun}}",
+      "sell-chant": "Pays {{amount, money}}",
+      "wait": "{{amount, money}} back"
+    },
+    "answers": {
+      "weekend": "The league pays every {{seasonNoun}}. While both clubs are good, the derby brings {{lift}} times the casual fans and {{lift}} times the money.",
+      "apart": "Fewer police, fewer songs. It brings {{apart, number(style: percent; maximumFractionDigits: 0)}} less, and it no longer weakens when one of them is bad.",
+      "leave": "Costs nothing. It lives as long as both clubs matter.",
+      "help": "{{about}} get stronger now. The other clubs will call it unfair, because it is: league health drops a step.",
+      "one-sided": "Costs nothing. The derby weakens every {{seasonNoun}} until {{about}} are good again.",
+      "invite": "It changes nothing on the field. For a {{seasonNoun}}, casual fans here come {{watched, number(style: percent; maximumFractionDigits: 0)}} faster. If {{about}} win the title, {{invitedReward}} times as many fans turn hardcore. If not, {{stayAway, number(style: percent; maximumFractionDigits: 0)}} of the casual fans here leave.",
+      "sell-curse": "Shirts, mugs, a black bird. Casual fans come {{sold, number(style: percent; maximumFractionDigits: 0)}} faster here. While it lasts, it costs {{soldCost}} times as many hardcore fans, and a title wins {{soldReward}} times as many.",
+      "deny": "Costs nothing. Hardcore fans here go on leaving a little faster until a title lifts it.",
+      "around": "The old stand stays inside the new ground, and the ground stays famous.",
+      "wait": "No new stands this year, and the money comes back. Everyone who cannot get in stays outside.",
+      "build": "The full new ground at the price you have paid. The old one is lost the day it opens, and some hardcore fans with it.",
+      "sell-chant": "The league is paid now. For {{adSeasons}} {{adSeasonsNoun}}, casual fans come {{heard, number(style: percent; maximumFractionDigits: 0)}} faster wherever the sport has fans. Then the chant is lost.",
+      "keep-chant": "No money. If {{songCountries}} countries sing it after {{songSeasons}} {{adSeasonsNoun}}, it becomes the sport’s own song and wins {{louder, number(style: percent; maximumFractionDigits: 0)}} more.",
+      "club": "Costs nothing. They are a club. They will need the money."
     }
   }
 }

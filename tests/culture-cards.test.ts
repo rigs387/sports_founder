@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { RULE_AXES, TRADITION_TYPES } from "../src/content";
+import {
+  RULE_AXES,
+  TRADITION_OUTCOMES,
+  TRADITION_STORY_ANSWERS,
+  TRADITION_TYPES,
+} from "../src/content";
 import en from "../src/renderer/src/i18n/locales/en.json";
 import {
   applyAction,
@@ -43,7 +48,7 @@ describe("tradition moments", () => {
     let state = fresh();
     const [, a = 0, b = 0] = clubIds(state);
     state = offerEvents(updateCulture(withSeason(state, a, b), world), world, 4);
-    state = updateCulture({ ...state, quarter: state.quarter + 60 }, world);
+    state = updateCulture({ ...state, quarter: state.quarter + 80 }, world);
     const offered = offerEvents(state, world, 4);
     const lost = offered.events.pending.find((e) => e.templateId === "tradition-lost");
     if (!lost) throw new Error("no loss moment");
@@ -167,11 +172,29 @@ describe("what the player sees", () => {
       expect(culture.types?.[type]).toBeTruthy();
       expect(culture.byType?.[type]).toBeTruthy();
       expect(culture.facts?.[type]).toBeTruthy();
-      expect(cards["tradition-born"]?.[`body_${type}`]).toBeTruthy();
     }
-    for (const reason of ["faded", "folded", "broken", "renamed", "lifted"]) {
+    for (const type of ["derby", "venue", "chant", "trophy", "matchdayFood", "redemption"])
+      expect(cards["tradition-born"]?.[`body_${type}`], type).toBeTruthy();
+    for (const type of ["derby", "venue", "chant"]) {
+      expect(cards["tradition-returned"]?.[`body_${type}`], type).toBeTruthy();
+      for (const reason of ["faded", "folded", "broken"])
+        expect(cards["tradition-lost"]?.[`body_${type}_${reason}`], type).toBeTruthy();
+    }
+    expect(cards["tradition-lost"]?.body_venue_modernized).toBeTruthy();
+    expect(cards["tradition-lost"]?.body_trophy_renamed).toBeTruthy();
+    for (const reason of ["faded", "folded", "broken", "renamed", "lifted", "sold", "modernized"])
       expect(culture.lost?.[reason]).toBeTruthy();
-      expect(cards["tradition-lost"]?.[`body_${reason}`]).toBeTruthy();
+    // Every answer and every ending of the stories (GDD v1.60).
+    const answers = en.traditionStories.answers as Record<string, string>;
+    for (const [ask, given] of Object.entries(TRADITION_STORY_ANSWERS))
+      for (const answer of given) {
+        expect(answers[answer], answer).toBeTruthy();
+        const choices = cards[`tradition-${ask}`]?.choices as unknown as Record<string, string>;
+        expect(choices[answer], answer).toBeTruthy();
+      }
+    for (const outcome of TRADITION_OUTCOMES.filter((id) => id !== "faded")) {
+      expect(cards["tradition-story"]?.[`title_${outcome}`], outcome).toBeTruthy();
+      expect(cards["tradition-story"]?.[`body_${outcome}`], outcome).toBeTruthy();
     }
   });
 });

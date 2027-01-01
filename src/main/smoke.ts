@@ -45,6 +45,7 @@ import { verifyStoppage } from "./stoppage-smoke";
 import { verifyStories } from "./story-smoke";
 import { verifySwings } from "./swing-smoke";
 import { verifyTournament } from "./tournament-smoke";
+import { verifyTraditionStories } from "./tradition-stories-smoke";
 import { verifyVenue } from "./venue-smoke";
 import { verifyYouth } from "./youth-smoke";
 
@@ -246,6 +247,12 @@ async function run(
     if (errors.length) throw new Error(JSON.stringify(errors));
     return;
   }
+  if (process.env.SF_SMOKE_ONLY === "tradition-stories") {
+    const only = await verifyTraditionStories(win, outDir, filePrompts, screenshot);
+    console.log(`[smoke] ${JSON.stringify(only)}`);
+    if (errors.length) throw new Error(JSON.stringify(errors));
+    return;
+  }
   if (process.env.SF_SMOKE_ONLY === "first-years") {
     const only = await verifyFirstYears(win, outDir, filePrompts, screenshot);
     console.log(`[smoke] ${JSON.stringify(only)}`);
@@ -366,6 +373,7 @@ async function run(
   const elite = await verifyElite(win, outDir, filePrompts, screenshot);
   // The stars' stories and what each star is worth (GDD v1.59).
   const starStories = await verifyStarStories(win, outDir, filePrompts, screenshot);
+  const traditionStories = await verifyTraditionStories(win, outDir, filePrompts, screenshot);
   // A rival sport's boom and another's slump (GDD v1.57).
   const swings = await verifySwings(win, outDir, filePrompts, screenshot);
   // The first years (GDD v1.54), from a new campaign.
@@ -389,6 +397,7 @@ async function run(
     tournament,
     elite,
     starStories,
+    traditionStories,
     swings,
     firstYears,
     news,

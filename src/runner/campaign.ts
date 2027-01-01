@@ -72,6 +72,7 @@ import { rivalStarTally } from "./rival-star-facts";
 import { rivalTraditionTally } from "./rival-tradition-facts";
 import { starTally } from "./star-story-facts";
 import { swingTally } from "./swing-facts";
+import { traditionTally } from "./tradition-facts";
 import { newWindowTally, recordWindows } from "./window-facts";
 
 /** Turns at which the runner records the federation fund's balance (GDD v1.44). */
@@ -799,6 +800,7 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
       rivalLeagues: rivalLeagueTally(state, world),
       swings: swingTally(state, world),
       starStories: starTally(state),
+      traditionStories: traditionTally(state),
       rivalStars: rivalStarTally(state, world),
       rivalTraditions: rivalTraditionTally(state),
       windows,

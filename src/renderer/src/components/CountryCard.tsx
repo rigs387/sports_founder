@@ -10,6 +10,7 @@ import type {
   WaitingLeague,
   YouthRow,
 } from "../../../sim";
+import { FACT_KINDS } from "../culture/kinds";
 import { TraditionList } from "../culture/traditions";
 import { EliteStatus, RivalEliteStatus } from "../elite/EliteStatus";
 import { useTermVars } from "../identity/terms";
@@ -92,7 +93,17 @@ export function CountryCard({
       `${6 + ((point.quarter - firstQuarter) / quarterRange) * 268},${50 - (point.share / max) * 42}`,
   );
   const held = (culture?.traditions ?? []).filter(
-    (tradition) => tradition.lost === null && tradition.followers.includes(country.countryId),
+    (tradition) =>
+      tradition.lost === null &&
+      tradition.followers.includes(country.countryId) &&
+      tradition.type !== "nationalName" &&
+      !FACT_KINDS.includes(tradition.type),
+  );
+  const ownName = culture?.traditions.find(
+    (tradition) =>
+      tradition.type === "nationalName" &&
+      tradition.lost === null &&
+      tradition.countryId === country.countryId,
   );
   const rivalHeld = (snapshot?.rivalTraditions ?? []).filter(
     (r) => r.countryId === country.countryId && r.lost === null,
@@ -257,9 +268,14 @@ export function CountryCard({
         </div>
         {leagueControls}
         <CountryRivals key={`rivals/${country.countryId}`} country={country} />
-        {(held.length > 0 || rivalHeld.length > 0 || inductees.length > 0) && (
+        {(held.length > 0 || rivalHeld.length > 0 || inductees.length > 0 || ownName) && (
           <section className="culture-section" data-testid="country-traditions">
             <h3>{t("culture.heading")}</h3>
+            {ownName && (
+              <p className="culture-note" data-testid="country-own-name">
+                {t("culture.ownName", { name: ownName.name ?? "" })}
+              </p>
+            )}
             {inductees.length > 0 && (
               <p className="culture-note" data-testid="country-hall">
                 <strong>
@@ -270,12 +286,7 @@ export function CountryCard({
                 {t("almanac.countryNote")}
               </p>
             )}
-            {held.length > 0 && (
-              <>
-                <TraditionList traditions={held} countryId={country.countryId} />
-                <p className="culture-note">{t("culture.effect")}</p>
-              </>
-            )}
+            {held.length > 0 && <TraditionList traditions={held} countryId={country.countryId} />}
             {rivalHeld.length > 0 && (
               <>
                 <small>{t("culture.rivalHeading")}</small>

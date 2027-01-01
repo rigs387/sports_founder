@@ -21,6 +21,7 @@ import type { RivalStarTally } from "./rival-star-facts";
 import type { RivalTraditionTally } from "./rival-tradition-facts";
 import type { StarTally } from "./star-story-facts";
 import type { SwingTally } from "./swing-facts";
+import type { TraditionTally } from "./tradition-facts";
 import type { WindowTally } from "./window-facts";
 
 /** Turns at which PP banked and spent are sampled for the growth tree report. */
@@ -89,6 +90,7 @@ export interface CampaignResult {
   /** Rivals' booms and slumps (GDD v1.57). */
   swings: SwingTally;
   starStories: StarTally;
+  traditionStories: TraditionTally;
   rivalStars: RivalStarTally;
   /** Rival sports' traditions, born and lost (GDD v1.50 topic 4). */
   rivalTraditions: RivalTraditionTally;

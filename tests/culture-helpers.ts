@@ -3,6 +3,7 @@ import {
   createCampaign,
   type GameState,
   landmarks,
+  NOTHING_BROUGHT,
   ruleTraits,
   type SeasonSummary,
   type Tradition,
@@ -118,6 +119,9 @@ export function withTradition(
     renewedYear: state.culture.year + 1,
     followers: [countryId],
     lost: null,
+    lapses: [],
+    mode: null,
+    brought: NOTHING_BROUGHT,
     ...extra,
   };
   return {

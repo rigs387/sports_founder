@@ -1,4 +1,4 @@
-import type { EventEffect, ReversalAnswerKind, StarAnswer } from "../content";
+import type { EventEffect, ReversalAnswerKind, StarAnswer, TraditionAnswer } from "../content";
 import {
   type Action,
   type AxisId,
@@ -216,6 +216,46 @@ function reversalValue(
   return (saved * weights.casual - cost()) / all;
 }
 
+/** What an answer to a tradition's question is worth (GDD v1.60), read from what the card says. */
+function traditionAnswerValue(
+  state: GameState,
+  world: World,
+  event: Pick<EventRecord, "facts"> | null,
+  answer: TraditionAnswer,
+  weights: EventWeights,
+): number {
+  const { derby, chant, shelter, turnoverCut, stories } = world.config.culture;
+  const told = state.culture.traditions.find((t) => t.id === event?.facts.tradition?.traditionId);
+  const abroad = Math.max(0, (told?.followers.length ?? 1) - 1);
+  switch (answer) {
+    case "weekend":
+      return (
+        (stories.derby.lift - 1) * derby.casual * weights.casual +
+        ((stories.derby.lift - 1) * derby.income - stories.derby.weekend) * weights.league
+      );
+    case "help":
+      return 2 * derby.casual * weights.casual + derby.income * weights.league;
+    case "invite":
+      return (stories.curse.watched - 1) * weights.casual;
+    case "sell-curse":
+      return 2 * (stories.curse.sold - 1) * weights.casual - 0.1 * weights.hardcore;
+    case "around":
+      return 6 * shelter.venue * turnoverCut * weights.hardcore;
+    case "wait":
+      return -0.1 * weights.league;
+    case "sell-chant":
+      return (
+        stories.chant.seasons * (stories.chant.heard - 1) * weights.casual +
+        stories.chant.sell * weights.league -
+        4 * chant.hardcore * weights.hardcore
+      );
+    case "keep-chant":
+      return (1 + abroad) * chant.hardcore * weights.hardcore;
+    default:
+      return 0;
+  }
+}
+
 /** What an answer to a star's story is worth (GDD v1.59), read from what the card says. */
 function starAnswerValue(
   state: GameState,
@@ -382,6 +422,8 @@ function effectValue(
       const { influenceSeasons } = world.config.flagship.backing;
       return influenceSeasons * world.config.standouts.follow.link * weights.media;
     }
+    case "traditionStory":
+      return traditionAnswerValue(state, world, event, effect.answer, weights);
     case "starStory":
       return starAnswerValue(state, world, starId, event, effect.answer, weights);
     case "derbyStoke": {

@@ -251,6 +251,66 @@ export const TRADITION_TYPES = [
   "matchdayFood",
   "redemption",
 ] as const;
+/** The four that live through a story, one of each at a time (GDD v1.60). */
+export const STORY_TRADITIONS = ["derby", "curse", "venue", "chant"] as const;
+/** What a tradition's story asks: a derby's first question, a club of it falling, a curse, a ground, a chant. */
+export const TRADITION_ASKS = ["derby", "falling", "curse", "ground", "chant"] as const;
+export type TraditionAsk = (typeof TRADITION_ASKS)[number];
+/** The answers each question offers in order, its free default last. */
+export const TRADITION_STORY_ANSWERS = {
+  derby: ["weekend", "apart", "leave"],
+  falling: ["help", "one-sided"],
+  curse: ["invite", "sell-curse", "deny"],
+  ground: ["around", "wait", "build"],
+  chant: ["sell-chant", "keep-chant", "club"],
+} as const satisfies Record<TraditionAsk, readonly string[]>;
+export const TRADITION_ANSWERS = [
+  "weekend",
+  "apart",
+  "leave",
+  "help",
+  "one-sided",
+  "invite",
+  "sell-curse",
+  "deny",
+  "around",
+  "wait",
+  "build",
+  "sell-chant",
+  "keep-chant",
+  "club",
+] as const;
+export type TraditionAnswer = (typeof TRADITION_ANSWERS)[number];
+/** What came of it. "last-day" is a chapter on the way; "faded" has nothing left to tell. */
+export const TRADITION_OUTCOMES = [
+  "quiet",
+  "still",
+  "monday",
+  "spent",
+  "last-day",
+  "watched",
+  "mug",
+  "shrug",
+  "stand",
+  "queue",
+  "song",
+  "advert",
+  "undersold",
+  "faded",
+] as const;
+export type TraditionOutcome = (typeof TRADITION_OUTCOMES)[number];
+/** What an answer makes of a tradition while it holds. */
+export const TRADITION_MODES = [
+  "weekend",
+  "apart",
+  "invited",
+  "sold",
+  "around",
+  "advert",
+  "kept",
+  "song",
+] as const;
+export type TraditionMode = (typeof TRADITION_MODES)[number];
 export const traditionTypeSchema = z.enum(TRADITION_TYPES);
 export type TraditionType = z.infer<typeof traditionTypeSchema>;
 const byTradition = <T extends z.ZodType>(value: T) =>
@@ -890,13 +950,12 @@ const dealsSchema = z
     /**
      * Naming rights on a famous ground betray it (GDD v1.28): hardcoreDemotionShare × the
      * tradition's weight × ethos of seat-country hardcore fans turn casual, the tradition wears by
-     * traditionWear, and its pilgrimage is cut by pilgrimageCut while the name stands. On the
-     * founding ground the club rite is offended the same way.
+     * traditionWear, and the fans it keeps are cut by shelterCut while the name stands.
      */
     namingRights: z.strictObject({
       hardcoreDemotionShare: unitInterval,
       traditionWear: unitInterval,
-      pilgrimageCut: unitInterval,
+      shelterCut: unitInterval,
     }),
   })
   .refine((d) => d.offersPerSlot.max >= d.offersPerSlot.min, "offersPerSlot.max is below min")
@@ -1716,7 +1775,15 @@ export const configFileSchema = z.strictObject({
     startStrength: unitInterval,
     renewal: unitInterval,
     decayPerYear: unitInterval,
-    honorsBonus: unitInterval,
+    /** How many of the four stories live at once, by the seat league's tier (GDD v1.60). */
+    places: z.strictObject({
+      amateur: z.int().min(0),
+      "semi-pro": z.int().min(0),
+      "minor-pro": z.int().min(0),
+      professional: z.int().min(0),
+    }),
+    /** Hardcore fans at home who turn casual when one is lost, by the seasons it lived. */
+    loss: z.strictObject({ base: unitInterval, perSeason: unitInterval, max: unitInterval }),
     /**
      * Rivalries (GDD v1.36). A pair's season counts a fact for each of: finishing first and second
      * (decisive when the title was won by `closeWins` wins or fewer), finishing side by side in
@@ -1741,13 +1808,28 @@ export const configFileSchema = z.strictObject({
       }),
       matureMeetings: z.int().min(1),
       matureDecayCut: unitInterval,
+      casual: z.number().min(0),
+      income: z.number().min(0),
+      goodShare: unitInterval,
+      goodWeight: unitInterval,
+      weakLoss: unitInterval,
     }),
     venue: z.strictObject({ fameFacts: z.int().min(1), foundingFacts: z.int().min(0) }),
     weightCap: z.number().positive(),
     turnoverCut: unitInterval,
     poachCut: unitInterval,
-    pilgrimage: z.number().min(0),
-    championBonus: z.number().min(0),
+    /** Each keeper's own share of the protection (GDD v1.60). */
+    shelter: z
+      .strictObject({
+        nationalName: unitInterval,
+        venue: unitInterval,
+        hall: unitInterval,
+        hallFull: z.number().positive(),
+      })
+      .refine(
+        (s) => s.nationalName + s.venue + s.hall <= 1.000001,
+        "the shares add up to at most 1",
+      ),
     backlashWeight: z.number().min(0),
     amendmentDamage: unitInterval,
     seatWeight: z.number().min(0),
@@ -1767,43 +1849,22 @@ export const configFileSchema = z.strictObject({
       reachMinStrength: unitInterval,
       maxFollowers: z.int().min(1),
       historySeasons: z.int().min(0),
-    }),
-    /**
-     * National names (GDD v1.35): born where the sport is a country's #1; the card is big only in
-     * the bigMarkets most populous markets, minor elsewhere.
-     */
-    nationalName: z.strictObject({ bigMarkets: z.int().min(0) }),
-    /**
-     * Keeping traditions alive (GDD v1.36). Echoes: a title by a tradition's club renews it at
-     * `weight` of a full fact (the club still lives its story), for the listed types; a signature
-     * move also lives on while any star plays for its club, and the Invincibles while any
-     * champion here comes close to going unbeaten. Heritage: a tradition of a weighing type that
-     * has stood `years` years never fades below `floor`; only a fold or a betrayal ends it.
-     */
-    keeping: z.strictObject({
-      echo: z.strictObject({ weight: unitInterval, types: z.array(traditionTypeSchema) }),
-      heritage: z.strictObject({
-        years: z.int().min(1),
-        floor: unitInterval,
-        except: z.array(traditionTypeSchema),
-      }),
+      hardcore: z.number().min(0),
     }),
     /**
      * Curses (GDD v1.35): a former champion without a title for droughtSeasons, or a club with
      * lostFinals second places since its last title. Hardcore turnover × (1 + turnoverPenalty ×
-     * the curse strength held) where it is held. A title lifts it into a redemption born
-     * redemptionBonus stronger and pays PP that grows with the seasons the curse lasted
-     * (v1.36): birthPP.redemption plus redemptionPerSeason a season, at most redemptionMaxPP.
+     * its strength) where it is held. A title lifts it: a headline paying birthPP.redemption plus
+     * redemptionPerSeason a season it lasted (at most redemptionMaxPP), and a crowd (GDD v1.60).
      */
     curse: z.strictObject({
       droughtSeasons: z.int().min(1),
       lostFinals: z.int().min(1),
-      /** Living curses a league may hold at once. */
-      maxLiving: z.int().min(1),
       turnoverPenalty: z.number().min(0),
-      redemptionBonus: unitInterval,
       redemptionPerSeason: z.number().min(0),
       redemptionMaxPP: z.number().min(0),
+      crowdPerSeason: unitInterval,
+      crowdMax: unitInterval,
     }),
     /** Eras (GDD v1.35): straightTitles titles in a row. */
     era: z.strictObject({ straightTitles: z.int().min(2) }),
@@ -1812,16 +1873,43 @@ export const configFileSchema = z.strictObject({
      * league's record for the fewest losses (as a share of matches) after historySeasons seasons.
      */
     invincibles: z.strictObject({ maxLosses: z.int().min(0), historySeasons: z.int().min(1) }),
-    /**
-     * Signature moves (GDD v1.35): a star's starSeasons-th star season, or the league's scoring
-     * record, born startBonus stronger; they reach abroad like chants.
-     */
-    signatureMove: z.strictObject({
-      starSeasons: z.int().min(1),
-      startBonus: unitInterval,
-      reachChance: unitInterval,
-      reachMinStrength: unitInterval,
-      maxFollowers: z.int().min(1),
+    /** Signature moves (GDD v1.35): a star's starSeasons-th star season, or the scoring record. */
+    signatureMove: z.strictObject({ starSeasons: z.int().min(1) }),
+    /** What the four stories ask and do (GDD v1.60): see content/config.yaml. */
+    stories: z.strictObject({
+      derby: z.strictObject({
+        weekend: unitInterval,
+        lift: z.number().min(1),
+        apart: unitInterval,
+        later: z.int().min(1),
+        weakSeasons: z.int().min(1),
+        steps: z.number().min(0),
+        helpSeasons: z.int().min(1),
+        crowd: unitInterval,
+        cooldown: z.int().min(1),
+      }),
+      curse: z.strictObject({
+        near: z.int().min(2),
+        watched: z.number().min(1),
+        stayAway: unitInterval,
+        sold: z.number().min(1),
+        soldCost: z.number().min(1),
+        soldReward: z.number().min(1),
+        invitedReward: z.number().min(1),
+        mug: z.int().min(1),
+        shrug: z.int().min(1),
+        cooldown: z.int().min(1),
+      }),
+      ground: z.strictObject({ around: z.number().min(0) }),
+      chant: z.strictObject({
+        sell: z.number().min(0),
+        heard: z.number().min(1),
+        seasons: z.int().min(1),
+        kept: z.int().min(1),
+        songSeasons: z.int().min(1),
+        countries: z.int().min(1),
+        song: z.number().min(1),
+      }),
     }),
   }),
   /** Awards (GDD v1.33): Player of the Season points from a season's record. */

@@ -32,7 +32,7 @@ import {
   serializeSave,
   stepQuarter,
   takesNoSlot,
-  venueStrengths,
+  traditionPulls,
   type World,
 } from "../src/sim";
 import { withTradition } from "./culture-helpers";
@@ -571,7 +571,7 @@ describe("demands and breaches (step 4)", () => {
     expect(kept.flagship.deals.signed.some((d) => d.id === tv.id)).toBe(true);
   });
 
-  it("naming rights on a famous ground betray it; on the founding ground they offend the rite", () => {
+  it("naming rights betray a famous ground, and only a famous one", () => {
     const base = atOffers();
     const settings = world.config.flagship.deals.namingRights;
     const hardcore = (s: GameState) => s.countries[brazil]?.fans[PLAYER_INDEX]?.hardcore ?? 0;
@@ -595,29 +595,14 @@ describe("demands and breaches (step 4)", () => {
       9,
     );
     expect(hardcore(signed)).toBeLessThan(hardcore(famous));
-    // The ground's pilgrimage is cut while the name stands.
-    expect(venueStrengths(signed, world)[brazil]).toBeCloseTo(
-      (1 - settings.traditionWear) * (1 - settings.pilgrimageCut),
+    // It keeps fewer hardcore fans while the name stands (GDD v1.60).
+    const sheltered = traditionPulls(signed, world).shelter[brazil] ?? 0;
+    const unnamed = { ...signed, flagship: { ...signed.flagship, deals: base.flagship.deals } };
+    expect(sheltered).toBeCloseTo(
+      (traditionPulls(unnamed, world).shelter[brazil] ?? 0) * (1 - settings.shelterCut),
       9,
     );
 
-    const founding = base.identity.foundingClubId;
-    const withRite = reoffer(
-      withTradition(base, "rite", "brazil", { clubIds: [founding] }),
-      world,
-      2,
-    );
-    const rite = withRite.culture.traditions.at(-1);
-    const naming = withRite.flagship.deals.offers.find(
-      (o) => o.slot === "namingRights" && o.position === founding,
-    );
-    if (!rite || !naming) throw new Error("No naming offer for the founding ground");
-    const offended = applyAction(withRite, world, { type: "signDeal", offerId: naming.id });
-    expect(offended.culture.traditions.find((t) => t.id === rite.id)?.strength).toBeCloseTo(
-      1 - settings.traditionWear,
-      9,
-    );
-    expect(hardcore(offended)).toBeLessThan(hardcore(withRite));
     // Without a tradition to betray, naming the founding ground costs no fans.
     const plain = base.flagship.deals.offers.find((o) => o.slot === "namingRights");
     if (!plain) throw new Error("No naming offer");

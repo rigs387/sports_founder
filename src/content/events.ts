@@ -8,6 +8,10 @@ import {
   REVERSAL_ANSWERS,
   REVERSAL_CAUSES,
   STAR_ANSWERS,
+  TRADITION_ANSWERS,
+  TRADITION_ASKS,
+  TRADITION_STORY_ANSWERS,
+  type TraditionAsk,
 } from "./schemas";
 
 export const timedEventEffectSchema = z.discriminatedUnion("type", [
@@ -58,6 +62,8 @@ export const eventEffectSchema = z.union([
   z.strictObject({ type: z.literal("starMentor") }),
   /** Answers the star story the card tells (GDD v1.59). */
   z.strictObject({ type: z.literal("starStory"), answer: z.enum(STAR_ANSWERS) }),
+  /** An answer to what a tradition's story asks (GDD v1.60). */
+  z.strictObject({ type: z.literal("traditionStory"), answer: z.enum(TRADITION_ANSWERS) }),
   /**
    * Backs the new star from their breakout card at the backing price (GDD v1.35). `weight` is
    * the spend level's effect multiplier on what the backing's influence does (GDD v1.44): worked
@@ -98,10 +104,17 @@ export const eventEffectSchema = z.union([
 /** The late reward effects (GDD v1.39): computed, never written on a card. */
 export const LATE_REWARD_EFFECTS = ["leagueCash", "traditionWeight"] as const;
 /**
- * The tradition facts a card can tell (GDD v1.22): a tradition born or lost, and a chant's first
- * follower abroad (GDD v1.31).
+ * The tradition facts a card can tell (GDD v1.22): a tradition born, lost or returned (GDD v1.60), a
+ * chant's first follower abroad (GDD v1.31), a question of its story, and what came of one.
  */
-export const TRADITION_CARDS = ["born", "lost", "spread"] as const;
+export const TRADITION_CARDS = [
+  "born",
+  "lost",
+  "returned",
+  "spread",
+  ...TRADITION_ASKS,
+  "storyEnd",
+] as const;
 /** The deal facts a deal card tells (GDD v1.28): a breach, or a deal that ran its term. */
 export const DEAL_CARDS = ["broken", "ended", "walked"] as const;
 export type DealCard = (typeof DEAL_CARDS)[number];
@@ -117,9 +130,14 @@ export const TRADITION_CARD_IDS: readonly (readonly [string, TraditionCard])[] =
   ["tradition-born", "born"],
   ["tradition-lost", "lost"],
   ["chant-spread", "spread"],
-  ["national-name-born", "born"],
-  ["national-name-lost", "lost"],
   ["curse-born", "born"],
+  ["tradition-returned", "returned"],
+  ["tradition-derby", "derby"],
+  ["tradition-falling", "falling"],
+  ["tradition-curse", "curse"],
+  ["tradition-ground", "ground"],
+  ["tradition-chant", "chant"],
+  ["tradition-story", "storyEnd"],
 ];
 /**
  * Rival news (GDD v1.47 topic 5), picked by id in this order within a year: a sport passing
@@ -410,8 +428,22 @@ const template = z
     if (tradition !== (card.tradition !== null))
       issue("Tradition cards need the tradition trigger");
     if (tradition) {
-      if (card.kind !== "moment" || card.cooldownQuarters !== null)
-        issue("Tradition cards are moments that follow recorded facts: no cooldown");
+      const answers: readonly string[] | undefined =
+        TRADITION_STORY_ANSWERS[card.tradition as TraditionAsk];
+      if (card.cooldownQuarters !== null)
+        issue("Tradition cards follow recorded facts: no cooldown");
+      if ((answers !== undefined) !== (card.kind === "decision"))
+        issue("A tradition's questions are decisions; its other cards are moments");
+      if (answers) {
+        if (
+          card.choices.map((c) => c.id).join() !== answers.join() ||
+          card.defaultChoice !== answers.at(-1)
+        )
+          issue(`A tradition's question offers ${answers.join(", ")}, the last by default`);
+        for (const c of card.choices.slice(0, -1))
+          if (!c.effects.some((e) => e.type === "traditionStory" && e.answer === c.id))
+            issue(`The ${c.id} choice gives its own answer`);
+      }
       if (card.scope !== "campaign" || card.anchorOnly || card.health.length)
         issue("Tradition cards tell their own country: campaign scope, no anchor or health filter");
     }
@@ -676,6 +708,8 @@ const template = z
         issue("chaseBet belongs to the runaway race card only");
       if (effect.type === "starStory" && !star)
         issue("starStory belongs to a star story's card only");
+      if (effect.type === "traditionStory" && !tradition)
+        issue("traditionStory belongs to a tradition's question only");
       if (effect.type === "clubMove" && card.trigger !== "relocation")
         issue("clubMove belongs to the relocation card only");
       if (

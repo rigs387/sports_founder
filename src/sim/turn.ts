@@ -27,6 +27,7 @@ import { updateLifeStories } from "./story-turns";
 import { updateSwings } from "./swings";
 import { pullTalent } from "./talent";
 import { applyDefaultSlotDrops, updateTierTrack } from "./tiers";
+import { settleTraditionStories, updateTraditionStories } from "./tradition-stories";
 import type { GameState, World } from "./types";
 import { updateWinTrack } from "./win";
 import { settleHost, updateChampionship } from "./world-championship";
@@ -81,7 +82,10 @@ export function endTurn(state: GameState, world: World): GameState {
                 applyDefaultSlotDrops(
                   settleRelocation(
                     settleOrphanedSeat(
-                      settleStarStories(settleEvents(finished, world), world),
+                      settleTraditionStories(
+                        settleStarStories(settleEvents(finished, world), world),
+                        world,
+                      ),
                       world,
                     ),
                     world,
@@ -129,6 +133,8 @@ export function endTurn(state: GameState, world: World): GameState {
   next = updateWinTrack(next, world);
   // Traditions read the turn's recorded facts (GDD v1.22).
   next = updateCulture(next, world);
+  // What they ask the player, and what came of it (GDD v1.60).
+  next = updateTraditionStories(next, world, start, opened);
   // Other leagues' standouts age with the flagship's seasons and fill their places (GDD v1.37).
   next = updateStandouts(next, world);
   // The year's Elite places, before the offseason's business (GDD v1.56).

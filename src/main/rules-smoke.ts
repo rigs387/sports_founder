@@ -74,7 +74,10 @@ export async function verifyAmendment(
   );
   await screenshot("41-amend-review.png");
   await click('[data-testid="amend-confirm"]');
-  await wait(`!!document.querySelector('${RULES} [data-testid="amendments"] li')`);
+  // Earlier amendments may be listed already: wait for this year's.
+  await wait(
+    `/amended this year/.test(document.querySelector('${RULES} .amend-status')?.textContent ?? "")`,
+  );
   const listed = await evaluate<string>(
     `document.querySelector('${RULES} [data-testid="amendments"]').textContent`,
   );

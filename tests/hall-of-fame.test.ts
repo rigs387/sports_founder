@@ -213,7 +213,7 @@ describe("Hall of Fame classes (tech plan 2.18 step 2, GDD v1.35)", () => {
     expect(state.hallOfFame.inductees).toEqual([]);
   });
 
-  it("founds the inductee's star legacy, renews a living one, and adds shrine weight at home", () => {
+  it("founds the inductee's star legacy once, and adds shrine weight at home", () => {
     const base = fresh();
     const home = base.flagship.countryId;
     const i = countryIndex(world, home);
@@ -227,7 +227,6 @@ describe("Hall of Fame classes (tech plan 2.18 step 2, GDD v1.35)", () => {
       state.culture.traditions.filter((t) => t.type === "legacy" && t.playerId === id);
     expect(legacy(p.id)).toHaveLength(1);
     expect(legacy(q.id)).toHaveLength(1);
-    expect(legacy(q.id)[0]?.strength).toBeGreaterThan(0.4);
 
     const { weightCap } = world.config.culture;
     const lone = {

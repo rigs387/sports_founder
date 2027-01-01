@@ -66,23 +66,17 @@ export function DealsPanel({ snapshot, names, busy, onAction, readOnly = false }
             })
           : // Exclusivity, and the clauses (GDD v1.29).
             t(`deals.demand.${demand.kind}`, { ...nouns, country });
-  /**
-   * The living tradition a naming deal on this ground would betray, if any (GDD v1.28): its fame
-   * first, then the founding club's rite.
-   */
+  /** The famous ground a naming deal on this ground would betray, if it is one (GDD v1.28). */
   const betrayed = (offer: DealOffer) =>
     offer.slot !== "namingRights"
       ? undefined
-      : [...snapshot.culture.traditions]
-          .sort((a, b) => Number(b.type === "venue") - Number(a.type === "venue"))
-          .find(
-            (tradition) =>
-              tradition.lost === null &&
-              tradition.countryId === countryId &&
-              tradition.clubIds.includes(offer.position) &&
-              (tradition.type === "venue" ||
-                (tradition.type === "rite" && offer.position === snapshot.identity.foundingClubId)),
-          );
+      : snapshot.culture.traditions.find(
+          (tradition) =>
+            tradition.lost === null &&
+            tradition.countryId === countryId &&
+            tradition.type === "venue" &&
+            tradition.clubIds.includes(offer.position),
+        );
 
   const signedRow = (deal: SignedDealSnapshot) => (
     <div className="deal-signed" data-testid="deal-signed" data-deal={deal.id}>

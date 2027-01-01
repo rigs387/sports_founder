@@ -261,6 +261,8 @@ export function takesNoSlot(card: EventTemplate | undefined): boolean {
     card?.star === "backable" ||
     // A player arriving from abroad changes where the league airs (GDD v1.37).
     card?.star === "arrived" ||
+    // A tradition's news and questions are few (GDD v1.60).
+    card?.trigger === "tradition" ||
     // So does a running story: it waits for its answer (GDD v1.59).
     (card?.star != null && (card.star in STAR_STORY_CARDS || card.star === "storyEnd")) ||
     card?.star === "left" ||

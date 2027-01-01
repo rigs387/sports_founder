@@ -50,6 +50,8 @@ import { puristBacklash } from "./shape";
 import { computeExposure } from "./spread";
 import { setTickets, ticketsBlocker } from "./tickets";
 import { dialsBlocker, setDials } from "./tracks";
+import { offerTraditionQuestion } from "./tradition-cards";
+import { askGround } from "./tradition-stories";
 import {
   type AgreementTerms,
   type AxisId,
@@ -66,7 +68,7 @@ import {
   type SponsorKind,
   type World,
 } from "./types";
-import { buildVenue, venueBlocker } from "./venue-actions";
+import { buildVenue, venueBlocker, venueTerms } from "./venue-actions";
 import {
   callOff,
   callOffBlocker,
@@ -707,8 +709,13 @@ function applyLegal(state: GameState, world: World, action: Action): GameState {
     }
     case "dropStar":
       return dropStar(state, world, action.playerId);
-    case "buildVenue":
-      return buildVenue(state, world);
+    case "buildVenue": {
+      const price = venueTerms(state, world)?.price ?? 0;
+      const ordered = buildVenue(state, world);
+      // An old ground in the way asks at once (GDD v1.60).
+      const asked = askGround(ordered, world, price);
+      return asked ? offerTraditionQuestion(asked.state, world, asked.story) : ordered;
+    }
     case "buildYouth":
       return buildYouth(state, world, action.countryId);
     case "setTickets":

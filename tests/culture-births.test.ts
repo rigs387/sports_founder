@@ -199,7 +199,7 @@ describe("decay and loss", () => {
     expect(ofType(state, "trophy")[0]?.strength).toBeCloseTo(
       start - 2 * world.config.culture.decayPerYear,
     );
-    state = updateCulture({ ...state, quarter: state.quarter + 40 }, world);
+    state = updateCulture({ ...state, quarter: state.quarter + 80 }, world);
     const [trophy] = ofType(state, "trophy");
     expect(trophy?.lost?.reason).toBe("faded");
     expect(state.landmarks.at(-1)).toMatchObject({ kind: "traditionLost", reason: "faded" });

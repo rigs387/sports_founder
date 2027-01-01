@@ -3,7 +3,6 @@ import { offerStoppageCards } from "./agreement";
 import { offerBudgetCards } from "./budget-cards";
 import { turnsFor } from "./calendar";
 import { offerCountermoveCards } from "./countermove-cards";
-import { venueStrength } from "./culture";
 import { offerDealCards } from "./deal-cards";
 import { askBlocker, grantAsk } from "./directors";
 import { offerEliteCards } from "./elite-cards";
@@ -46,6 +45,7 @@ import { offerSwingCards } from "./swing-cards";
 import { chaseSwing } from "./swings";
 import { investCardPP } from "./tracks";
 import { birthPP, offerTraditionCards } from "./tradition-cards";
+import { answerTraditionStory, traditionAnswerBlocker } from "./tradition-stories";
 import { type GameState, HEALTH_LEVELS, type Landmark, PLAYER_INDEX, type World } from "./types";
 import { offerVenueCards } from "./venue-cards";
 import { youthBlocker } from "./youth";
@@ -326,14 +326,8 @@ export function offerEvents(state: GameState, world: World, elapsedQuarters: num
     moment: caps.moment - used("moment", seasonEvents.pending),
     decision: caps.decision - used("decision", seasonEvents.pending),
   });
-  // Tradition moments (GDD v1.22) follow, in the moment slots left.
-  const traditionEvents = offerTraditionCards(
-    state,
-    world,
-    recent,
-    starEvents,
-    caps.moment - used("moment", starEvents.pending),
-  );
+  // Traditions' news and questions (GDD v1.22, v1.60) take no slot.
+  const traditionEvents = offerTraditionCards(state, world, recent, starEvents);
   // Deal news (GDD v1.28) and venue news (GDD v1.30) take no slot.
   // A rival's countermove at the seat (GDD v1.34) takes no slot either.
   // A World Championship's stories are told as its final is played (`playAndTell`, GDD v1.58).
@@ -680,9 +674,7 @@ function ppEffects(
     return [{ type: "pp", amount: classPP(state, world, event) }, ...card.effects];
   if (card.story !== "champion") return card.effects;
   const base = world.config.flagship.stories.championPP[event.facts.leagueTier ?? "amateur"];
-  const fame = Math.min(1, venueStrength(state, event.countryId));
-  const amount = base * (1 + world.config.culture.championBonus * fame);
-  return [{ type: "pp", amount }, ...card.effects];
+  return [{ type: "pp", amount: base }, ...card.effects];
 }
 /**
  * Who pays for a card's choices (GDD v1.44): the seat league for its season, star and business
@@ -690,6 +682,8 @@ function ppEffects(
  */
 export function eventChoicePayer(event: Pick<EventRecord, "facts">): Payer {
   const family = eventFamily(event);
+  // A tradition's questions are the seat league's business (GDD v1.60).
+  if (event.facts.tradition) return "seat";
   return family === "season" || family === "star" || family === "business" ? "seat" : "fund";
 }
 
@@ -719,6 +713,9 @@ export function eventChoiceCost(
     return event.facts.reversal?.answer === "money"
       ? answerPrice(state, world, moneyQuarters(world, event.facts.reversal.causeId), false)
       : 0;
+  // Building around the famous ground (GDD v1.60): a share of the new level's price on top.
+  if (choice.effects.some((e) => e.type === "traditionStory" && e.answer === "around"))
+    return world.config.culture.stories.ground.around * (event.facts.tradition?.story?.cash ?? 0);
   if (choice.quarters <= 0) return 0;
   // A reversal's money answer (GDD v1.49) is priced by the fund's income, more at the turning point.
   const reversal = event.facts.reversal;
@@ -739,6 +736,8 @@ export type EventBlocker =
   /** A rivals' poster needs both stars backed; no one is there to be taught (GDD v1.59). */
   | "bothBacked"
   | "noPupil"
+  /** The tradition is gone, or its question answered (GDD v1.60). */
+  | "tradition"
   | "slots"
   | "ended"
   /** A director's ask whose director is gone or whose facts no longer hold (GDD v1.41). */
@@ -782,6 +781,11 @@ export function eventBlocker(
       return "rival";
     const star = starEffectBlocker(state, world, event, effect);
     if (star !== null) return star;
+    if (effect.type === "traditionStory") {
+      const storyId = event.facts.tradition?.story?.storyId ?? 0;
+      const why = traditionAnswerBlocker(state, storyId, effect.answer);
+      if (why !== null) return why;
+    }
     if (effect.type === "ruleProposal" && proposalBlocker(state, world, event) !== null)
       return "rules";
     if (effect.type === "directorAsk" && askBlocker(state, world, event) !== null)
@@ -836,6 +840,11 @@ function applyEffects(
       effect.type === "starSign"
     ) {
       next = applyStarEffect(next, world, event, effect);
+      continue;
+    }
+    if (effect.type === "traditionStory") {
+      const storyId = event.facts.tradition?.story?.storyId ?? 0;
+      next = answerTraditionStory(next, world, storyId, effect.answer);
       continue;
     }
     if (effect.type === "ruleProposal") {

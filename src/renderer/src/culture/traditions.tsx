@@ -1,9 +1,9 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { TraditionType } from "../../../content";
 import type { TraditionSnapshot, TurnSnapshot } from "../../../sim";
 import { PLAIN_TERMS, useTermVars } from "../identity/terms";
 import { useGameStore } from "../state/game-store";
+import { FACT_KINDS, STORY_KINDS } from "./kinds";
 import "./culture.css";
 
 /** Seasons a redemption's curse lasted: its first season to the title's (GDD v1.36). */
@@ -70,24 +70,26 @@ export function useTraditionWords(snapshot: TurnSnapshot | null) {
     }
   };
 
+  const vars = (tradition: TraditionSnapshot) => ({
+    ...termVars({
+      seasons:
+        tradition.type === "redemption" ? cursedSeasons(tradition) : tradition.seasons.length,
+    }),
+    year: tradition.bornYear,
+    count: tradition.seasons.length,
+    cursed: cursedSeasons(tradition),
+    club: clubName(tradition.clubIds[0]),
+    clubA: clubName(tradition.clubIds[0]),
+    clubB: clubName(tradition.clubIds[1]),
+    player: player(tradition.playerId),
+    country: country(tradition.countryId),
+  });
+
   /** The facts that made it, as one line. */
   const fact = (tradition: TraditionSnapshot): string =>
-    t(`culture.facts.${tradition.type}`, {
-      ...termVars({
-        seasons:
-          tradition.type === "redemption" ? cursedSeasons(tradition) : tradition.seasons.length,
-      }),
-      year: tradition.bornYear,
-      count: tradition.seasons.length,
-      cursed: cursedSeasons(tradition),
-      club: clubName(tradition.clubIds[0]),
-      clubA: clubName(tradition.clubIds[0]),
-      clubB: clubName(tradition.clubIds[1]),
-      player: player(tradition.playerId),
-      country: country(tradition.countryId),
-    });
+    t(`culture.facts.${tradition.type}`, vars(tradition));
 
-  return { name, fact, clubName, player, country };
+  return { name, fact, vars, clubName, player, country };
 }
 
 interface ListProps {
@@ -97,12 +99,10 @@ interface ListProps {
   testId?: string;
   /** Show the rules each tradition was born under (the Rulebook). */
   showRules?: boolean;
-  /** Makes each name a button that opens the tradition's page (the Rulebook). */
-  onOpen?: (tradition: TraditionSnapshot) => void;
 }
 
 /** A list of traditions: name, type, origin fact and a strength bar (lost ones greyed). */
-export function TraditionList({ traditions, countryId, testId, showRules, onOpen }: ListProps) {
+export function TraditionList({ traditions, countryId, testId, showRules }: ListProps) {
   const { t, i18n } = useTranslation();
   const rules = (tradition: TraditionSnapshot) =>
     new Intl.ListFormat(i18n.language).format(
@@ -120,6 +120,8 @@ export function TraditionList({ traditions, countryId, testId, showRules, onOpen
       {traditions.map((tradition) => {
         const abroad = countryId !== undefined && tradition.countryId !== countryId;
         const word = strengthWord(tradition.strength);
+        // Matchday food holds no rules and never fades.
+        const plain = tradition.type === "matchdayFood";
         return (
           <li
             key={tradition.id}
@@ -129,18 +131,7 @@ export function TraditionList({ traditions, countryId, testId, showRules, onOpen
           >
             <span className="tradition-pennant" aria-hidden="true" data-type={tradition.type} />
             <div>
-              {onOpen ? (
-                <button
-                  type="button"
-                  className="tradition-open"
-                  data-testid="tradition-open"
-                  onClick={() => onOpen(tradition)}
-                >
-                  {words.name(tradition)}
-                </button>
-              ) : (
-                <strong>{words.name(tradition)}</strong>
-              )}
+              <strong>{words.name(tradition)}</strong>
               <small>
                 {t(abroad ? "culture.typeAbroad" : "culture.typeHome", {
                   type: t(`culture.types.${tradition.type}`),
@@ -148,7 +139,7 @@ export function TraditionList({ traditions, countryId, testId, showRules, onOpen
                 })}
               </small>
               <p>{words.fact(tradition)}</p>
-              {showRules && !tradition.lost && tradition.rules.length > 0 && (
+              {showRules && !plain && !tradition.lost && tradition.rules.length > 0 && (
                 <p className="culture-note">
                   {t("culture.offends", { name: words.name(tradition), rules: rules(tradition) })}
                 </p>
@@ -157,7 +148,7 @@ export function TraditionList({ traditions, countryId, testId, showRules, onOpen
                 <p className="tradition-lost">
                   {t(`culture.lost.${tradition.lost.reason}`, { year: tradition.lost.year })}
                 </p>
-              ) : (
+              ) : plain ? null : (
                 <meter
                   min={0}
                   max={1}
@@ -179,110 +170,91 @@ export function TraditionList({ traditions, countryId, testId, showRules, onOpen
   );
 }
 
-/**
- * The Traditions section's groups, by kind (GDD v1.36): what a tradition is about decides where
- * it is listed, so later content can add to a whole group or one tradition.
- */
-export const TRADITION_GROUPS = [
-  { id: "rivalries", types: ["derby"] },
-  { id: "people", types: ["legacy", "signatureMove"] },
-  { id: "clubs", types: ["rite", "chant", "venue"] },
-  { id: "records", types: ["era", "invincibles", "curse", "redemption"] },
-  { id: "country", types: ["nationalName", "trophy", "matchdayFood"] },
-] as const satisfies readonly { id: string; types: readonly TraditionType[] }[];
-
-/**
- * A part of a tradition's page. The page lists every section that applies, in order: later
- * content adds its own here (a story, an item, a choice) and reads the tradition's recorded
- * facts. The first section is what is on record already.
- */
-export interface TraditionPageSection {
-  id: string;
-  applies: (tradition: TraditionSnapshot) => boolean;
-  render: (tradition: TraditionSnapshot, words: TraditionWords) => ReactNode;
-}
-
-export type TraditionWords = ReturnType<typeof useTraditionWords>;
-
-function History({ tradition, words }: { tradition: TraditionSnapshot; words: TraditionWords }) {
-  const { t, i18n } = useTranslation();
-  const list = (items: string[]) => new Intl.ListFormat(i18n.language).format(items);
-  const abroad = tradition.followers.filter((id) => id !== tradition.countryId);
+/** One fact about a tradition that is counted, as the stars' are. */
+function Row({ label, value, id }: { label: string; value: ReactNode; id?: string }) {
   return (
-    <dl className="tradition-history">
-      <dt>{t("culture.page.born")}</dt>
-      <dd>
-        {t("culture.page.bornIn", {
-          year: tradition.bornYear,
-          country: words.country(tradition.countryId),
-        })}
-      </dd>
-      <dt>{t("culture.page.origin")}</dt>
-      <dd>{words.fact(tradition)}</dd>
-      {tradition.seasons.length > 0 && (
-        <>
-          <dt>{t("culture.page.seasons")}</dt>
-          <dd>{list(tradition.seasons.map(String))}</dd>
-        </>
-      )}
-      {abroad.length > 0 && (
-        <>
-          <dt>{t("culture.page.followers")}</dt>
-          <dd>{list(abroad.map((id) => words.country(id)))}</dd>
-        </>
-      )}
-      {tradition.lost && (
-        <>
-          <dt>{t("culture.page.lost")}</dt>
-          <dd>{t(`culture.lost.${tradition.lost.reason}`, { year: tradition.lost.year })}</dd>
-        </>
-      )}
-    </dl>
+    <div>
+      <dt>{label}</dt>
+      <dd data-testid={id}>{value}</dd>
+    </div>
   );
 }
 
-export const TRADITION_PAGE_SECTIONS: TraditionPageSection[] = [
-  {
-    id: "history",
-    applies: () => true,
-    render: (tradition, words) => <History tradition={tradition} words={words} />,
-  },
-];
-
-/** One tradition's page (GDD v1.36): its name and standing, then every section that applies. */
-function TraditionPage({
+/** What one of the four has brought, what ends it, and how a lost one returns (GDD v1.60). */
+function StoryCard({
   tradition,
-  onBack,
+  snapshot,
 }: {
   tradition: TraditionSnapshot;
-  onBack: () => void;
+  snapshot: TurnSnapshot;
 }) {
-  const { t } = useTranslation();
-  const { snapshot } = useGameStore();
+  const { t, i18n } = useTranslation();
   const words = useTraditionWords(snapshot);
-  // The dialog keeps its scroll when the list gives way to the page: bring the page up once.
-  const page = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    page.current?.scrollIntoView({ block: "start" });
-  }, []);
+  const nouns = useTermVars(snapshot.identity.terms)();
+  const { type, lost, brought } = tradition;
+  const fans = (value: number) => t("flagship.stars.signed", { value: Math.round(value) });
+  const abroad = tradition.followers.slice(1).map(words.country);
+  const list = (items: string[]) => new Intl.ListFormat(i18n.language).format(items);
   return (
-    <div
-      className="tradition-page"
-      data-testid="tradition-page"
-      data-type={tradition.type}
-      ref={page}
+    <li
+      className={lost ? "tradition-card lost" : "tradition-card"}
+      data-testid="tradition-card"
+      data-type={type}
+      data-lost={lost !== null}
     >
-      <button type="button" className="tradition-back" onClick={onBack}>
-        {t("culture.page.back")}
-      </button>
-      <h3>{words.name(tradition)}</h3>
-      <small>
-        {t("culture.typeHome", {
-          type: t(`culture.types.${tradition.type}`),
-          country: words.country(tradition.countryId),
-        })}
-      </small>
-      {!tradition.lost && (
+      <header>
+        <span className="tradition-pennant" aria-hidden="true" data-type={type} />
+        <strong>{words.name(tradition)}</strong>
+        <small>
+          {t("culture.card.since", {
+            type: t(`culture.types.${type}`),
+            year: tradition.bornYear,
+          })}
+        </small>
+      </header>
+      <p>{words.fact(tradition)}</p>
+      {abroad.length > 0 && !lost && <p>{t("culture.card.abroad", { names: list(abroad) })}</p>}
+      <dl className="star-worth">
+        <Row
+          label={t(`culture.card.fans.${type}`)}
+          value={fans(brought.fans)}
+          id="tradition-fans"
+        />
+        {!lost && (
+          <Row label={t("culture.card.lastSeason", nouns)} value={fans(brought.last.fans)} />
+        )}
+        {type === "derby" && (
+          <Row
+            label={t("culture.card.income")}
+            value={t("culture.card.money", { amount: brought.income })}
+            id="tradition-income"
+          />
+        )}
+      </dl>
+      {!lost && tradition.mode && <p>{t(`culture.card.modes.${tradition.mode}`, nouns)}</p>}
+      {lost ? (
+        <>
+          <p className="tradition-lost">
+            {t(`culture.lost.${lost.reason}`, { year: lost.year })}
+            {lost.fans > 0 && <> {t("culture.card.lostFans", { count: Math.round(lost.fans) })}</>}
+          </p>
+          {type !== "curse" && (
+            <p data-testid="tradition-returns">{t(`culture.card.returns.${type}`, nouns)}</p>
+          )}
+        </>
+      ) : (
+        <p className="tradition-ends">
+          <b>{t(type === "curse" ? "culture.card.liftedBy" : "culture.card.lostIf")}</b>{" "}
+          {t(`culture.card.ends.${type}`, { ...nouns, club: words.clubName(tradition.clubIds[0]) })}
+          {tradition.weakClubId !== null && tradition.mode !== "apart" && (
+            <span className="warning">
+              {" "}
+              {t("culture.card.weak", { ...nouns, club: words.clubName(tradition.weakClubId) })}
+            </span>
+          )}
+        </p>
+      )}
+      {!lost && type !== "curse" && (
         <meter
           min={0}
           max={1}
@@ -296,54 +268,103 @@ function TraditionPage({
           })}
         />
       )}
-      {TRADITION_PAGE_SECTIONS.filter((section) => section.applies(tradition)).map((section) => (
-        <section key={section.id} data-testid={`tradition-${section.id}`}>
-          {section.render(tradition, words)}
-        </section>
-      ))}
-    </div>
+    </li>
   );
 }
 
 /**
- * The Rulebook's Traditions section (GDD v1.22, v1.36): grouped by kind, the living and strongest
- * first, lost ones last; a tradition's name opens its page.
+ * The Rulebook's Traditions section (GDD v1.60): the places the league has and what is in them, the
+ * trophy and the food, then the lost ones that what happens may still bring back.
  */
 export function TraditionsSection({ snapshot }: { snapshot: TurnSnapshot }) {
   const { t } = useTranslation();
-  const { traditions } = snapshot.culture;
-  const [openId, setOpenId] = useState<number | null>(null);
-  const open = traditions.find((tradition) => tradition.id === openId);
-  if (open)
-    return (
-      <section className="culture-section" data-testid="rulebook-traditions">
-        <TraditionPage tradition={open} onBack={() => setOpenId(null)} />
-      </section>
-    );
+  const { traditions, places, mostPlaces } = snapshot.culture;
+  const story = traditions.filter((tradition) => STORY_KINDS.includes(tradition.type));
+  const living = story
+    .filter((tradition) => tradition.lost === null)
+    .sort((a, b) => STORY_KINDS.indexOf(a.type) - STORY_KINDS.indexOf(b.type) || a.id - b.id);
+  const used = living.filter((t) => t.countryId === snapshot.flagship.countryId).length;
+  const sleeping = story
+    .filter((tradition) => tradition.lost !== null && tradition.type !== "curse")
+    .sort((a, b) => (b.lost?.year ?? 0) - (a.lost?.year ?? 0) || b.id - a.id);
+  const flavor = traditions.filter(
+    (tradition) =>
+      tradition.lost === null && (tradition.type === "trophy" || tradition.type === "matchdayFood"),
+  );
   return (
     <section className="culture-section" data-testid="rulebook-traditions">
       <h4>{t("culture.heading")}</h4>
       <p className="culture-note">{t("culture.intro")}</p>
-      {traditions.length === 0 && <p>{t("culture.none")}</p>}
-      {TRADITION_GROUPS.map((group) => {
-        const held = traditions
-          .filter((tradition) => (group.types as readonly string[]).includes(tradition.type))
-          .sort(
-            (a, b) =>
-              Number(a.lost !== null) - Number(b.lost !== null) ||
-              b.strength - a.strength ||
-              b.id - a.id,
-          );
-        if (held.length === 0) return null;
-        return (
-          <details key={group.id} className="tradition-group" open data-testid="tradition-group">
-            <summary>
-              {t(`culture.groups.${group.id}`)} <span className="culture-tag">{held.length}</span>
-            </summary>
-            <TraditionList traditions={held} showRules onOpen={(item) => setOpenId(item.id)} />
-          </details>
-        );
-      })}
+      <p data-testid="tradition-places" data-places={places} data-used={used}>
+        <b>{t("culture.places", { count: places, used })}</b>{" "}
+        {places < mostPlaces && t("culture.morePlaces")}
+      </p>
+      {living.length === 0 ? (
+        <p>{t("culture.none")}</p>
+      ) : (
+        <ul className="tradition-cards">
+          {living.map((tradition) => (
+            <StoryCard key={tradition.id} tradition={tradition} snapshot={snapshot} />
+          ))}
+        </ul>
+      )}
+      {flavor.length > 0 && <TraditionList traditions={flavor} showRules />}
+      {sleeping.length > 0 && (
+        <details className="tradition-group" data-testid="tradition-sleeping">
+          <summary>
+            {t("culture.sleeping")} <span className="culture-tag">{sleeping.length}</span>
+          </summary>
+          <p className="culture-note">{t("culture.sleepingNote")}</p>
+          <ul className="tradition-cards">
+            {sleeping.map((tradition) => (
+              <StoryCard key={tradition.id} tradition={tradition} snapshot={snapshot} />
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}
+
+/** How many facts show before the rest fold away. */
+const FACTS_SHOWN = 8;
+
+/** The Almanac's traditions that are simply true (GDD v1.60): no strength, never lost, newest first. */
+export function TraditionFacts({ snapshot }: { snapshot: TurnSnapshot }) {
+  const { t } = useTranslation();
+  const words = useTraditionWords(snapshot);
+  const facts = snapshot.culture.traditions
+    .filter((tradition) => FACT_KINDS.includes(tradition.type))
+    .sort((a, b) => b.bornYear - a.bornYear || b.id - a.id);
+  const list = (shown: TraditionSnapshot[], testId?: string) => (
+    <ol className="moments-wing tradition-facts" data-testid={testId}>
+      {shown.map((tradition) => (
+        <li key={tradition.id} data-type={tradition.type}>
+          <span className="roll-year">{tradition.bornYear}</span>
+          <span>
+            <strong>{words.name(tradition)}</strong>{" "}
+            {t(`culture.recorded.${tradition.type}`, words.vars(tradition))}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+  return (
+    <section className="almanac-card" aria-labelledby="almanac-facts-heading">
+      <h2 id="almanac-facts-heading">{t("culture.factsHeading")}</h2>
+      {facts.length === 0 ? (
+        <p className="almanac-empty">{t("culture.factsNone")}</p>
+      ) : (
+        <>
+          {list(facts.slice(0, FACTS_SHOWN), "almanac-facts")}
+          {facts.length > FACTS_SHOWN && (
+            <details className="tradition-group">
+              <summary>{t("culture.factsMore", { count: facts.length - FACTS_SHOWN })}</summary>
+              {list(facts.slice(FACTS_SHOWN))}
+            </details>
+          )}
+        </>
+      )}
     </section>
   );
 }

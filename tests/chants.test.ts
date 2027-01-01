@@ -84,10 +84,9 @@ describe("chants", () => {
     expect(anthem).toMatchObject({ clubIds: [b], countryId: state.flagship.countryId });
     expect(anthem?.strength).toBeCloseTo(startStrength * ease + chant.anthemBonus);
     expect(world.names.traditions.chants).toContain(anthem?.name);
-    // An underdog title is, even when it is not the club's first.
+    // One chant at a time (GDD v1.60): another club's underdog title waits for the place.
     next = play(next, a, c, "underdog");
-    const second = ofType(next, "chant").find((t) => t.clubIds[0] === a);
-    expect(second?.strength).toBeCloseTo(startStrength * ease);
+    expect(ofType(next, "chant")).toHaveLength(1);
     // A title renews the club's chant; the club never holds two.
     next = play(next, b, d, "underdog");
     const renewed = ofType(next, "chant").filter((t) => t.clubIds[0] === b);

@@ -164,6 +164,8 @@ describe("state stays valid", () => {
       config.worldChampionship.flopCasualLoss = 0;
       // So is a one-sided match in prime time (GDD v1.58).
       config.worldChampionship.primeTime.loss = 0;
+      // So is a cursed club watched by everyone that does not win (GDD v1.60).
+      config.culture.stories.curse.stayAway = 0;
       // So are one called off (GDD v1.53) and a Near-Collapse flagship's ripple (GDD v1.27).
       config.worldChampionship.callOffCasualLoss = 0;
       config.flagship.broadcast.rippleShare = 0;

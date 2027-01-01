@@ -21,6 +21,10 @@ import {
   STAR_ANSWERS,
   STAR_OUTCOMES,
   STAR_STORY_KINDS,
+  TRADITION_ANSWERS,
+  TRADITION_ASKS,
+  TRADITION_MODES,
+  TRADITION_OUTCOMES,
   ticketStanceSchema,
   timedCountermoveSchema,
   traditionTypeSchema,
@@ -45,7 +49,7 @@ import { MAX_SEED } from "./rng";
 import { type GameState, LEAGUE_ORDERS, MIN_WAGES, PROGRAM_LEVELS, type World } from "./types";
 
 /** Bump when the save shape changes, and add a migration from the previous version. */
-export const SAVE_FORMAT_VERSION = 43;
+export const SAVE_FORMAT_VERSION = 44;
 
 export class SaveError extends Error {
   override name = "SaveError";
@@ -135,7 +139,15 @@ const agreementTermsSchema = z.strictObject({
   minWage: z.enum(MIN_WAGES),
 });
 
-const lossReasonSchema = z.enum(["faded", "folded", "broken", "renamed", "lifted"]);
+const lossReasonSchema = z.enum([
+  "faded",
+  "folded",
+  "broken",
+  "renamed",
+  "lifted",
+  "sold",
+  "modernized",
+]);
 
 const landmarkSchema = z.discriminatedUnion("kind", [
   z.strictObject({
@@ -653,6 +665,22 @@ const landmarkSchema = z.discriminatedUnion("kind", [
     reason: lossReasonSchema,
   }),
   z.strictObject({
+    kind: z.literal("traditionReturned"),
+    turn: z.int().min(1),
+    quarter: count,
+    countryId: z.string().min(1),
+    traditionId: z.int().min(1),
+    type: traditionTypeSchema,
+  }),
+  z.strictObject({
+    kind: z.literal("traditionStory"),
+    turn: z.int().min(1),
+    quarter: count,
+    countryId: z.string().min(1),
+    storyId: z.int().min(1),
+    outcome: z.enum(TRADITION_OUTCOMES).nullable(),
+  }),
+  z.strictObject({
     kind: z.literal("chantSpread"),
     turn: z.int().min(1),
     quarter: count,
@@ -750,6 +778,19 @@ const dealsSchema = z.strictObject({
   offeredSeason: z.int().min(1).nullable(),
 });
 const scoringSchema = z.enum(GENOME_AXES.scoring.options);
+const traditionStorySchema = z.strictObject({
+  id: z.int().min(1),
+  traditionId: z.int().min(1),
+  ask: z.enum(TRADITION_ASKS),
+  quarter: count,
+  answer: z.enum(TRADITION_ANSWERS).nullable(),
+  dueSeason: z.int().min(1).nullable(),
+  outcome: z.enum(TRADITION_OUTCOMES).nullable(),
+  clubId: z.int().min(1),
+  place: count,
+  cash: z.number(),
+  moved: count,
+});
 const starStorySchema = z.strictObject({
   id: z.int().min(1),
   kind: z.enum(STAR_STORY_KINDS),
@@ -1134,8 +1175,21 @@ const gameStateSchema = z.strictObject({
         renewedYear: z.int(),
         followers: z.array(z.string().min(1)).min(1),
         lost: z
-          .strictObject({ turn: z.int().min(1), quarter: count, reason: lossReasonSchema })
+          .strictObject({
+            turn: z.int().min(1),
+            quarter: count,
+            reason: lossReasonSchema,
+            fans: count,
+          })
           .nullable(),
+        lapses: z.array(z.strictObject({ from: count, to: count })),
+        mode: z.enum(TRADITION_MODES).nullable(),
+        brought: z.strictObject({
+          fans: z.number(),
+          income: z.number(),
+          now: z.strictObject({ fans: z.number(), income: z.number() }),
+          last: z.strictObject({ fans: z.number(), income: z.number() }),
+        }),
       }),
     ),
     nextId: z.int().min(1),
@@ -1461,6 +1515,12 @@ const gameStateSchema = z.strictObject({
     nextId: z.int().min(1),
     running: z.array(starStorySchema),
     finished: z.array(starStorySchema),
+  }),
+  traditionStories: z.strictObject({
+    nextId: z.int().min(1),
+    askedSeason: count,
+    running: z.array(traditionStorySchema),
+    finished: z.array(traditionStorySchema),
   }),
   // So did the regulars (step 7).
   fanVoices: z

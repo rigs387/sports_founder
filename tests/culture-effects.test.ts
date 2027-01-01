@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   createCampaign,
   cultureFactors,
-  eventEffects,
+  derbyIncome,
   type GameState,
   PLAYER_INDEX,
   stepQuarter,
+  traditionPulls,
   traditionShelter,
   traditionWeights,
   type World,
@@ -74,86 +75,87 @@ describe("weight", () => {
       0.6 * world.config.culture.reach.followerShare,
     );
     let many = base;
-    for (let i = 0; i < 5; i += 1) many = withTradition(many, "venue", ANCHOR);
+    for (let i = 0; i < 5; i += 1) many = withTradition(many, "derby", ANCHOR);
     expect(traditionWeights(many, world)[countryIndex(world, ANCHOR)]).toBe(
       world.config.culture.weightCap,
     );
-    const lost = withTradition(base, "rite", ANCHOR, {
+    const lost = withTradition(base, "derby", ANCHOR, {
       strength: 0,
-      lost: { turn: 1, quarter: 0, reason: "faded" },
+      lost: { turn: 1, quarter: 0, reason: "faded", fans: 0 },
     });
     expect(traditionWeights(lost, world)[countryIndex(world, ANCHOR)]).toBe(0);
   });
 });
 
-describe("stickiness", () => {
-  it("at full weight cuts the player's generational turnover by turnoverCut", () => {
-    const w = only(world, "turnover");
-    const plain = start(w);
-    const held = withTradition(withTradition(plain, "venue", ANCHOR), "derby", ANCHOR);
-    const ratio = yearLoss(held, w) / yearLoss(plain, w);
-    expect(ratio).toBeCloseTo(1 - w.config.culture.turnoverCut, 1);
-    expect(traditionShelter(w.config.culture.weightCap, w).turnover).toBeCloseTo(
-      1 - w.config.culture.turnoverCut,
-    );
+describe("the protection of hardcore fans (GDD v1.60)", () => {
+  it("is shared out: no kind fills it alone, and each brings its own part", () => {
+    const { shelter, turnoverCut, poachCut } = world.config.culture;
+    expect(shelter.nationalName + shelter.venue + shelter.hall).toBeCloseTo(1);
+    const plain = createCampaign(world, setupFor(1, ANCHOR));
+    const i = countryIndex(world, ANCHOR);
+    const level = (s: GameState) => traditionPulls(s, world).shelter[i];
+    expect(level(plain)).toBe(0);
+    expect(level(withTradition(plain, "venue", ANCHOR))).toBeCloseTo(shelter.venue);
+    expect(level(withTradition(plain, "nationalName", ANCHOR))).toBeCloseTo(shelter.nationalName);
+    expect(level(withTradition(plain, "derby", ANCHOR))).toBe(0);
+    expect(traditionShelter(1, world)).toEqual({
+      turnover: 1 - turnoverCut,
+      poaching: 1 - poachCut,
+    });
   });
 
-  it("at full weight cuts rival poaching of the player's hardcore fans by poachCut", () => {
-    const w = only(world, "poaching");
-    const plain = start(w);
-    const held = withTradition(withTradition(plain, "venue", ANCHOR), "derby", ANCHOR);
-    const without = yearLoss(plain, w);
-    expect(without).toBeGreaterThan(1000);
-    expect(yearLoss(held, w) / without).toBeCloseTo(1 - w.config.culture.poachCut, 1);
+  it("cuts turnover and rival poaching where it is held", () => {
+    const { shelter, turnoverCut, poachCut } = world.config.culture;
+    const both = shelter.nationalName + shelter.venue;
+    for (const [loss, cut] of [
+      ["turnover", turnoverCut],
+      ["poaching", poachCut],
+    ] as const) {
+      const w = only(world, loss);
+      const plain = start(w);
+      const held = withTradition(withTradition(plain, "venue", ANCHOR), "nationalName", ANCHOR);
+      expect(yearLoss(plain, w)).toBeGreaterThan(1000);
+      expect(yearLoss(held, w) / yearLoss(plain, w)).toBeCloseTo(1 - cut * both, 1);
+    }
   });
 });
 
-describe("famous venues", () => {
-  it("draw pilgrims: more casual fans convert in the venue's country", () => {
-    const w = withConfig(world, (config) => {
-      config.dynamics.noise = 0;
-    });
-    const plain = createCampaign(w, setupFor(1, ANCHOR));
-    const venue = withTradition(plain, "venue", ANCHOR);
-    const index = countryIndex(w, ANCHOR);
-    const casual = (s: GameState) =>
-      stepQuarter(s, w).countries[index]?.fans[PLAYER_INDEX]?.casual ?? 0;
-    expect(casual(venue)).toBeGreaterThan(casual(plain));
+describe("what each kind does (GDD v1.60)", () => {
+  const i = countryIndex(world, ANCHOR);
+  const plain = createCampaign(world, setupFor(1, ANCHOR));
+  const { derby, chant, curse, stories } = world.config.culture;
+
+  it("a derby wins casual fans and money, more on a weekend of its own", () => {
+    const held = withTradition(plain, "derby", ANCHOR);
+    expect(traditionPulls(held, world).casual[i]).toBeCloseTo(1 + derby.casual);
+    expect(derbyIncome(held, world)).toBeCloseTo(derby.income);
+    const weekend = withTradition(plain, "derby", ANCHOR, { mode: "weekend" });
+    expect(derbyIncome(weekend, world)).toBeCloseTo(
+      derby.income * stories.derby.lift - stories.derby.weekend,
+    );
   });
 
-  it("raise the champion moment's PP in their league's country", () => {
-    const plain = createCampaign(world, setupFor(1, ANCHOR));
-    const card = world.events.cards.find((c) => c.story === "champion");
-    if (!card) throw new Error("no champion card");
-    const event = {
-      countryId: ANCHOR,
-      facts: {
-        casual: 0,
-        hardcore: 0,
-        leagueTier: "amateur" as const,
-        health: null,
-        rivalId: null,
-        season: null,
-        star: null,
-        tradition: null,
-        deal: null,
-        venue: null,
-        hall: null,
-        countermove: null,
-        championship: null,
-        legacy: null,
-        stoppage: null,
-      },
-    };
-    const pp = (s: GameState) => {
-      const [first] = eventEffects(s, world, card, event, null);
-      return first?.type === "pp" ? first.amount : 0;
-    };
-    const base = world.config.flagship.stories.championPP.amateur;
-    expect(pp(plain)).toBe(base);
-    expect(pp(withTradition(plain, "venue", ANCHOR))).toBeCloseTo(
-      base * (1 + world.config.culture.championBonus),
-    );
+  it("a chant wins hardcore fans as well abroad as at home", () => {
+    const held = withTradition(plain, "chant", ANCHOR, { followers: [ANCHOR, "wales"] });
+    const { hardcore } = traditionPulls(held, world);
+    expect(hardcore[i]).toBeCloseTo(1 + chant.hardcore);
+    expect(hardcore[countryIndex(world, "wales")]).toBeCloseTo(1 + chant.hardcore);
+  });
+
+  it("a curse costs hardcore fans, and twice as many once it is sold", () => {
+    const held = traditionPulls(withTradition(plain, "curse", ANCHOR), world);
+    expect(held.curse[i]).toBeCloseTo(curse.turnoverPenalty);
+    const sold = traditionPulls(withTradition(plain, "curse", ANCHOR, { mode: "sold" }), world);
+    expect(sold.curse[i]).toBeCloseTo(curse.turnoverPenalty * stories.curse.soldCost);
+  });
+
+  it("counts what each has brought", () => {
+    let state = withTradition(start(world), "venue", ANCHOR);
+    state = withTradition(state, "curse", ANCHOR);
+    for (let q = 0; q < 4; q += 1) state = stepQuarter(state, world);
+    const [ground, cursed] = state.culture.traditions;
+    expect(ground?.brought.fans).toBeGreaterThan(0);
+    expect(cursed?.brought.fans).toBeLessThan(0);
   });
 });
 

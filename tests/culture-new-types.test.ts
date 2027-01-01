@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   birthPP,
-  curseWeights,
   eventSnapshots,
   type GameState,
   landmarks,
   offerEvents,
   PLAYER_INDEX,
+  traditionPulls,
   traditionShelter,
   traditionWeights,
   updateCulture,
@@ -26,7 +26,7 @@ function seasons(start: GameState, results: [number, number][], w = world): Game
 }
 
 describe("eras and the Invincibles", () => {
-  it("names an era at three straight titles, grows it with the run, and makes it big news", () => {
+  it("names an era at three straight titles, grows it with the run, and tells no card", () => {
     const start = fresh();
     const [, a = 0, b = 0, c = 0] = clubIds(start);
     const two = seasons(start, [
@@ -42,10 +42,7 @@ describe("eras and the Invincibles", () => {
     expect(ofType(four, "era")).toHaveLength(1);
     expect(ofType(four, "era")[0]?.seasons).toHaveLength(4);
     const offered = offerEvents(three, world, 4);
-    const told = eventSnapshots(offered, world).find(
-      (e) => e.facts.tradition?.type === "era" && e.templateId === "tradition-born",
-    );
-    expect(told?.weight).toBe("big");
+    expect(offered.events.pending.some((e) => e.facts.tradition?.type === "era")).toBe(false);
   });
 
   it("remembers an unbeaten champion as the Invincibles", () => {
@@ -81,7 +78,7 @@ describe("curses", () => {
     expect(traditionWeights(cursed, world)[home]).toBeCloseTo(
       traditionWeights(without, world)[home] ?? 0,
     );
-    const held = curseWeights(cursed, world)[home] ?? 0;
+    const held = traditionPulls(cursed, world).curse[home] ?? 0;
     expect(held).toBeGreaterThan(0);
     expect(traditionShelter(0, world, held).turnover).toBeGreaterThan(1);
     const offered = eventSnapshots(offerEvents(cursed, world, 4), world);
@@ -91,7 +88,6 @@ describe("curses", () => {
     expect(ofType(lifted, "curse")[0]?.lost?.reason).toBe("lifted");
     const [redemption] = ofType(lifted, "redemption");
     expect(redemption?.clubIds).toEqual([b]);
-    expect(redemption?.strength).toBeGreaterThan(world.config.culture.startStrength);
     // The redemption pays by how long the curse lasted (GDD v1.36).
     const lasted = (redemption?.seasons.at(-1) ?? 0) - (redemption?.seasons[0] ?? 0);
     expect(lasted).toBeGreaterThan(0);
@@ -164,7 +160,6 @@ describe("signature moves and matchday food", () => {
     const [move] = ofType(moved, "signatureMove");
     expect(move?.playerId).toBe(star.id);
     expect(world.names.traditions.moves).toContain(move?.name);
-    expect(move?.strength).toBeGreaterThan(world.config.culture.startStrength);
     const record = updateCulture(
       {
         ...moved,
@@ -185,7 +180,7 @@ describe("signature moves and matchday food", () => {
     const [food] = ofType(first, "matchdayFood");
     expect(food?.clubIds).toEqual([start.identity.foundingClubId]);
     expect(world.names.traditions.foods.schoolyard).toContain(food?.name);
-    const later = updateCulture({ ...first, quarter: first.quarter + 80 }, world);
+    const later = updateCulture({ ...first, quarter: first.quarter + 100 }, world);
     expect(ofType(later, "matchdayFood")[0]).toMatchObject({
       lost: null,
       strength: food?.strength,
@@ -205,8 +200,8 @@ describe("signature moves and matchday food", () => {
   });
 });
 
-describe("national names by market size", () => {
-  it("is minor news without a moment slot in a small market and big news in a large one", () => {
+describe("national names", () => {
+  it("are kept where the sport leads, and have no card (GDD v1.60)", () => {
     const start = fresh();
     const lead = new Set(["uruguay", "china"]);
     const anchorLeague =
@@ -227,12 +222,11 @@ describe("national names by market size", () => {
           : country,
       ),
     };
-    const offered = eventSnapshots(offerEvents(updateCulture(leading, world), world, 4), world);
-    const told = (id: string) =>
-      offered.find((e) => e.countryId === id && e.facts.tradition?.type === "nationalName");
-    expect(told("uruguay")).toMatchObject({ templateId: "national-name-born", weight: "minor" });
-    // The test's first tradition is the sport's first: a front page (GDD v1.55).
-    expect(told("china")).toMatchObject({ templateId: "tradition-born" });
-    expect(told("china")?.weight).not.toBe("minor");
+    const named = updateCulture(leading, world);
+    expect(ofType(named, "nationalName").map((t) => t.countryId)).toEqual(
+      expect.arrayContaining(["uruguay", "china"]),
+    );
+    const { pending } = offerEvents(named, world, 4).events;
+    expect(pending.some((e) => e.facts.tradition?.type === "nationalName")).toBe(false);
   });
 });

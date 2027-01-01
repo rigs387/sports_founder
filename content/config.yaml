@@ -1103,7 +1103,7 @@ recap:
   repeatQuarters: 8
   stories:
     ground: [reversal-spread]
-    leader: [national-name-born, market-lost, rival-new-leader]
+    leader: [market-lost, rival-new-leader]
     following: [first-following]
     league: [league-arrival, moving-up]
 
@@ -1184,12 +1184,18 @@ rulesEvolution:
 # player's fans in follower countries, renewed by new facts and faded without them. Founding
 # character's multipliers live in identity.yaml; names in names.yaml.
 culture:
-  # Strength runs 0-1: born at startStrength × the birthplace's ease (honored star legacies add
-  # honorsBonus), + renewal per renewing fact, − decayPerYear for each year without one. Lost at 0.
+  # Traditions with a story (GDD v1.60): the derby, the curse, the famous ground and the chant, at most
+  # one of each, in as many places as the seat league's tier has. Legacies, eras, unbeaten seasons,
+  # signature moves, club rites and lifted curses are facts: no card, no strength, never lost.
+  places: { amateur: 2, semi-pro: 2, minor-pro: 3, professional: 4 }
+  # Strength runs 0-1: born at startStrength × the birthplace's ease, + renewal per renewing fact,
+  # − decayPerYear for each year without one (a derby by its clubs' form instead). Lost at 0.
   startStrength: 0.5
   renewal: 0.25
-  decayPerYear: 0.05
-  honorsBonus: 0.2
+  decayPerYear: 0.04
+  # Losing one (GDD v1.60): base + perSeason × the seasons it lived, at most max, of the hardcore
+  # fans at home turn casual.
+  loss: { base: 0.005, perSeason: 0.001, max: 0.03 }
   # Births. Thresholds are divided by the birthplace's ease for the type and rounded (at least 1).
   # Facts count only from culture.startSeason (no retroactive history for older saves).
   derby:
@@ -1202,17 +1208,25 @@ culture:
     weights: { topTwo: 1, decisive: 1, sideBySide: 0.5, playoff: 0.5, upset: 1, neighbours: 0.5 }
     matureMeetings: 10
     matureDecayCut: 0.5
+    # What it brings at full strength (GDD v1.60): casual conversion where it is followed, and the
+    # seat league's income. A season both clubs finish in the top goodShare of the table renews it at
+    # goodWeight; one with a club below it costs weakLoss.
+    casual: 0.06
+    income: 0.04
+    goodShare: 0.5
+    goodWeight: 0.4
+    weakLoss: 0.1
   venue: { fameFacts: 3, foundingFacts: 1 }
   # Star legacies have no threshold: one is born when its player enters the Hall of Fame (GDD v1.35).
-  # Effects. A country's weight is the strength its traditions hold there (abroad at
-  # reach.followerShare), capped; each effect scales with weight ÷ weightCap at most.
-  weightCap: 2
+  # Effects. Hardcore fans age out up to turnoverCut slower and rivals win up to poachCut fewer of them,
+  # in shares (GDD v1.60): a country's own name for the sport, a famous ground and the Hall of Fame
+  # (full at hallFull shrine weight) each bring their own, so none fills it alone.
   turnoverCut: 0.33
   poachCut: 0.4
-  # Famous venue extras: casual conversion × (1 + pilgrimage × strength) in its country; the
-  # champion moment's PP × (1 + championBonus × the flagship country's venue strength, at most 1).
-  pilgrimage: 0.05
-  championBonus: 0.5
+  shelter: { nationalName: 0.6, venue: 0.2, hall: 0.2, hallFull: 1 }
+  # How firmly a country holds to its traditions, for betrayals and what the seat's league is worth:
+  # the strength held there (abroad at reach.followerShare) and the shrine weight, capped.
+  weightCap: 2
   # Betrayal. Amendment backlash × (1 + backlashWeight × ethos × offended strength held there);
   # an offending amendment cuts the tradition's strength by amendmentDamage × jump. The seat move's
   # purist cost × (1 + seatWeight × ethos × weight of the country left). Renaming the trophy turns
@@ -1228,8 +1242,8 @@ culture:
   reach: { minStrength: 0.9, chancePerReach: 1, followerShare: 0.5, minHardcoreShare: 0.001 }
   # The birth moment's PP by type (the loss moment pays nothing).
   birthPP:
-    { derby: 6, rite: 8, legacy: 6, nationalName: 6, venue: 6, trophy: 4, chant: 6,
-      curse: 0, era: 8, invincibles: 10, signatureMove: 6, matchdayFood: 2, redemption: 12 }
+    { derby: 6, rite: 0, legacy: 0, nationalName: 0, venue: 6, trophy: 4, chant: 6,
+      curse: 0, era: 0, invincibles: 0, signatureMove: 0, matchdayFood: 2, redemption: 12 }
   # Content validation: each birthplace's eases and each ethos's betrayal multipliers must have a
   # geometric mean within 1 ± characterBand (character changes a campaign's shape, not difficulty).
   characterBand: 0.1
@@ -1241,36 +1255,43 @@ culture:
   # reachMinStrength or more may gain a follower with chance reachChance (+ the reach nodes' bonus),
   # by the usual reach rules, up to maxFollowers countries (home included). A follower abroad is
   # dropped when the player's hardcore share there falls below reach.minHardcoreShare.
-  chant: { anthemBonus: 0.25, reachChance: 0.25, reachMinStrength: 0.6, maxFollowers: 4, historySeasons: 10 }
-  # Third playtest follow-ups (GDD v1.35). National names are born where the sport becomes a
-  # country's #1 by Fandom Score, renew while it stays #1 and fade after; their card is big only in
-  # the bigMarkets most populous markets. Curses are the one negative tradition: a former champion
-  # droughtSeasons without a title, or lostFinals second places since its last title; while held
-  # they raise the player's hardcore turnover there by turnoverPenalty × strength, and a title
-  # lifts them into a redemption born redemptionBonus stronger (a headline) that pays
-  # birthPP.redemption + redemptionPerSeason for each season the curse lasted, up to redemptionMaxPP (v1.36). Eras: straightTitles in
-  # a row. The Invincibles: a champion with at most maxLosses losses. Signature moves: a star's
-  # starSeasons-th star season or the scoring record, born startBonus stronger, reaching abroad like
-  # chants. Matchday food is flavor (no weight, no decay), born with a league's first season. Target about one tradition beyond
-  # national names every 2 seasons at the flagship (runner: traditions by type).
-  nationalName: { bigMarkets: 20 }
-  # Keeping traditions alive (GDD v1.36). A title by a tradition's club renews its era, Invincibles,
-  # redemption, star legacy and signature move at echo.weight of a full fact; a signature move
-  # also lives while any star plays for its club. A tradition that has stood heritage.years years
-  # never fades below heritage.floor (national names, curses and food excepted).
-  keeping:
-    echo: { weight: 0.5, types: [era, invincibles, redemption, legacy, signatureMove] }
-    heritage: { years: 15, floor: 0.15, except: [nationalName, curse, matchdayFood] }
-  # One living curse a league at a time (maxLiving): measured at build, thresholds alone gave
-  # 23-34 curses a 150-turn campaign.
-  curse: { droughtSeasons: 20, lostFinals: 4, maxLiving: 1, turnoverPenalty: 0.3, redemptionBonus: 0.5,
-           redemptionPerSeason: 3, redemptionMaxPP: 60 }
+  # Wherever one is sung, casual fans turn hardcore up to `hardcore` faster (GDD v1.60).
+  chant: { anthemBonus: 0.25, reachChance: 0.25, reachMinStrength: 0.6, maxFollowers: 4, historySeasons: 10,
+           hardcore: 0.1 }
+  # National names are born where the sport becomes a country's #1 by Fandom Score, renew while it stays
+  # #1 and fade after (GDD v1.35). A curse: a former champion droughtSeasons without a title, or
+  # lostFinals second places since its last title; while it lasts it raises the player's hardcore
+  # turnover there by turnoverPenalty. A title lifts it: the headline pays birthPP.redemption +
+  # redemptionPerSeason for each season it lasted, up to redemptionMaxPP, and crowdPerSeason a season,
+  # at most crowdMax, of the casual fans there turn hardcore (GDD v1.60). Eras: straightTitles in a row.
+  curse: { droughtSeasons: 20, lostFinals: 4, turnoverPenalty: 0.3,
+           redemptionPerSeason: 3, redemptionMaxPP: 60, crowdPerSeason: 0.002, crowdMax: 0.06 }
   era: { straightTitles: 3 }
   # Measured at build: no champion went unbeaten (at least 3 losses in 41 seasons of a playtest),
   # so a champion that sets the league's record for the fewest losses (as a share of its matches)
   # once the league has played historySeasons seasons is remembered too.
   invincibles: { maxLosses: 0, historySeasons: 10 }
-  signatureMove: { starSeasons: 10, startBonus: 0.2, reachChance: 0.25, reachMinStrength: 0.6, maxFollowers: 4 }
+  signatureMove: { starSeasons: 10 }
+  # What the four stories ask (GDD v1.60, src/sim/tradition-stories.ts), one question a season, as the
+  # season opens; the one a new stand raises comes first. later: seasons until what came of it is told.
+  stories:
+    # A weekend of its own costs `weekend` of the league's income and multiplies what the derby brings
+    # by lift while both clubs are good; kept apart it brings `apart` of it and never weakens. A club
+    # weakSeasons seasons outside goodShare can be helped: rating steps, a step of league health, and
+    # helpSeasons later a crowd (a share of people who do not follow the sport) if it is back.
+    derby: { weekend: 0.02, lift: 2, apart: 0.6, later: 4, weakSeasons: 2, steps: 2, helpSeasons: 2,
+             crowd: 0.01, cooldown: 12 }
+    # Asked when the cursed club finishes in the top `near`. Invited: casual conversion × watched for a
+    # season; no title, and stayAway of the casual fans leave. Sold: casual × sold, the fans it costs ×
+    # soldCost, and the crowd when it is lifted × soldReward (invited: × invitedReward).
+    curse: { near: 3, watched: 1.15, stayAway: 0.01, sold: 1.06, soldCost: 2, soldReward: 2,
+             invitedReward: 1.5, mug: 2, shrug: 10, cooldown: 8 }
+    # Building around the old stand costs `around` of the new level's price on top.
+    ground: { around: 0.4 }
+    # Sold to a commercial: `sell` of a year's league income now, casual conversion × heard wherever the
+    # sport has fans for `seasons` seasons, then lost. Kept: up to kept countries sing it, and after
+    # songSeasons, if `countries` do, it is the sport's song (× song).
+    chant: { sell: 0.1, heard: 1.05, seasons: 3, kept: 8, songSeasons: 8, countries: 4, song: 1.5 }
 
 # Awards (GDD v1.33). The flagship's Player of the Season has the most points from the season's
 # record: score per score, champion or runnerUp if their club finished first or second, and
@@ -1937,7 +1958,7 @@ flagship:
     # A rival's broadcast deal at the seat (GDD v1.34): TV offers are worth × value and one fewer;
     # it never blocks the slot, and a TV deal already signed is untouched.
     broadcastLockout: { value: 0.5, offersCut: 1 }
-    namingRights: { hardcoreDemotionShare: 0.02, traditionWear: 0.2, pilgrimageCut: 0.5 }
+    namingRights: { hardcoreDemotionShare: 0.02, traditionWear: 0.1, shelterCut: 0.5 }
 
 # Win condition (GDD Win condition, Post-win play): the player's sport wins by ending holdQuarters
 # turns in a row as #1 by global Fandom Score among modeled sports (player + rivals; the "other"

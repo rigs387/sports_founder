@@ -674,8 +674,8 @@ cards:
   # and come after the season cards. Unanswered decisions take their free default: the backed star
   # retires without honors or a successor, the backed star's move stands, the drop is ridden out.
   # Kept subtle on purpose: stars are a story first.
-  # Traditions (GDD v1.22): a moment for every tradition born or lost, told from the facts recorded
-  # on the tradition. Each uses a moment slot; a birth pays culture.birthPP by its type (config).
+  # Traditions (GDD v1.22, v1.60): the trophy, the food and the four with a story are news when they are born,
+  # lost or back. No slot; a birth pays culture.birthPP by its type (config).
   - id: tradition-born
     kind: moment
     weight: big
@@ -712,47 +712,7 @@ cards:
     effects: []
     choices: []
     defaultChoice: null
-  # GDD v1.35: a national name outside the most populous markets (culture.nationalName.bigMarkets)
-  # is minor news that collects itself and takes no moment slot, born or lost; a curse's birth is
-  # pressure news (a lifted curse is told by the redemption it becomes, a headline).
-  - id: national-name-born
-    kind: moment
-    weight: minor
-    tone: positive
-    priority: 200
-    trigger: tradition
-    tradition: born
-    noSlot: true
-    minQuarter: 0
-    minFans: 0
-    minHardcore: 0
-    minTier: 1
-    anchorOnly: false
-    scope: campaign
-    cooldownQuarters: null
-    health: []
-    effects: []
-    choices: []
-    defaultChoice: null
-  - id: national-name-lost
-    kind: moment
-    weight: minor
-    tone: pressure
-    priority: 200
-    trigger: tradition
-    tradition: lost
-    noSlot: true
-    minQuarter: 0
-    minFans: 0
-    minHardcore: 0
-    minTier: 1
-    anchorOnly: false
-    scope: campaign
-    cooldownQuarters: null
-    health: []
-    effects: []
-    choices: []
-    defaultChoice: null
+  # A curse's birth is pressure news; a lifted one is told by the redemption it becomes, a headline.
   - id: curse-born
     kind: moment
     weight: big
@@ -760,6 +720,161 @@ cards:
     priority: 200
     trigger: tradition
     tradition: born
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  - id: tradition-returned
+    kind: moment
+    weight: big
+    tone: positive
+    priority: 200
+    trigger: tradition
+    tradition: returned
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
+  # What their stories ask (src/sim/tradition-stories.ts): the seat league pays. Each card's answers are
+  # TRADITION_STORY_ANSWERS; one card, tradition-story, tells what came of every one.
+  - id: tradition-derby
+    kind: decision
+    tone: positive
+    priority: 200
+    trigger: tradition
+    tradition: derby
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: leave
+    choices:
+      - id: weekend
+        quarters: 0
+        effects: [{ type: traditionStory, answer: weekend }]
+      - id: apart
+        quarters: 0
+        effects: [{ type: traditionStory, answer: apart }]
+      - { id: leave, quarters: 0, effects: [] }
+  - id: tradition-falling
+    kind: decision
+    tone: pressure
+    priority: 200
+    trigger: tradition
+    tradition: falling
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: one-sided
+    choices:
+      - id: help
+        quarters: 1
+        effects: [{ type: traditionStory, answer: help }]
+      - { id: one-sided, quarters: 0, effects: [] }
+  - id: tradition-curse
+    kind: decision
+    tone: pressure
+    priority: 200
+    trigger: tradition
+    tradition: curse
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: deny
+    choices:
+      - id: invite
+        quarters: 0.3
+        effects: [{ type: traditionStory, answer: invite }]
+      - id: sell-curse
+        quarters: 0.15
+        effects: [{ type: traditionStory, answer: sell-curse }]
+      - { id: deny, quarters: 0, effects: [] }
+  - id: tradition-ground
+    kind: decision
+    tone: pressure
+    priority: 200
+    trigger: tradition
+    tradition: ground
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: build
+    choices:
+      - id: around
+        quarters: 0
+        effects: [{ type: traditionStory, answer: around }]
+      - id: wait
+        quarters: 0
+        effects: [{ type: traditionStory, answer: wait }]
+      - { id: build, quarters: 0, effects: [] }
+  - id: tradition-chant
+    kind: decision
+    tone: positive
+    priority: 200
+    trigger: tradition
+    tradition: chant
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: club
+    choices:
+      - id: sell-chant
+        quarters: 0
+        effects: [{ type: traditionStory, answer: sell-chant }]
+      - id: keep-chant
+        quarters: 0
+        effects: [{ type: traditionStory, answer: keep-chant }]
+      - { id: club, quarters: 0, effects: [] }
+  - id: tradition-story
+    kind: moment
+    weight: big
+    tone: positive
+    priority: 200
+    trigger: tradition
+    tradition: storyEnd
     minQuarter: 0
     minFans: 0
     minHardcore: 0

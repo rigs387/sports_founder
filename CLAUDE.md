@@ -564,13 +564,25 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   biggest market where that sport has fans, or not at all (`src/sim/rival-championship-cards.ts`,
   before the generic cards; GDD v1.45 topic 4); reclaim, a countermove near #1 where the rival was the incumbent, turns
   the player's hardcore fans there into the rival's (they stay casual about the player's sport).
+- Traditions with a story (GDD v1.60, build plan 2.52). Four kinds (`STORY_TRADITIONS`, `hasStory`: derby, venue, chant, curse) take
+  one of `culture.places` by the seat league's tier, one of each kind (`room`). Legacies, signature moves, rites, eras, invincibles
+  and redemptions are facts (`isFact`): never decay, weigh or are lost, no card; the Almanac lists them (`TraditionFacts`). A national name
+  has no card either, only the country card's line. What each kind does is `src/sim/tradition-effects.ts` (`traditionPulls`,
+  `derbyIncome`), and `creditTraditions` counts it into `Tradition.brought` at the end of `stepQuarter`. The protection is shares
+  (`culture.shelter`: national name, venue, hall), never a pooled weight; `traditionWeights` is left for betrayals, the seat and Elite.
+  A lost one turns hardcore fans casual (`mourn`) and comes back only when `born` meets the same facts again (`sleeping`,
+  `traditionReturned`, `lapses`): no money ever brings one back. A derby lives by its clubs' form (`derbyForm`, `weakClub`).
+  `src/sim/tradition-stories.ts` runs the questions (`GameState.traditionStories`, no randomness): `updateTraditionStories` in `endTurn`
+  after `updateCulture`, one question a season as it opens, and `askGround` inside `buildVenue` when modern stands are ordered;
+  `settleTraditionStories` gives the free default (last in `TRADITION_STORY_ANSWERS`). An answer may set `Tradition.mode`, read where
+  it bites. Endings are the one card `tradition-story` with `title_<outcome>`/`body_<outcome>`; answers' words are
+  `traditionStories.answers`. Tradition cards take no slot. Every run prints a Tradition stories line (`src/runner/tradition-facts.ts`).
+  Smoke: `src/main/tradition-stories-smoke.ts` (`SF_SMOKE_ONLY=tradition-stories`).
 - Culture (GDD v1.22) lives in `src/sim/culture.ts` and `GameState.culture`. Traditions (derby,
   club rite, star legacy, national name, famous venue, trophy) are born only from recorded facts:
   `updateCulture` runs once per turn after the league evaluation, reads landmarks and season
   summaries since its cursor, then each finished year's decay and reach (culture's own random
-  stream). Births and losses are landmarks and moments (`src/sim/tradition-cards.ts`). A
-  country's tradition weight cuts the player's hardcore turnover and rival poaching and reclaim
-  (`quarter.ts`); famous grounds add pilgrimage and champion PP. Each tradition remembers its rule
+  stream). Births and losses are landmarks and moments (`src/sim/tradition-cards.ts`). Each tradition remembers its rule
   traits: offended traditions multiply amendment backlash and are worn down (`rules.ts`); the seat
   cost reads the weight (`flagship.ts`); `nameTrophy`/`renameTrophy` actions. Birthplace eases
   births and ethos scales betrayals (`identity.yaml`, balance-checked at load). Culture node effects
@@ -580,9 +592,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   by Fandom Score (`localRank`) and fade when it is not, named without repeats by language
   sphere. Curses (one living per league; a title lifts one into a `redemption`), eras, the
   Invincibles, signature moves and matchday food are born from flagship seasons. Curses and food
-  are weightless (`weighs`): no shelter, no betrayal; a curse raises the player's hardcore
-  turnover where held (`curseWeights`). Tradition cards are picked by id in
-  `tradition-cards.ts`: small-market national names are minor and take no slot.
+  are weightless (`weighs`): no betrayal. Tradition cards are picked by id in `tradition-cards.ts`.
 - The Hall of Fame (GDD v1.31, revised v1.35) lives in `src/sim/hall-of-fame.ts` and
   `GameState.hallOfFame`. It is players only. A class is chosen in culture's turn at each
   `seasonChampion` landmark (`chooseClass`): the ballot (`hallBallot`: retired players after
@@ -919,7 +929,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   decisions with their content-defined free, no-effect default before simulating quarters.
   New cards are offered after the turn from real audience, league and rival facts. Choices and
   collections go through `applyAction`; temporary effects are local and expire by quarter.
-- Save format 43 (GDD v1.59: stars' contracts and stories; 42 was GDD v1.58, 41 was GDD v1.57, 40 was GDD v1.56) has no migrations: while only the designer plays, always
+- Save format 44 (GDD v1.60: traditions' stories; 43 was GDD v1.59, 42 was GDD v1.58, 41 was GDD v1.57, 40 was GDD v1.56) has no migrations: while only the designer plays, always
   from a new save, older saves are refused. History: format 39 (GDD v1.53, the budget); format 38; format 37 (GDD v1.45, tech plan 2.36 step 3: the six new rivals) has no migration, and
   the chain from formats 1–36 was removed with its tests: a world of eight rivals cannot be read
   into a campaign begun with two, so every older save is refused with the usual "no migration"

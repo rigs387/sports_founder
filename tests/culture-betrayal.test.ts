@@ -52,7 +52,7 @@ describe("amendments", () => {
     const share = (ethos: string, held: boolean) => {
       const base = withContact(inWindow(ethos), "none");
       const state = held
-        ? withTradition(base, "venue", ANCHOR, { rules: { contact: "none" } })
+        ? withTradition(base, "derby", ANCHOR, { rules: { contact: "none" } })
         : base;
       return backlashShares(state, content, "contact", "incidental")[anchor] ?? 0;
     };

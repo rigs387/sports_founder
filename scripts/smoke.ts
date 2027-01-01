@@ -11,6 +11,7 @@ import {
   eventChoiceCost,
   eventSnapshots,
   type GameState,
+  hasStory,
   hasVoice,
   isLegend,
   type LifeStory,
@@ -25,12 +26,14 @@ import {
   serializeSave,
   snapshot,
   startReversal,
+  type TraditionStory,
   type World,
 } from "../src/sim";
 import { landmarks } from "../src/sim/records";
 import { offerStarCards } from "../src/sim/star-cards";
 import { offerSwingCards } from "../src/sim/swing-cards";
 import { startSwing, swingLength } from "../src/sim/swings";
+import { offerTraditionCards } from "../src/sim/tradition-cards";
 
 // Launches the built app with the smoke hook enabled (src/main/smoke.ts).
 // Usage: npm run smoke [-- <output dir>]   (default: runs/smoke)
@@ -131,6 +134,10 @@ const MID_GAME_TURN = 40;
   for (const endings of [false, true]) {
     const name = `star-stories-${endings ? "told" : "asked"}.sfsave`;
     writeFileSync(join(outDir, name), serializeSave(stageStarStories(chosen, world, endings)));
+  }
+  for (const endings of [false, true]) {
+    const name = `tradition-stories-${endings ? "told" : "asked"}.sfsave`;
+    writeFileSync(join(outDir, name), serializeSave(stageTraditionStories(chosen, world, endings)));
   }
   writeFileSync(join(outDir, "stories.sfsave"), serializeSave(stageStories(chosen, world)));
   writeFileSync(
@@ -315,6 +322,118 @@ function stageElite(late: GameState, world: World): GameState {
       ],
     },
   };
+}
+
+/**
+ * The traditions' stories (GDD v1.60) in the late game's offseason: every question at once, or every
+ * ending. The clubs, grounds and titles are the campaign's own; which traditions live is staged.
+ */
+function stageTraditionStories(late: GameState, world: World, endings: boolean): GameState {
+  let state = late;
+  while (!state.flagship.offseason) state = endTurn(runBot("builder", state, world).state, world);
+  const seat = state.flagship.countryId;
+  const rows = state.flagship.seasons.at(-1)?.standings ?? [];
+  const [one = 0, two = 0, three = 0] = rows.map((row) => row.clubId);
+  // The derby's other club is one far down the table.
+  const low = rows.at(-3)?.clubId ?? 0;
+  const season = state.flagship.season;
+  const abroad = world.countries.filter((c) => c.id !== seat).slice(0, 4);
+  const kinds = [
+    { type: "derby", clubIds: [Math.min(one, low), Math.max(one, low)], fans: 41_000 },
+    { type: "curse", clubIds: [three], fans: -8_200 },
+    { type: "venue", clubIds: [one], fans: 12_500 },
+    { type: "chant", clubIds: [two], fans: 30_400 },
+  ] as const;
+  const { nextId } = state.culture;
+  const staged = kinds.map(({ type, clubIds, fans }, i) => ({
+    id: nextId + i,
+    type,
+    countryId: seat,
+    clubIds: [...clubIds],
+    playerId: null,
+    name: type === "chant" ? "Down to the Wire" : null,
+    seasons: [season - 9, season - 7, season - 5, season - 3],
+    rules: {},
+    bornTurn: Math.max(0, state.turn - 20),
+    bornQuarter: Math.max(0, state.quarter - 20),
+    strength: 0.8,
+    renewedYear: 2026,
+    followers: type === "chant" ? [seat, ...abroad.map((c) => c.id)] : [seat],
+    lost: null,
+    lapses: [],
+    mode: null,
+    brought: {
+      fans,
+      income: type === "derby" ? 9_000 : 0,
+      now: { fans: 0, income: 0 },
+      last: { fans: Math.round(fans / 10), income: type === "derby" ? 900 : 0 },
+    },
+  }));
+  // The places belong to these four; the campaign's own are shown as lost ones are.
+  const traditions = state.culture.traditions.map((t) =>
+    hasStory(t.type) && t.lost === null
+      ? {
+          ...t,
+          strength: 0,
+          mode: null,
+          lost: { turn: state.turn, quarter: state.quarter, reason: "faded" as const, fans: 900 },
+        }
+      : t,
+  );
+  state = {
+    ...state,
+    culture: { ...state.culture, traditions: [...traditions, ...staged], nextId: nextId + 4 },
+    events: { ...state.events, pending: [] },
+  };
+  const [derby = nextId, curse = nextId, ground = nextId, chant = nextId] = staged.map((t) => t.id);
+  const story = (
+    index: number,
+    traditionId: number,
+    ask: TraditionStory["ask"],
+    clubId: number,
+    more: Partial<TraditionStory> = {},
+  ): TraditionStory => ({
+    id: state.traditionStories.nextId + index,
+    traditionId,
+    ask,
+    quarter: state.quarter,
+    answer: null,
+    dueSeason: null,
+    outcome: null,
+    clubId,
+    place: rows.findIndex((row) => row.clubId === clubId) + 1,
+    cash: 2_000,
+    moved: 0,
+    ...more,
+  });
+  const stories = endings
+    ? [
+        story(0, derby, "falling", low, { answer: "help", outcome: "monday", moved: 21_000 }),
+        story(1, curse, "curse", three, { answer: "invite", outcome: "watched", moved: 5_100 }),
+        story(2, ground, "ground", one, { answer: "around", outcome: "stand" }),
+        story(3, chant, "chant", two, { answer: "keep-chant", outcome: "song" }),
+      ]
+    : [
+        story(0, derby, "derby", one),
+        story(1, derby, "falling", low),
+        story(2, curse, "curse", three),
+        story(3, ground, "ground", one),
+        story(4, chant, "chant", two),
+      ];
+  const { finished, running } = state.traditionStories;
+  state = {
+    ...state,
+    traditionStories: {
+      nextId: state.traditionStories.nextId + stories.length,
+      askedSeason: season,
+      running: endings ? [] : [...running, ...stories],
+      finished: endings ? [...finished, ...running, ...stories] : finished,
+    },
+  };
+  const facts = stories.map((told) =>
+    landmarks.traditionStory(state.turn, state.quarter, seat, told.id, told.outcome),
+  );
+  return { ...state, events: offerTraditionCards(state, world, facts, state.events) };
 }
 
 /**

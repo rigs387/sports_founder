@@ -58,6 +58,7 @@ type CostState = Pick<
   | "directors"
   | "reversals"
   | "lifeStories"
+  | "culture"
 >;
 
 /** The flagship's agreement in force (GDD v1.39), or the default before the first. */

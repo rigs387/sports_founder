@@ -19,6 +19,10 @@ import type {
   SwingCause,
   TicketStance,
   TimedCountermoveKind,
+  TraditionAnswer,
+  TraditionAsk,
+  TraditionMode,
+  TraditionOutcome,
   TraditionType,
 } from "../content";
 import type { EventState, FounderOffer, SwingFacts } from "./events-state";
@@ -1055,6 +1059,24 @@ export type Landmark =
       type: TraditionType;
       reason: TraditionLossReason;
     }
+  /** A lost tradition is back because its facts happened again (GDD v1.60). */
+  | {
+      kind: "traditionReturned";
+      turn: number;
+      quarter: number;
+      countryId: string;
+      traditionId: number;
+      type: TraditionType;
+    }
+  /** A tradition story's chapter (GDD v1.60): it asks (no outcome), or what came of it. */
+  | {
+      kind: "traditionStory";
+      turn: number;
+      quarter: number;
+      countryId: string;
+      storyId: number;
+      outcome: TraditionOutcome | null;
+    }
   /** A chant gained its first follower abroad (GDD v1.31): the country now singing it. */
   | {
       kind: "chantSpread";
@@ -1195,7 +1217,14 @@ export interface RulesState {
 
 // ---- Culture (GDD v1.22; src/sim/culture.ts) -------------------------------------------------
 
-export type TraditionLossReason = "faded" | "folded" | "broken" | "renamed" | "lifted";
+export type TraditionLossReason =
+  | "faded"
+  | "folded"
+  | "broken"
+  | "renamed"
+  | "lifted"
+  | "sold"
+  | "modernized";
 
 /**
  * A tradition: born only from recorded facts, held by the player's fans in its follower countries
@@ -1222,7 +1251,55 @@ export interface Tradition {
   renewedYear: number;
   /** Countries whose fans hold it, home first. Abroad they hold it at reach.followerShare. */
   followers: string[];
-  lost: { turn: number; quarter: number; reason: TraditionLossReason } | null;
+  /** With the hardcore fans who turned casual over it (GDD v1.60). */
+  lost: { turn: number; quarter: number; reason: TraditionLossReason; fans: number } | null;
+  /** When it was gone and came back (GDD v1.60), by quarter. */
+  lapses: { from: number; to: number }[];
+  /** What the player's answer makes of it while that holds. */
+  mode: TraditionMode | null;
+  brought: TraditionBrought;
+}
+
+/**
+ * What a tradition has done so far, counted quarter by quarter (GDD v1.60), against the same quarters
+ * without it: a derby's casual fans and money, the hardcore fans a ground kept, a chant won or a curse
+ * cost. `now` is the season under way, `last` the one before.
+ */
+export interface TraditionBrought {
+  fans: number;
+  income: number;
+  now: { fans: number; income: number };
+  last: { fans: number; income: number };
+}
+
+/** A question a tradition's story asked, and what came of it (GDD v1.60; src/sim/tradition-stories.ts). */
+export interface TraditionStory {
+  id: number;
+  traditionId: number;
+  ask: TraditionAsk;
+  /** When it was asked. */
+  quarter: number;
+  answer: TraditionAnswer | null;
+  /** The season whose end brings the next chapter. */
+  dueSeason: number | null;
+  outcome: TraditionOutcome | null;
+  /** The club it is about: the one falling, the cursed one, the ground's or the song's. */
+  clubId: number;
+  /** That club's place in the table, when asked and then when it ended. */
+  place: number;
+  /** What was paid, or offered, in cash. */
+  cash: number;
+  /** Fans won or lost by how it ended. */
+  moved: number;
+}
+
+export interface TraditionStoriesState {
+  nextId: number;
+  /** The flagship season the last question was asked before: one a season. */
+  askedSeason: number;
+  /** Oldest first. */
+  running: TraditionStory[];
+  finished: TraditionStory[];
 }
 
 /** A "Stoke it" answer on the repeat-final card: one extra meeting toward a derby. */
@@ -1329,6 +1406,8 @@ export interface GameState {
   lifeStories: LifeStoriesState;
   /** Stories about the flagship's stars, running and finished (GDD v1.59). */
   starStories: StarStoriesState;
+  /** What the traditions' stories asked (GDD v1.60). */
+  traditionStories: TraditionStoriesState;
   /** The regulars who speak for their markets (GDD v1.49, tech plan 2.40 step 7): no rule reads them. */
   fanVoices: FanVoicesState;
   /** How the founder has spent their time (GDD v1.54, src/sim/founder.ts). */

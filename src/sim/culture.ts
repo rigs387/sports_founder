@@ -2,10 +2,12 @@ import {
   type Config,
   type NodeEffect,
   RULE_AXES,
+  STORY_TRADITIONS,
   TRADITION_TYPES,
+  type TraditionMode,
   type TraditionType,
 } from "../content";
-import { yearOfQuarter } from "./calendar";
+import { QUARTERS_PER_YEAR, yearOfQuarter } from "./calendar";
 import { localRank } from "./fandom";
 import { type Holdings, heldEffects, holdingsCache } from "./growth";
 import { chooseBuilders, chooseClass, classLandmark, shrineWeights } from "./hall-of-fame";
@@ -30,6 +32,7 @@ import {
   type SeasonSummary,
   type SportIdentity,
   type Tradition,
+  type TraditionBrought,
   type TraditionLossReason,
   type World,
 } from "./types";
@@ -48,8 +51,13 @@ import {
 //
 // Third playtest follow-ups (GDD v1.35): national names are born where the sport becomes a
 // country's #1 and fade when it is not; curses (the one negative tradition), eras, the
-// Invincibles, signature moves and matchday food are born from flagship seasons. Curses and
-// matchday food carry no weight: they never shelter fans or resist betrayal.
+// Invincibles, signature moves and matchday food are born from flagship seasons.
+//
+// Traditions with a story (GDD v1.60): the derby, the curse, the famous ground and the chant, one of each
+// at a time, live in the places the seat league's tier has open; they are what src/sim/tradition-stories.ts
+// asks about, and src/sim/tradition-effects.ts is what each does. One lost takes some hardcore fans with it and
+// comes back, the same one, only when its facts happen again. Legacies, eras, unbeaten seasons, signature
+// moves, club rites and lifted curses are facts: recorded, never renewed, worn or lost.
 
 /** Distinguishes culture's random stream from the world's, the flagship's and identity's. */
 const CULTURE_STREAM = 0x2545_f491;
@@ -107,11 +115,81 @@ export function ruleTraits(genome: Genome): Partial<Record<AxisId, string>> {
 
 export const living = (tradition: Tradition) => tradition.lost === null;
 
-/** Types that never shelter fans or resist betrayal (GDD v1.35): the curse and matchday food. */
-const WEIGHTLESS: ReadonlySet<TraditionType> = new Set(["curse", "matchdayFood"]);
+/** The four that live through a story (GDD v1.60). */
+const STORIES: ReadonlySet<TraditionType> = new Set(STORY_TRADITIONS);
+export const hasStory = (type: TraditionType) => STORIES.has(type);
 
-/** Whether a tradition's type carries weight: stickiness and resistance to betrayal. */
-export const weighs = (type: TraditionType) => !WEIGHTLESS.has(type);
+/** Types a country holds to, resisting betrayal: a curse, the food and plain facts never do. */
+const WEIGHS: ReadonlySet<TraditionType> = new Set([
+  "derby",
+  "venue",
+  "chant",
+  "nationalName",
+  "trophy",
+]);
+export const weighs = (type: TraditionType) => WEIGHS.has(type);
+
+/** Types that are only true (GDD v1.60): no card, no strength that matters, never lost. */
+const FACTS: ReadonlySet<TraditionType> = new Set([
+  "rite",
+  "legacy",
+  "era",
+  "invincibles",
+  "signatureMove",
+  "redemption",
+]);
+export const isFact = (type: TraditionType) => FACTS.has(type);
+
+/** What a tradition has brought when it begins: nothing yet. */
+export const NOTHING_BROUGHT: TraditionBrought = {
+  fans: 0,
+  income: 0,
+  now: { fans: 0, income: 0 },
+  last: { fans: 0, income: 0 },
+};
+
+/** When its present life began: its birth, or its last return (GDD v1.60). */
+export const aliveSince = (tradition: Tradition): number =>
+  tradition.lapses.at(-1)?.to ?? tradition.bornQuarter;
+
+/** The hardcore fans at home who go casual when a story tradition is lost, by the years it lived. */
+export function lossShare(tradition: Tradition, quarter: number, world: World): number {
+  const { base, perSeason, max } = world.config.culture.loss;
+  const lived = Math.max(0, quarter - aliveSince(tradition)) / QUARTERS_PER_YEAR;
+  return Math.min(max, base + perSeason * lived);
+}
+
+/** Losses that are nobody's grief: a curse lifted, a new name on the trophy, a league gone anyway. */
+const GRIEVED: readonly TraditionLossReason[] = ["faded", "broken", "sold", "modernized"];
+
+/** Turns the fans who mourn newly lost story traditions casual, and records how many. */
+export function mourn(state: GameState, world: World, ids: readonly number[]): GameState {
+  let next = state;
+  for (const id of ids) {
+    const lost = next.culture.traditions.find((t) => t.id === id);
+    if (!lost?.lost || !hasStory(lost.type) || lost.type === "curse") continue;
+    if (!GRIEVED.includes(lost.lost.reason)) continue;
+    const share = lossShare(lost, lost.lost.quarter, world);
+    let fans = 0;
+    const countries = next.countries.map((country) => {
+      if (country.countryId !== lost.countryId) return country;
+      return {
+        ...country,
+        fans: country.fans.map((entry, f) => {
+          if (f !== PLAYER_INDEX) return entry;
+          const after = demoteHardcore(entry, share);
+          fans = entry.hardcore - after.hardcore;
+          return after;
+        }),
+      };
+    });
+    const traditions = next.culture.traditions.map((t) =>
+      t.id === id && t.lost ? { ...t, lost: { ...t.lost, fans } } : t,
+    );
+    next = { ...next, countries, culture: { ...next.culture, traditions } };
+  }
+  return next;
+}
 
 // ---- Culture nodes (GDD v1.22: nurture, never create) -----------------------------------------
 
@@ -315,6 +393,22 @@ export function freshName(
   return pool[start] ?? null;
 }
 
+/** The derby's club outside the top goodShare of a season's table, the lower if both are; else null. */
+export function weakClub(
+  derby: Pick<Tradition, "clubIds">,
+  summary: Pick<SeasonSummary, "standings">,
+  world: World,
+): number | null {
+  const table = summary.standings;
+  const good = Math.ceil(table.length * world.config.culture.derby.goodShare);
+  const places = derby.clubIds.map((clubId) => {
+    const at = table.findIndex((row) => row.clubId === clubId);
+    return { clubId, place: at < 0 ? table.length : at };
+  });
+  const [worst] = places.sort((a, b) => b.place - a.place);
+  return worst && worst.place >= good ? worst.clubId : null;
+}
+
 /**
  * Culture's working copy for one turn's update: traditions change in place, landmarks collect,
  * and births take the next ids.
@@ -358,6 +452,25 @@ class CultureUpdate {
     return Math.max(min, Math.round(base / (ease * factor)));
   }
 
+  /** Whether a story tradition may begin: one of each kind, in the places the league has (GDD v1.60). */
+  room(type: TraditionType, countryId: string): boolean {
+    const held = this.traditions.filter(
+      (t) => living(t) && hasStory(t.type) && t.countryId === countryId,
+    );
+    const tier = this.state.countries.find((c) => c.countryId === countryId)?.league?.tier;
+    return (
+      held.every((t) => t.type !== type) && held.length < this.config.places[tier ?? "amateur"]
+    );
+  }
+
+  /** A lost tradition these facts bring back (GDD v1.60): the same kind, of the same clubs. */
+  sleeping(type: TraditionType, clubIds: readonly number[]): Tradition | undefined {
+    if (!hasStory(type) || type === "curse") return undefined;
+    return this.traditions
+      .filter((t) => t.type === type && !living(t) && t.clubIds.join() === clubIds.join())
+      .at(-1);
+  }
+
   livingOf(type: TraditionType, match: (t: Tradition) => boolean): Tradition | undefined {
     return this.traditions.find((t) => t.type === type && living(t) && match(t));
   }
@@ -388,6 +501,21 @@ class CultureUpdate {
     bonus = 0,
   ): Tradition {
     const { state, world } = this;
+    const back = this.sleeping(type, parts.clubIds ?? []);
+    if (back?.lost) {
+      back.lapses = [...back.lapses, { from: back.lost.quarter, to: state.quarter }];
+      back.lost = null;
+      back.strength = this.config.startStrength;
+      back.renewedYear = year;
+      back.seasons = [...new Set([...back.seasons, ...(parts.seasons ?? [])])];
+      back.rules = ruleTraits(state.genome);
+      back.followers = [back.countryId];
+      back.mode = null;
+      this.found.push(
+        landmarks.traditionReturned(state.turn, state.quarter, countryId, back.id, type),
+      );
+      return back;
+    }
     const strength = Math.min(
       1,
       this.config.startStrength * birthEase(world, state.identity, type) + bonus,
@@ -408,6 +536,9 @@ class CultureUpdate {
       renewedYear: year,
       followers: [countryId],
       lost: null,
+      lapses: [],
+      mode: null,
+      brought: NOTHING_BROUGHT,
     };
     this.nextId += 1;
     this.traditions.push(tradition);
@@ -427,7 +558,8 @@ class CultureUpdate {
     if (!living(tradition)) return;
     const { state } = this;
     tradition.strength = 0;
-    tradition.lost = { turn: state.turn, quarter: state.quarter, reason };
+    tradition.lost = { turn: state.turn, quarter: state.quarter, reason, fans: 0 };
+    tradition.mode = null;
     this.found.push(
       landmarks.traditionLost(
         state.turn,
@@ -474,9 +606,7 @@ class CultureUpdate {
     // The club rite: the founding club's first title, renewed by every title after.
     if (summary.championId === foundingClubId) {
       // Born once: a lost rite is gone for good (its first title cannot come again).
-      const rite = this.livingOf("rite", () => true);
-      if (rite) this.renew(rite, year);
-      else if (!this.traditions.some((t) => t.type === "rite"))
+      if (!this.traditions.some((t) => t.type === "rite"))
         this.born(
           "rite",
           countryId,
@@ -497,7 +627,9 @@ class CultureUpdate {
 
     // Famous grounds: titles won, finals hosted and record crowds (one more fact each).
     const host = finalHost(summary);
-    const clubsHere = summary.standings.map((row) => row.clubId);
+    // A famous ground that was lost comes before a new one (GDD v1.60).
+    const gone = (clubId: number) => Number(!this.sleeping("venue", [clubId]));
+    const clubsHere = summary.standings.map((row) => row.clubId).sort((a, b) => gone(a) - gone(b));
     for (const clubId of clubsHere) {
       const fact =
         summary.championId === clubId || host === clubId || recordGround(summary) === clubId;
@@ -521,56 +653,40 @@ class CultureUpdate {
       const facts =
         factSeasons.length +
         records +
-        (clubId === foundingClubId ? this.config.venue.foundingFacts : 0);
+        // Its birthplace helps a ground to fame once, never back to it.
+        (clubId === foundingClubId && !this.sleeping("venue", [clubId])
+          ? this.config.venue.foundingFacts
+          : 0);
       const threshold = this.threshold("venue", this.config.venue.fameFacts);
-      if (facts >= threshold)
+      if (facts >= threshold && this.room("venue", countryId))
         this.born("venue", countryId, { clubIds: [clubId], seasons: factSeasons }, year);
-    }
-
-    // Star legacies are renewed when a star of their club breaks out.
-    for (const starId of summary.newStarIds) {
-      const star = state.flagship.players.find((p) => p.id === starId);
-      for (const legacy of this.traditions)
-        if (legacy.type === "legacy" && living(legacy) && legacy.clubIds[0] === star?.clubId)
-          this.renew(legacy, year);
     }
 
     this.chant(summary, year);
     this.era(summary, leagueSeasons, year);
     this.invincibles(summary, leagueSeasons, year);
     this.curses(summary, leagueSeasons, year);
-    this.signatureMoves(summary, year);
-    this.echoes(summary, year);
+    this.signatureMoves(summary);
+    this.derbyForm(summary, year);
   }
 
   /**
-   * Keeping traditions alive (GDD v1.36): a club's title echoes through its era, Invincibles,
-   * redemption, legacy and move, a star at the move's club takes it up, and a champion that
-   * nearly goes unbeaten stirs every Invincibles in the league. Each renews at the echo weight,
-   * and never twice in a year.
+   * A derby lives on both its clubs (GDD v1.60): a season both are good keeps it strong, one with a
+   * club down the table wears it, unless they were told to keep apart. An old one wears slower.
    */
-  echoes(summary: SeasonSummary, year: number): void {
-    const { echo } = this.config.keeping;
-    const { maxLosses } = this.config.invincibles;
-    const { state } = this;
-    const champion = summary.standings.find((r) => r.clubId === summary.championId);
-    const chase = champion !== undefined && champion.lost <= maxLosses;
-    const staffed = (clubId: number | undefined) =>
-      state.flagship.players.some(
-        (p) =>
-          p.starSince !== null &&
-          p.starSince <= summary.season &&
-          p.career.find((line) => line.season === summary.season)?.clubId === clubId,
-      );
-    for (const tradition of this.traditions) {
-      if (!living(tradition) || tradition.countryId !== summary.countryId) continue;
-      if (!echo.types.includes(tradition.type) || tradition.renewedYear >= year) continue;
-      const clubId = tradition.clubIds[0];
-      const stirred =
-        clubId === summary.championId ||
-        (tradition.type === "invincibles" && chase) ||
-        (tradition.type === "signatureMove" && staffed(clubId));
-      if (stirred) this.renew(tradition, year, echo.weight);
+  derbyForm(summary: SeasonSummary, year: number): void {
+    const { matureMeetings, matureDecayCut, goodWeight, weakLoss } = this.config.derby;
+    for (const derby of this.traditions) {
+      if (derby.type !== "derby" || !living(derby)) continue;
+      if (derby.countryId !== summary.countryId || derby.mode === "apart") continue;
+      if (weakClub(derby, summary, this.world) === null) {
+        if (derby.renewedYear < year) this.renew(derby, year, goodWeight);
+        continue;
+      }
+      const mature = 1 - matureDecayCut * Math.min(1, derby.seasons.length / matureMeetings);
+      const { strength } = cultureFactors(this.world, this.state, "derby");
+      derby.strength = Math.max(0, derby.strength - (weakLoss * mature) / strength);
+      if (derby.strength <= 1e-9) this.lose(derby, "faded");
     }
   }
 
@@ -591,7 +707,7 @@ class CultureUpdate {
 
   /**
    * Eras (GDD v1.35): straightTitles titles in a row name an era; every further title in the run
-   * renews it and is added to it.
+   * is added to it.
    */
   era(summary: SeasonSummary, leagueSeasons: readonly SeasonSummary[], year: number): void {
     const clubId = summary.championId;
@@ -601,7 +717,6 @@ class CultureUpdate {
       (t) => t.clubIds[0] === clubId && t.seasons.at(-1) === previous,
     );
     if (running) {
-      this.renew(running, year);
       running.seasons = [...running.seasons, summary.season];
       return;
     }
@@ -643,15 +758,11 @@ class CultureUpdate {
 
   /**
    * Curses (GDD v1.35), the one negative tradition: a former champion droughtSeasons without a
-   * title, or a club with lostFinals second places since its last title. Every season it goes on
-   * renews it; a title lifts it, and the lifted curse becomes a redemption (a headline).
+   * title, or a club with lostFinals second places since its last title. Every season it goes
+   * on renews it; a title lifts it, and the lifted curse becomes a redemption (a headline).
    */
   curses(summary: SeasonSummary, leagueSeasons: readonly SeasonSummary[], year: number): void {
-    const { droughtSeasons, lostFinals, maxLiving, redemptionBonus } = this.config.curse;
-    const cursedHere = () =>
-      this.traditions.filter(
-        (t) => t.type === "curse" && living(t) && t.countryId === summary.countryId,
-      ).length;
+    const { droughtSeasons, lostFinals } = this.config.curse;
     for (const { clubId } of summary.standings) {
       const curse = this.livingOf("curse", (t) => t.clubIds[0] === clubId);
       if (clubId === summary.championId) {
@@ -663,7 +774,6 @@ class CultureUpdate {
           // The curse's first season and the title's: the gap is how long it lasted (v1.36).
           { clubIds: [clubId], seasons: [curse.seasons[0] ?? summary.season, summary.season] },
           year,
-          redemptionBonus,
         );
         continue;
       }
@@ -671,7 +781,7 @@ class CultureUpdate {
         this.renew(curse, year);
         continue;
       }
-      if (cursedHere() >= maxLiving) continue;
+      if (!this.room("curse", summary.countryId)) continue;
       const titles = leagueSeasons.filter((s) => s.championId === clubId).map((s) => s.season);
       const lastTitle = titles.length > 0 ? Math.max(...titles) : null;
       const seconds = leagueSeasons
@@ -689,11 +799,8 @@ class CultureUpdate {
     }
   }
 
-  /**
-   * Signature moves (GDD v1.35): a star playing here in their starSeasons-th star season gives a
-   * move their name; every season they play on as a star renews it.
-   */
-  signatureMoves(summary: SeasonSummary, year: number): void {
+  /** Signature moves (GDD v1.35): a star here in their starSeasons-th star season names a move. */
+  signatureMoves(summary: SeasonSummary): void {
     const { state } = this;
     const here = new Set(
       state.flagship.clubs.filter((c) => c.countryId === summary.countryId).map((c) => c.id),
@@ -702,10 +809,13 @@ class CultureUpdate {
       if (player.starSince === null || player.starSince > summary.season) continue;
       const played = player.career.find((line) => line.season === summary.season);
       if (!played || !here.has(played.clubId)) continue;
-      const move = this.livingOf("signatureMove", (t) => t.playerId === player.id);
-      if (move) this.renew(move, year);
-      else if (summary.season - player.starSince + 1 >= this.config.signatureMove.starSeasons)
-        this.signatureMove(player.id, played.clubId, summary.countryId, year);
+      if (summary.season - player.starSince + 1 >= this.config.signatureMove.starSeasons)
+        this.signatureMove(
+          player.id,
+          played.clubId,
+          summary.countryId,
+          seasonYear(summary, this.world),
+        );
     }
   }
 
@@ -723,7 +833,6 @@ class CultureUpdate {
         seasons: [],
       },
       year,
-      this.config.signatureMove.startBonus,
     );
   }
 
@@ -762,12 +871,15 @@ class CultureUpdate {
     const history = seasons.filter(
       (s) => s.countryId === summary.countryId && s.season < summary.season,
     ).length;
+    // First titles happen once: an old song needs a great finish to be sung again (GDD v1.60).
+    const back = this.sleeping("chant", [clubId]) !== undefined;
     const dramatic =
       stories.includes("underdog") ||
+      (back && stories.includes("closeFinish")) ||
       (stories.includes("firstTitle") &&
         stories.includes("closeFinish") &&
         history >= this.threshold("chant", this.config.chant.historySeasons, 0, false));
-    if (!dramatic) return;
+    if (!dramatic || !this.room("chant", summary.countryId)) return;
     const anthem = !this.traditions.some((t) => t.type === "chant");
     this.born(
       "chant",
@@ -784,8 +896,7 @@ class CultureUpdate {
 
   /**
    * A Hall of Fame class at a season's end (GDD v1.31, v1.35), after the season's traditions:
-   * inducts the class, founds each inductee's star legacy (or renews a living one), updates the
-   * ballot and records the class landmark with its near-miss.
+   * inducts the class, founds each inductee's star legacy, updates the ballot and records the class landmark with its near-miss.
    */
   hallClass(summary: SeasonSummary, quarter: number): void {
     const { state, world } = this;
@@ -814,16 +925,10 @@ class CultureUpdate {
 
   /**
    * A star legacy (GDD v1.35): born when its player enters the Hall of Fame, at home where they
-   * last played, from the seasons they starred (their whole career if they never did); honored
-   * backing starts it stronger. A living one is renewed instead.
+   * last played, from the seasons they starred (their whole career if they never did).
    */
   legacy(playerId: number, year: number): void {
     const { state } = this;
-    const living = this.livingOf("legacy", (t) => t.playerId === playerId);
-    if (living) {
-      this.renew(living, year);
-      return;
-    }
     if (this.traditions.some((t) => t.type === "legacy" && t.playerId === playerId)) return;
     const player = state.flagship.players.find((p) => p.id === playerId);
     const clubId = player?.career.at(-1)?.clubId ?? player?.clubId;
@@ -831,13 +936,15 @@ class CultureUpdate {
     if (!player || !club) return;
     const since = player.starSince ?? 0;
     const seasons = player.career.filter((line) => line.season >= since).map((line) => line.season);
-    const honors = player.backing?.honors ? this.config.honorsBonus : 0;
-    this.born("legacy", club.countryId, { clubIds: [club.id], playerId, seasons }, year, honors);
+    this.born("legacy", club.countryId, { clubIds: [club.id], playerId, seasons }, year);
   }
 
   /** A season's rivalry facts (GDD v1.36): every pair the season brought together. */
   rivalries(summary: SeasonSummary, year: number): void {
-    const facts = rivalryFacts(summary, this.state.flagship.clubs, this.config.derby);
+    const gone = (pair: readonly number[]) => Number(!this.sleeping("derby", pair));
+    const facts = rivalryFacts(summary, this.state.flagship.clubs, this.config.derby).sort(
+      (a, b) => gone(a.pair) - gone(b.pair) || b.weight - a.weight,
+    );
     for (const { pair } of facts) this.derby(pair, summary.countryId, summary.season, year);
   }
 
@@ -865,7 +972,7 @@ class CultureUpdate {
     if (existing) {
       const now = heard.find((fact) => fact.season === season);
       if (renewing && now && !existing.seasons.includes(season)) {
-        this.renew(existing, year, now.weight);
+        if (existing.mode !== "apart") this.renew(existing, year, now.weight);
         existing.seasons.push(season);
       }
       return;
@@ -874,16 +981,17 @@ class CultureUpdate {
       (stoke) => samePair(stoke.clubIds, pair) && stoke.season >= since && stoke.season <= season,
     ).length;
     const total = heard.reduce((sum, fact) => sum + fact.weight, 0);
-    if (total + stoked >= this.threshold("derby", meetings)) {
+    if (total + stoked >= this.threshold("derby", meetings) && this.room("derby", countryId)) {
       const clubIds = [Math.min(...pair), Math.max(...pair)];
       this.born("derby", countryId, { clubIds, seasons: heard.map((fact) => fact.season) }, year);
     }
   }
 
-  /** A league folded: every tradition at home there is lost with it. */
+  /** A league folded: every tradition at home there is lost with it; what was true stays true. */
   folded(countryId: string): void {
     for (const tradition of this.traditions)
-      if (living(tradition) && tradition.countryId === countryId) this.lose(tradition, "folded");
+      if (living(tradition) && !isFact(tradition.type) && tradition.countryId === countryId)
+        this.lose(tradition, "folded");
   }
 
   /**
@@ -894,7 +1002,7 @@ class CultureUpdate {
   yearEnded(year: number): void {
     const { state, world } = this;
     for (const tradition of this.traditions) {
-      if (!living(tradition)) continue;
+      if (!living(tradition) || isFact(tradition.type)) continue;
       if (tradition.type === "matchdayFood") continue;
       if (tradition.type === "nationalName") {
         const index = world.countries.findIndex((c) => c.id === tradition.countryId);
@@ -903,26 +1011,17 @@ class CultureUpdate {
           continue;
         }
       }
-      if (tradition.renewedYear < year) {
+      // A derby at the seat is judged by its clubs' form instead (derbyForm).
+      const formed = tradition.type === "derby" && tradition.countryId === state.flagship.countryId;
+      if (tradition.renewedYear < year && !formed) {
         const { strength } = cultureFactors(world, state, tradition.type);
-        // An old rivalry is harder to kill (GDD v1.36): its decay shrinks as the meetings pile up.
-        const { matureMeetings, matureDecayCut } = this.config.derby;
-        const mature =
-          tradition.type === "derby"
-            ? 1 - matureDecayCut * Math.min(1, tradition.seasons.length / matureMeetings)
-            : 1;
-        const faded = tradition.strength - (this.config.decayPerYear * mature) / strength;
-        // A tradition that has stood long enough never fades away (GDD v1.36).
-        const { years, floor, except } = this.config.keeping.heritage;
-        const stood = year - yearOfQuarter(tradition.bornQuarter, world.config);
-        const kept = stood >= years && !except.includes(tradition.type);
-        tradition.strength = Math.max(kept ? Math.min(floor, tradition.strength) : 0, faded);
+        tradition.strength = Math.max(0, tradition.strength - this.config.decayPerYear / strength);
         if (tradition.strength <= 1e-9) {
           this.lose(tradition, "faded");
           continue;
         }
       }
-      if (tradition.type === "chant" || tradition.type === "signatureMove") this.quieten(tradition);
+      if (tradition.type === "chant") this.quieten(tradition);
       this.reachOut(tradition);
     }
     this.nationalNames(year);
@@ -980,13 +1079,15 @@ class CultureUpdate {
   reachOut(tradition: Tradition): void {
     const { state, world } = this;
     const { reach } = this.config;
-    // Chants and signature moves spread with their fans without nodes (GDD v1.31, v1.35).
-    const chant = tradition.type === "chant" || tradition.type === "signatureMove";
-    const chants = tradition.type === "chant" ? this.config.chant : this.config.signatureMove;
+    const chant = tradition.type === "chant";
+    const chants = this.config.chant;
+    // A song kept for the stands travels further (GDD v1.60).
+    const kept = tradition.mode === "kept" || tradition.mode === "song";
+    const most = kept ? this.config.stories.chant.kept : chants.maxFollowers;
     const minStrength = chant ? chants.reachMinStrength : reach.minStrength;
     if (!weighs(tradition.type) || tradition.type === "nationalName") return;
     if (tradition.strength < minStrength) return;
-    if (chant && tradition.followers.length >= chants.maxFollowers) return;
+    if (chant && tradition.followers.length >= most) return;
     const bonus = cultureFactors(world, state, tradition.type).reach;
     // Chants spread with their fans without nodes (GDD v1.31); the rest only through nodes.
     if (!chant && bonus.proximity <= 1 && bonus.language <= 1) return;
@@ -1072,7 +1173,8 @@ export function updateCulture(state: GameState, world: World): GameState {
   for (let year = state.culture.year + 1; year <= lastYear; year += 1) update.yearEnded(year);
 
   const landmarksNow = [...state.landmarks, ...update.found];
-  return {
+  const lost = update.found.flatMap((l) => (l.kind === "traditionLost" ? [l.traditionId] : []));
+  const next: GameState = {
     ...state,
     landmarks: landmarksNow,
     culture: {
@@ -1098,6 +1200,7 @@ export function updateCulture(state: GameState, world: World): GameState {
             builders: [...state.hallOfFame.builders, ...update.builders],
           },
   };
+  return mourn(next, world, lost);
 }
 
 /** Every way the culture state is invalid (see src/sim/invariants.ts). */
@@ -1163,46 +1266,6 @@ export function traditionWeights(
   );
 }
 
-/**
- * How much of the player's hardcore loss to aging, poaching and reclaim remains at a weight; a
- * curse held there (GDD v1.35) raises the aging by turnoverPenalty × its strength.
- */
-export function traditionShelter(weight: number, world: World, curse = 0) {
-  const { weightCap, turnoverCut, poachCut } = world.config.culture;
-  const level = Math.min(1, weight / weightCap);
-  const cursed = 1 + world.config.culture.curse.turnoverPenalty * curse;
-  return { turnover: (1 - turnoverCut * level) * cursed, poaching: 1 - poachCut * level };
-}
-
-/** The strength of the living curses held in each country (content order, GDD v1.35). */
-export function curseWeights(state: Pick<GameState, "culture">, world: World): number[] {
-  const held = world.countries.map(() => 0);
-  for (const t of state.culture.traditions) {
-    if (t.type !== "curse" || !living(t)) continue;
-    const i = world.countries.findIndex((country) => country.id === t.countryId);
-    if (i >= 0) held[i] = (held[i] ?? 0) + t.strength;
-  }
-  return held;
-}
-
-/** The strength of the living famous venues at home in each country (content order). */
-export function venueStrengths(
-  state: Pick<GameState, "culture" | "flagship">,
-  world: World,
-): number[] {
-  const strengths = world.countries.map(() => 0);
-  const named = namedGrounds(state.flagship);
-  const { pilgrimageCut } = world.config.flagship.deals.namingRights;
-  for (const t of state.culture.traditions) {
-    if (t.type !== "venue" || !living(t)) continue;
-    const i = world.countries.findIndex((country) => country.id === t.countryId);
-    // A sponsor's name on the ground cuts its pilgrimage while the deal pays (GDD v1.28).
-    const cut = t.clubIds.some((id) => named.has(id)) ? 1 - pilgrimageCut : 1;
-    if (i >= 0) strengths[i] = (strengths[i] ?? 0) + t.strength * cut;
-  }
-  return strengths;
-}
-
 /** The grounds (by club id) carrying a sponsor's name: paying naming-rights deals (GDD v1.28). */
 export function namedGrounds(flagship: GameState["flagship"]): Set<number> {
   return new Set(
@@ -1218,10 +1281,9 @@ export function namedGrounds(flagship: GameState["flagship"]): Set<number> {
 }
 
 /**
- * Naming rights betray (GDD v1.28): signing them on a famous ground offends its venue tradition,
- * and on the founding ground the club rite. Each wears by traditionWear, and hardcoreDemotionShare
- * × their held strength in the seat country × the ethos's rename factor of hardcore fans there
- * turn casual, as a trophy rename does.
+ * Naming rights betray (GDD v1.28): signing them on a famous ground offends its fans. It wears by
+ * traditionWear, and hardcoreDemotionShare × its held strength in the seat country × the ethos's rename
+ * factor of hardcore fans there turn casual, as a trophy rename does.
  */
 export function betrayGround(state: GameState, world: World, clubId: number): GameState {
   const seat = world.countries.findIndex((country) => country.id === state.flagship.countryId);
@@ -1229,30 +1291,30 @@ export function betrayGround(state: GameState, world: World, clubId: number): Ga
     (t) =>
       living(t) &&
       t.countryId === state.flagship.countryId &&
-      ((t.type === "venue" && t.clubIds.includes(clubId)) ||
-        (t.type === "rite" &&
-          clubId === state.identity.foundingClubId &&
-          t.clubIds.includes(clubId))),
+      t.type === "venue" &&
+      t.clubIds.includes(clubId),
   );
   return betrayGrounds(state, world, seat, betrayed, world.config.flagship.deals.namingRights);
 }
 
 /**
- * Modernizing the grounds (GDD v1.30): opening a venue level at or past `modernize.fromLevel`
- * betrays every famous venue in the country, as naming rights do, and every chant there (GDD
- * v1.31: seated stands kill the singing end).
+ * Modernizing the grounds (GDD v1.30, v1.60): opening a venue level at or past `modernize.fromLevel`
+ * ends the famous ground in the country, unless the new stands were built around it, and betrays the
+ * chant there (GDD v1.31: seated stands kill the singing end).
  */
 export function modernizeGrounds(state: GameState, world: World, index: number): GameState {
   const countryId = world.countries[index]?.id;
-  const betrayed = state.culture.traditions.filter(
-    (t) => living(t) && (t.type === "venue" || t.type === "chant") && t.countryId === countryId,
-  );
-  return betrayGrounds(state, world, index, betrayed, world.config.leagues.venue.modernize);
+  const here = state.culture.traditions.filter((t) => living(t) && t.countryId === countryId);
+  const chants = here.filter((t) => t.type === "chant");
+  const { modernize } = world.config.leagues.venue;
+  const worn = betrayGrounds(state, world, index, chants, modernize);
+  const grounds = here.filter((t) => t.type === "venue" && t.mode !== "around").map((t) => t.id);
+  return wearTraditions(worn, world, grounds, () => Number.POSITIVE_INFINITY, "modernized");
 }
 
 /**
- * A club relocated (GDD v1.41): its derbies, chants, club rite and famous ground in the seat
- * country are betrayed, as naming rights betray a ground.
+ * A club relocated (GDD v1.41): its derby, chant and famous ground in the seat country are
+ * betrayed, as naming rights betray a ground.
  */
 export function betrayClub(state: GameState, world: World, clubId: number): GameState {
   const seat = world.countries.findIndex((country) => country.id === state.flagship.countryId);
@@ -1260,7 +1322,7 @@ export function betrayClub(state: GameState, world: World, clubId: number): Game
     (t) =>
       living(t) &&
       t.countryId === state.flagship.countryId &&
-      (t.type === "derby" || t.type === "chant" || t.type === "rite" || t.type === "venue") &&
+      (t.type === "derby" || t.type === "chant" || t.type === "venue") &&
       t.clubIds.includes(clubId),
   );
   // Private investors' moves betray more (GDD v1.43).
@@ -1307,13 +1369,6 @@ function betrayGrounds(
   );
 }
 
-/** The strength of the living famous venues at home in a country. */
-export function venueStrength(state: Pick<GameState, "culture">, countryId: string): number {
-  return state.culture.traditions
-    .filter((t) => t.type === "venue" && living(t) && t.countryId === countryId)
-    .reduce((sum, t) => sum + t.strength, 0);
-}
-
 /**
  * The strength each country's fans hold of these traditions (content order, uncapped): home at
  * full strength, abroad at reach.followerShare, × the Culture nodes' hold on each type.
@@ -1347,6 +1402,7 @@ export function wearTraditions(
   world: World,
   ids: readonly number[],
   damage: (tradition: Tradition) => number,
+  reason: TraditionLossReason = "broken",
 ): GameState {
   if (ids.length === 0) return state;
   const found: Landmark[] = [];
@@ -1362,20 +1418,26 @@ export function wearTraditions(
         tradition.countryId,
         tradition.id,
         tradition.type,
-        "broken",
+        reason,
       ),
     );
     return {
       ...tradition,
       strength: 0,
-      lost: { turn: state.turn, quarter: state.quarter, reason: "broken" as const },
+      lost: { turn: state.turn, quarter: state.quarter, reason, fans: 0 },
+      mode: null,
     };
   });
-  return {
+  const next: GameState = {
     ...state,
     culture: { ...state.culture, traditions },
     landmarks: found.length > 0 ? [...state.landmarks, ...found] : state.landmarks,
   };
+  return mourn(
+    next,
+    world,
+    found.flatMap((l) => (l.kind === "traditionLost" ? [l.traditionId] : [])),
+  );
 }
 
 // ---- The trophy's name (GDD v1.22) ------------------------------------------------------------
@@ -1473,6 +1535,9 @@ export function renameTrophy(state: GameState, world: World, name: string): Game
     renewedYear: year,
     followers: [trophy.countryId],
     lost: null,
+    lapses: [],
+    mode: null,
+    brought: NOTHING_BROUGHT,
   };
   const traditions = [
     ...state.culture.traditions.map((t) =>
@@ -1480,7 +1545,7 @@ export function renameTrophy(state: GameState, world: World, name: string): Game
         ? {
             ...t,
             strength: 0,
-            lost: { turn: state.turn, quarter: state.quarter, reason: "renamed" as const },
+            lost: { turn: state.turn, quarter: state.quarter, reason: "renamed" as const, fans: 0 },
           }
         : t,
     ),
@@ -1520,13 +1585,29 @@ export interface TraditionSnapshot {
   bornYear: number;
   strength: number;
   followers: string[];
-  lost: { year: number; reason: TraditionLossReason } | null;
+  lost: { year: number; reason: TraditionLossReason; fans: number } | null;
+  /** The years it was gone before it came back (GDD v1.60). */
+  lapses: { from: number; to: number }[];
+  mode: TraditionMode | null;
+  brought: TraditionBrought;
+  /** A derby's club down the table last season. */
+  weakClubId: number | null;
   /** The rules it was born under: amending away from one offends it. */
   rules: { axis: AxisId; option: string }[];
 }
 
 export interface CultureSnapshot {
   traditions: TraditionSnapshot[];
+  /** How many story traditions the seat's league has room for, now and at most (GDD v1.60). */
+  places: number;
+  mostPlaces: number;
+  /** What the stories' answers do, for their words. */
+  storyRules: World["config"]["culture"]["stories"] & {
+    shelter: World["config"]["culture"]["shelter"];
+    turnoverCut: number;
+    turnoverPenalty: number;
+    chantHardcore: number;
+  };
   /** The newborn trophy the player may name for free now, or null. */
   naming: number | null;
   /** Renaming the seat's trophy: its id, why it cannot be renamed now, and the purists it costs. */
@@ -1556,7 +1637,18 @@ export function cultureSnapshot(
       )
     : 0;
   const { identity, culture } = world.config;
+  const last = state.flagship.seasons.at(-1);
+  const seat = state.countries.find((c) => c.countryId === state.flagship.countryId);
   return {
+    places: culture.places[seat?.league?.tier ?? "amateur"],
+    mostPlaces: culture.places.professional,
+    storyRules: {
+      ...culture.stories,
+      shelter: culture.shelter,
+      turnoverCut: culture.turnoverCut,
+      turnoverPenalty: culture.curse.turnoverPenalty,
+      chantHardcore: culture.chant.hardcore,
+    },
     traditions: state.culture.traditions.map((t) => ({
       id: t.id,
       type: t.type,
@@ -1568,7 +1660,13 @@ export function cultureSnapshot(
       bornYear: year(t.bornQuarter),
       strength: t.strength,
       followers: t.followers,
-      lost: t.lost ? { year: year(t.lost.quarter), reason: t.lost.reason } : null,
+      lost: t.lost
+        ? { year: year(t.lost.quarter), reason: t.lost.reason, fans: t.lost.fans }
+        : null,
+      lapses: t.lapses.map(({ from, to }) => ({ from: year(from), to: year(to) })),
+      mode: t.mode,
+      brought: t.brought,
+      weakClubId: t.type === "derby" && t.lost === null && last ? weakClub(t, last, world) : null,
       rules: RULE_AXES.flatMap((axis) => {
         const option = t.rules[axis];
         return option === undefined ? [] : [{ axis, option }];

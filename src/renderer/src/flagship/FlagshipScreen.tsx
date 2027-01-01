@@ -211,7 +211,7 @@ function LeagueTable({
   const tags = (clubId: number) =>
     living.filter(
       (tradition) =>
-        ["derby", "rite", "venue"].includes(tradition.type) && tradition.clubIds.includes(clubId),
+        ["derby", "curse", "venue"].includes(tradition.type) && tradition.clubIds.includes(clubId),
     );
   const columns = [
     ["played", "playedFull"],

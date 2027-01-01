@@ -376,7 +376,7 @@ nodes:
     effects:
       - { type: ratingParity, amount: -0.3 }
       - { type: starMoves, amount: 0.3 }
-      - { type: traditionBirth, traditionType: era, amount: 0.3 }
+      - { type: traditionBirth, traditionType: curse, amount: 0.3 }
   - id: shared-scouting
     category: institutions
     level: 5
@@ -447,7 +447,6 @@ nodes:
     effects:
       - { type: relocationAsks, amount: -1 }
       - { type: traditionProtection, traditionType: derby, amount: 0.1 }
-      - { type: traditionProtection, traditionType: rite, amount: 0.1 }
       - { type: traditionProtection, traditionType: venue, amount: 0.1 }
       - { type: traditionProtection, traditionType: chant, amount: 0.1 }
       - { type: promotionInvestment, amount: -0.2 }
@@ -574,4 +573,4 @@ nodes:
     requires: [fan-archive]
     effects:
       - { type: traditionReach, traditionType: chant, amount: 0.5 }
-      - { type: traditionReach, traditionType: signatureMove, amount: 0.5 }
+      - { type: traditionReach, traditionType: derby, amount: 0.5 }

@@ -11,6 +11,7 @@ import { openingMonthAway } from "./reversals";
 import { createRngState, nextFloat, type Rng, restoreRng, saveRng } from "./rng";
 import { shapeFactors } from "./shape";
 import { ticketFactors } from "./tickets";
+import { derbyIncome } from "./tradition-effects";
 import type {
   CountryState,
   Deal,
@@ -485,6 +486,7 @@ export function leagueIncomePerQuarter(
     | "directors"
     | "reversals"
     | "lifeStories"
+    | "culture"
   >,
   world: World,
   index: number,
@@ -516,8 +518,11 @@ export function leagueIncomePerQuarter(
       .reduce((sum, deal) => sum + deal.annualValue / 4, 0);
   // Backed stars sell shirts and seats (GDD v1.59).
   const stars = backingEffects(state.flagship, world).income;
+  // So does a derby, above all with a weekend of its own (GDD v1.60).
+  const derby = 1 + derbyIncome(state, world);
   return (
     stars *
+    derby *
     // Ticket prices (GDD v1.40) bend gate per seated fan.
     (revenue.gate *
       ticketFactors(state, world, state.flagship.countryId).gate *

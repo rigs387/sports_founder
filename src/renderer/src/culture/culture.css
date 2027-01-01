@@ -59,17 +59,14 @@
 .tradition-pennant[data-type="derby"] {
   background: #b3263a;
 }
-.tradition-pennant[data-type="rite"] {
-  background: #2f7a43;
-}
-.tradition-pennant[data-type="legacy"] {
-  background: #2f63c8;
-}
-.tradition-pennant[data-type="nationalName"] {
-  background: #7a1f3d;
-}
 .tradition-pennant[data-type="venue"] {
   background: #f0a81c;
+}
+.tradition-pennant[data-type="chant"] {
+  background: #2f63c8;
+}
+.tradition-pennant[data-type="curse"] {
+  background: #2a2a2a;
 }
 .tradition-pennant[data-type="trophy"] {
   background: #d8b23a;
@@ -84,64 +81,56 @@
   font-weight: 600;
 }
 
-.tradition-open {
-  display: block;
+/* The four with a story (GDD v1.60). */
+.tradition-cards {
+  list-style: none;
+  margin: 8px 0;
   padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 0.95em;
-  font-weight: 700;
-  text-align: left;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-  cursor: pointer;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
 }
 
-.tradition-open::first-letter {
+.tradition-card {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 8px;
+}
+
+.tradition-card header {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  gap: 0 8px;
+}
+
+.tradition-card header small {
+  grid-column: 2;
+  opacity: 0.75;
+}
+
+.tradition-card strong::first-letter {
   text-transform: uppercase;
 }
 
-.tradition-page {
-  display: grid;
-  gap: 8px;
-  scroll-margin-top: 48px;
-}
-
-.tradition-back {
-  justify-self: start;
-  padding: 2px 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
+.tradition-card p {
+  margin: 0;
   font-size: 0.85em;
-  text-decoration: underline;
-  cursor: pointer;
 }
 
-.tradition-page h3 {
-  margin: 4px 0 0;
+.tradition-card meter {
+  width: 100%;
+  height: 6px;
 }
 
-.tradition-page h3::first-letter {
+.tradition-facts strong {
+  display: block;
+}
+
+.tradition-facts strong::first-letter {
   text-transform: uppercase;
-}
-
-.tradition-history {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 4px 12px;
-  margin: 0;
-}
-
-.tradition-history dt {
-  opacity: 0.7;
-}
-
-.tradition-history dd {
-  margin: 0;
 }
 
 .culture-section h3 {

@@ -87,7 +87,8 @@ export function cardless(base: World): World {
         ...culture,
         turnoverCut: 0,
         poachCut: 0,
-        pilgrimage: 0,
+        // No tradition with a story is born (GDD v1.60).
+        places: silent,
         seatWeight: 0,
         // Curses raise turnover where they are held (GDD v1.35).
         curse: { ...culture.curse, turnoverPenalty: 0 },

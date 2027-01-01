@@ -274,7 +274,7 @@ function tellFinal(
       state.flagship.scoring === "low"
         ? scores
             .sort((x, y) => x.at - y.at)
-            .map(({ side, at, name }) => ({ side, name, minute: 1 + Math.floor(at * minutes) }))
+            .map(({ side, at, name }) => ({ side, minute: 1 + Math.floor(at * minutes), name }))
         : [],
   };
 }

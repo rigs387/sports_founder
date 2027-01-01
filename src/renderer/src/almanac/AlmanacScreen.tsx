@@ -8,6 +8,7 @@ import type {
   TurnSnapshot,
 } from "../../../sim";
 import { useAwardWords } from "../awards/words";
+import { TraditionFacts } from "../culture/traditions";
 import { Emblem } from "../identity/Emblem";
 import { useTermVars } from "../identity/terms";
 import { Lives } from "../stories/StorySoFar";
@@ -170,6 +171,7 @@ export function AlmanacScreen({ snapshot, names, active, onCountry }: Props) {
               </ol>
             )}
           </section>
+          <TraditionFacts snapshot={snapshot} />
           {/* Only while the Almanac is open, so it opens on the strongest rival each time. */}
           {active && <RivalWing snapshot={snapshot} names={names} />}
         </div>

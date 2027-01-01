@@ -2,7 +2,6 @@ import { programTurnover, stepBudget } from "./budget";
 import { QUARTERS_PER_YEAR, yearOfQuarter } from "./calendar";
 import { championshipFactors } from "./championship-play";
 import { rivalConversionBoosts, runningReclaims } from "./countermoves";
-import { curseWeights, traditionShelter, traditionWeights, venueStrengths } from "./culture";
 import { leagueIncomePerQuarter } from "./deals";
 import { directorFactors, holdingMoney } from "./directors";
 import { eventFactors } from "./events";
@@ -49,6 +48,12 @@ import { ticketFactors } from "./tickets";
 import { activeTournament, type Tournament, tournamentsStarting } from "./tournaments";
 import { investIncome } from "./tracks";
 import {
+  creditTraditions,
+  type QuarterFlows,
+  traditionPulls,
+  traditionShelter,
+} from "./tradition-effects";
+import {
   type Config,
   type Country,
   type CountryState,
@@ -94,10 +99,10 @@ import { youthConversion } from "./youth";
 // left, as poached fans do.
 // Hardcore poaching (src/sim/poaching.ts): every sport's hardcore fans demote to casual about the
 // same sport at a rate set by the sports pulling on them.
-// Traditions (GDD v1.22, src/sim/culture.ts) shelter the player's hardcore fans where they are
-// held: by up to culture.turnoverCut of generational turnover and culture.poachCut of rival
-// poaching and reclaim, scaled by the country's tradition weight; famous grounds draw pilgrims
-// (casual conversion) into their country.
+// Traditions (GDD v1.60, src/sim/tradition-effects.ts) each do one thing of their own: a derby wins casual
+// fans, a chant hardcore ones, a curse costs them; a national name, a famous ground and the Hall of Fame
+// share the cut in turnover (turnoverCut) and rival poaching and reclaim (poachCut). What each brought is
+// counted at the end of the quarter (creditTraditions).
 // Reversals (GDD v1.49, src/sim/reversals.ts): where one runs, its rival converts faster and the
 // player's hold loosens: casual and hardcore conversion fall, casual churn and turnover rise.
 // Booms and slumps (GDD v1.57, src/sim/swings.ts): a rival sport's conversion, casual and hardcore,
@@ -136,9 +141,10 @@ export function stepQuarter(
   const shape = shapeFactors(world, state);
   const backing = backingEffects(state.flagship, world, shape.starPull);
   const broadcast = broadcastEffects(state, world);
-  const traditions = traditionWeights(state, world);
-  const curses = curseWeights(state, world);
-  const venues = venueStrengths(state, world);
+  // Each tradition does one thing of its own (GDD v1.60).
+  const traditions = traditionPulls(state, world);
+  const flows: QuarterFlows[] = [];
+  let seatIncome = 0;
   const tournaments = new Map(
     state.sports.map((sport) => [sport.id, activeTournament(sport.id, state.quarter, config)]),
   );
@@ -220,8 +226,8 @@ export function stepQuarter(
         starFactor *
         // A rivalry between two stars, sold to the public (GDD v1.59).
         (country.id === backing.countryId ? rivalryLift(state, world) : 1) *
-        // Pilgrimage to a famous ground (GDD v1.22).
-        (1 + config.culture.pilgrimage * (venues[index] ?? 0)),
+        // A derby, and a curse or a song the player sold (GDD v1.60).
+        (traditions.casual[index] ?? 1),
       casualChurn:
         (config.dynamics.player.casualChurnRate +
           config.dynamics.player.casualDecayRate *
@@ -245,7 +251,9 @@ export function stepQuarter(
         // A youth program in the country (GDD v1.40).
         youthConversion(state, world, index) *
         // Ticket prices at the seat (GDD v1.40).
-        ticketFactors(state, world, country.id).conversion,
+        ticketFactors(state, world, country.id).conversion *
+        // Where a chant is sung (GDD v1.60).
+        (traditions.hardcore[index] ?? 1),
     };
     const sportRates = state.sports.map((sport, s) =>
       sport.kind === "rival"
@@ -270,7 +278,11 @@ export function stepQuarter(
     );
     // A rival sport booms or slumps by itself (GDD v1.57).
     const swings = state.sports.map((sport) => swingFactor(state, world, country.id, sport.id));
-    const shelter = traditionShelter(traditions[index] ?? 0, world, curses[index] ?? 0);
+    const shelter = traditionShelter(
+      traditions.shelter[index] ?? 0,
+      world,
+      traditions.curse[index] ?? 0,
+    );
     const stepped = stepCountryFans(
       countryState,
       country,
@@ -290,6 +302,14 @@ export function stepQuarter(
       rng,
     );
     const moved = stepped.country;
+    flows[index] = {
+      ...stepped.flows,
+      casualFade: Math.min(
+        1,
+        playerRates.casualChurn + playerRates.casualConversion + playerRates.hardcoreConversion,
+      ),
+      hardcoreFade: quarterlyTurnoverRate(config),
+    };
     if (starHomes.has(country.id)) {
       const atSeat = country.id === backing.countryId;
       const { casualConversion, home } = config.flagship.backing;
@@ -314,6 +334,7 @@ export function stepQuarter(
         : moved;
     const costs = leagueCosts(state, world, index, resented);
     const income = leagueIncomePerQuarter(state, world, index, resented);
+    if (country.id === backing.countryId) seatIncome = income;
     if (country.id === backing.countryId)
       credit.income = (income / backing.income) * config.flagship.backing.income;
     const business = stepLeagueQuarter(
@@ -341,7 +362,10 @@ export function stepQuarter(
   found.push(...rivalLeagues.landmarks);
   // The flagship plays on its own random stream (src/sim/flagship.ts).
   const flagshipQuarter = stepFlagshipQuarter(
-    { ...state, flagship: creditStars(state.flagship, world, credit) },
+    {
+      ...state,
+      flagship: creditStars(state.flagship, world, credit),
+    },
     rivalLeagues.countries,
     world,
     state.quarter,
@@ -378,6 +402,7 @@ export function stepQuarter(
     rivalLeagues: rivalLeagues.leagues,
     countries,
     flagship: flagshipQuarter.flagship,
+    culture: creditTraditions(state, world, traditions, flows, seatIncome),
     resentment: stepResentment(state, world, quarter),
     federation: payFederation(
       state.federation,
@@ -408,6 +433,8 @@ interface Flows {
   hardcoreGain: number;
   /** Hardcore fans poached or aged out this quarter: they demote to casual about the same sport. */
   hardcoreLoss: number;
+  poached: number;
+  agedOut: number;
   /** "Other sports" recruits hardcore fans straight from people with no hardcore sport. */
   fromCasual: boolean;
 }
@@ -433,7 +460,11 @@ function stepCountryFans(
   shelter: { turnover: number; poaching: number; rivals: readonly number[] | null },
   config: Config,
   rng: Rng,
-): { country: CountryState; casualGain: number } {
+): {
+  country: CountryState;
+  casualGain: number;
+  flows: Pick<QuarterFlows, "casualGain" | "hardcoreGain" | "poached" | "agedOut">;
+} {
   const { noise } = config.dynamics;
   const population = country.population;
   const totalHardcore = countryState.fans.reduce((sum, fans) => sum + fans.hardcore, 0);
@@ -474,7 +505,15 @@ function stepCountryFans(
         playerRates.hardcoreConversion * unattachedShare,
         noise,
       );
-      return { casualGain, casualChurn, hardcoreGain, hardcoreLoss, fromCasual: true };
+      return {
+        casualGain,
+        casualChurn,
+        hardcoreGain,
+        hardcoreLoss,
+        poached,
+        agedOut,
+        fromCasual: true,
+      };
     }
     if (sport.kind === "rival") {
       const rates = rivals.rates[index];
@@ -502,12 +541,28 @@ function stepCountryFans(
         rates.hardcoreConversion * unattachedShare * k.hardcore * boosts.hardcore * swing,
         noise,
       );
-      return { casualGain, casualChurn, hardcoreGain, hardcoreLoss, fromCasual: true };
+      return {
+        casualGain,
+        casualChurn,
+        hardcoreGain,
+        hardcoreLoss,
+        poached,
+        agedOut,
+        fromCasual: true,
+      };
     }
     // "Other sports": its poached fans churn away; it recruits from people with no hardcore sport.
     const casualChurn = drawFlow(rng, fans.casual, config.dynamics.player.casualChurnRate, noise);
     const hardcoreGain = drawFlow(rng, unattached, otherRecruit, noise);
-    return { casualGain: 0, casualChurn, hardcoreGain, hardcoreLoss, fromCasual: false };
+    return {
+      casualGain: 0,
+      casualChurn,
+      hardcoreGain,
+      hardcoreLoss,
+      poached,
+      agedOut,
+      fromCasual: false,
+    };
   });
 
   const requested = flows.reduce((sum, flow) => sum + flow.hardcoreGain, 0);
@@ -537,8 +592,16 @@ function stepCountryFans(
   // fans do; for the winner they come from its casual fans first, then from people it had not
   // reached.
   const reclaims = runningReclaims(countryState, config, factors.countermoveEffect);
-  const casualGain = flows[PLAYER_INDEX]?.casualGain ?? 0;
-  if (reclaims.length === 0) return { country: { ...countryState, fans: moved }, casualGain };
+  const own = flows[PLAYER_INDEX];
+  const casualGain = own?.casualGain ?? 0;
+  const told = {
+    casualGain,
+    hardcoreGain: own?.hardcoreGain ?? 0,
+    poached: own?.poached ?? 0,
+    agedOut: own?.agedOut ?? 0,
+  };
+  if (reclaims.length === 0)
+    return { country: { ...countryState, fans: moved }, casualGain, flows: told };
   const indexOf = new Map(sports.map((sport, index) => [sport.id, index]));
   const reclaimable = moved.map((fans) => Math.max(0, fans.hardcore - turnoverFloor));
   const available = [...reclaimable];
@@ -572,7 +635,7 @@ function stepCountryFans(
       };
     return fan;
   });
-  return { country: { ...countryState, fans }, casualGain };
+  return { country: { ...countryState, fans }, casualGain, flows: told };
 }
 
 /**

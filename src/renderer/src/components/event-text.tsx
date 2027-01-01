@@ -1,6 +1,12 @@
 import { useTranslation } from "react-i18next";
-import type { EventEffect, ReversalAnswerKind } from "../../../content";
-import type { EventRecord, EventSnapshot, ReversalTerms } from "../../../sim";
+import type { EventEffect, ReversalAnswerKind, TraditionAsk } from "../../../content";
+import type {
+  EventRecord,
+  EventSnapshot,
+  ReversalTerms,
+  TraditionFacts,
+  TraditionSnapshot,
+} from "../../../sim";
 import { useAwardWords } from "../awards/words";
 import { cursedSeasons, useTraditionWords } from "../culture/traditions";
 import { useDealPartnerName } from "../deals/partners";
@@ -115,6 +121,7 @@ export function Effect({ effect, star = {} }: { effect: EventEffect; star?: Star
   const termVars = useTermVars(snapshot?.identity.terms ?? PLAIN_TERMS);
   const traditionWords = useTraditionWords(snapshot);
   const storyWords = useStoryWords(snapshot);
+  if (effect.type === "traditionStory") return <li>{star.answer}</li>;
   if (effect.type === "starStory") return <li>{star.answer}</li>;
   if (effect.type === "starHonors" || effect.type === "starMentor") {
     const stars = snapshot?.flagship.starRules;
@@ -446,6 +453,8 @@ export function useEventText() {
             : tradition.seasons.length,
       }),
       name: words.name(tradition),
+      // Where it starts a sentence: many names begin with "the".
+      Name: words.name(tradition).replace(/^./u, (first) => first.toLocaleUpperCase(i18n.language)),
       club: club(tradition.clubIds[0]),
       clubA: club(tradition.clubIds[0]),
       clubB: club(tradition.clubIds[1]),
@@ -455,15 +464,65 @@ export function useEventText() {
       count: tradition.seasons.length,
       cursed: cursedSeasons(tradition),
       span: snapshot.culture.derby.seasons,
+      ...storyOf(tradition, told),
       // A chant's first follower abroad is the card's own country.
       abroad: country(event.countryId),
       context: born
         ? anthem
           ? "anthem"
           : tradition.type
-        : event.templateId === "chant-spread"
-          ? undefined
-          : (tradition.lost?.reason ?? "faded"),
+        : event.templateId === "tradition-returned"
+          ? tradition.type
+          : event.templateId === "tradition-lost"
+            ? `${tradition.type}_${tradition.lost?.reason ?? "faded"}`
+            : told.story
+              ? (told.story.outcome ?? askedOf(tradition, told.story.ask))
+              : undefined,
+    };
+  };
+  const titlesOf = (clubIds: readonly number[]) =>
+    snapshot.flagship.titleHistory.filter((s) => clubIds.includes(s.championId)).length;
+  /** Which words open a question: a derby of one town, a champion's long wait (GDD v1.60). */
+  const askedOf = (tradition: TraditionSnapshot, ask: TraditionAsk) => {
+    const [a, b] = tradition.clubIds.map(
+      (id) => snapshot.flagship.clubs.find((c) => c.id === id)?.place,
+    );
+    if (ask === "derby" && a === b && titlesOf(tradition.clubIds) > 1) return "town";
+    return ask === "curse" && tradition.seasons.length === 1 ? "drought" : undefined;
+  };
+  /** A tradition's story (GDD v1.60): its clubs' titles, and what was asked, paid and won. */
+  const storyOf = (tradition: TraditionSnapshot, told: TraditionFacts) => {
+    const { storyRules } = snapshot.culture;
+    const story = told.story;
+    const [a, b] = tradition.clubIds;
+    return {
+      town: snapshot.flagship.clubs.find((c) => c.id === a)?.place ?? "",
+      titles: titlesOf(tradition.clubIds),
+      titlesA: t("traditionStories.titles", { count: titlesOf([a ?? 0]) }),
+      titlesB: t("traditionStories.titles", { count: titlesOf([b ?? 0]) }),
+      meetings: tradition.seasons.length,
+      waited: snapshot.flagship.season - 1 - (tradition.seasons[0] ?? 0),
+      singers: tradition.followers.length - 1,
+      about: club(story?.clubId || a),
+      place: story && story.place > 0 ? ordinal(story.place) : "",
+      amount: story?.cash ?? 0,
+      extra: storyRules.ground.around * (story?.cash ?? 0),
+      moved: Math.round(story?.moved ?? 0),
+      weekend: storyRules.derby.weekend,
+      lift: storyRules.derby.lift,
+      apart: 1 - storyRules.derby.apart,
+      watched: storyRules.curse.watched - 1,
+      stayAway: storyRules.curse.stayAway,
+      sold: storyRules.curse.sold - 1,
+      soldCost: storyRules.curse.soldCost,
+      soldReward: storyRules.curse.soldReward,
+      invitedReward: storyRules.curse.invitedReward,
+      heard: storyRules.chant.heard - 1,
+      adSeasons: storyRules.chant.seasons,
+      adSeasonsNoun: String(termVars({ seasons: storyRules.chant.seasons }).seasonsNoun ?? ""),
+      songCountries: storyRules.chant.countries,
+      songSeasons: storyRules.chant.songSeasons,
+      louder: storyRules.chant.song - 1,
     };
   };
   /** A running story about a star (GDD v1.59): its numbers, and which words tell this chapter. */
@@ -987,6 +1046,14 @@ export function useEventText() {
     const offer = event.facts.star;
     if (offer?.story?.kind === "contract" && !offer.story.outcome && offer.candidateId)
       lines.push(t("starStories.paper", { other: player(offer.candidateId) }));
+    // What a loss cost and a lifted curse won (GDD v1.60).
+    const kept = snapshot.culture.traditions.find(
+      (item) => item.id === event.facts.tradition?.traditionId,
+    );
+    if (kept && event.templateId === "tradition-lost" && (kept.lost?.fans ?? 0) > 0)
+      lines.push(t("culture.card.lostFans", { count: Math.round(kept.lost?.fans ?? 0) }));
+    if (kept?.type === "redemption" && kept.brought.fans > 0)
+      lines.push(t("traditionStories.miracle", { count: Math.round(kept.brought.fans) }));
     const told = event.facts.reversal;
     if (told && told.high > 0)
       lines.push(
@@ -1095,6 +1162,10 @@ export function useEventText() {
     const offer = event.facts.star?.story;
     if (offer?.kind === "contract" && (choiceId === "pay" || choiceId === "half"))
       return t("starStories.perYear", { amount: choiceId === "pay" ? offer.ask : offer.half });
+    // A tradition's answers may cost a little every season, or pay (GDD v1.60).
+    const asked = event.facts.tradition?.story;
+    if (asked && (choiceId === "weekend" || choiceId === "sell-chant" || choiceId === "wait"))
+      return t(`traditionStories.prices.${choiceId}`, { ...termVars(), amount: asked.cash });
     const terms = event.reversalTerms;
     if (!terms) return null;
     const late = terms.late ? "Late" : "";
@@ -1112,6 +1183,8 @@ export function useEventText() {
   };
   /** What an answer to a star's story does (GDD v1.59); the free default's too. */
   const starAnswer = (event: EventRecord, choiceId: string): string | null => {
+    if (event.facts.tradition?.story)
+      return t(`traditionStories.answers.${choiceId}`, { ...bodyVars(event), context: undefined });
     const star = event.facts.star;
     if (!star?.story) return null;
     const backing = snapshot.flagship.stars.find((s) => s.id === star.playerId)?.backing;
@@ -1151,6 +1224,11 @@ export function useEventText() {
       return t(`events.cards.${event.templateId}.choices.${choiceId}`, {
         ...bodyVars(event),
         context: choiceId === "teach" && !event.facts.star.candidateId ? "nobody" : undefined,
+      });
+    if (event.facts.tradition)
+      return t(`events.cards.${event.templateId}.choices.${choiceId}`, {
+        ...bodyVars(event),
+        context: undefined,
       });
     return t(`events.cards.${event.templateId}.choices.${choiceId}`, {
       ...storyVars(event),

@@ -3119,7 +3119,7 @@ first would be redone. Overlaps are named in the sessions.
 | 7 | Rivals that rise and fall | 19, 20 | Built 2027-01-01 (GDD v1.57, build plan 2.49) |
 | 8 | The World Championship | 12 | Built 2027-01-01 (GDD v1.58, build plan 2.50) |
 | 9 | Stars | 13 | Built 2027-01-01 (GDD v1.59, build plan 2.51) |
-| 10 | Traditions with a story | 8 | To design |
+| 10 | Traditions with a story | 8 | Built 2027-01-01 (GDD v1.60, build plan 2.52) |
 | 11 | People: fans, family, lives | 9, 10 | To design |
 | 12 | The Your Sport page | 11 | To design |
 | 13 | Introductions and page layout | 14 | To design |
@@ -3294,6 +3294,8 @@ Championship is told inside it.*
 - **Goes with.** 2.37 item 7. Star strength itself stays hidden (GDD v1.16) unless decided otherwise.
 
 #### Session 10: Traditions with a story
+
+*Designed 2027-01-01 (GDD v1.60, build plan 2.52): every recommendation taken but one: a lost tradition can return, by facts alone.*
 
 - **Facts.** 172 born, 13 lost, 94 of them national names; 79 belong to Finland. Every tradition card
   is an announcement, none a decision.
@@ -3483,6 +3485,22 @@ edge (62% of those that reached #1 lost it, 72% before; target 35–65%) and its
 four seasons (median, wages not counted) and holds about 5% of the country's casual fans after five. Found by measuring: bots paid 280 of 289
 contract demands because a wage followed running costs, a fifth of what a star earns a professional league; it now follows income there (53–80% in
 each tier). Also fixed: World Championship records saved one field out of order (from 2.50).
+
+### 2.52 Build Plan: Traditions with a Story (GDD v1.60)
+
+1. **Places.** `culture.places` by the seat league's tier, one of each story kind; the other kinds are facts with no card, no decay and no weight.
+2. **Effects.** One of its own for each kind, counted in `quarter.ts`; the protection is shared out between name, Hall and ground.
+3. **Stories.** Questions, answers and endings on the tradition itself, a `traditionStory` landmark, cards told by `tradition`, one `traditionStory` effect.
+4. **Loss and return.** Lifelong fans lost by age; the same facts bring the same tradition back.
+5. **The screen.** What each has brought and what can end it on the Rulebook page; facts in the Almanac.
+6. **Measure** against b9895e6, then tests, smoke and docs.
+
+*Built 2027-01-01.* Steps 1–6 done; save format 44. 28 builder campaigns of 300 turns against the same seeds at b9895e6: casual fans +0.5%
+and lifelong fans −1.0% at turn 300 (medians), 0.56 tradition cards a season (3.7 before), no invalid state and every save byte-identical after
+loading. The #1 contest rose to 21 of 24 (15 of 24 before); four runs with nearby settings gave 72–88%, so it is not one setting.
+Protection was split 60/20/20 after 40/30/30 left the world less sheltered than before; decay went from 5% to 4% a year and naming rights
+wear a ground half as much, since a ground lived under ten years. Bots answer by what a card says; none waits or builds around a ground, so those
+two answers are covered by tests and the smoke only.
 
 ---
 

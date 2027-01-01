@@ -13,6 +13,8 @@ import {
   SLUMP_CAUSES,
   STAR_OUTCOMES,
   STAR_STORY_KINDS,
+  TRADITION_ASKS,
+  TRADITION_OUTCOMES,
   timedEventEffectSchema,
   traditionTypeSchema,
 } from "../content";
@@ -168,6 +170,18 @@ export const championshipFactsSchema = z.strictObject({
 export const traditionFactsSchema = z.strictObject({
   traditionId: z.int().positive(),
   type: traditionTypeSchema,
+  /** A chapter of its story (GDD v1.60), as it stood when the card was told. */
+  story: z
+    .strictObject({
+      storyId: z.int().positive(),
+      ask: z.enum(TRADITION_ASKS),
+      outcome: z.enum(TRADITION_OUTCOMES).nullable(),
+      clubId: z.int().positive(),
+      place: z.int().nonnegative(),
+      cash: z.number(),
+      moved: z.int().nonnegative(),
+    })
+    .optional(),
 });
 
 /** The deal a deal card tells (GDD v1.28), as recorded when it broke or ended. */

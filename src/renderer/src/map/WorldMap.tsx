@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import { fandomLevel } from "../../../content/fandom-levels";
 import type { MapPolygon } from "../../../content/map";
 import type { TurnSnapshot } from "../../../sim";
+import { STORY_KINDS } from "../culture/kinds";
 import { type LensId, type LensView, namedSources, routeColor } from "../lens/lens";
 import { hasStory } from "../news/news";
 import { MARK } from "../recap/layout";
@@ -548,7 +549,9 @@ function MapScene(props: SceneProps) {
       // key show their own marks only (GDD v1.48).
       const keepers = [
         ...latest.current.snapshot.culture.traditions.flatMap((tradition) =>
-          tradition.lost === null ? tradition.followers : [],
+          tradition.lost === null && STORY_KINDS.includes(tradition.type)
+            ? tradition.followers
+            : [],
         ),
         ...latest.current.snapshot.hallOfFame.inductees.map((inductee) => inductee.countryId),
       ];

@@ -55,8 +55,6 @@ export const TOGETHER: Readonly<Record<string, { as: string; by: NamedBy }>> = {
   "rival-countermove": { as: "rival-countermove", by: "country" },
   "tradition-born": { as: "tradition-born", by: "name" },
   "tradition-lost": { as: "tradition-lost", by: "name" },
-  "national-name-born": { as: "national-name-born", by: "country" },
-  "national-name-lost": { as: "national-name-lost", by: "country" },
   "chant-spread": { as: "chant-spread", by: "name" },
   "elite-won": { as: "elite-won", by: "country" },
   "elite-notice-abroad": { as: "elite-notice-abroad", by: "country" },

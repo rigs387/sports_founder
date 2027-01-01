@@ -88,6 +88,7 @@ import { rivalStarsLine } from "./rival-star-facts";
 import { rivalTraditionsLine } from "./rival-tradition-facts";
 import { starsLine } from "./star-story-facts";
 import { swingsLine } from "./swing-facts";
+import { traditionsLine } from "./tradition-facts";
 import { earlyLine, windowsLines } from "./window-facts";
 
 const EXPERIMENTS = [
@@ -1290,6 +1291,7 @@ async function main(): Promise<number> {
     );
     console.log(`  ${swingsLine(results.map((r) => r.swings))}`);
     console.log(`  ${starsLine(results.map((r) => r.starStories))}`);
+    console.log(`  ${traditionsLine(results.map((r) => r.traditionStories))}`);
     console.log(`  ${rivalLeaguesLine(results.map((r) => r.rivalLeagues))}`);
     console.log(`  ${rivalStarsLine(results.map((r) => r.rivalStars))}`);
     console.log(`  ${rivalTraditionsLine(results.map((r) => r.rivalTraditions))}`);

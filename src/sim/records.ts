@@ -1,4 +1,4 @@
-import type { DirectorAsk, StarOutcome, TicketStance } from "../content";
+import type { DirectorAsk, StarOutcome, TicketStance, TraditionOutcome } from "../content";
 import type { SwingFacts } from "./events-state";
 import type {
   AgreementTerms,
@@ -592,6 +592,20 @@ export const landmarks = {
     type: TraditionType,
     reason: TraditionLossReason,
   ): Landmark => ({ kind: "traditionLost", turn, quarter, countryId, traditionId, type, reason }),
+  traditionReturned: (
+    turn: number,
+    quarter: number,
+    countryId: string,
+    traditionId: number,
+    type: TraditionType,
+  ): Landmark => ({ kind: "traditionReturned", turn, quarter, countryId, traditionId, type }),
+  traditionStory: (
+    turn: number,
+    quarter: number,
+    countryId: string,
+    storyId: number,
+    outcome: TraditionOutcome | null,
+  ): Landmark => ({ kind: "traditionStory", turn, quarter, countryId, storyId, outcome }),
   chantSpread: (
     turn: number,
     quarter: number,

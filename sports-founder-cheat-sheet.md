@@ -217,7 +217,7 @@ First build (v1.22): derby (3 of 5 top-two finishes), club rite (founding club's
 star legacy (long star career or all-time record), national name (first Minor Pro league),
 famous venue (titles and finals at a ground) and the trophy (named on the first champion card).
 Strength 0–1 renews from facts and decays; loss is a landmark. Weight cuts hardcore turnover and
-rival poaching/reclaim. Each tradition remembers its rulebook: offending amendments multiply
+rival poaching/reclaim (by kind since v1.60, below). Each tradition remembers its rulebook: offending amendments multiply
 backlash and wear it down; seat moves and trophy renames cost more. Birthplace biases births,
 ethos the betrayals (balanced to ~1). Rivals have flavor-only content traditions. Culture tree
 (tier 4): strength, reach, protection, hold; fork Heritage trust / Living game.
@@ -343,6 +343,13 @@ scores. A backed star wins casual fans at the flagship and where they were born,
 well. Stars have four-season contracts and move only when one ends. Four running stories ask something and come back: a rivalry, a
 contract, a chase for the record, a decline (two at once at most; a contract always). A star who leaves takes half of the fans they won;
 retired with honors, the fans stay. A world champion is news at home and asks for more.
+
+Traditions (v1.60): four kinds have a story, one of each: a derby (money and casual fans), a famous ground (keeps hardcore fans), a chant
+(wins hardcore fans wherever it is sung) and a curse (costs them until a title lifts it, then wins a crowd). Two places in a small league, three at
+Minor Pro, four at Professional. Each card counts what it has brought and says what ends it. At most one question a season: a weekend
+for the derby, the falling rival, selling the curse, building around the old ground, the phone company and the song. A lost one costs hardcore
+fans and returns only if it happens again, never for money. Everything else is a fact in the Almanac; a country's own name for the sport is on
+its card. Protection is shared: 60% that name, 20% a famous ground, 20% the Hall.
 
 Elite leagues (v1.56): a place above the ladder (Amateur, Semi-Pro, Minor Pro, Professional). At most eight a
 sport, for rivals too, by share of the country × √(people up to 100 million × income per person), settled each
