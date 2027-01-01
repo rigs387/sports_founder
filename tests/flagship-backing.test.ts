@@ -10,9 +10,11 @@ import {
   computeExposure,
   createCampaign,
   type GameState,
+  newBacking,
   offseasonOpen,
   PLAYER_INDEX,
   seatStars,
+  starForm,
   stepQuarter,
   type World,
 } from "../src/sim";
@@ -23,7 +25,7 @@ import { countryIndex, invested, seatFunded, setupFor, withConfig, world } from 
 /** Every score to the leading player, so season 1 makes a star; no star moves. */
 const content: World = withConfig(world, (config) => {
   config.flagship.players.credit = { base: 1, perSkill: 0, pivot: 50, min: 1, max: 1 };
-  config.flagship.stars.moveChance = 0;
+  config.flagship.contracts.renewChance = 1;
 });
 
 function step(state: GameState): GameState {
@@ -66,13 +68,8 @@ describe("backing a star", () => {
     const seatCash = (s: GameState) =>
       s.countries.find((c) => c.countryId === s.flagship.countryId)?.league?.cash ?? 0;
     expect(seatCash(backed)).toBeCloseTo(seatCash(state) - backingPrice(state, content));
-    expect(starOf(backed).backing).toEqual({
-      season: state.flagship.season,
-      influence: 0,
-      weight: 1,
-      honors: false,
-      mentee: null,
-    });
+    const paid = backingPrice(state, content);
+    expect(starOf(backed).backing).toEqual(newBacking(state.flagship.season, paid));
     expect(checkAction(backed, content, { type: "backStar", playerId: star.id })).toMatch(
       /already backed/,
     );
@@ -130,9 +127,7 @@ describe("what a backed star does", () => {
   function atFull(state: GameState): GameState {
     const star = starOf(state);
     const players = state.flagship.players.map((p) =>
-      p.id === star.id
-        ? { ...p, backing: { season: 1, influence: 1, weight: 1, honors: false, mentee: null } }
-        : p,
+      p.id === star.id ? { ...p, backing: newBacking(1, 0, 1, 1) } : p,
     );
     return { ...state, flagship: { ...state.flagship, players } };
   }
@@ -145,10 +140,13 @@ describe("what a backed star does", () => {
       casualConversion: 1,
       mediaReach: 1,
     });
+    // A star on form brings more (GDD v1.59).
+    const form = starForm(starOf(full), full.flagship, content);
+    expect(form).toBeGreaterThan(1);
     expect(backingEffects(full.flagship, content)).toMatchObject({
       countryId: "brazil",
-      casualConversion: 1 + casualConversion,
-      mediaReach: 1 + mediaReach,
+      casualConversion: 1 + casualConversion * form,
+      mediaReach: 1 + mediaReach * form,
     });
     const brazil = countryIndex(content, "brazil");
     const casual = (state: GameState) =>

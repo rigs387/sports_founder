@@ -7,7 +7,6 @@ import {
   createCampaign,
   endTurn,
   type GameState,
-  keepCost,
   offseasonOpen,
   PLAYER_INDEX,
   seatStars,
@@ -21,7 +20,7 @@ import { countryIndex, ppInvested, setupFor, withConfig, world } from "./helpers
 const stars = (edit: (config: World["config"]) => void = () => {}) =>
   withConfig(world, (config) => {
     config.flagship.players.credit = { base: 1, perSkill: 0, pivot: 50, min: 1, max: 1 };
-    config.flagship.stars.moveChance = 0;
+    config.flagship.contracts.renewChance = 1;
     config.flagship.stars.mentorMaxAge = 99;
     edit(config);
   });
@@ -35,10 +34,6 @@ const lastSeason = stars((config) => {
     perLostShare: 0,
     lastAge: 99,
   };
-});
-/** A star always moves when it can. */
-const moving = stars((config) => {
-  config.flagship.stars.moveChance = 1;
 });
 
 function turn(state: GameState, content: World): GameState {
@@ -162,22 +157,6 @@ describe("star cards", () => {
     expect(faded.flagship.players.find((p) => p.id === id)?.backing).toBeNull();
     const letGo = toSeason(asked, 3, base);
     expect(letGo.flagship.players.find((p) => p.id === id)?.backing).toBeNull();
-  });
-
-  it("asks before a backed star moves: keeping them costs league cash and undoes the move", () => {
-    let state = toSeason(backedStar(), 2, moving);
-    const card = pendingCard(state, "star-keep");
-    const facts = card?.facts.star;
-    if (!card || !facts) throw new Error("No keep card");
-    expect(state.flagship.players.find((p) => p.id === facts.playerId)?.clubId).toBe(facts.clubId);
-    const brazil = countryIndex(moving, "brazil");
-    const cash = state.countries[brazil]?.league?.cash ?? 0;
-    const cost = keepCost(state, moving, "brazil");
-    state = applyAction(state, moving, { type: "chooseEvent", eventId: card.id, choiceId: "keep" });
-    expect(state.flagship.players.find((p) => p.id === facts.playerId)?.clubId).toBe(
-      facts.otherClubId,
-    );
-    expect(state.countries[brazil]?.league?.cash).toBeCloseTo(cash - cost);
   });
 
   it("raises a pressure card when a star is dropped at full influence", () => {

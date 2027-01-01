@@ -5,6 +5,7 @@ import {
   checkAction,
   checkInvariants,
   closeOffseason,
+  contractAsk,
   createCampaign,
   endTurn,
   type GameState,
@@ -13,6 +14,8 @@ import {
   leagueCosts,
   leagueIncomePerQuarter,
   matchCrowd,
+  newBacking,
+  newStarWage,
   offerVenueCards,
   PLAYER_INDEX,
   runningCostPerQuarter,
@@ -105,10 +108,7 @@ function withStar(state: GameState, since: number, influence = 0): GameState {
           ? {
               ...p,
               starSince: since,
-              backing:
-                influence > 0
-                  ? { season: since, influence, weight: 1, honors: false, mentee: null }
-                  : null,
+              backing: influence > 0 ? newBacking(since, 0, 1, influence) : null,
             }
           : p,
       ),
@@ -164,7 +164,7 @@ describe("money (tech plan 2.17 step 2)", () => {
     );
   });
 
-  it("a star's wage rises with seasons as a star and influence, and ends when they leave the seat", () => {
+  it("a star earns their contract, asks for more with time and influence, and is off the books once gone", () => {
     // One star only: the first season makes several since GDD v1.35.
     const first = afterFirstSeason();
     const state: GameState = {
@@ -184,9 +184,15 @@ describe("money (tech plan 2.17 step 2)", () => {
     const freshStar = star(fresh);
     const veteranStar = star(veteran);
     if (!freshStar || !veteranStar) throw new Error("No star");
-    expect(starWage(freshStar, fresh.flagship, running, world)).toBeCloseTo(wageShare * running, 9);
-    expect(starWage(veteranStar, veteran.flagship, running, world)).toBeCloseTo(
-      wageShare * running * (1 + 3 * perSeason) * (1 + 0.5 * perInfluence),
+    // A star earns what their contract says, and asks for more with seasons and influence (v1.59).
+    const wage = newStarWage(running, 0, world);
+    expect(wage).toBeCloseTo(wageShare * running, 9);
+    expect(newStarWage(running, running * 1000, world)).toBeGreaterThan(wage);
+    expect(starWage(freshStar, wage, world, false)).toBeCloseTo(wage, 9);
+    const paid = { ...veteranStar, contract: { until: season, pay: 2 } };
+    expect(starWage(paid, wage, world, false)).toBeCloseTo(wage * 2, 9);
+    expect(contractAsk(veteran, world, veteranStar)).toBeCloseTo(
+      (1 + 3 * perSeason) * (1 + 0.5 * perInfluence),
       9,
     );
     const base = leagueCosts(

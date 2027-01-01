@@ -1,4 +1,4 @@
-import type { EventEffect, ReversalAnswerKind } from "../content";
+import type { EventEffect, ReversalAnswerKind, StarAnswer } from "../content";
 import {
   type Action,
   type AxisId,
@@ -15,7 +15,6 @@ import {
   fandomScore,
   fansOf,
   type GameState,
-  keepCost,
   keepingCost,
   moneyQuarters,
   optionNetDelta,
@@ -28,6 +27,7 @@ import {
   spendEffects,
   spendLevel,
   type World,
+  yearlyWage,
 } from "../sim";
 
 // How bots answer event decisions (tech plan 2.1). Without this every bot took the free default,
@@ -216,6 +216,47 @@ function reversalValue(
   return (saved * weights.casual - cost()) / all;
 }
 
+/** What an answer to a star's story is worth (GDD v1.59), read from what the card says. */
+function starAnswerValue(
+  state: GameState,
+  world: World,
+  starId: number | null,
+  event: Pick<EventRecord, "facts" | "countryId"> | null,
+  answer: StarAnswer,
+  weights: EventWeights,
+): number {
+  const { backing, starStories, contracts } = world.config.flagship;
+  const star = state.flagship.players.find((p) => p.id === starId);
+  const told = event?.facts.star;
+  const pull = backing.casualConversion * weights.casual + backing.mediaReach * weights.media;
+  const influence = (star?.backing?.influence ?? 0) * (star?.backing?.weight ?? 1);
+  switch (answer) {
+    case "sell":
+      return (starStories.rivalry.sold - 1) * starStories.rivalry.later * weights.casual;
+    case "poster":
+      return (starStories.rivalry.poster - 1) * 2 * starStories.rivalry.later * weights.casual;
+    case "pay":
+    case "half": {
+      // Only a league abroad takes the star's pull away; a club at home only weakens the season.
+      const kept = told?.toId ? influence * contracts.seasons * pull : 0.1 * weights.balance;
+      const seat = state.countries.find((c) => c.countryId === state.flagship.countryId);
+      const raise = answer === "pay" ? (told?.story?.ask ?? 0) : (told?.story?.half ?? 0);
+      const extra =
+        contracts.seasons * (raise - yearlyWage(state, world, star?.contract?.pay ?? 1));
+      const price = (extra / Math.max(1, seat?.league?.cash ?? 0)) * weights.league;
+      return (answer === "pay" ? kept : contracts.halfAccept * kept) - price;
+    }
+    case "more":
+      return 0.1 * weights.casual;
+    case "farewell":
+      return influence * 0.5 * pull;
+    case "teach":
+      return world.config.flagship.stars.mentorShare * influence * pull;
+    default:
+      return 0;
+  }
+}
+
 function effectValue(
   state: GameState,
   world: World,
@@ -341,18 +382,8 @@ function effectValue(
       const { influenceSeasons } = world.config.flagship.backing;
       return influenceSeasons * world.config.standouts.follow.link * weights.media;
     }
-    case "starKeep": {
-      // A typical star's strength (bots never read hidden skill) stays with the weaker club, in
-      // rating steps of competitive balance, against the share of league cash it costs.
-      const league = country.league;
-      if (!league || league.cash <= 0) return Number.NEGATIVE_INFINITY;
-      const { stars, players, stories } = world.config.flagship;
-      const balance = (stars.strengthPerSkill * players.peakSkill.mean) / stories.ratingStep;
-      return (
-        balance * weights.balance -
-        (keepCost(state, world, countryId) / league.cash) * weights.league
-      );
-    }
+    case "starStory":
+      return starAnswerValue(state, world, starId, event, effect.answer, weights);
     case "derbyStoke": {
       // A share of a derby (GDD v1.22): one meeting of those it needs, at its starting strength,
       // as the hardcore turnover it would spare at full weight.

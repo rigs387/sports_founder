@@ -1645,15 +1645,16 @@ flagship:
     # makes a star while places are open: the Player of the Season and the top scorer outright, or
     # a club's leading player whose share of the club's scores reaches clubShare. Tuned on pacing
     # (36 campaigns, 200 turns) to a median of 2 more stars playing than backing slots late on.
-    # Unbacked stars move clubs unbackedMoveFactor times as often.
+    # form (GDD v1.59): a backing pulls × the star's last season's scores ÷ that season's top
+    # scorer's × scale, between min and max. leaveShare of the casual fans a backed star won go when
+    # they are dropped, leave for abroad, or retire without honors or a successor.
     clubShare: { low: 0.35, medium: 0.31, high: 0.3 }
-    unbackedMoveFactor: 2
+    form: { scale: 1.3, min: 0.3, max: 1.3 }
+    leaveShare: 0.5
     places: { amateur: 2, semi-pro: 3, minor-pro: 5, professional: 6 }
     strengthPerSkill: 0.08
-    moveChance: 0.25
     # Star cards (step 6). The breakout moment's PP by league tier (it takes no moment slot).
-    # Keeping a backed star from moving costs keepCashQuarters × the flagship league's running
-    # cost in league cash. Mentoring: the succession card names last season's top-scoring
+    # Mentoring: the succession card names last season's top-scoring
     # leading player who is no star, unbacked and younger than mentorMaxAge; they get
     # mentorCreditLift on their credit chance through the mentor's final season, then take the
     # slot with mentorShare of the mentor's influence. Honors: a retired star's influence fades by
@@ -1661,7 +1662,6 @@ flagship:
     # influence demotes dropDemotionShare of the player's hardcore fans in the flagship country.
     # A new all-time top scorer of a league is a record once it has played recordMinSeasons.
     breakoutPP: { amateur: 3, semi-pro: 5, minor-pro: 8, professional: 12 }
-    keepCashQuarters: 4
     mentorMaxAge: 24
     mentorCreditLift: 0.1
     mentorShare: 0.5
@@ -1677,9 +1677,25 @@ flagship:
   # and media reach out of it by (1 + mediaReach × influence); off the seat both pause.
   # Payroll (GDD v1.30): the flagship league's running cost is operations plus payroll, where
   # payroll is baselineShare of the running cost (the leading players; the total is unchanged for a
-  # league without stars) plus each star's wage per quarter = wageShare × the running cost × (1 +
-  # perSeason × seasons as a star after the first) × (1 + perInfluence × backed influence). A wage
-  # ends when the star retires or moves. Never from skill.
+  # league without stars) plus each star's wage per quarter = the larger of wageShare × the
+  # running cost and incomeShare × the league's income (GDD v1.59), × the pay
+  # in their contract (GDD v1.59): 1 for a new star's first. At the next they ask for (1 + perSeason
+  # × seasons as a star) × (1 + perInfluence × backed influence), × worldTitleRaise after winning the
+  # World Championship, and never less than the best paid backed star. Never from skill.
+  # contracts (GDD v1.59): each covers `seasons`. A star nobody was asked about signs again with
+  # renewChance (raised or cut by the growth tree's starMoves), else goes: to an Elite league abroad
+  # with abroadChance, else to a stronger club. An offer of half is taken with halfAccept; turned
+  # down, the star plays out the contract at angryForm. elsewhereSeasons later the player hears of
+  # one who went abroad.
+  # starStories (GDD v1.59): at most `running` at once; a contract that ends is always told.
+  #   rivalry  two stars the top two scorers, or leading the top two clubs, in `seasons` of the last
+  #            `span`; asks again `later` seasons after. While both play at minForm or better,
+  #            casual conversion at the seat is × sold, poster (both backed), or boiling in the last
+  #            season. Their clubs within closeShare of the points to be won make a great ending: crowd
+  #            of the people not yet following join; otherwise ugly of the hardcore fans turn casual.
+  #   record   a star past their final season, short of the record by under reach × its scores
+  #   decline  a backed star at share of the best of their last `span` seasons or less. A second such
+  #            season loses `loss` of the fans they won; one who teaches plays at teachForm.
   # The players' agreement at the flagship (GDD v1.39). The union forms when the seat's league
   # reaches leagues.players.fromTier; talks open in the offseason before the first season the
   # agreement in force does not cover. Shares are whole percent of the seat league's income.
@@ -1724,13 +1740,39 @@ flagship:
   payroll:
     baselineShare: 0.3
     wageShare: 0.06
+    incomeShare: 0.008
     perSeason: 0.15
     perInfluence: 0.5
   backing:
     priceQuarters: 6
     influenceSeasons: 4
-    casualConversion: 0.15
-    mediaReach: 0.3
+    casualConversion: 0.45
+    mediaReach: 0.9
+    home: 0.3
+    income: 0.04
+  contracts:
+    seasons: 4
+    renewChance: 0.5
+    abroadChance: 0.4
+    halfAccept: 0.4
+    angryForm: 0.8
+    worldTitleRaise: 1.25
+    elsewhereSeasons: 2
+  starStories:
+    running: 2
+    rivalry:
+      span: 3
+      seasons: 2
+      later: 2
+      minForm: 0.6
+      sold: 1.2
+      poster: 1.1
+      boiling: 1.4
+      closeShare: 0.15
+      crowd: 0.01
+      ugly: 0.02
+    record: { reach: 1.3 }
+    decline: { share: 0.6, span: 5, teachForm: 0.85, loss: 0.25 }
   # The seat moves only to these league tiers (GDD v1.13); the anchor holds it from turn 1 at any
   # tier.
   seatEligibleTiers: [minor-pro, professional]

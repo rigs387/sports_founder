@@ -321,7 +321,7 @@ export function EventBoard() {
                                     key={JSON.stringify(effect)}
                                     star={{
                                       candidate: player(current.facts.star?.candidateId),
-                                      cash: option.leagueCash,
+                                      answer: text.starAnswer(current, option.id) ?? undefined,
                                       fork: current.facts.growth?.forkId,
                                       storyId: current.facts.story?.storyId,
                                       club: text.ratedClub(current, option.id),

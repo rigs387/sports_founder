@@ -22,6 +22,7 @@ import { updateRivalStars } from "./rival-stars";
 import { updateRivalTraditions } from "./rival-traditions";
 import { offerOrphanedSeat } from "./seat-cards";
 import { updateStandouts } from "./standouts";
+import { settleStarStories, updateStarStories } from "./star-stories";
 import { updateLifeStories } from "./story-turns";
 import { updateSwings } from "./swings";
 import { pullTalent } from "./talent";
@@ -78,7 +79,13 @@ export function endTurn(state: GameState, world: World): GameState {
             settleHost(
               pullTalent(
                 applyDefaultSlotDrops(
-                  settleRelocation(settleOrphanedSeat(settleEvents(finished, world), world), world),
+                  settleRelocation(
+                    settleOrphanedSeat(
+                      settleStarStories(settleEvents(finished, world), world),
+                      world,
+                    ),
+                    world,
+                  ),
                   world,
                 ),
                 world,
@@ -126,6 +133,8 @@ export function endTurn(state: GameState, world: World): GameState {
   next = updateStandouts(next, world);
   // The year's Elite places, before the offseason's business (GDD v1.56).
   next = updateElite(next, world, start.quarter);
+  // Star stories move on and contracts end, once the Elite places are known (GDD v1.59).
+  next = updateStarStories(next, world, start);
   // An open offseason's deal offers, once, after culture so new famous grounds count (GDD v1.28).
   // Clauses are judged first, so a deal in its final season is judged before it ends (v1.29).
   next = offerDeals(judgeClauses(next, world), world);

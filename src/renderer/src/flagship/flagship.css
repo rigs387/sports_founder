@@ -365,22 +365,80 @@
   font-weight: 500;
   color: var(--muted);
 }
-.star-influence {
+/* A star's seasons as bars of scores, gold for a title (GDD v1.59). */
+.season-bars {
+  margin: 0;
+}
+.season-bars figcaption {
+  font-size: 11px;
+  color: var(--muted);
+}
+.season-bars ol {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.season-bars li {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 700;
+  justify-items: center;
+  width: 30px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
-.star-influence meter {
+.season-bars i {
   width: 100%;
-  height: 10px;
-  accent-color: var(--accent);
+  border-radius: 3px 3px 0 0;
+  background: #7fa6c9;
 }
-.star-influence .star-mentee {
-  grid-column: 1 / -1;
-  font-weight: 500;
+.season-bars li.title i {
+  background: #d9a21b;
+}
+.season-bars small {
+  color: var(--muted);
+}
+.star-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 8px 0 12px;
+}
+.star-pair > div {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.star-pair > div > small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.star-worth {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 12px;
+}
+.star-worth:empty {
+  display: none;
+}
+.star-worth > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.star-worth dt {
+  color: #526d80;
+}
+.star-worth dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.star-mentee {
   color: var(--muted);
 }
 .star-action {

@@ -17,7 +17,8 @@ import { restrictRivals } from "./rival-filter";
  * --no-reversals switch.
  */
 export function withoutReversals(world: World): World {
-  const { reversals, lifeStories } = world.config;
+  const { reversals, lifeStories, flagship } = world.config;
+  const starStories = { ...flagship.starStories, running: 0 };
   const start = { ...reversals.start, chancePerQuietYear: 0 };
   return {
     ...world,
@@ -25,6 +26,7 @@ export function withoutReversals(world: World): World {
       ...world.config,
       reversals: { ...reversals, start },
       lifeStories: { ...lifeStories, running: 0 },
+      flagship: { ...flagship, starStories },
     },
   };
 }

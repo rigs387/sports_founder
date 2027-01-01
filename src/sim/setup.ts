@@ -26,6 +26,7 @@ import { newRivalTraditions } from "./rival-traditions";
 import { newFront, newRivalState } from "./rivals";
 import { createRngState, MAX_SEED } from "./rng";
 import { newStandouts } from "./standouts";
+import { newStarStories } from "./star-facts";
 import { newSwings } from "./swings";
 import {
   type CampaignSetup,
@@ -112,6 +113,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     | "swings"
     | "reversals"
     | "lifeStories"
+    | "starStories"
     | "fanVoices"
     | "founder"
     | "rivalLeagues"
@@ -178,6 +180,7 @@ export function createCampaign(world: World, setup: CampaignSetup): GameState {
     swings: newSwings(setup.seed),
     reversals: newReversals(setup.seed),
     lifeStories: newLifeStories(setup.seed),
+    starStories: newStarStories(setup.seed),
     fanVoices: newFanVoices(setup.seed),
     founder: newFounder(setup.seed),
     rivalLeagues,

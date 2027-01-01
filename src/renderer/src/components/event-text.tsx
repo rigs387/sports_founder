@@ -22,7 +22,8 @@ import { useStoryWords } from "../stories/words";
 /** Names and numbers a star effect's line needs (GDD v1.16). */
 interface StarValues {
   candidate?: string;
-  cash?: number;
+  /** What an answer to a star's story does, in its card's words (GDD v1.59). */
+  answer?: string;
   /** The fork a growth-fork card offers (GDD v1.44). */
   fork?: string | null;
   /** The personal story a card asks about (GDD v1.49). */
@@ -114,7 +115,8 @@ export function Effect({ effect, star = {} }: { effect: EventEffect; star?: Star
   const termVars = useTermVars(snapshot?.identity.terms ?? PLAIN_TERMS);
   const traditionWords = useTraditionWords(snapshot);
   const storyWords = useStoryWords(snapshot);
-  if (effect.type === "starHonors" || effect.type === "starMentor" || effect.type === "starKeep") {
+  if (effect.type === "starStory") return <li>{star.answer}</li>;
+  if (effect.type === "starHonors" || effect.type === "starMentor") {
     const stars = snapshot?.flagship.starRules;
     return (
       <li>
@@ -123,7 +125,6 @@ export function Effect({ effect, star = {} }: { effect: EventEffect; star?: Star
           seasons: stars?.afterglowSeasons ?? 0,
           share: stars?.mentorShare ?? 0,
           candidate: star.candidate ?? "",
-          cash: star.cash ?? 0,
         })}
       </li>
     );
@@ -308,7 +309,10 @@ export function useEventText() {
       return { name: snapshot.worldChampionship.founded?.name ?? "" };
     if (!cup) return legacyText(event);
     const lostFinal = !cup.champion && cup.roundsWon === cup.rounds - 1;
+    const hero = snapshot.flagship.players.find((p) => p.id === cup.starId);
     return {
+      player: hero?.name ?? "",
+      club: club(hero?.clubId),
       name: snapshot.worldChampionship.founded?.name ?? "",
       host: country(cup.hostId),
       opponent: country(cup.opponentId ?? ""),
@@ -462,6 +466,45 @@ export function useEventText() {
           : (tradition.lost?.reason ?? "faded"),
     };
   };
+  /** A running story about a star (GDD v1.59): its numbers, and which words tell this chapter. */
+  const starStoryText = (event: EventRecord) => {
+    const story = event.facts.star?.story;
+    if (!story) return {};
+    const rules = snapshot.flagship.starRules;
+    const gap = Math.max(0, story.to - story.from);
+    const suitor = event.facts.star?.toId
+      ? "abroad"
+      : event.facts.star?.otherClubId
+        ? "club"
+        : undefined;
+    return {
+      ...termVars({ score: story.kind === "record" ? gap : story.to }),
+      other: player(event.facts.star?.candidateId ?? undefined),
+      from: story.from,
+      to: story.to,
+      count: gap,
+      wage: story.wage,
+      ask: story.ask,
+      half: story.half,
+      moved: story.moved,
+      terms: rules.contractSeasons,
+      leaves: rules.leaveShare,
+      lift: rules.stories.rivalry.sold - 1,
+      shared: rules.stories.rivalry.poster - 1,
+      boiling: rules.stories.rivalry.boiling - 1,
+      ugly: rules.stories.rivalry.ugly,
+      loss: rules.stories.decline.loss,
+      pull: rules.mentorShare,
+      later: rules.stories.rivalry.later,
+      context:
+        story.outcome ??
+        (story.kind === "contract"
+          ? suitor
+          : story.kind === "record" && gap === 0
+            ? "level"
+            : undefined),
+    };
+  };
   // Star cards (GDD v1.16) name the player and clubs from the record.
   const starText = (event: EventRecord) => {
     const star = event.facts.star;
@@ -481,7 +524,9 @@ export function useEventText() {
       // The backable breakout names the open backing slots (GDD v1.35).
       free: Math.max(0, snapshot.flagship.backing.slots - snapshot.flagship.backing.used),
       slots: snapshot.flagship.backing.slots,
+      place: country(star.toId ?? ""),
       context: star.candidateId === null ? undefined : "mentor",
+      ...starStoryText(event),
     };
   };
   // Season cards (GDD v1.15) name the real clubs from the record; their text varies by format.
@@ -938,6 +983,10 @@ export function useEventText() {
   const factLines = (event: EventRecord, advisor = true) => {
     const season = event.facts.season;
     const lines: string[] = [...hallLines(event), ...swingLines(event)];
+    // A contract priced by what another star earns says so (GDD v1.59).
+    const offer = event.facts.star;
+    if (offer?.story?.kind === "contract" && !offer.story.outcome && offer.candidateId)
+      lines.push(t("starStories.paper", { other: player(offer.candidateId) }));
     const told = event.facts.reversal;
     if (told && told.high > 0)
       lines.push(
@@ -1042,6 +1091,10 @@ export function useEventText() {
     // A late bloomer's posters have a price; the others are paid as they go (GDD v1.49).
     const told = lifeStory(event);
     if (told && choiceId === "keep" && told.kind !== "late-bloomer") return storyWords.price(told);
+    // A star's raise is paid as a wage (GDD v1.59).
+    const offer = event.facts.star?.story;
+    if (offer?.kind === "contract" && (choiceId === "pay" || choiceId === "half"))
+      return t("starStories.perYear", { amount: choiceId === "pay" ? offer.ask : offer.half });
     const terms = event.reversalTerms;
     if (!terms) return null;
     const late = terms.late ? "Late" : "";
@@ -1057,7 +1110,32 @@ export function useEventText() {
     const told = lifeStory(event);
     return told ? storyWords.letGo(told) : null;
   };
+  /** What an answer to a star's story does (GDD v1.59); the free default's too. */
+  const starAnswer = (event: EventRecord, choiceId: string): string | null => {
+    const star = event.facts.star;
+    if (!star?.story) return null;
+    const backing = snapshot.flagship.stars.find((s) => s.id === star.playerId)?.backing;
+    const context =
+      choiceId === "let-go"
+        ? star.toId
+          ? "abroad"
+          : star.otherClubId
+            ? "club"
+            : undefined
+        : (choiceId === "retire" || choiceId === "farewell") && backing
+          ? "backed"
+          : choiceId === "stop" && (backing?.influence ?? 0) >= 1
+            ? "full"
+            : undefined;
+    return t(`starStories.answers.${choiceId}`, {
+      ...bodyVars(event),
+      context,
+      count: star.story.kind === "contract" ? snapshot.flagship.starRules.contractSeasons : 1,
+    });
+  };
+  const defaultOf = (event: EventRecord) => (event as Partial<EventSnapshot>).defaultChoice ?? "";
   const noChange = (event: EventRecord) =>
+    starAnswer(event, defaultOf(event)) ??
     letGoNote(event) ??
     reversalNote(event) ??
     askNote(event) ??
@@ -1069,6 +1147,11 @@ export function useEventText() {
     const side = forkSides(event)[rank];
     const offer = founderOffer(event, choiceId);
     const race = event.facts.race ? raceVars(event) : {};
+    if (event.facts.star?.story)
+      return t(`events.cards.${event.templateId}.choices.${choiceId}`, {
+        ...bodyVars(event),
+        context: choiceId === "teach" && !event.facts.star.candidateId ? "nobody" : undefined,
+      });
     return t(`events.cards.${event.templateId}.choices.${choiceId}`, {
       ...storyVars(event),
       ...race,
@@ -1105,6 +1188,7 @@ export function useEventText() {
     termVars,
     noChange,
     answerPrice,
+    starAnswer,
     choiceName,
     choiceWhy,
     ratedClub,

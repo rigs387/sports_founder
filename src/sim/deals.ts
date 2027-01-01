@@ -2,6 +2,7 @@ import { type AxisId, type DealSlot, GEAR_BRAND_ID, GENOME_AXES, LEAGUE_TIERS } 
 import { offseasonOpen, seasonStopped, tierEntry, yearOfQuarter } from "./calendar";
 import { hasCountermove, mediaRevenueFactor } from "./countermoves";
 import { directorFactors } from "./directors";
+import { backingEffects } from "./flagship";
 import { growthFactorsAt } from "./growth";
 import { revenuePerQuarter, runningCostPerQuarter } from "./leagues";
 import { openingDayGate } from "./life-stories";
@@ -513,9 +514,12 @@ export function leagueIncomePerQuarter(
     return payingDeals(state.flagship)
       .filter((deal) => deal.slot !== "tv")
       .reduce((sum, deal) => sum + deal.annualValue / 4, 0);
+  // Backed stars sell shirts and seats (GDD v1.59).
+  const stars = backingEffects(state.flagship, world).income;
   return (
+    stars *
     // Ticket prices (GDD v1.40) bend gate per seated fan.
-    revenue.gate *
+    (revenue.gate *
       ticketFactors(state, world, state.flagship.countryId).gate *
       // A season opened abroad to answer a reversal (GDD v1.49).
       (openingMonthAway(state, world, state.flagship.season)
@@ -523,8 +527,8 @@ export function leagueIncomePerQuarter(
         : 1) *
       // An opening day run by the family's next generation (GDD v1.49).
       openingDayGate(state, world, state.flagship.season) +
-    revenue.media * flagshipMediaShare(state.flagship, world) +
-    dealIncomePerQuarter(state.flagship)
+      revenue.media * flagshipMediaShare(state.flagship, world) +
+      dealIncomePerQuarter(state.flagship))
   );
 }
 

@@ -68,6 +68,7 @@ export const TOGETHER: Readonly<Record<string, { as: string; by: NamedBy }>> = {
   "star-final-season": { as: "star-final-season", by: "player" },
   "star-retired": { as: "star-retired", by: "player" },
   "star-moved": { as: "star-moved", by: "player" },
+  "star-left": { as: "star-left", by: "player" },
   "level-opened": { as: "level-opened", by: "node" },
 };
 

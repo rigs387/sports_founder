@@ -11,6 +11,7 @@ import {
   createCampaign,
   type DropBlocker,
   type GameState,
+  newBacking,
   offseasonOpen,
   seatStars,
   snapshot,
@@ -26,7 +27,7 @@ import { invested, seatFunded, setupFor, withConfig, world } from "./helpers";
 /** Every score to the leading player, so season 1 makes a star; no star moves; PP to spend. */
 const content: World = withConfig(world, (config) => {
   config.flagship.players.credit = { base: 1, perSkill: 0, pivot: 50, min: 1, max: 1 };
-  config.flagship.stars.moveChance = 0;
+  config.flagship.contracts.renewChance = 1;
 });
 
 /** Brazil after its first season, in the next offseason, with a star. */
@@ -151,9 +152,7 @@ describe("backing review and blocker reasons", () => {
       flagship: {
         ...state.flagship,
         players: state.flagship.players.map((p) =>
-          p.id === id
-            ? { ...p, backing: { season: 1, influence: 1, weight: 1, honors: false, mentee: null } }
-            : p,
+          p.id === id ? { ...p, backing: newBacking(1, 0, 1, 1) } : p,
         ),
       },
     };

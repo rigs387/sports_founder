@@ -176,7 +176,7 @@ describe("a director let go", () => {
 describe("a star made late", () => {
   const stars = early((config) => {
     config.flagship.players.credit = { base: 1, perSkill: 0, pivot: 50, min: 1, max: 1 };
-    config.flagship.stars.moveChance = 0;
+    config.flagship.contracts.renewChance = 1;
     config.lifeStories.lateBloomer.minSeasons = 1;
     config.lifeStories.lateBloomer.maxAge = 99;
   });

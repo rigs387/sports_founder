@@ -96,7 +96,7 @@ export function cardless(base: World): World {
       flagship: {
         ...flagship,
         broadcast: { ...flagship.broadcast, ceiling: silent },
-        payroll: { ...flagship.payroll, wageShare: 0 },
+        payroll: { ...flagship.payroll, wageShare: 0, incomeShare: 0 },
       },
     },
     // Card Prestige is invested (GDD v1.44), and the flagship decides which cards come: with no

@@ -10,7 +10,14 @@ import {
 } from "./calendar";
 import { tiredPlayers } from "./championship-play";
 import { clubGround, ethosFactor, traditionWeights, weighs } from "./culture";
-import { type DealsSnapshot, dealsSnapshot, exclusiveTv, lapseOffers, newDeals } from "./deals";
+import {
+  type DealsSnapshot,
+  dealsSnapshot,
+  exclusiveTv,
+  lapseOffers,
+  leagueIncomePerQuarter,
+  newDeals,
+} from "./deals";
 import { exhibitionsNow } from "./directors";
 import { flagshipIsElite } from "./elite-places";
 import { pay, purseCash, seatPrice } from "./federation";
@@ -22,6 +29,7 @@ import { openingMonthAway, playersAway } from "./reversals";
 import { createRngState, nextFloat, type Rng, restoreRng, saveRng } from "./rng";
 import { seasonStories } from "./season-stories";
 import { NEUTRAL_SHAPE, type ShapeFactors, shapeFactors } from "./shape";
+import { chasesRecord, leavingStars, storyForm } from "./star-facts";
 import { applyTickets, raiseShare, ticketStance, ticketsBlocker } from "./tickets";
 import {
   type CareerLine,
@@ -336,6 +344,7 @@ function newPlayer(
     retiredSeason: null,
     leftFor: null,
     backing: null,
+    contract: null,
     career: [],
   };
 }
@@ -363,19 +372,34 @@ function staffClubs(
   return next;
 }
 
-/** A club's leading player walks out for a league abroad (GDD v1.56); a young one steps in. */
+/**
+ * A club's leading player walks out for a league abroad (GDD v1.56), or retires between seasons with
+ * `toId` null (GDD v1.59: a record chase turned down); a young one steps in. A backed player takes
+ * half of the fans they won, unless honored.
+ */
 export function playerLeaves(
-  state: GameState,
+  input: GameState,
   world: World,
   playerId: number,
-  toId: string,
+  toId: string | null,
 ): GameState {
-  const rng = restoreRng(state.flagship.rng);
-  const players = state.flagship.players.map((player) =>
+  const rng = restoreRng(input.flagship.rng);
+  const players = input.flagship.players.map((player) =>
     player.id === playerId
-      ? { ...player, retiredSeason: state.flagship.season - 1, finalSeason: false, leftFor: toId }
+      ? {
+          ...player,
+          retiredSeason: input.flagship.season - 1,
+          finalSeason: false,
+          leftFor: toId,
+          contract: null,
+          backing: player.backing?.honors ? player.backing : null,
+        }
       : player,
   );
+  const state = {
+    ...input,
+    countries: fansLeave(input.countries, input.flagship, players, world),
+  };
   const flagship = staffClubs(
     { ...state.flagship, players },
     world,
@@ -402,24 +426,152 @@ export function starStrength(flagship: FlagshipState, clubId: number, world: Wor
 }
 
 /**
- * A star's wage a quarter at a league with running cost `running` (GDD v1.30): rising with each
- * season as a star after the first and with backed influence. Never from skill. Under a salary
- * cap (GDD v1.39) it stops at `agreement.cap.starWageLimit` times a new star's.
+ * A new star's wage a quarter (GDD v1.30): a share of the league's running cost, or of its income
+ * where that is more (GDD v1.59: a rich league's stars know what it earns).
  */
-export function starWage(
-  player: Player,
-  flagship: FlagshipState,
-  running: number,
-  world: World,
-  capped = false,
-): number {
+export function newStarWage(running: number, income: number, world: World): number {
+  const { wageShare, incomeShare } = world.config.flagship.payroll;
+  return Math.max(wageShare * running, incomeShare * income);
+}
+
+/**
+ * A star's wage a quarter where a new star earns `fresh`: what the contract says, as a multiple of it
+ * (GDD v1.59). Under a salary cap (GDD v1.39) it stops at
+ * `agreement.cap.starWageLimit` times a new star's.
+ */
+export function starWage(player: Player, fresh: number, world: World, capped = false): number {
   if (player.starSince === null) return 0;
-  const { wageShare, perSeason, perInfluence } = world.config.flagship.payroll;
-  const seasons = Math.max(0, flagship.season - player.starSince - 1);
-  const influence = player.backing?.influence ?? 0;
-  const rise = (1 + perSeason * seasons) * (1 + perInfluence * influence);
-  const limit = capped ? world.config.flagship.agreement.cap.starWageLimit : rise;
-  return wageShare * running * Math.min(rise, limit);
+  const pay = player.contract?.pay ?? 1;
+  const limit = capped ? world.config.flagship.agreement.cap.starWageLimit : pay;
+  return fresh * Math.min(pay, limit);
+}
+
+/** A fresh backing (GDD v1.16): influence from 0, no fans won yet, at a spend level's weight. */
+export function newBacking(
+  season: number,
+  paid: number,
+  weight = 1,
+  influence = 0,
+): NonNullable<Player["backing"]> {
+  // Key order follows the save schema, so a loaded state re-serializes identically.
+  return {
+    season,
+    influence,
+    weight,
+    honors: false,
+    mentee: null,
+    paid,
+    fans: { seat: 0, home: 0 },
+    income: 0,
+  };
+}
+
+/**
+ * How well a star played last, as a factor on what backing them does (GDD v1.59): their scores
+ * against that season's top scorer, so it is read from goals the player sees, never from skill.
+ */
+export function starForm(player: Player, flagship: FlagshipState, world: World): number {
+  const line = player.career.at(-1);
+  const top = flagship.seasons.find((s) => s.season === line?.season)?.topScorer?.scores;
+  if (!line || !top) return 1;
+  const { scale, min, max } = world.config.flagship.stars.form;
+  return clamp((line.scores / top) * scale, min, max);
+}
+
+/** Each backing at work and what it pulls: influence × weight × form (GDD v1.44, v1.59). */
+export function starPulls(
+  flagship: FlagshipState,
+  world: World,
+): { player: Player; pull: number }[] {
+  // Backed players at the seat, plus the fading afterglow of stars retired with honors.
+  const afterglow = flagship.players.filter((p) => !playing(p) && p.backing?.honors);
+  return [...seatBacked(flagship), ...afterglow].map((player) => ({
+    player,
+    pull:
+      (player.backing?.influence ?? 0) *
+      (player.backing?.weight ?? 1) *
+      starForm(player, flagship, world),
+  }));
+}
+
+/**
+ * A backed star who goes takes a share of the fans they won (GDD v1.59), at the seat and at home:
+ * dropped, retired without honors or a successor, or gone abroad. `after` is the same players then.
+ */
+export function fansLeave(
+  countries: CountryState[],
+  before: FlagshipState,
+  after: readonly Player[],
+  world: World,
+): CountryState[] {
+  const now = new Map(after.map((player) => [player.id, player]));
+  const lost = new Map<string, number>();
+  for (const player of before.players) {
+    const { backing } = player;
+    if (!backing || backing.honors || now.get(player.id)?.backing) continue;
+    // A successor who took the backing keeps the fans too.
+    const heir = before.players.find((p) => p.id === backing.mentee);
+    if (heir && !heir.backing && now.get(heir.id)?.backing) continue;
+    const seat = before.clubs.find((club) => club.id === player.clubId)?.countryId ?? "";
+    const share = world.config.flagship.stars.leaveShare;
+    lost.set(seat, (lost.get(seat) ?? 0) + share * backing.fans.seat);
+    lost.set(player.countryId, (lost.get(player.countryId) ?? 0) + share * backing.fans.home);
+  }
+  return loseCasual(countries, lost);
+}
+
+/**
+ * Writes down what each backed star brought this quarter (GDD v1.59): `credit` is what one star's
+ * full pull brought, by country, and `fade` the share of them who would be fans by now without the
+ * star, or are not any more.
+ */
+export function creditStars(
+  flagship: FlagshipState,
+  world: World,
+  credit: { fans: ReadonlyMap<string, number>; fade: ReadonlyMap<string, number>; income: number },
+): FlagshipState {
+  const pulls = new Map(starPulls(flagship, world).map(({ player, pull }) => [player.id, pull]));
+  const seatId = flagship.countryId;
+  const players = flagship.players.map((player) => {
+    const { backing } = player;
+    if (!backing) return player;
+    const pull = pulls.get(player.id) ?? 0;
+    const kept = (id: string, had: number) =>
+      had * (1 - (credit.fade.get(id) ?? 0)) + pull * (credit.fans.get(id) ?? 0);
+    const club = flagship.clubs.find((c) => c.id === player.clubId)?.countryId;
+    const fans = {
+      seat: club === seatId ? kept(seatId, backing.fans.seat) : backing.fans.seat,
+      home:
+        player.countryId === seatId ? backing.fans.home : kept(player.countryId, backing.fans.home),
+    };
+    return {
+      ...player,
+      backing: { ...backing, fans, income: backing.income + pull * credit.income },
+    };
+  });
+  const markets = [...credit.fans].map(([countryId, fans]) => ({
+    countryId,
+    fans,
+    fade: credit.fade.get(countryId) ?? 0,
+  }));
+  const starWorth = { income: credit.income, markets };
+  return { ...flagship, players, starWorth };
+}
+
+/** Casual fans who stop following, by country: whole people, never more than there are. */
+export function loseCasual(
+  countries: CountryState[],
+  lost: ReadonlyMap<string, number>,
+): CountryState[] {
+  if (![...lost.values()].some((count) => count >= 1)) return countries;
+  return countries.map((country) => {
+    const count = Math.floor(lost.get(country.countryId) ?? 0);
+    if (count < 1) return country;
+    const fans = country.fans.map((fan, i) =>
+      i === PLAYER_INDEX ? { ...fan, casual: fan.casual - Math.min(fan.casual, count) } : fan,
+    );
+    return { ...country, fans };
+  });
 }
 
 /** The stars at the seat's active clubs: the ones holding the league's star places. */
@@ -459,23 +611,25 @@ export function backingSlots(state: Pick<GameState, "ppTier">, world: World): nu
 
 /**
  * What backed stars do for the sport (GDD v1.16): factors on casual conversion in the flagship
- * country and on media reach out of it, from the backed stars playing at the seat. Off the seat
- * their effects pause.
+ * country and on media reach out of it, from the backed stars playing at the seat; on the seat
+ * league's income, and on casual conversion where each was born (GDD v1.59). Off the seat their
+ * effects pause.
  */
 export function backingEffects(flagship: FlagshipState, world: World, starPull = 1) {
-  const { casualConversion, mediaReach } = world.config.flagship.backing;
-  // Backed players at the seat, plus the fading afterglow of stars retired with honors.
-  const afterglow = flagship.players.filter((p) => !playing(p) && p.backing?.honors);
-  // Each backing's influence counts at its weight (GDD v1.44: the spend level it was bought at).
-  const influence = [...seatBacked(flagship), ...afterglow].reduce(
-    (sum, player) => sum + (player.backing?.influence ?? 0) * (player.backing?.weight ?? 1),
-    0,
-  );
+  const { casualConversion, mediaReach, income, home } = world.config.flagship.backing;
+  const pulls = starPulls(flagship, world);
+  const influence = pulls.reduce((sum, { pull }) => sum + pull, 0);
+  const homes = new Map<string, number>();
+  for (const { player, pull } of pulls)
+    if (player.countryId !== flagship.countryId)
+      homes.set(player.countryId, (homes.get(player.countryId) ?? 1) + home * pull);
   return {
     countryId: flagship.countryId,
     // Star-driven coverage pulls harder (GDD v1.35).
     casualConversion: 1 + casualConversion * influence * starPull,
     mediaReach: 1 + mediaReach * influence,
+    income: 1 + income * influence,
+    homes,
   };
 }
 
@@ -708,13 +862,7 @@ export function dropBlocker(state: GameState, world: World, playerId: number): s
 /** Backs a star (checked by the caller): the seat league pays, influence from 0. */
 export function backStar(state: GameState, world: World, playerId: number): GameState {
   const price = backingPrice(state, world);
-  const backing = {
-    season: state.flagship.season,
-    influence: 0,
-    weight: 1,
-    honors: false,
-    mentee: null,
-  };
+  const backing = newBacking(state.flagship.season, price);
   const paid = pay(state, "seat", price);
   return {
     ...paid,
@@ -728,16 +876,18 @@ export function backStar(state: GameState, world: World, playerId: number): Game
 /**
  * Drops a backing (checked by the caller): its influence is lost. Dropping a star at full
  * influence costs goodwill (GDD v1.16): a share of the player's hardcore fans in the flagship
- * country turn casual now, and the dropped-star pressure card follows.
+ * country turn casual now, and the dropped-star pressure card follows. Half of the casual fans they
+ * won go at any influence (GDD v1.59).
  */
 export function dropStar(state: GameState, world: World, playerId: number): GameState {
   const player = state.flagship.players.find((p) => p.id === playerId);
+  const players = state.flagship.players.map((p) =>
+    p.id === playerId ? { ...p, backing: null } : p,
+  );
   const next: GameState = {
     ...state,
-    flagship: {
-      ...state.flagship,
-      players: state.flagship.players.map((p) => (p.id === playerId ? { ...p, backing: null } : p)),
-    },
+    countries: fansLeave(state.countries, state.flagship, players, world),
+    flagship: { ...state.flagship, players },
   };
   if ((player?.backing?.influence ?? 0) < 1) return next;
   const index = indexOf(world, state.flagship.countryId);
@@ -799,9 +949,11 @@ interface SeasonEnd {
 
 /**
  * The leading players' season end (GDD v1.16), after career lines are written and before ratings
- * drift: the top scorer may become a star, players who played their final season retire, stars
- * may move up, and everyone still playing ages into next season (skill, and perhaps a final
- * season announced). Retired players' clubs are restaffed when clubs are fitted.
+ * drift: the top scorer may become a star, players who played their final season retire, and
+ * everyone still playing ages into next season (skill, and perhaps a final season announced).
+ * Retired players' clubs are restaffed when clubs are fitted. Stars change clubs only when a
+ * contract ends (GDD v1.59, src/sim/star-stories.ts). `chasing` says who is close enough to the
+ * scoring record to be asked about before they retire.
  */
 function playersSeasonEnd(
   flagship: FlagshipState,
@@ -811,9 +963,10 @@ function playersSeasonEnd(
   rng: Rng,
   turn: number,
   quarter: number,
-  shape: ShapeFactors = NEUTRAL_SHAPE,
+  shape: ShapeFactors,
+  chasing: (flagship: FlagshipState, player: Player) => boolean,
 ): SeasonEnd {
-  const { stars } = world.config.flagship;
+  const { stars, contracts } = world.config.flagship;
   const { season, countryId } = summary;
   const found: Landmark[] = [];
   let players = flagship.players.map((player) => ({ ...player }));
@@ -847,6 +1000,7 @@ function playersSeasonEnd(
     if (seatStars(current()).length >= stars.places[tier] + Math.round(shape.starPlaces - 1)) break;
     const first = !players.some((player) => player.starSince !== null);
     candidate.starSince = season;
+    candidate.contract = { until: season + contracts.seasons, pay: 1 };
     newStarIds.push(candidate.id);
     if (first)
       found.push(
@@ -871,49 +1025,27 @@ function playersSeasonEnd(
     backed.backing = { ...backed.backing, influence };
   }
 
-  retirePlayers(players, flagship, season, countryId, world, turn, quarter, found);
-
-  // Stars may move up to a stronger club without a star; the clubs swap leading players.
-  const ratingOf = new Map(flagship.clubs.map((club) => [club.id, club.rating]));
-  for (const mover of seatStars(current())) {
-    // Unbacked stars wander (GDD v1.35).
-    const chance =
-      stars.moveChance * shape.starMoves * (mover.backing === null ? stars.unbackedMoveFactor : 1);
-    if (mover.finalSeason || nextFloat(rng) >= chance) continue;
-    const own = ratingOf.get(mover.clubId) ?? 0;
-    const targets = activeClubs(flagship)
-      .filter((club) => club.rating > own)
-      .map((club) => players.find((p) => playing(p) && p.clubId === club.id))
-      .filter((other): other is Player => other !== undefined && other.starSince === null);
-    if (targets.length === 0) continue;
-    const other = pick(rng, targets);
-    const from = mover.clubId;
-    mover.clubId = other.clubId;
-    other.clubId = from;
-    found.push(
-      landmarks.starMoved(
-        turn,
-        quarter,
-        countryId,
-        season,
-        mover.id,
-        from,
-        mover.clubId,
-        mover.backing !== null,
-      ),
-    );
-  }
-
-  players = agePlayers(players, flagship, season, countryId, world, rng, turn, quarter, found);
+  const held = new Set(
+    players.filter((p) => p.finalSeason && chasing(current(), p)).map((player) => player.id),
+  );
+  retirePlayers(players, flagship, season, countryId, world, turn, quarter, found, held);
+  players = agePlayers(
+    players,
+    flagship,
+    season,
+    countryId,
+    world,
+    rng,
+    turn,
+    quarter,
+    found,
+    held,
+  );
 
   // A new all-time top scorer of this league, once it has a history.
   const leaguesSeasons = flagship.seasons.filter((s) => s.countryId === countryId).length + 1;
   if (leaguesSeasons >= stars.recordMinSeasons) {
-    const here = new Set(flagship.clubs.filter((c) => c.countryId === countryId).map((c) => c.id));
-    const total = (player: Player, upTo: number) =>
-      player.career
-        .filter((line) => line.season <= upTo && here.has(line.clubId))
-        .reduce((sum, line) => sum + line.scores, 0);
+    const total = leagueScores(flagship, countryId);
     const leader = (upTo: number) =>
       [...players].sort((a, b) => total(b, upTo) - total(a, upTo) || a.id - b.id)[0];
     const before = leader(season - 1);
@@ -932,6 +1064,15 @@ function playersSeasonEnd(
   return { flagship: current(), newStarIds, landmarks: found };
 }
 
+/** A player's career scores for one country's flagship clubs, up to a season. */
+export function leagueScores(flagship: FlagshipState, countryId: string) {
+  const here = new Set(flagship.clubs.filter((c) => c.countryId === countryId).map((c) => c.id));
+  return (player: Player, upTo = Number.POSITIVE_INFINITY) =>
+    player.career
+      .filter((line) => line.season <= upTo && here.has(line.clubId))
+      .reduce((sum, line) => sum + line.scores, 0);
+}
+
 /**
  * Honored retirees' afterglow fades a step; players who played their final season retire. A
  * mentored successor takes the backing with a share of its influence; a star retired with honors
@@ -946,6 +1087,7 @@ function retirePlayers(
   turn: number,
   quarter: number,
   found: Landmark[],
+  held: ReadonlySet<number> = new Set(),
 ): void {
   const { afterglowSeasons, mentorShare } = world.config.flagship.stars;
   // An honored retiree's afterglow fades a step each season.
@@ -959,19 +1101,15 @@ function retirePlayers(
   // share of its influence; a star retired with honors keeps a fading afterglow; otherwise the
   // backing ends.
   for (const player of players) {
-    if (!playing(player) || !player.finalSeason) continue;
+    if (!playing(player) || !player.finalSeason || held.has(player.id)) continue;
     player.retiredSeason = season;
+    player.contract = null;
     player.finalSeason = false;
     const backing = player.backing;
     const mentee = backing?.mentee ? players.find((p) => p.id === backing.mentee) : undefined;
     if (backing && mentee && playing(mentee) && mentee.backing === null) {
-      mentee.backing = {
-        season: season + 1,
-        influence: mentorShare * backing.influence,
-        weight: backing.weight,
-        honors: false,
-        mentee: null,
-      };
+      const share = mentorShare * backing.influence;
+      mentee.backing = newBacking(season + 1, 0, backing.weight, share);
     }
     player.backing = backing?.honors ? { ...backing, mentee: null } : null;
     if (player.starSince === null) continue;
@@ -1001,6 +1139,7 @@ function agePlayers(
   turn: number,
   quarter: number,
   found: Landmark[],
+  held: ReadonlySet<number> = new Set(),
 ): Player[] {
   const rules = world.config.flagship.players;
   const aged = players.map((player) => {
@@ -1013,10 +1152,12 @@ function agePlayers(
       rules.skill.max,
     );
     const older = { ...player, skill };
-    return { ...older, finalSeason: nextFloat(rng) < finalSeasonChance(older, age, world) };
+    const last = nextFloat(rng) < finalSeasonChance(older, age, world);
+    return { ...older, finalSeason: last || held.has(player.id) };
   });
   for (const player of aged) {
     if (!playing(player) || !player.finalSeason || player.starSince === null) continue;
+    if (held.has(player.id)) continue;
     const club = flagship.clubs.find((c) => c.id === player.clubId);
     found.push(
       landmarks.starFinalSeason(
@@ -1198,6 +1339,7 @@ export function newFlagship(
     deals: newDeals(seed),
     orphan: null,
     tickets: { countryId, stance: "standard", pending: null },
+    starWorth: { income: 0, markets: [] },
     relocation: null,
   };
   const fitted = fitClubs(empty, world, rng, tier);
@@ -1565,6 +1707,7 @@ export function stepFlagshipQuarter(
     | "reversals"
     | "lifeStories"
     | "worldChampionship"
+    | "starStories"
     | "quarter"
   >,
   countries: CountryState[],
@@ -1592,8 +1735,10 @@ export function stepFlagshipQuarter(
   const isAway = (clubId: number) => away.has(leadingPlayer(flagship, clubId)?.id ?? 0);
   // Players back tired from a World Championship's groups (GDD v1.58) give a share of their best.
   const tired = new Set(tiredPlayers(state, flagship.season));
+  // One playing out a contract after half of what he asked, or teaching a successor, gives less.
   const form = (playerId: number | undefined) =>
-    tired.has(playerId ?? 0) ? world.config.worldChampionship.groups.tiredForm : 1;
+    (tired.has(playerId ?? 0) ? world.config.worldChampionship.groups.tiredForm : 1) *
+    storyForm(state, world, playerId);
   // Matches see each club's rating plus its star's strength; the stored rating never changes.
   const playingAs = new Map(
     [...clubs.values()].map((club) => [
@@ -1671,6 +1816,7 @@ export function stepFlagshipQuarter(
     if (stopped) {
       // A lost season ends with no champion and no summary, but its number is spent.
       const ended = lostSeasonEnd(flagship, world, rng, state.turn, newQuarter);
+      nextCountries = fansLeave(nextCountries, flagship, ended.flagship.players, world);
       flagship = { ...ended.flagship, season: flagship.season + 1 };
       found.push(...ended.landmarks);
     } else if (current !== null && rounds > 0 && flagship.round >= rounds) {
@@ -1742,7 +1888,9 @@ export function stepFlagshipQuarter(
         state.turn,
         newQuarter,
         shape,
+        (league, player) => chasesRecord(state, world, league, player),
       );
+      nextCountries = fansLeave(nextCountries, flagship, ended.flagship.players, world);
       flagship = ended.flagship;
       summary.newStarIds = ended.newStarIds;
       found.push(...ended.landmarks);
@@ -2280,7 +2428,25 @@ export interface StarSnapshot {
   /** Every finished season added up. */
   career: SeasonTally & { seasons: number };
   /** The player's backing: since when, influence 0–1, its weight (GDD v1.44), who they mentor. */
-  backing: { season: number; influence: number; weight: number; mentee: number | null } | null;
+  backing: {
+    season: number;
+    influence: number;
+    weight: number;
+    mentee: number | null;
+    /** What it cost, and the casual fans and money it has brought so far (GDD v1.59). */
+    paid: number;
+    fans: { seat: number; home: number };
+    income: number;
+  } | null;
+  /**
+   * What backing them should bring in a year (GDD v1.59), as they played last: next season for a
+   * backed star, at full influence for one who is not. Null away from the seat.
+   */
+  outlook: { seat: number; home: number; income: number } | null;
+  /** The last season their contract covers, and whether they have said they will go then. */
+  contract: { until: number; leaving: boolean } | null;
+  /** Their last seasons, oldest first: scores, and whether their club won the title. */
+  seasons: { season: number; scores: number; title: boolean }[];
   /** Why backing or dropping them is not possible now, or null when it is. */
   backBlocker: BackBlocker | null;
   dropBlocker: DropBlocker | null;
@@ -2353,7 +2519,14 @@ export interface FlagshipSnapshot {
   /** Every leading player the campaign has known, by id: names only (skill stays hidden). */
   players: { id: number; name: string; clubId: number }[];
   /** The rules star cards quote: honors' fading seasons and the mentor's influence share. */
-  starRules: { afterglowSeasons: number; mentorShare: number };
+  starRules: {
+    afterglowSeasons: number;
+    mentorShare: number;
+    /** Seasons a contract runs, the share of their fans a star takes along, and the stories' numbers. */
+    contractSeasons: number;
+    leaveShare: number;
+    stories: World["config"]["flagship"]["starStories"];
+  };
   /** Stars at the seat and every backed player still playing, stars first, newest star first. */
   stars: StarSnapshot[];
   backing: BackingSnapshot;
@@ -2473,6 +2646,9 @@ export function flagshipSnapshot(state: GameState, world: World): FlagshipSnapsh
       .map((t) => t.id),
     players: flagship.players.map(({ id, name, clubId }) => ({ id, name, clubId })),
     starRules: {
+      contractSeasons: world.config.flagship.contracts.seasons,
+      leaveShare: world.config.flagship.stars.leaveShare,
+      stories: world.config.flagship.starStories,
       afterglowSeasons: world.config.flagship.stars.afterglowSeasons,
       mentorShare: world.config.flagship.stars.mentorShare,
     },
@@ -2551,6 +2727,40 @@ function shownTally(flagship: FlagshipState, player: Player): SeasonTally | null
     : { ...EMPTY_TALLY };
 }
 
+/** How many of a star's seasons the screens draw. */
+const SEASONS_SHOWN = 6;
+
+export function starSeasons(flagship: FlagshipState, player: Player) {
+  const champion = new Map(flagship.seasons.map((s) => [s.season, s.championId]));
+  return player.career.slice(-SEASONS_SHOWN).map((line) => ({
+    season: line.season,
+    scores: line.scores,
+    title: champion.get(line.season) === line.clubId,
+  }));
+}
+
+/** What backing a star should bring in a year (GDD v1.59), from what stars do there now. */
+function starOutlook(state: GameState, world: World, player: Player) {
+  const { starWorth } = state.flagship;
+  const { backing } = player;
+  const pull =
+    (backing ? backing.influence * backing.weight : 1) * starForm(player, state.flagship, world);
+  const won = (countryId: string, had: number) => {
+    const market = starWorth.markets.find((entry) => entry.countryId === countryId);
+    if (!market) return 0;
+    let fans = had;
+    for (let q = 0; q < QUARTERS_PER_YEAR; q += 1)
+      fans = fans * (1 - market.fade) + market.fans * pull;
+    return fans - had;
+  };
+  const seatId = state.flagship.countryId;
+  return {
+    seat: won(seatId, backing?.fans.seat ?? 0),
+    home: player.countryId === seatId ? 0 : won(player.countryId, backing?.fans.home ?? 0),
+    income: starWorth.income * pull * QUARTERS_PER_YEAR,
+  };
+}
+
 function starSnapshots(state: GameState, world: World): StarSnapshot[] {
   const flagship = state.flagship;
   const atSeat = new Set(seatStars(flagship));
@@ -2558,6 +2768,10 @@ function starSnapshots(state: GameState, world: World): StarSnapshot[] {
   const seat = indexOf(world, flagship.countryId);
   const tier = state.countries[seat]?.league?.tier;
   const running = tier === undefined ? 0 : runningCostPerQuarter(world, seat, tier, state);
+  const fresh =
+    tier === undefined
+      ? 0
+      : newStarWage(running, leagueIncomePerQuarter(state, world, seat), world);
   return [...shown]
     .sort(
       (a, b) =>
@@ -2591,12 +2805,19 @@ function starSnapshots(state: GameState, world: World): StarSnapshot[] {
           influence: player.backing.influence,
           weight: player.backing.weight,
           mentee: player.backing.mentee,
+          paid: player.backing.paid,
+          fans: player.backing.fans,
+          income: player.backing.income,
         },
+        outlook: atSeat.has(player) ? starOutlook(state, world, player) : null,
+        contract: player.contract && {
+          until: player.contract.until,
+          leaving: leavingStars(state).has(player.id),
+        },
+        seasons: starSeasons(flagship, player),
         backBlocker: backStarBlocker(state, world, player.id),
         dropBlocker: dropStarBlocker(state, world, player.id),
-        wage: atSeat.has(player)
-          ? starWage(player, flagship, running, world, capInForce(state, world))
-          : 0,
+        wage: atSeat.has(player) ? starWage(player, fresh, world, capInForce(state, world)) : 0,
         awards: flagship.seasons.filter((s) => s.playerOfSeason === player.id).length,
       };
     });

@@ -48,7 +48,7 @@ const boost = (choiceId: string) => {
 /** Every score to the leading player, so every club's leader is a star; no moves. */
 const allStars = withConfig(world, (config) => {
   config.flagship.players.credit = { base: 1, perSkill: 0, pivot: 50, min: 1, max: 1 };
-  config.flagship.stars.moveChance = 0;
+  config.flagship.contracts.renewChance = 1;
 });
 let season: GameState | null = null;
 /** A campaign one flagship season in, with a backable star's card waiting. */

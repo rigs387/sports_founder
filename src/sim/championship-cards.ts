@@ -7,11 +7,13 @@ import {
   underdogs,
 } from "./championship-play";
 import type { ChampionshipFacts, EventState } from "./events-state";
+import { seatStars } from "./flagship";
 import {
   type ChampionshipTournament,
   type GameState,
   type Landmark,
   PLAYER_INDEX,
+  type Player,
   type World,
 } from "./types";
 
@@ -83,8 +85,19 @@ function offerChampionshipCards(
     const surprise = underdogs(tournament, world)
       .filter((id) => id !== tournament.championId && id !== seat)
       .sort((a, b) => roundsWon(tournament, b) - roundsWon(tournament, a))[0];
+    // A flagship star in the champions' squad is news at home (GDD v1.59): the best scorer of them.
+    const squad = new Set(
+      tournament.teams
+        .find((team) => team.countryId === tournament.championId)
+        ?.players.map((member) => member.playerId),
+    );
+    const scored = (player: Player) => player.career.reduce((sum, line) => sum + line.scores, 0);
+    const hero = seatStars(state.flagship)
+      .filter((star) => squad.has(star.id))
+      .sort((a, b) => scored(b) - scored(a) || a.id - b.id)[0];
     const told: [ChampionshipCard, string | undefined][] = [
       ["champion", tournament.championId],
+      ["star", hero ? tournament.championId : undefined],
       ["seatRun", inField(seat) && seat !== tournament.championId ? seat : undefined],
       ["underdog", surprise],
     ];
@@ -112,7 +125,10 @@ function offerChampionshipCards(
           venue: null,
           hall: null,
           countermove: null,
-          championship: factsFor(tournament, country.countryId, index + 1),
+          championship: {
+            ...factsFor(tournament, country.countryId, index + 1),
+            ...(kind === "star" && hero && { starId: hero.id }),
+          },
           legacy: null,
           stoppage: null,
         },

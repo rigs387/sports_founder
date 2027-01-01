@@ -18,7 +18,7 @@ import { ppInvested, seatFunded, setupFor, withConfig, world } from "./helpers";
 const allStars = (edit: (config: World["config"]) => void = () => {}) =>
   withConfig(world, (config) => {
     config.flagship.players.credit = { base: 1, perSkill: 0, pivot: 50, min: 1, max: 1 };
-    config.flagship.stars.moveChance = 0;
+    config.flagship.contracts.renewChance = 1;
     edit(config);
   });
 
@@ -89,19 +89,5 @@ describe("breakout cards", () => {
     expect(
       checkAction(full, content, { type: "chooseEvent", eventId: card.id, choiceId: "back" }),
     ).not.toBeNull();
-  });
-});
-
-describe("unbacked stars wander", () => {
-  it("moves unbacked stars more often by the unbacked factor", () => {
-    const moves = (factor: number) => {
-      const content = allStars((config) => {
-        config.flagship.stars.moveChance = 0.2;
-        config.flagship.stars.unbackedMoveFactor = factor;
-      });
-      const state = toSeason(content, 8, 7);
-      return state.landmarks.filter((l) => l.kind === "starMoved").length;
-    };
-    expect(moves(5)).toBeGreaterThan(moves(1));
   });
 });

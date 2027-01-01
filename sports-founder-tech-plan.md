@@ -3118,7 +3118,7 @@ first would be redone. Overlaps are named in the sessions.
 | 6 | What an Elite league is | 2, 21 | Built 2026-12-31 (GDD v1.56), build plan 2.48 |
 | 7 | Rivals that rise and fall | 19, 20 | Built 2027-01-01 (GDD v1.57, build plan 2.49) |
 | 8 | The World Championship | 12 | Built 2027-01-01 (GDD v1.58, build plan 2.50) |
-| 9 | Stars | 13 | To design |
+| 9 | Stars | 13 | Built 2027-01-01 (GDD v1.59, build plan 2.51) |
 | 10 | Traditions with a story | 8 | To design |
 | 11 | People: fans, family, lives | 9, 10 | To design |
 | 12 | The Your Sport page | 11 | To design |
@@ -3281,6 +3281,9 @@ and the ideas shown are in the GDD's Open Design Questions; the first mockup is
 - **Goes with.** Session 1 (team strength, headlines), 2 (its cost), 5 (its news), 9 (its heroes).
 
 #### Session 9: Stars
+
+*Designed 2027-01-01 (GDD v1.59, build plan 2.51): every recommendation taken but one: as many stars as before, not fewer. The World
+Championship is told inside it.*
 
 - **Facts.** Backing has real effects (`backingEffects`); the Stars panel shows only an "influence" percent, never fans or
   money. At the end the save has 3 of 3 backing slots used and 34 stars on record. Star cards are single
@@ -3462,6 +3465,24 @@ of matches won fans, 31% lost them. The contest for #1 is still above its target
 an unreadable title and a front page dated a quarter early, both fixed.
 With the deals (the same campaigns): #1 reached in 25, lost at least once in 18, won in 5; tournaments called off 9, from 17 before the session.
 
+
+### 2.51 Build Plan: Stars (GDD v1.59)
+
+1. **Worth.** `backing` gains `fans` and `income`, counted in `quarter.ts`; effects tripled, plus `home` and `income`. The flagship keeps what one
+   star at full influence would do now (`starWorth`), so the card can say what to expect.
+2. **Contracts.** `Player.contract`; wages follow it. `src/sim/star-stories.ts` settles the ones that end; the random moves and the keep card go.
+3. **Stories.** `GameState.starStories` on its own random stream, a `starStory` landmark and cards told by `star`, one `starStory` effect.
+4. **Leaving.** Half of the fans he won go with him.
+5. **The screen.** Goals a season, fans and money on the Stars panel; both players' seasons on a story's card.
+6. **Measure** against d22a220, then tests, smoke and docs.
+
+*All six steps built 2027-01-01.* Measured on the same 28 builder campaigns of 300 turns: #1 is reached in 24 (25 before), lost at least once
+in 15 (18) and won in 5 (5); fans differ by about 1% at the median from turn 150 (single campaigns by −18% to +17%). The contest is still at its upper
+edge (62% of those that reached #1 lost it, 72% before; target 35–65%) and its retune stays a job of its own. In 14 campaigns: 61 stars each, 3.5 star cards a season
+(4.05 before); 8 stars change clubs and 7 go abroad a campaign. A backed star has earned back the price after
+four seasons (median, wages not counted) and holds about 5% of the country's casual fans after five. Found by measuring: bots paid 280 of 289
+contract demands because a wage followed running costs, a fifth of what a star earns a professional league; it now follows income there (53–80% in
+each tier). Also fixed: World Championship records saved one field out of order (from 2.50).
 
 ---
 

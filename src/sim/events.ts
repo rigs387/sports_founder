@@ -9,7 +9,7 @@ import { askBlocker, grantAsk } from "./directors";
 import { offerEliteCards } from "./elite-cards";
 import type { EventRecord, EventState } from "./events-state";
 import { marketPrice, type Payer, pay, purseCash, seatPrice } from "./federation";
-import { activeClubs, backingPrice, moveClubRatings } from "./flagship";
+import { activeClubs, backingPrice, moveClubRatings, starSeasons } from "./flagship";
 import { founderOffer, recordFounderMove } from "./founder";
 import { offerForkCards, offerLevelCards, takeForkSide } from "./growth-cards";
 import { offerAwardCards, offerHallCards } from "./hall-cards";
@@ -37,7 +37,6 @@ import { seasonFacts, seasonStories } from "./season-stories";
 import {
   applyStarEffect,
   breakoutPP,
-  keepCost,
   offerStarCards,
   starEffectBlocker,
   takesNoSlot,
@@ -737,6 +736,9 @@ export type EventBlocker =
   | "rival"
   | "flagship"
   | "star"
+  /** A rivals' poster needs both stars backed; no one is there to be taught (GDD v1.59). */
+  | "bothBacked"
+  | "noPupil"
   | "slots"
   | "ended"
   /** A director's ask whose director is gone or whose facts no longer hold (GDD v1.41). */
@@ -829,7 +831,7 @@ function applyEffects(
     if (
       effect.type === "starHonors" ||
       effect.type === "starMentor" ||
-      effect.type === "starKeep" ||
+      effect.type === "starStory" ||
       effect.type === "starBack" ||
       effect.type === "starSign"
     ) {
@@ -849,7 +851,7 @@ function applyEffects(
       continue;
     }
     if (effect.type === "keepClose") {
-      next = keepClose(next, event);
+      next = keepClose(next, world, event);
       continue;
     }
     if (effect.type === "reversalAnswer" || effect.type === "reversalRenew") {
@@ -1101,6 +1103,25 @@ export function briefIds(state: GameState, world: World): number[] {
   );
 }
 
+function storySeasons(state: GameState, event: Pick<EventRecord, "facts">) {
+  const star = event.facts.star;
+  if (!star?.story || star.story.outcome !== null) return [];
+  // A contract's other star only set the price.
+  const ids = star.story.kind === "rivalry" ? [star.playerId, star.candidateId] : [star.playerId];
+  return ids.flatMap((id) => {
+    const player = state.flagship.players.find((p) => p.id === id);
+    return player
+      ? [
+          {
+            playerId: player.id,
+            clubId: player.clubId,
+            seasons: starSeasons(state.flagship, player),
+          },
+        ]
+      : [];
+  });
+}
+
 export function eventSnapshots(state: GameState, world: World) {
   return state.events.pending.map((event) => {
     const card = world.events.cards.find((c) => c.id === event.templateId);
@@ -1120,6 +1141,8 @@ export function eventSnapshots(state: GameState, world: World) {
       defaultChoice: card.defaultChoice,
       /** What each answer to a reversal would commit now (GDD v1.49). */
       reversalTerms: reversalTerms(state, world, event),
+      /** The seasons of the stars a running story is about (GDD v1.59), while it asks. */
+      starSeasons: storySeasons(state, event),
       choices: card.choices
         .map((choice, rank) => ({
           ...choice,
@@ -1128,10 +1151,6 @@ export function eventSnapshots(state: GameState, world: World) {
           cost: eventChoiceCost(state, world, card, event, choice.id),
           /** Its effects at its spend level (GDD v1.44); a cheap choice's catch stays apart. */
           effects: spendEffects(world, { ...choice, catch: [] }),
-          /** League cash the choice spends (keeping a star from moving). */
-          leagueCash: choice.effects.some((effect) => effect.type === "starKeep")
-            ? keepCost(state, world, event.countryId)
-            : 0,
           blocker: eventBlocker(state, world, event.id, choice.id),
         }))
         // An orphaned seat's card offers only as many leagues as qualify.

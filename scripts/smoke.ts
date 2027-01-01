@@ -14,16 +14,21 @@ import {
   hasVoice,
   isLegend,
   type LifeStory,
+  newBacking,
   newLeague,
   offseasonOpen,
   PLAYER_INDEX,
+  type Player,
   type ReversalAnswer,
+  type StarStory,
   seatStars,
   serializeSave,
   snapshot,
   startReversal,
   type World,
 } from "../src/sim";
+import { landmarks } from "../src/sim/records";
+import { offerStarCards } from "../src/sim/star-cards";
 import { offerSwingCards } from "../src/sim/swing-cards";
 import { startSwing, swingLength } from "../src/sim/swings";
 
@@ -123,6 +128,10 @@ const MID_GAME_TURN = 40;
   writeFileSync(join(outDir, "swings.sfsave"), serializeSave(stageSwings(chosen, world)));
   writeFileSync(join(outDir, "championship.sfsave"), serializeSave(stageTournament(chosen, world)));
   writeFileSync(join(outDir, "elite.sfsave"), serializeSave(stageElite(chosen, world)));
+  for (const endings of [false, true]) {
+    const name = `star-stories-${endings ? "told" : "asked"}.sfsave`;
+    writeFileSync(join(outDir, name), serializeSave(stageStarStories(chosen, world, endings)));
+  }
   writeFileSync(join(outDir, "stories.sfsave"), serializeSave(stageStories(chosen, world)));
   writeFileSync(
     join(outDir, "rival-leagues.sfsave"),
@@ -306,6 +315,125 @@ function stageElite(late: GameState, world: World): GameState {
       ],
     },
   };
+}
+
+/**
+ * The flagship's stars with their stories (GDD v1.59): every kind of question at once, or endings. The
+ * careers are the campaign's own; only which story runs, and the decline's numbers, are staged.
+ */
+function stageStarStories(late: GameState, world: World, endings: boolean): GameState {
+  let state = late;
+  while (!state.flagship.offseason || seatStars(state.flagship).length < 4)
+    state = endTurn(runBot("builder", state, world).state, world);
+  const stars = [...seatStars(state.flagship)].sort((a, b) => b.career.length - a.career.length);
+  const [one, two, three, four] = stars;
+  const seat = state.flagship.countryId;
+  const pupil = state.flagship.players.find(
+    (p) =>
+      p.starSince === null && p.retiredSeason === null && p.backing === null && p.career.length > 0,
+  );
+  const abroad =
+    world.countries.find((c) => c.id === "japan" && c.id !== seat) ?? world.countries[0];
+  if (!one || !two || !three || !four || !pupil || !abroad) throw new Error("No stars to stage");
+  const season = state.flagship.season - 1;
+  const scored = (p: Player) => p.career.reduce((sum, line) => sum + line.scores, 0);
+  const last = (p: Player) => p.career.at(-1)?.scores ?? 0;
+  const best = [...state.flagship.players].sort((a, b) => scored(b) - scored(a))[0] ?? one;
+  const record = {
+    kind: "record",
+    playerId: one.id,
+    otherId: best.id,
+    from: scored(one),
+    to: scored(one) + 7,
+  } as const;
+  const rivalry = {
+    kind: "rivalry",
+    playerId: two.id,
+    otherId: three.id,
+    from: last(two),
+    to: last(three),
+  } as const;
+  const contract = {
+    kind: "contract",
+    playerId: four.id,
+    otherId: two.id,
+    from: 1,
+    ask: 3,
+    toId: abroad.id,
+    to: last(four),
+  } as const;
+  const decline = {
+    kind: "decline",
+    playerId: three.id,
+    otherId: pupil.id,
+    from: Math.max(...three.career.map((line) => line.scores)),
+    to: last(three),
+  } as const;
+  type Staged = Pick<StarStory, "kind" | "playerId"> & Partial<StarStory>;
+  const staged: Staged[] = endings
+    ? [
+        { ...rivalry, outcome: "great", moved: 214_000 },
+        { ...record, outcome: "farewell" },
+        { ...contract, answer: "half", outcome: "refused" },
+        { ...decline, outcome: "limp", moved: 31_000 },
+      ]
+    : [contract, rivalry, decline, record];
+  const stories = staged.map(
+    (story, i): StarStory => ({
+      id: state.starStories.nextId + i,
+      kind: story.kind,
+      playerId: story.playerId,
+      otherId: story.otherId ?? null,
+      clubId: stars.find((star) => star.id === story.playerId)?.clubId ?? 0,
+      season,
+      stage: 1,
+      answer: story.answer ?? null,
+      dueSeason: null,
+      outcome: story.outcome ?? null,
+      from: story.from ?? 0,
+      to: story.to ?? 0,
+      ask: story.ask ?? 1,
+      toId: story.toId ?? null,
+      toClubId: null,
+      moved: story.moved ?? 0,
+    }),
+  );
+  const known = {
+    ...newBacking(season - 3, 2500, 1, 1),
+    fans: { seat: 182_000, home: 41_000 },
+    income: 3900,
+  };
+  const told = {
+    ...state,
+    flagship: {
+      ...state.flagship,
+      players: state.flagship.players.map((p) =>
+        p.id === three.id || p.id === four.id
+          ? {
+              ...p,
+              finalSeason: false,
+              // One of them newly backed in the endings' save: nothing to show yet.
+              backing: endings && p.id === four.id ? newBacking(season + 1, 2500) : known,
+              contract: { until: season + 1, pay: 1 },
+            }
+          : { ...p, backing: null },
+      ),
+    },
+    starStories: {
+      ...state.starStories,
+      nextId: state.starStories.nextId + stories.length,
+      running: endings ? [] : stories,
+      finished: endings ? [...state.starStories.finished, ...stories] : state.starStories.finished,
+    },
+    landmarks: [
+      ...state.landmarks,
+      ...stories.map((s) => landmarks.starStory(state.turn, state.quarter, seat, s.id, s.outcome)),
+    ],
+  };
+  const room = { moment: 9, decision: 9 };
+  const recent = told.landmarks.slice(-stories.length);
+  const events = offerStarCards(told, world, recent, { ...told.events, pending: [] }, room);
+  return { ...told, events: { ...events, landmarkCursor: told.landmarks.length } };
 }
 
 /** The turn before a World Championship of 32 teams that starts with groups (GDD v1.58). */
@@ -872,15 +1000,7 @@ function stageDecisions(late: GameState, world: World): GameState {
       ...state.flagship,
       players: state.flagship.players.map((player) => ({
         ...player,
-        backing: kept.has(player.id)
-          ? {
-              season: state.flagship.season - 1,
-              influence: 0.5,
-              weight: 1,
-              honors: false,
-              mentee: null,
-            }
-          : null,
+        backing: kept.has(player.id) ? newBacking(state.flagship.season - 1, 0, 1, 0.5) : null,
       })),
     },
     events: { ...state.events, pending, nextId: state.events.nextId + pending.length },

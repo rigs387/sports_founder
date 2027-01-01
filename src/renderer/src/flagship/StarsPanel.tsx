@@ -4,6 +4,7 @@ import type { Names } from "../../../content";
 import type { Action, StarSnapshot, TurnSnapshot } from "../../../sim";
 import { useAwardWords } from "../awards/words";
 import { useTermVars } from "../identity/terms";
+import { SeasonBars } from "./SeasonBars";
 
 interface Props {
   snapshot: TurnSnapshot;
@@ -160,6 +161,11 @@ function StarCard({
               {t("flagship.stars.tired")}
             </small>
           )}
+          {star.contract?.leaving && (
+            <small className="tag final" data-testid="flagship-star-leaving">
+              {t("flagship.stars.leaving")}
+            </small>
+          )}
           {star.finalSeason && (
             <small className="tag final" data-testid="flagship-star-final">
               {t("flagship.stars.finalSeason", nouns)}
@@ -222,30 +228,22 @@ function StarCard({
         {star.wage > 0 && (
           <div data-testid="flagship-star-wage">
             <dt>{t("flagship.stars.wage")}</dt>
-            <dd>{t("flagship.stars.wageValue", { value: star.wage })}</dd>
+            <dd>{t("flagship.stars.wageValue", { value: star.wage * 4 })}</dd>
+          </div>
+        )}
+        {star.contract && (
+          <div data-testid="flagship-star-contract">
+            <dt>{t("flagship.stars.contract")}</dt>
+            <dd>{t("flagship.stars.contractValue", { ...nouns, season: star.contract.until })}</dd>
           </div>
         )}
       </dl>
-      {star.backing && (
-        <div className="star-influence">
-          <span>{t("flagship.stars.influence")}</span>
-          <meter
-            min={0}
-            max={1}
-            value={star.backing.influence}
-            aria-label={t("flagship.stars.influenceLabel", {
-              name: star.name,
-              value: star.backing.influence,
-            })}
-            data-testid="flagship-star-influence"
-          />
-          <b>{t("flagship.stars.influenceValue", { value: star.backing.influence })}</b>
-          {star.backing.mentee !== null && (
-            <small className="star-mentee">
-              {t("flagship.stars.mentoring", { name: playerName(star.backing.mentee) })}
-            </small>
-          )}
-        </div>
+      <SeasonBars seasons={star.seasons} />
+      <StarWorth star={star} seat={seat} country={country} nouns={nouns} />
+      {star.backing?.mentee != null && (
+        <small className="star-mentee">
+          {t("flagship.stars.mentoring", { name: playerName(star.backing.mentee) })}
+        </small>
       )}
       {readOnly ? null : review ? (
         <div className="flagship-review" data-testid="flagship-star-review">
@@ -263,7 +261,9 @@ function StarCard({
               <p>
                 {t("flagship.stars.reviewDrop", {
                   name: star.name,
-                  influence: star.backing?.influence ?? 0,
+                  fans:
+                    flagship.starRules.leaveShare *
+                    ((star.backing?.fans.seat ?? 0) + (star.backing?.fans.home ?? 0)),
                 })}
               </p>
               {(star.backing?.influence ?? 0) >= 1 && (
@@ -331,6 +331,76 @@ function StarCard({
         </div>
       )}
     </li>
+  );
+}
+
+/**
+ * What a star is worth (GDD v1.59): what a backed one has won and earned so far and should bring next
+ * season, or what backing an unbacked one would bring a year at full pull.
+ */
+function StarWorth({
+  star,
+  seat,
+  country,
+  nouns,
+}: {
+  star: StarSnapshot;
+  seat: string;
+  country: (id: string) => string;
+  nouns: Record<string, string>;
+}) {
+  const { t } = useTranslation();
+  const { backing, outlook } = star;
+  const abroad = star.countryId !== "" && country(star.countryId) !== seat;
+  const signed = (value: number) => t("flagship.stars.signed", { value: Math.round(value) });
+  const row = (label: string, value: string, id?: string) => (
+    <div key={label}>
+      <dt>{label}</dt>
+      <dd data-testid={id}>{value}</dd>
+    </div>
+  );
+  return (
+    <dl className="star-worth" data-testid="flagship-star-worth">
+      {backing && (
+        <>
+          {row(
+            t("flagship.stars.backedSince", { ...nouns, season: backing.season }),
+            backing.paid > 0
+              ? t("flagship.stars.paidOnce", { price: backing.paid })
+              : t("flagship.stars.inherited"),
+          )}
+          {row(
+            t("flagship.stars.fansSoFar", { country: seat }),
+            signed(backing.fans.seat),
+            "flagship-star-fans",
+          )}
+          {abroad &&
+            row(
+              t("flagship.stars.fansSoFar", { country: country(star.countryId) }),
+              signed(backing.fans.home),
+            )}
+          {row(
+            t("flagship.stars.earnedSoFar"),
+            t("flagship.stars.money", { value: backing.income }),
+            "flagship-star-income",
+          )}
+        </>
+      )}
+      {outlook &&
+        !star.finalSeason &&
+        row(
+          t(backing ? "flagship.stars.next" : "flagship.stars.ifBacked", nouns),
+          // Their pull starts to build once the first season is over.
+          backing?.influence === 0
+            ? t("flagship.stars.outlookFirst", nouns)
+            : t(abroad ? "flagship.stars.outlookAbroad" : "flagship.stars.outlook", {
+                seat: Math.round(outlook.seat),
+                home: Math.round(outlook.home),
+                country: country(star.countryId),
+                income: outlook.income,
+              }),
+        )}
+    </dl>
   );
 }
 

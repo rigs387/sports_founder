@@ -140,6 +140,7 @@ export function joinFlagship(
     retiredSeason: null,
     leftFor: null,
     backing: null,
+    contract: null,
     career: [],
   };
   const players = [

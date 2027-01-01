@@ -86,6 +86,7 @@ import { type ReversalReport, reversalPlans, runReversal } from "./reversal";
 import { rivalLeaguesLine } from "./rival-league-facts";
 import { rivalStarsLine } from "./rival-star-facts";
 import { rivalTraditionsLine } from "./rival-tradition-facts";
+import { starsLine } from "./star-story-facts";
 import { swingsLine } from "./swing-facts";
 import { earlyLine, windowsLines } from "./window-facts";
 
@@ -1288,6 +1289,7 @@ async function main(): Promise<number> {
       `  Personal stories: ${stories.total} (median ${fmt(stories.perCampaign)} a campaign), a card every ${fmt(stories.yearsPerCard)} years; ${listed(stories.choices)}; came back as ${listed(stories.effects)}`,
     );
     console.log(`  ${swingsLine(results.map((r) => r.swings))}`);
+    console.log(`  ${starsLine(results.map((r) => r.starStories))}`);
     console.log(`  ${rivalLeaguesLine(results.map((r) => r.rivalLeagues))}`);
     console.log(`  ${rivalStarsLine(results.map((r) => r.rivalStars))}`);
     console.log(`  ${rivalTraditionsLine(results.map((r) => r.rivalTraditions))}`);

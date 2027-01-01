@@ -18,6 +18,9 @@ import {
   leagueTierSchema,
   REVERSAL_ANSWERS,
   SLUMP_CAUSES,
+  STAR_ANSWERS,
+  STAR_OUTCOMES,
+  STAR_STORY_KINDS,
   ticketStanceSchema,
   timedCountermoveSchema,
   traditionTypeSchema,
@@ -42,7 +45,7 @@ import { MAX_SEED } from "./rng";
 import { type GameState, LEAGUE_ORDERS, MIN_WAGES, PROGRAM_LEVELS, type World } from "./types";
 
 /** Bump when the save shape changes, and add a migration from the previous version. */
-export const SAVE_FORMAT_VERSION = 42;
+export const SAVE_FORMAT_VERSION = 43;
 
 export class SaveError extends Error {
   override name = "SaveError";
@@ -372,6 +375,24 @@ const landmarkSchema = z.discriminatedUnion("kind", [
     from: z.int().min(1),
     to: z.int().min(1),
     backed: z.boolean(),
+  }),
+  z.strictObject({
+    kind: z.literal("starLeft"),
+    turn: z.int().min(1),
+    quarter: count,
+    countryId: z.string().min(1),
+    season: z.int().min(1),
+    playerId: z.int().min(1),
+    clubId: z.int().min(1),
+    toId: z.string().min(1),
+  }),
+  z.strictObject({
+    kind: z.literal("starStory"),
+    turn: z.int().min(1),
+    quarter: count,
+    countryId: z.string().min(1),
+    storyId: z.int().min(1),
+    outcome: z.enum(STAR_OUTCOMES).nullable(),
   }),
   z.strictObject({
     kind: z.literal("starFinalSeason"),
@@ -729,6 +750,24 @@ const dealsSchema = z.strictObject({
   offeredSeason: z.int().min(1).nullable(),
 });
 const scoringSchema = z.enum(GENOME_AXES.scoring.options);
+const starStorySchema = z.strictObject({
+  id: z.int().min(1),
+  kind: z.enum(STAR_STORY_KINDS),
+  playerId: z.int().min(1),
+  otherId: z.int().min(1).nullable(),
+  clubId: z.int().min(1),
+  season: z.int().min(1),
+  stage: z.union([z.literal(1), z.literal(2)]),
+  answer: z.enum(STAR_ANSWERS).nullable(),
+  dueSeason: z.int().min(1).nullable(),
+  outcome: z.enum(STAR_OUTCOMES).nullable(),
+  from: z.number().min(0),
+  to: z.number().min(0),
+  ask: z.number().positive(),
+  toId: z.string().min(1).nullable(),
+  toClubId: z.int().min(1).nullable(),
+  moved: count,
+});
 const flagshipSchema = z.strictObject({
   countryId: z.string().min(1),
   pendingCountryId: z.string().min(1).nullable(),
@@ -772,8 +811,12 @@ const flagshipSchema = z.strictObject({
           weight: z.number().positive(),
           honors: z.boolean(),
           mentee: z.int().min(1).nullable(),
+          paid: z.number().min(0),
+          fans: z.strictObject({ seat: z.number().min(0), home: z.number().min(0) }),
+          income: z.number().min(0),
         })
         .nullable(),
+      contract: z.strictObject({ until: z.int().min(1), pay: z.number().positive() }).nullable(),
       career: z.array(
         z.strictObject({ season: z.int().min(1), clubId: z.int().min(1), ...tallyFields }),
       ),
@@ -828,6 +871,16 @@ const flagshipSchema = z.strictObject({
       pending: ticketStanceSchema.nullable(),
     })
     .default({ countryId: "", stance: "standard", pending: null }),
+  starWorth: z.strictObject({
+    income: z.number().min(0),
+    markets: z.array(
+      z.strictObject({
+        countryId: z.string().min(1),
+        fans: z.number().min(0),
+        fade: z.number().min(0).max(1),
+      }),
+    ),
+  }),
   relocation: z
     .strictObject({
       clubId: z.int().min(1),
@@ -887,11 +940,11 @@ const championshipDealsSchema = z.strictObject({
     .nullable(),
 });
 const championshipDrawSchema = z.strictObject({
-  deals: championshipDealsSchema,
   season: z.int().min(1),
   year: z.int(),
   hostId: z.string().min(1),
   format: z.enum(["knockout", "groups"]),
+  deals: championshipDealsSchema,
   teams: z.array(
     z.strictObject({
       countryId: z.string().min(1),
@@ -1403,6 +1456,12 @@ const gameStateSchema = z.strictObject({
       finished: z.array(lifeStorySchema),
     })
     .optional(),
+  starStories: z.strictObject({
+    rng: z.array(z.number()).min(1),
+    nextId: z.int().min(1),
+    running: z.array(starStorySchema),
+    finished: z.array(starStorySchema),
+  }),
   // So did the regulars (step 7).
   fanVoices: z
     .strictObject({

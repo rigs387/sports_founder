@@ -70,6 +70,7 @@ import {
 import { rivalLeagueTally } from "./rival-league-facts";
 import { rivalStarTally } from "./rival-star-facts";
 import { rivalTraditionTally } from "./rival-tradition-facts";
+import { starTally } from "./star-story-facts";
 import { swingTally } from "./swing-facts";
 import { newWindowTally, recordWindows } from "./window-facts";
 
@@ -797,6 +798,7 @@ function playOneCampaign(loaded: World, plan: CampaignPlan): PlayedCampaign {
       stories: storyTally(state),
       rivalLeagues: rivalLeagueTally(state, world),
       swings: swingTally(state, world),
+      starStories: starTally(state),
       rivalStars: rivalStarTally(state, world),
       rivalTraditions: rivalTraditionTally(state),
       windows,

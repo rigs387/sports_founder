@@ -3,6 +3,7 @@ import {
   activeClubs,
   checkInvariants,
   createCampaign,
+  endTurn,
   finalSeasonChance,
   type GameState,
   type Player,
@@ -28,10 +29,10 @@ function playSeasons(state: GameState, seasons: number, base: World = world): Ga
 }
 
 /** Every score to the leading player: every season's top scorer clears the star bar. */
-const allToStars = (moveChance = 0) =>
+const allToStars = (renewChance = 1) =>
   withConfig(world, (config) => {
     config.flagship.players.credit = { base: 1, perSkill: 0, pivot: 50, min: 1, max: 1 };
-    config.flagship.stars.moveChance = moveChance;
+    config.flagship.contracts.renewChance = renewChance;
   });
 
 describe("stars", () => {
@@ -81,13 +82,20 @@ describe("stars", () => {
     expect(starStrength(state.flagship, other?.id ?? 0, world)).toBe(0);
   });
 
-  it("moves a star up to a stronger club; the clubs swap leading players", () => {
-    const content = allToStars(1);
-    const state = playSeasons(start(content), 4, content);
+  it("moves a star up to a stronger club, and only when a contract ends", () => {
+    const content = allToStars(0);
+    let state = playSeasons(start(content), 1, content);
+    // Their clubs are the weakest, so a stronger one always wants them.
+    const poor = new Set(seatStars(state.flagship).map((star) => star.clubId));
+    const clubs = state.flagship.clubs.map((c) => (poor.has(c.id) ? { ...c, rating: 20 } : c));
+    state = { ...state, flagship: { ...state.flagship, clubs } };
+    while (state.flagship.seasons.length < 6) state = endTurn(state, content);
     const moves = state.landmarks.filter((l) => l.kind === "starMoved");
     expect(moves.length).toBeGreaterThan(0);
     for (const move of moves) {
       if (move.kind !== "starMoved") continue;
+      const since = state.flagship.players.find((p) => p.id === move.playerId)?.starSince ?? 0;
+      expect((move.season - since) % content.config.flagship.contracts.seasons).toBe(0);
       const ratings = state.flagship.seasons.find((s) => s.season === move.season)?.startRatings;
       const rating = (id: number) => ratings?.find((r) => r.clubId === id)?.rating ?? 0;
       expect(rating(move.to)).toBeGreaterThan(rating(move.from));
@@ -112,7 +120,7 @@ describe("careers", () => {
   it("retires players after a final season and replaces them with young players at the club", () => {
     // Stars stay put, so a retired player's club is still theirs when the replacement arrives.
     const content = withConfig(world, (config) => {
-      config.flagship.stars.moveChance = 0;
+      config.flagship.contracts.renewChance = 1;
     });
     const state = playSeasons(start(content), 12, content);
     const { players } = state.flagship;

@@ -16,7 +16,14 @@ import {
   sportExposure,
 } from "./fan-model";
 import { payFederation } from "./federation";
-import { backingEffects, broadcastEffects, closeOffseason, stepFlagshipQuarter } from "./flagship";
+import {
+  backingEffects,
+  broadcastEffects,
+  closeOffseason,
+  creditStars,
+  seatStars,
+  stepFlagshipQuarter,
+} from "./flagship";
 import { leverMultipliers, similarityEffect } from "./genome";
 import { type GrowthFactors, growthFactors } from "./growth";
 import { lateIncomeFactor } from "./late-rewards";
@@ -36,6 +43,7 @@ import { stepRivals } from "./rivals";
 import { nextFloat, type Rng, restoreRng, saveRng } from "./rng";
 import { shapeFactors } from "./shape";
 import { type CountryExposure, computeExposure } from "./spread";
+import { rivalryLift } from "./star-facts";
 import { grudge, swingFactor } from "./swings";
 import { ticketFactors } from "./tickets";
 import { activeTournament, type Tournament, tournamentsStarting } from "./tournaments";
@@ -157,6 +165,13 @@ export function stepQuarter(
   const dues: number[] = [];
   // The fund's world program keeps hardcore fans, or lets them go (GDD v1.53).
   const program = programTurnover(state, world);
+  // What one star's pull brings this quarter, by country, for the record (GDD v1.59).
+  const credit = { fans: new Map<string, number>(), fade: new Map<string, number>(), income: 0 };
+  const starHomes = new Set([
+    state.flagship.countryId,
+    ...seatStars(state.flagship).map((star) => star.countryId),
+    ...state.flagship.players.filter((p) => p.backing).map((p) => p.countryId),
+  ]);
   const afterBusiness = state.countries.map((countryState, index) => {
     const country = world.countries[index];
     const countryExposure = exposure[index];
@@ -182,6 +197,11 @@ export function stepQuarter(
       country.population,
       state.rivals,
     );
+    // Backed stars win casual fans at the seat and where they were born (GDD v1.16, v1.59).
+    const starFactor =
+      country.id === backing.countryId
+        ? backing.casualConversion
+        : (backing.homes.get(country.id) ?? 1);
     const playerRates: PlayerRates = {
       casualConversion:
         config.dynamics.player.casualConversionRate *
@@ -197,7 +217,9 @@ export function stepQuarter(
         hold.casualConversion *
         // The family's next generation, grown up in the job (GDD v1.49).
         storyCasual(state, world, country.id) *
-        (country.id === backing.countryId ? backing.casualConversion : 1) *
+        starFactor *
+        // A rivalry between two stars, sold to the public (GDD v1.59).
+        (country.id === backing.countryId ? rivalryLift(state, world) : 1) *
         // Pilgrimage to a famous ground (GDD v1.22).
         (1 + config.culture.pilgrimage * (venues[index] ?? 0)),
       casualChurn:
@@ -249,7 +271,7 @@ export function stepQuarter(
     // A rival sport booms or slumps by itself (GDD v1.57).
     const swings = state.sports.map((sport) => swingFactor(state, world, country.id, sport.id));
     const shelter = traditionShelter(traditions[index] ?? 0, world, curses[index] ?? 0);
-    const moved = stepCountryFans(
+    const stepped = stepCountryFans(
       countryState,
       country,
       state.sports,
@@ -267,6 +289,17 @@ export function stepQuarter(
       config,
       rng,
     );
+    const moved = stepped.country;
+    if (starHomes.has(country.id)) {
+      const atSeat = country.id === backing.countryId;
+      const { casualConversion, home } = config.flagship.backing;
+      const unit = atSeat ? casualConversion * shape.starPull : home;
+      credit.fans.set(country.id, (stepped.casualGain / starFactor) * unit);
+      // A fan a star wins is one fewer left to win: counted so, the fans are what the star adds.
+      const fade =
+        playerRates.casualChurn + playerRates.casualConversion + playerRates.hardcoreConversion;
+      credit.fade.set(country.id, Math.min(1, fade));
+    }
     // Anchor resentment turns purists casual at home (GDD v1.40).
     const resented =
       country.id === state.anchorCountryId && state.resentment.value > 0
@@ -280,13 +313,16 @@ export function stepQuarter(
           }
         : moved;
     const costs = leagueCosts(state, world, index, resented);
+    const income = leagueIncomePerQuarter(state, world, index, resented);
+    if (country.id === backing.countryId)
+      credit.income = (income / backing.income) * config.flagship.backing.income;
     const business = stepLeagueQuarter(
       resented,
       index,
       world,
       state,
       quarter,
-      leagueIncomePerQuarter(state, world, index, resented),
+      income,
       costs.total,
       // A league holding its money (GDD v1.41) pays nothing out.
       holdingMoney(state, country.id)
@@ -304,7 +340,12 @@ export function stepQuarter(
   const rivalLeagues = stepRivalLeagues(state, defended.countries, world, quarter);
   found.push(...rivalLeagues.landmarks);
   // The flagship plays on its own random stream (src/sim/flagship.ts).
-  const flagshipQuarter = stepFlagshipQuarter(state, rivalLeagues.countries, world, state.quarter);
+  const flagshipQuarter = stepFlagshipQuarter(
+    { ...state, flagship: creditStars(state.flagship, world, credit) },
+    rivalLeagues.countries,
+    world,
+    state.quarter,
+  );
   found.push(...flagshipQuarter.landmarks);
   const countries = flagshipQuarter.countries;
   // From the late tiers the PP cards stopped paying is income (GDD v1.39).
@@ -392,7 +433,7 @@ function stepCountryFans(
   shelter: { turnover: number; poaching: number; rivals: readonly number[] | null },
   config: Config,
   rng: Rng,
-): CountryState {
+): { country: CountryState; casualGain: number } {
   const { noise } = config.dynamics;
   const population = country.population;
   const totalHardcore = countryState.fans.reduce((sum, fans) => sum + fans.hardcore, 0);
@@ -496,7 +537,8 @@ function stepCountryFans(
   // fans do; for the winner they come from its casual fans first, then from people it had not
   // reached.
   const reclaims = runningReclaims(countryState, config, factors.countermoveEffect);
-  if (reclaims.length === 0) return { ...countryState, fans: moved };
+  const casualGain = flows[PLAYER_INDEX]?.casualGain ?? 0;
+  if (reclaims.length === 0) return { country: { ...countryState, fans: moved }, casualGain };
   const indexOf = new Map(sports.map((sport, index) => [sport.id, index]));
   const reclaimable = moved.map((fans) => Math.max(0, fans.hardcore - turnoverFloor));
   const available = [...reclaimable];
@@ -519,22 +561,18 @@ function stepCountryFans(
     change[target] = (change[target] ?? 0) - won;
     change[winner] = (change[winner] ?? 0) + won;
   }
-  if (change.every((c) => c === 0)) return { ...countryState, fans: moved };
-  return {
-    ...countryState,
-    fans: moved.map((fans, index) => {
-      const delta = change[index] ?? 0;
-      if (delta < 0)
-        return { ...fans, casual: fans.casual - delta, hardcore: fans.hardcore + delta };
-      if (delta > 0)
-        return {
-          ...fans,
-          casual: fans.casual - Math.min(delta, fans.casual),
-          hardcore: fans.hardcore + delta,
-        };
-      return fans;
-    }),
-  };
+  const fans = moved.map((fan, index) => {
+    const delta = change[index] ?? 0;
+    if (delta < 0) return { ...fan, casual: fan.casual - delta, hardcore: fan.hardcore + delta };
+    if (delta > 0)
+      return {
+        ...fan,
+        casual: fan.casual - Math.min(delta, fan.casual),
+        hardcore: fan.hardcore + delta,
+      };
+    return fan;
+  });
+  return { country: { ...countryState, fans }, casualGain };
 }
 
 /**

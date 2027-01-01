@@ -19,6 +19,7 @@ import type { ReversalFacts, ReversalTally, storyTally } from "./reversal-facts"
 import type { RivalLeagueTally } from "./rival-league-facts";
 import type { RivalStarTally } from "./rival-star-facts";
 import type { RivalTraditionTally } from "./rival-tradition-facts";
+import type { StarTally } from "./star-story-facts";
 import type { SwingTally } from "./swing-facts";
 import type { WindowTally } from "./window-facts";
 
@@ -87,6 +88,7 @@ export interface CampaignResult {
   /** Rival sports' stars and their honors (GDD v1.50 topic 3). */
   /** Rivals' booms and slumps (GDD v1.57). */
   swings: SwingTally;
+  starStories: StarTally;
   rivalStars: RivalStarTally;
   /** Rival sports' traditions, born and lost (GDD v1.50 topic 4). */
   rivalTraditions: RivalTraditionTally;

@@ -372,13 +372,28 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   careers, stars and backing in `src/sim/flagship.ts`; star cards in `src/sim/star-cards.ts`, built
   from recorded facts only (a season's new star and the star landmarks). Skill and star strength stay out
   of `TurnSnapshot`; it carries player names, and recorded facts and backing for the Stars panel. Star cards' free defaults have no
-  effect: a backed star's move stands unless kept, a backed star's backing ends at retirement
-  unless honored or passed to a mentored successor.
+  effect: a backed star's backing ends at retirement unless honored or passed to a mentored successor.
+- What stars are worth, their contracts and stories (GDD v1.59, build plan 2.51). A backed star's pull is influence × weight ×
+  `starForm` (recent scores against the league's leaders); `backingEffects` turns it into casual conversion at the seat and in the
+  birth country (`homes`), media reach and seat income. `quarter.ts` counts what it brought into `Player.backing.fans` and
+  `.income` (`creditStars`; fans fade as they would have come or gone anyway, so the count is the gain over not backing), and
+  `FlagshipState.starWorth` holds what one full pull brings, read by the panel's outlook only. `fansLeave` takes `stars.leaveShare`
+  of the fans along with anyone who leaves, is dropped or retires without honors or a successor.
+  `Player.contract` (until, pay) belongs to stars: `starWage` is pay × `newStarWage` (a share of running cost, or of income if more).
+  `src/sim/star-stories.ts` runs in `endTurn` when a season ends: unbacked contracts settle themselves (`endContracts`: renew, a
+  stronger club, an Elite league abroad), and `GameState.starStories` (own random stream) runs `rivalry`, `contract`, `record` and
+  `decline`, at most `starStories.running` at once, contracts always. Each tells its chapters by a `starStory` landmark; the
+  `starStory` effect is the answer, `settleStarStories` the default. What a story does is read where it bites
+  (`src/sim/star-facts.ts`: `rivalryLift`, `storyForm`, `chasesRecord`). Cards: `STAR_STORY_CARDS` in `src/content/events.ts`, the
+  endings all `star-story` with `title_<outcome>`/`body_<outcome>`; answers' words are `starStories.answers`. A flagship star who wins
+  the World Championship is the `championship-star` card at home and asks for more (`contractAsk`). UI: `SeasonBars.tsx` (bars,
+  `StarPair`), `StarWorth` in `StarsPanel.tsx`. Every run prints a Star stories line; `--no-reversals` switches the stories off
+  (never the contracts). Smoke: `src/main/star-stories-smoke.ts` (`SF_SMOKE_ONLY=star-stories`).
 - More stars than slots (GDD v1.35): any standout season makes a star while `stars.places` are
   open (the Player of the Season and top scorer outright, other club leaders at
   `stars.clubShare`), several a season (`SeasonSummary.newStarIds`). The first star is the
   headline `star-breakout`; every later one is the `star-backable` decision whose Back choice
-  (`starBack`) costs `backingPrice`. Unbacked stars move clubs `unbackedMoveFactor` times as often.
+  (`starBack`) costs `backingPrice`. Stars change clubs only when a contract ends (GDD v1.59).
 - The flagship's broadcast (GDD v1.23, revised v1.27) is `broadcastEffects` in
   `src/sim/flagship.ts`: while a league holds the seat, all media reach into every market the
   seat's media reaches is multiplied by 1 + (tier ceiling × last season's interest × health +
@@ -904,7 +919,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   decisions with their content-defined free, no-effect default before simulating quarters.
   New cards are offered after the turn from real audience, league and rival facts. Choices and
   collections go through `applyAction`; temporary effects are local and expire by quarter.
-- Save format 42 (GDD v1.58: the played championship; 41 was GDD v1.57, 40 was GDD v1.56) has no migrations: while only the designer plays, always
+- Save format 43 (GDD v1.59: stars' contracts and stories; 42 was GDD v1.58, 41 was GDD v1.57, 40 was GDD v1.56) has no migrations: while only the designer plays, always
   from a new save, older saves are refused. History: format 39 (GDD v1.53, the budget); format 38; format 37 (GDD v1.45, tech plan 2.36 step 3: the six new rivals) has no migration, and
   the chain from formats 1–36 was removed with its tests: a world of eight rivals cannot be read
   into a campaign begun with two, so every older save is refused with the usual "no migration"

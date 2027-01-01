@@ -1,17 +1,25 @@
-import type { EventEffect, EventTemplate, StarCard } from "../content";
+import { type EventEffect, type EventTemplate, STAR_STORY_CARDS, type StarCard } from "../content";
 import type { EventRecord, EventState, StarFacts } from "./events-state";
-import { backStarBlocker, clubSeasonScores } from "./flagship";
-import { runningCostPerQuarter } from "./leagues";
+import { backingPrice, backStarBlocker, clubSeasonScores, newBacking } from "./flagship";
+import { allStarStories } from "./star-facts";
+import { answerStarBlocker, answerStarStory, halfOffer, yearlyWage } from "./star-stories";
 import { storyTellsStar } from "./story-turns";
 import { canJoin, joinFlagship, signingOffer } from "./talent";
-import { type GameState, type Landmark, PLAYER_INDEX, type Player, type World } from "./types";
+import {
+  type GameState,
+  type Landmark,
+  PLAYER_INDEX,
+  type Player,
+  type StarStory,
+  type World,
+} from "./types";
 
 // Flagship stars as cards (GDD v1.16). Every card is built from recorded facts: a season summary's
 // new star, or a star landmark (final season announced, retirement, move, scoring record, a drop
 // at full influence). The breakout moment takes no moment slot; the other moments use moment
 // slots and the decisions count against the decision cap, offered after the season cards. Every
-// decision's free default has no effect: an unanswered succession lets the star go, an unanswered
-// move lets it stand. Since GDD v1.35 a season can make several stars: the sport's first star is
+// decision's free default has no effect: an unanswered succession lets the star go. Running stories
+// (GDD v1.59, src/sim/star-stories.ts) are told from their landmarks. Since GDD v1.35 a season can make several stars: the sport's first star is
 // the headline breakout moment; every later one is a backable breakout, a decision that offers
 // Back at the backing price (its free default backs no one) and takes no slot.
 
@@ -105,6 +113,12 @@ function starFacts(state: GameState, world: World, landmark: Landmark): StarFact
   return [...breakouts, ...signing];
 }
 
+/** The card that asks a story's question. */
+function askedBy(story: StarStory): StarCard {
+  if (story.kind === "rivalry") return story.stage === 2 ? "rivalryBoils" : "rivalry";
+  return story.kind === "record" ? "recordChase" : story.kind;
+}
+
 /** The card a star landmark other than a season's end calls for, and its facts; null if none. */
 function starFact(state: GameState, world: World, landmark: Landmark): StarFactCard | null {
   const players = state.flagship.players;
@@ -128,11 +142,11 @@ function starFact(state: GameState, world: World, landmark: Landmark): StarFactC
     case "starFinalSeason": {
       const star = find(landmark.playerId);
       if (!star) return null;
-      const candidate = landmark.backed
-        ? mentorCandidate(state, world, star, landmark.season)
-        : null;
+      // A star already teaching a successor (GDD v1.59) has settled it.
+      const asks = landmark.backed && star.backing?.mentee == null;
+      const candidate = asks ? mentorCandidate(state, world, star, landmark.season) : null;
       return {
-        card: landmark.backed ? "succession" : "finalSeason",
+        card: asks ? "succession" : "finalSeason",
         countryId: landmark.countryId,
         facts: {
           ...base(star, landmark.clubId, landmark.season),
@@ -142,7 +156,11 @@ function starFact(state: GameState, world: World, landmark: Landmark): StarFactC
     }
     case "starRetired": {
       const star = find(landmark.playerId);
-      if (!star) return null;
+      // A record chase tells its own ending (GDD v1.59).
+      const told = allStarStories(state).some(
+        (s) => s.kind === "record" && s.playerId === landmark.playerId && s.answer !== "retire",
+      );
+      if (!star || told) return null;
       return {
         card: "retired",
         countryId: landmark.countryId,
@@ -151,11 +169,52 @@ function starFact(state: GameState, world: World, landmark: Landmark): StarFactC
     }
     case "starMoved": {
       const star = find(landmark.playerId);
-      if (!star) return null;
+      // A backed star's move is their contract story's ending (GDD v1.59).
+      if (!star || landmark.backed) return null;
       return {
-        card: landmark.backed ? "keepOrMove" : "moved",
+        card: "moved",
         countryId: landmark.countryId,
         facts: { ...base(star, landmark.to, landmark.season), otherClubId: landmark.from },
+      };
+    }
+    case "starLeft": {
+      const star = find(landmark.playerId);
+      if (!star) return null;
+      const facts = base(star, landmark.clubId, landmark.season);
+      return {
+        card: "left",
+        countryId: landmark.countryId,
+        facts: { ...facts, toId: landmark.toId },
+      };
+    }
+    case "starStory": {
+      const story = allStarStories(state).find((s) => s.id === landmark.storyId);
+      const star = find(story?.playerId ?? 0);
+      if (!story || !star) return null;
+      const season = state.flagship.season - 1;
+      const other = find(story.otherId ?? 0);
+      const wage = yearlyWage(state, world, star.contract?.pay ?? 1);
+      return {
+        card: landmark.outcome !== null ? "storyEnd" : askedBy(story),
+        countryId: landmark.countryId,
+        facts: {
+          // A star who changed clubs left the one the story began at.
+          ...base(star, landmark.outcome === "club" ? story.clubId : star.clubId, season),
+          otherClubId: story.toClubId ?? other?.clubId ?? null,
+          candidateId: story.otherId,
+          story: {
+            storyId: story.id,
+            kind: story.kind,
+            outcome: landmark.outcome,
+            from: story.from,
+            to: story.to,
+            wage,
+            ask: yearlyWage(state, world, story.ask),
+            half: yearlyWage(state, world, halfOffer(star, story.ask)),
+            moved: story.moved,
+          },
+          ...(story.toId && { toId: story.toId }),
+        },
       };
     }
     case "scoringRecord": {
@@ -202,6 +261,9 @@ export function takesNoSlot(card: EventTemplate | undefined): boolean {
     card?.star === "backable" ||
     // A player arriving from abroad changes where the league airs (GDD v1.37).
     card?.star === "arrived" ||
+    // So does a running story: it waits for its answer (GDD v1.59).
+    (card?.star != null && (card.star in STAR_STORY_CARDS || card.star === "storyEnd")) ||
+    card?.star === "left" ||
     card?.deal != null ||
     card?.trigger === "hall" ||
     card?.trigger === "award" ||
@@ -297,30 +359,21 @@ export function offerStarCards(
   return { ...events, pending, modifiers, seasonOffered, nextId };
 }
 
-/** The league cash a keep-or-let-move card's keep choice costs now. */
-export function keepCost(state: GameState, world: World, countryId: string): number {
-  const index = world.countries.findIndex((country) => country.id === countryId);
-  const league = state.countries[index]?.league;
-  if (!league) return 0;
-  const quarters = world.config.flagship.stars.keepCashQuarters;
-  return quarters * runningCostPerQuarter(world, index, league.tier, state);
-}
-
 /** The breakout moment's PP by league tier. */
 export function breakoutPP(world: World, event: Pick<EventRecord, "facts">): number {
   return world.config.flagship.stars.breakoutPP[event.facts.leagueTier ?? "amateur"];
 }
 
 /**
- * Why a star effect cannot be chosen now ("star", "league", or "slots" when every backing slot is
- * taken), or null if it can.
+ * Why a star effect cannot be chosen now ("slots" when every backing slot is taken), or null if it
+ * can.
  */
 export function starEffectBlocker(
   state: GameState,
   world: World,
   event: EventRecord,
   effect: EventEffect,
-): "star" | "league" | "slots" | null {
+): "star" | "slots" | "bothBacked" | "noPupil" | null {
   const facts = event.facts.star;
   if (!facts) return effect.type.startsWith("star") ? "star" : null;
   const find = (id: number | null) => state.flagship.players.find((p) => p.id === id);
@@ -350,17 +403,8 @@ export function starEffectBlocker(
     case "starSign":
       // The standout must still be abroad and the club's place still open (GDD v1.37).
       return canJoin(state, facts.playerId, facts.clubId) ? null : "star";
-    case "starKeep": {
-      // Both clubs must still have the players the move swapped.
-      const other = state.flagship.players.find(
-        (p) => p.retiredSeason === null && p.clubId === facts.otherClubId,
-      );
-      if (!playing(star) || star.clubId !== facts.clubId || !other) return "star";
-      const index = world.countries.findIndex((c) => c.id === event.countryId);
-      const league = state.countries[index]?.league;
-      if (!league) return "league";
-      return league.cash >= keepCost(state, world, event.countryId) ? null : "league";
-    }
+    case "starStory":
+      return answerStarBlocker(state, facts.story?.storyId ?? 0, effect.answer);
     default:
       return null;
   }
@@ -377,36 +421,22 @@ export function applyStarEffect(
   if (!facts) throw new Error("Star effect without star facts");
   if (effect.type === "starSign")
     return joinFlagship(state, world, facts.playerId, facts.clubId, true);
+  if (effect.type === "starStory")
+    return answerStarStory(state, world, facts.story?.storyId ?? 0, effect.answer);
   const players = state.flagship.players.map((player) => ({ ...player }));
   const star = players.find((p) => p.id === facts.playerId);
   if (!star) throw new Error("Star effect names an unknown player");
   if (effect.type === "starBack") {
     // Paid as the choice's cost; influence starts at 0, as on the offseason screen, and works at
     // the spend level's weight (GDD v1.44).
-    star.backing = {
-      season: state.flagship.season,
-      influence: 0,
-      weight: effect.weight ?? 1,
-      honors: false,
-      mentee: null,
-    };
+    const weight = effect.weight ?? 1;
+    const levels = Object.values(world.events.settings.spend);
+    const cost = levels.find((level) => level.effect === weight)?.cost ?? 1;
+    star.backing = newBacking(state.flagship.season, backingPrice(state, world) * cost, weight);
   } else if (effect.type === "starHonors" && star.backing) {
     star.backing = { ...star.backing, honors: true };
   } else if (effect.type === "starMentor" && star.backing) {
     star.backing = { ...star.backing, mentee: facts.candidateId };
-  } else if (effect.type === "starKeep") {
-    const other = players.find((p) => p.retiredSeason === null && p.clubId === facts.otherClubId);
-    if (!other) throw new Error("Keep effect without the other club's player");
-    const cost = keepCost(state, world, event.countryId);
-    other.clubId = star.clubId;
-    star.clubId = facts.otherClubId ?? star.clubId;
-    const index = world.countries.findIndex((c) => c.id === event.countryId);
-    const countries = state.countries.map((country, i) =>
-      i === index && country.league
-        ? { ...country, league: { ...country.league, cash: country.league.cash - cost } }
-        : country,
-    );
-    return { ...state, countries, flagship: { ...state.flagship, players } };
   }
   return { ...state, flagship: { ...state.flagship, players } };
 }

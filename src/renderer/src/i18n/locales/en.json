@@ -104,7 +104,6 @@
       "clubRating_field_other": "Every other club {{count, number(signDisplay: always)}} rating steps (hidden club strength).",
       "starHonors": "Retire them with honors: their influence fades over {{seasons, number}} {{seasonsNoun}} instead of stopping.",
       "starMentor": "{{candidate}} gets a lift to their scoring this {{seasonNoun}}, then takes the backing with {{share, number(style: percent)}} of the influence.",
-      "starKeep": "Costs the league {{cash, money}}. The move is canceled.",
       "starBack": "Backs the star now: their influence grows each season they play here.",
       "starBackWeighted": "Backs the star now: their influence grows each season they play here and does {{weight, number(style: percent)}} of what a standard backing does.",
       "starSign": "They join the club now as its leading player. The league's broadcast reaches further into their home country while they play.",
@@ -128,6 +127,8 @@
       "ended": "This campaign has ended.",
       "flagship": "The champions no longer play in your flagship league.",
       "star": "That star's situation has changed: this choice is no longer possible.",
+      "bothBacked": "You need to back both stars.",
+      "noPupil": "There is no young player ready to learn from them.",
       "slots": "Every backing slot is taken. Drop a star on the offseason screen to make room.",
       "reversalOver": "This is no longer yours to answer.",
       "focusHeld": "Every focus slot is already committed to another answer.",
@@ -466,14 +467,105 @@
           "let-go": "Let them go"
         }
       },
-      "star-keep": {
-        "title": "A backed star wants to move",
-        "tab": "{{player}}",
-        "body": "{{player}} wants to leave {{otherClub}} for {{club}}, a stronger side. Your backing goes with them. The league can pay to keep them where they are.",
+      "star-left": {
+        "title": "A star signs abroad",
+        "brief": "{{player}} leaves {{club}} for {{place}}",
+        "body": "{{player}}'s contract with {{club}} ended, and the Elite league in {{place}} had a new one ready."
+      },
+      "star-rivalry": {
+        "title": "{{player}} or {{other}}?",
+        "tab": "{{player}} or {{other}}",
+        "body": "Once again it came down to {{player}} of {{club}} and {{other}} of {{otherClub}}. {{country}} has picked sides, and at some dinner tables nobody passes the salt.",
         "choices": {
-          "keep": "Pay to keep them",
-          "let-move": "Let them move"
+          "sell": "Sell the rivalry",
+          "poster": "Put them on one poster",
+          "stay-out": "Stay out of it"
         }
+      },
+      "star-rivalry-boils": {
+        "title": "It is getting personal",
+        "tab": "{{player}} or {{other}}",
+        "body": "You sold the rivalry, and {{country}} bought it. {{player}} and {{other}} no longer say hello, and neither do the fans of {{club}} and {{otherClub}}.",
+        "choices": {
+          "calm": "Calm it down",
+          "let-boil": "Let it boil"
+        }
+      },
+      "star-contract": {
+        "title": "{{player}} would like a raise",
+        "tab": "{{player}}",
+        "body": "{{player}} earns {{wage, money}} a year at {{club}}, and the contract ends after next {{seasonNoun}}. Nobody else has called, as far as anyone knows.",
+        "body_abroad": "{{player}} earns {{wage, money}} a year at {{club}}, and the contract ends after next {{seasonNoun}}. The Elite league in {{place}} has called. {{player}} would like you to know that.",
+        "body_club": "{{player}} earns {{wage, money}} a year at {{club}}, and the contract ends after next {{seasonNoun}}. {{otherClub}} have called. {{player}} would like you to know that.",
+        "choices": {
+          "pay": "Pay what they ask",
+          "half": "Offer half of that",
+          "let-go": "Let them go when it ends"
+        }
+      },
+      "star-record-chase": {
+        "title": "Close to the record",
+        "title_one": "{{count, number}} {{scoreNoun}} short of the record",
+        "title_other": "{{count, number}} {{scoreNoun}} short of the record",
+        "title_level": "Level with the record",
+        "tab": "{{player}}",
+        "body": "{{player}} of {{club}} has played their last {{seasonNoun}} and retires with {{from, number}} {{scoresNoun}}. {{other}}'s record is {{to, number}}.",
+        "choices": {
+          "more": "Ask for one more {{seasonNoun}}",
+          "farewell": "Give them a farewell {{matchOne}}",
+          "retire": "Let them retire"
+        }
+      },
+      "star-decline": {
+        "title": "From {{from, number}} {{scoresNoun}} to {{to, number}}",
+        "tab": "{{player}}",
+        "body": "{{player}} of {{club}} is on every bus in {{country}}, because you put them there. This {{seasonNoun}} they scored {{to, number}}. A few years ago it was {{from, number}}.",
+        "choices": {
+          "teach": "Have them teach {{other}}",
+          "teach_nobody": "Have them teach a young player",
+          "stop": "Stop backing them",
+          "keep": "Keep them on the buses"
+        }
+      },
+      "star-story": {
+        "title": "{{player}}",
+        "title_great": "The {{seasonNoun}} everyone will talk about",
+        "body_great": "{{player}} and {{other}} went at each other all {{seasonNoun}}, and their clubs finished close together. {{moved, number}} people in {{country}} started to follow the sport.",
+        "title_ugly": "It stopped being fun",
+        "body_ugly": "{{club}} and {{otherClub}} finished far apart, and all that was left was the shouting. {{ugly, number(style: percent; maximumFractionDigits: 0)}} of hardcore fans in {{country}} turned casual.",
+        "title_calm": "A handshake at midfield",
+        "body_calm": "{{player}} and {{other}} shook hands in front of the cameras, and it almost looked as if they meant it. You keep the fans. The rivalry is over.",
+        "title_poster": "The poster hangs in every school",
+        "body_poster": "{{player}} and {{other}} still cannot stand each other. Nobody can tell from the poster. They go on winning more casual fans together for as long as both play well and you back them.",
+        "title_faded": "Who started it?",
+        "body_faded": "Nobody quite remembers what {{player}} and {{other}} had against each other. Nothing gained, nothing lost.",
+        "title_signed": "{{player}} signs for half",
+        "body_signed": "{{player}} took {{wage, money}} a year and stays at {{club}}. Their agent has asked for the afternoon off.",
+        "title_refused": "{{player}} says no",
+        "body_refused": "{{player}} turned down half and will play out the contract with {{club}}. They were not smiling. Expect fewer {{scoresNoun}}.",
+        "title_angry": "{{to, number}} {{scoresNoun}}, and not one smile",
+        "body_angry": "{{player}} played out the contract with {{club}} and signed in {{place}}. {{moved, number}} casual fans in {{country}} stopped following.",
+        "title_gone": "{{player}} signs in {{place}}",
+        "body_gone": "{{player}}'s contract with {{club}} ended, and nobody here tried very hard. {{moved, number}} casual fans in {{country}} stopped following.",
+        "title_club": "{{player}} joins {{otherClub}}",
+        "body_club": "{{player}}'s contract with {{club}} ended, and {{otherClub}} were waiting. You still back them. {{otherClub}} were strong enough already.",
+        "title_stayed": "Nobody else called",
+        "body_stayed": "{{player}}'s contract ended, and the phone stayed quiet. They signed with {{club}} again for what they earned before.",
+        "title_elsewhere": "A postcard from {{player}}",
+        "body_elsewhere": "{{player}} is still a big name in {{place}}. In the {{club}} shop, the old shirts are half price.",
+        "title_short": "So close",
+        "body_short_one": "{{player}} played one more {{seasonNoun}} and retires {{count, number}} {{scoreNoun}} short. People feel sorry for them, and a bit for you.",
+        "body_short_other": "{{player}} played one more {{seasonNoun}} and retires {{count, number}} {{scoreNoun}} short. People feel sorry for them, and a bit for you.",
+        "title_farewell": "One last {{matchOne}}",
+        "body_farewell": "Every seat was taken for {{player}}'s farewell, and nobody left early. {{other}} still has the record.",
+        "title_second": "Who was second?",
+        "body_second": "{{player}} retired a year ago, just short of {{other}}'s record. People have started to ask who they were.",
+        "title_back": "{{player}} is back",
+        "body_back": "{{player}} scored {{to, number}} this {{seasonNoun}}. You kept the faith, and the buses.",
+        "title_limp": "Another one to forget",
+        "body_limp": "{{player}} scored {{to, number}} this {{seasonNoun}}. {{moved, number}} casual fans in {{country}} stopped following.",
+        "title_taught": "{{other}} takes over",
+        "body_taught": "{{player}} has retired. {{other}}, who used to carry their bags, takes the place you backed and {{pull, number(style: percent; maximumFractionDigits: 0)}} of the pull."
       },
       "star-dropped": {
         "title": "Fans remember",
@@ -589,6 +681,10 @@
         "title": "{{country}} are world champions",
         "body": "{{country}} beat {{opponent}} in the final of {{name}} in {{host}}. The whole country watched, and many will stay.",
         "body_host": "{{country}} beat {{opponent}} in the final of {{name}}, on home soil. The whole country watched, and many will stay."
+      },
+      "championship-star": {
+        "title": "{{player}} comes home a world champion",
+        "body": "{{player}} of {{club}} won {{name}} with {{country}}, and people waited at the airport half the night. They will bring it up when the contract ends."
       },
       "opening-day": {
         "title": "{{leader}} make the best start",
@@ -1776,7 +1872,7 @@
         "flagshipClubs": "{{value, number(style: percent; signDisplay: always; maximumFractionDigits: 1)}} clubs in the flagship league",
         "wageFactor": "{{value, number(style: percent; signDisplay: always; maximumFractionDigits: 1)}} star wages and payroll",
         "starPlaces": "{{value, number(style: percent; signDisplay: always; maximumFractionDigits: 1)}} star places",
-        "starMoves": "{{value, number(style: percent; signDisplay: always; maximumFractionDigits: 1)}} chance a star moves clubs",
+        "starMoves": "{{value, number(style: percent; signDisplay: always; maximumFractionDigits: 1)}} chance a star leaves when a contract ends",
         "scoring": "{{value, number(style: percent; signDisplay: always; maximumFractionDigits: 1)}} scoring chances in flagship games",
         "starPull": "{{value, number(style: percent; signDisplay: always; maximumFractionDigits: 1)}} pull of backed stars on new fans",
         "traditionBirth": "{{value, number(style: percent; signDisplay: always; maximumFractionDigits: 1)}} sooner births for {{traditions}}",
@@ -2814,7 +2910,7 @@
     "stars": {
       "elsewhere": "Stars are backed and dropped on the offseason screen.",
       "heading": "Stars",
-      "intro": "Stars are the league's leading players who carried their club. Backing one lifts the sport in {{country}} while they play here.",
+      "intro": "Stars are the league's leading players who carried their club. Backing one wins casual fans here in {{country}} and where they were born, and sells more tickets. How much depends on how well they play.",
       "none": "No star yet. A {{seasonNoun}}'s top scorer becomes a star when they carry their club's scoring.",
       "slots_one": "{{used, number}} of {{count, number}} backing slot used",
       "slots_other": "{{used, number}} of {{count, number}} backing slots used",
@@ -2832,23 +2928,20 @@
       "lastSeasonTally": "Last {{seasonNoun}}",
       "careerTally": "Career",
       "wage": "Wage",
-      "wageValue": "{{value, money}} a quarter",
+      "wageValue": "{{value, money}} a year",
       "scores_one": "{{count, number}} {{scoreNoun}} in {{matches, number}} {{matchNoun}}",
       "scores_other": "{{count, number}} {{scoreNoun}} in {{matches, number}} {{matchNoun}}",
       "untallied": "Not tallied this {{seasonNoun}}",
       "careerSeasons_one": "{{count, number}} {{seasonNoun}}",
       "careerSeasons_other": "{{count, number}} {{seasonsNoun}}",
       "rookie": "First {{seasonNoun}}",
-      "influence": "Influence",
-      "influenceValue": "{{value, number(style: percent; maximumFractionDigits: 0)}}",
-      "influenceLabel": "{{name}}'s influence: {{value, number(style: percent; maximumFractionDigits: 0)}}",
       "mentoring": "Mentoring {{name}}",
       "back": "Back {{name}}",
       "drop": "Drop {{name}}",
-      "reviewBack": "Back {{name}} for {{price, money}} from the league's cash? Their influence starts at nothing and grows each {{seasonNoun}} they play in {{country}}.",
+      "reviewBack": "Back {{name}} for {{price, money}} from the league's cash? They win more fans with each {{seasonNoun}} they play in {{country}}, as long as they play well.",
       "confirmBack": "Back this star",
-      "reviewDrop": "Drop {{name}}? Their influence of {{influence, number(style: percent; maximumFractionDigits: 0)}} is lost for good.",
-      "reviewDropFull": "At full influence, dropping them turns {{share, number(style: percent; maximumFractionDigits: 2)}} of hardcore fans in {{country}} casual now.",
+      "reviewDrop": "Drop {{name}}? {{fans, number(maximumFractionDigits: 0)}} of the fans they won stop following.",
+      "reviewDropFull": "They are a household name: dropping them turns {{share, number(style: percent; maximumFractionDigits: 2)}} of hardcore fans in {{country}} casual now.",
       "reviewDropCard": "The “{{card}}” card follows: casual conversion in {{country}} falls {{drain, number(style: percent; maximumFractionDigits: 0)}} for {{quarters, number}} quarters.",
       "confirmDrop": "Drop this star",
       "cancel": "Keep things as they are",
@@ -2864,7 +2957,22 @@
           "window": "A backing can be dropped only between seasons.",
           "notBacked": "This star is not backed."
         }
-      }
+      },
+      "contract": "Contract",
+      "contractValue": "Until {{seasonNoun}} {{season, number}}",
+      "leaving": "Leaving when the contract ends",
+      "backedSince": "Backed since {{seasonNoun}} {{season, number}}",
+      "paidOnce": "{{price, money}}, paid once",
+      "inherited": "Took over from a mentor",
+      "fansSoFar": "Fans won so far in {{country}}",
+      "earnedSoFar": "Earned so far",
+      "money": "{{value, money}}",
+      "signed": "{{value, number(signDisplay: exceptZero; notation: compact; maximumSignificantDigits: 3)}}",
+      "next": "Next {{seasonNoun}}, if you keep backing them",
+      "ifBacked": "If you back them: a year, after a few {{seasonsNoun}}",
+      "outlook": "{{seat, number(signDisplay: exceptZero; notation: compact; maximumSignificantDigits: 3)}} fans, {{income, money}}",
+      "outlookFirst": "Nothing yet: it starts to build after their first {{seasonNoun}}",
+      "outlookAbroad": "{{seat, number(signDisplay: exceptZero; notation: compact; maximumSignificantDigits: 3)}} fans here, {{home, number(signDisplay: exceptZero; notation: compact; maximumSignificantDigits: 3)}} in {{country}}, {{income, money}}"
     },
     "founding": "Founding club",
     "foundingEmblem": "Emblem of {{sport}}"
@@ -4449,6 +4557,7 @@
       "star-final-season": "{{count}} stars will retire after next {{seasonNoun}}: {{names}}",
       "star-retired": "{{count}} stars retire: {{names}}",
       "star-moved": "{{count}} stars change clubs: {{names}}",
+      "star-left": "{{count}} stars sign abroad: {{names}}",
       "level-opened": "{{count}} growth levels open: {{names}}"
     },
     "continue": "Continue",
@@ -4509,5 +4618,32 @@
     "boom": "Booming since {{year}}",
     "slump": "In a slump since {{year}}",
     "defends": "Defends harder until {{year}}: you went after its fans in a slump"
+  },
+  "starStories": {
+    "bars": "Each {{seasonNoun}}'s {{scoresNoun}}, gold for a title",
+    "title": "Champions",
+    "perYear": "{{amount, money}} a year",
+    "paper": "They have read what {{other}} earns.",
+    "answers": {
+      "sell": "{{lift, number(style: percent; maximumFractionDigits: 0)}} more new casual fans in {{country}} while both play well. In {{later}} {{seasonsNoun}} it may get out of hand.",
+      "poster": "{{shared, number(style: percent; maximumFractionDigits: 0)}} more new casual fans in {{country}} while both play well and you back them. Nobody gets angry.",
+      "stay-out": "Costs nothing. They may forget about it.",
+      "calm": "The rivalry ends here. You keep the fans it has won.",
+      "let-boil": "{{boiling, number(style: percent; maximumFractionDigits: 0)}} more new casual fans next {{seasonNoun}}. If their clubs finish close together, a crowd joins the sport. If not, {{ugly, number(style: percent; maximumFractionDigits: 0)}} of hardcore fans in {{country}} turn casual.",
+      "pay": "For {{terms}} {{seasonsNoun}}. The next star to ask will have read about it.",
+      "half": "For {{terms}} {{seasonsNoun}}. They sign, or play the {{seasonNoun}} angry and leave.",
+      "let-go": "Costs nothing now. They may find out that nobody else is paying.",
+      "let-go_abroad": "Costs nothing now. They leave for {{place}} after the {{seasonNoun}}, and {{leaves, number(style: percent; maximumFractionDigits: 0)}} of the fans they won go too.",
+      "let-go_club": "Costs nothing now. {{otherClub}} get them after the {{seasonNoun}}, and get even stronger.",
+      "more": "They could get there, or end on a bad year.",
+      "farewell": "They retire in front of a full house. The record stands.",
+      "retire": "They retire, and the record stands.",
+      "retire_backed": "They retire. Without honors, {{leaves, number(style: percent; maximumFractionDigits: 0)}} of the fans they won stop following.",
+      "teach": "They score less from now on. When they retire, {{other}} takes over with {{pull, number(style: percent; maximumFractionDigits: 0)}} of their pull.",
+      "stop": "Frees the place now. {{leaves, number(style: percent; maximumFractionDigits: 0)}} of the fans they won stop following.",
+      "stop_full": "Frees the place now. {{leaves, number(style: percent; maximumFractionDigits: 0)}} of the fans they won stop following, and some hardcore fans take it badly.",
+      "keep": "Costs nothing. After another {{seasonNoun}} like this, {{loss, number(style: percent; maximumFractionDigits: 0)}} of the fans they won stop following.",
+      "farewell_backed": "They retire in front of a full house, and the fans they won stay. The record stands."
+    }
   }
 }

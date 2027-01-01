@@ -4,6 +4,7 @@ import type { EventSnapshot } from "../../../sim";
 import { Effect, useEventText } from "../components/event-text";
 import { SpendLevels } from "../components/SpendLevels";
 import { RaceTable } from "../flagship/RaceTable";
+import { StarPair } from "../flagship/SeasonBars";
 import { StorySoFar } from "../stories/StorySoFar";
 
 /** One decision: its story, its choices with everything they do, and a review before money is spent. */
@@ -31,6 +32,7 @@ export function Decision({
       ))}
       <RaceTable event={event} />
       <StorySoFar event={event} />
+      <StarPair event={event} />
       {event.arrivalEffects.length > 0 && (
         <div className="event-popup-arrived">
           <strong>{t("events.arrived")}</strong>
@@ -56,7 +58,7 @@ export function Decision({
           .map((option) => {
             const star = {
               candidate: text.player(event.facts.star?.candidateId),
-              cash: option.leagueCash,
+              answer: text.starAnswer(event, option.id) ?? undefined,
               fork: event.facts.growth?.forkId,
               storyId: event.facts.story?.storyId,
               club: text.ratedClub(event, option.id),

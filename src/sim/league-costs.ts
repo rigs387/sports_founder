@@ -1,7 +1,7 @@
 import { seasonStopped } from "./calendar";
 import { leagueIncomePerQuarter } from "./deals";
 import { directorFactors, directorSalary } from "./directors";
-import { capInForce, seatStars, starWage } from "./flagship";
+import { capInForce, newStarWage, seatStars, starWage } from "./flagship";
 import { leagueTierIndex, nextVenuePrice, runningCostPerQuarter, venueUpkeep } from "./leagues";
 import { keptOnSalary } from "./life-stories";
 import { shapeFactors } from "./shape";
@@ -11,7 +11,7 @@ import { youthUpkeep } from "./youth";
 // A league's costs a quarter (GDD v1.30). Every league pays its running cost (tier × wealth ×
 // size, cut by growth nodes) and upkeep on venue levels above 1. At the seat the running cost is
 // split into operations and the payroll baseline, and each star playing there adds a wage that
-// rises with their seasons as a star and their backed influence. Never from skill.
+// is the pay in their contract (GDD v1.59). Never from skill.
 // From Minor Pro up (GDD v1.39) the players are paid a share of the league's income instead
 // of the baseline: the flagship's agreement at the seat (its share and minimum wage), the fixed
 // share everywhere else.
@@ -158,12 +158,10 @@ export function leagueCosts(
   const wage = shapeFactors(world, state).wageFactor;
   const payroll = share === null ? players * wage : players;
   const capped = capInForce(state, world);
+  const fresh = newStarWage(running, income, world);
   const wages =
     wage *
-    seatStars(state.flagship).reduce(
-      (sum, star) => sum + starWage(star, state.flagship, running, world, capped),
-      0,
-    );
+    seatStars(state.flagship).reduce((sum, star) => sum + starWage(star, fresh, world, capped), 0);
   return {
     operations,
     payroll,

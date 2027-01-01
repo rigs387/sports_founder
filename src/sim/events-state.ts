@@ -11,6 +11,8 @@ import {
   leagueTierSchema,
   REVERSAL_ANSWERS,
   SLUMP_CAUSES,
+  STAR_OUTCOMES,
+  STAR_STORY_KINDS,
   timedEventEffectSchema,
   traditionTypeSchema,
 } from "../content";
@@ -50,6 +52,23 @@ export const starFactsSchema = z.strictObject({
   matches: z.int().nonnegative(),
   clubScores: z.int().nonnegative(),
   seasons: z.int().nonnegative(),
+  /** A running story's chapter (GDD v1.59), as it stood when the card was told. */
+  story: z
+    .strictObject({
+      storyId: z.int().positive(),
+      kind: z.enum(STAR_STORY_KINDS),
+      outcome: z.enum(STAR_OUTCOMES).nullable(),
+      from: z.number().nonnegative(),
+      to: z.number().nonnegative(),
+      /** Contract: a year's wage now, and at the pay asked for, in cash. */
+      wage: z.number().nonnegative(),
+      ask: z.number().nonnegative(),
+      half: z.number().nonnegative(),
+      moved: z.int().nonnegative(),
+    })
+    .optional(),
+  /** Where a star went, or would go: a country (GDD v1.59). */
+  toId: z.string().min(1).optional(),
 });
 
 /** The season's table as a race card tells it (GDD v1.54): opening day, the title race or a bet. */
@@ -141,6 +160,8 @@ export const championshipFactsSchema = z.strictObject({
   champion: z.boolean(),
   /** Went out in the groups (GDD v1.58): there is no single opponent to name. */
   inGroups: z.boolean(),
+  /** The flagship star in the champions' squad (GDD v1.59). */
+  starId: z.int().positive().optional(),
 });
 
 /** The tradition a tradition card tells (GDD v1.22): its id and type, as recorded. */

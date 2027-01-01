@@ -189,13 +189,18 @@ describe("what the levers do", () => {
       (p) => p.retiredSeason === null && active.has(p.clubId) && p.backing === null,
     );
     if (!leader) throw new Error("no leading player");
+    const pay = 1 + world.config.flagship.payroll.perSeason * 9;
     const veteran = (from: GameState): GameState => ({
       ...from,
       flagship: {
         ...from.flagship,
         players: from.flagship.players.map((p) =>
           p.id === leader.id
-            ? { ...p, starSince: from.flagship.season - 10 }
+            ? {
+                ...p,
+                starSince: from.flagship.season - 10,
+                contract: { until: from.flagship.season, pay },
+              }
             : { ...p, starSince: null },
         ),
       },
@@ -203,10 +208,7 @@ describe("what the levers do", () => {
     const free = leagueCosts(veteran(open), world, brazil).wages;
     const limited = leagueCosts(veteran(capped), world, brazil).wages;
     expect(limited).toBeLessThan(free);
-    expect(free / limited).toBeCloseTo(
-      (1 + world.config.flagship.payroll.perSeason * 9) / rules.cap.starWageLimit,
-      9,
-    );
+    expect(free / limited).toBeCloseTo(pay / rules.cap.starWageLimit, 9);
   });
 
   it("the growth tree's salary cap leaves the negotiated share alone from Minor Pro up", () => {

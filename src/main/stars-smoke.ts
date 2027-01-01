@@ -5,7 +5,7 @@ import { CLEAR_TURN } from "./smoke-news";
  * The Stars panel (GDD v1.16, tech plan 2.6 step 8). Runs after the star cards, so the league has
  * a star. Screenshots the flagship's read-only panel in both layouts, then plays on to an offseason
  * with a star that can be backed, backs them on the offseason screen (GDD v1.24) through the review
- * step, and checks the influence bar and the backed star's name in the flagship country's map
+ * step, and checks what they are worth and the backed star's name in the flagship country's map
  * tooltip.
  */
 export async function verifyStarsPanel(
@@ -103,11 +103,14 @@ export async function verifyStarsPanel(
   // Play on (up to two years) until a star can be backed on the offseason screen: the offseason
   // open, a free slot, the league's cash.
   let current = await panel(OFFSEASON);
-  for (let more = 0; current.backable === 0 && more < 8; more += 1) {
+  // A star can be backed from the season's end, a quarter before the offseason screen opens.
+  const open = () =>
+    evaluate<boolean>(`!!document.querySelector('.game-nav [data-view="offseason"]')`);
+  for (let more = 0; (current.backable === 0 || !(await open())) && more < 8; more += 1) {
     await endTurn();
     current = await panel(OFFSEASON);
   }
-  if (current.backable === 0) {
+  if (current.backable === 0 || !(await open())) {
     // Nothing to back in this campaign (slots full or no cash): the reasons must say why.
     if (current.reasons.length === 0)
       throw new Error(`Disabled star buttons must say why: ${JSON.stringify(current)}`);
@@ -132,7 +135,7 @@ export async function verifyStarsPanel(
   await screenshot("38-stars-review.png");
   await click(`${card} [data-testid="flagship-star-confirm"]`);
   await wait(`document.querySelector('${card}')?.dataset.backed === 'true'`);
-  await wait(`!!document.querySelector('${card} [data-testid="flagship-star-influence"]')`);
+  await wait(`!!document.querySelector('${card} [data-testid="flagship-star-fans"]')`);
   await showPanel(OFFSEASON);
   const backed = await panel(OFFSEASON);
   await screenshot("39-stars-backed.png");

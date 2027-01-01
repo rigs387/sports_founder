@@ -2,7 +2,7 @@ import type { LifeStoryKind } from "../content";
 import { QUARTERS_PER_YEAR } from "./calendar";
 import type { EventRecord, EventState } from "./events-state";
 import { drawChild, familyMemberName, headName } from "./family";
-import { backingPrice, backStarBlocker } from "./flagship";
+import { backingPrice, backStarBlocker, newBacking } from "./flagship";
 import { allStories } from "./life-stories";
 import { landmarks } from "./records";
 import { nextSeason } from "./reversal-answers";
@@ -375,7 +375,11 @@ export function keepPrice(
 }
 
 /** Keeps the person close (its price is paid as the choice's cost). */
-export function keepClose(state: GameState, event: Pick<EventRecord, "facts">): GameState {
+export function keepClose(
+  state: GameState,
+  world: World,
+  event: Pick<EventRecord, "facts">,
+): GameState {
   const story = toldStory(state, event);
   if (!story) return state;
   const openingSeason = story.kind === "heir" ? nextSeason(state) : null;
@@ -383,7 +387,7 @@ export function keepClose(state: GameState, event: Pick<EventRecord, "facts">): 
   if (story.kind !== "late-bloomer") return next;
   // The posters are a backing like any other (GDD v1.16).
   const { season } = next.flagship;
-  const backing = { season, influence: 0, weight: 1, honors: false, mentee: null };
+  const backing = newBacking(season, backingPrice(state, world));
   const players = next.flagship.players.map((player) =>
     player.id === story.subjectId ? { ...player, backing } : player,
   );

@@ -7,6 +7,7 @@ import {
   leagueTierSchema,
   REVERSAL_ANSWERS,
   REVERSAL_CAUSES,
+  STAR_ANSWERS,
 } from "./schemas";
 
 export const timedEventEffectSchema = z.discriminatedUnion("type", [
@@ -52,11 +53,11 @@ export const eventEffectSchema = z.union([
     lose: z.number().positive().lt(1),
     quarters: z.int().positive(),
   }),
-  // Star cards only (GDD v1.16): retire a backed star with honors, mentor the named successor,
-  // or keep a backed star from moving for flagship league cash.
+  // Star cards only (GDD v1.16): retire a backed star with honors, or mentor the named successor.
   z.strictObject({ type: z.literal("starHonors") }),
   z.strictObject({ type: z.literal("starMentor") }),
-  z.strictObject({ type: z.literal("starKeep") }),
+  /** Answers the star story the card tells (GDD v1.59). */
+  z.strictObject({ type: z.literal("starStory"), answer: z.enum(STAR_ANSWERS) }),
   /**
    * Backs the new star from their breakout card at the backing price (GDD v1.35). `weight` is
    * the spend level's effect multiplier on what the backing's influence does (GDD v1.44): worked
@@ -149,8 +150,11 @@ export const REVERSAL_CARDS = [...REVERSAL_CAUSES, "holding", "spread", "ended"]
 export const LIFE_STORY_CARDS = [...LIFE_STORY_KINDS, "return", "end"] as const;
 /** The answers that cost attention: a cause offers two. */
 const ATTENTION = REVERSAL_ANSWERS.filter((answer) => answer !== "money") as readonly string[];
-/** A World Championship's stories (GDD v1.37): the champion, the seat's run, an underdog's. */
-export const CHAMPIONSHIP_CARDS = ["champion", "seatRun", "underdog"] as const;
+/**
+ * A World Championship's stories (GDD v1.37): the champion, a flagship star who won it (GDD v1.59),
+ * the seat's run, an underdog's.
+ */
+export const CHAMPIONSHIP_CARDS = ["champion", "star", "seatRun", "underdog"] as const;
 export type ChampionshipCard = (typeof CHAMPIONSHIP_CARDS)[number];
 /** The campaign's turning points (GDD v1.55), picked by id: `milestone-cards.ts`. */
 export const MILESTONE_CARDS = [
@@ -184,8 +188,16 @@ export const STAR_CARDS = [
   "moved",
   "record",
   "succession",
-  "keepOrMove",
   "dropped",
+  // An unbacked star whose contract ended signs abroad (GDD v1.59).
+  "left",
+  // Running stories (GDD v1.59): each kind asks, a rivalry twice, and one card tells every ending.
+  "rivalry",
+  "rivalryBoils",
+  "contract",
+  "recordChase",
+  "decline",
+  "storyEnd",
   // Talent from abroad (GDD v1.37): a standout the player may sign, and one who came on their own.
   "signing",
   "arrived",
@@ -193,15 +205,26 @@ export const STAR_CARDS = [
 export type StarCard = (typeof STAR_CARDS)[number];
 const STAR_DECISIONS: readonly StarCard[] = [
   "succession",
-  "keepOrMove",
   "dropped",
   "backable",
   "signing",
+  "rivalry",
+  "rivalryBoils",
+  "contract",
+  "recordChase",
+  "decline",
 ];
+/** The story cards that ask, and the answers each offers in order, its free default last. */
+export const STAR_STORY_CARDS = {
+  rivalry: ["sell", "poster", "stay-out"],
+  rivalryBoils: ["calm", "let-boil"],
+  contract: ["pay", "half", "let-go"],
+  recordChase: ["more", "farewell", "retire"],
+  decline: ["teach", "stop", "keep"],
+} as const;
 const STAR_EFFECT_CARD = {
   starHonors: "succession",
   starMentor: "succession",
-  starKeep: "keepOrMove",
   starBack: "backable",
   starSign: "signing",
 };
@@ -604,9 +627,22 @@ const template = z
       if (card.cooldownQuarters !== null) issue("Star cards follow recorded facts: no cooldown");
       if (card.scope !== "campaign" || card.anchorOnly || card.health.length)
         issue("Star cards belong to the flagship: campaign scope, no anchor or health filter");
+      const answers = STAR_STORY_CARDS[card.star as keyof typeof STAR_STORY_CARDS] as
+        | readonly string[]
+        | undefined;
+      if (answers) {
+        if (
+          card.choices.map((c) => c.id).join() !== answers.join() ||
+          card.defaultChoice !== answers.at(-1)
+        )
+          issue(`A star story's card offers ${answers.join(", ")}, the last by default`);
+        for (const c of card.choices.slice(0, -1))
+          if (!c.effects.some((e) => e.type === "starStory" && e.answer === c.id))
+            issue(`The ${c.id} choice gives its own answer`);
+      }
       if (STAR_DECISIONS.includes(card.star ?? "breakout") !== (card.kind === "decision"))
         issue(
-          "Succession, keep-or-let-move and dropped are decisions; other star cards are moments",
+          "Succession, dropped and a star story's questions are decisions; other star cards are moments",
         );
     }
     if (season) {
@@ -638,12 +674,13 @@ const template = z
         issue("Club rating effects belong to flagship season, race and founder cards only");
       if (effect.type === "chaseBet" && card.race !== "runaway")
         issue("chaseBet belongs to the runaway race card only");
+      if (effect.type === "starStory" && !star)
+        issue("starStory belongs to a star story's card only");
       if (effect.type === "clubMove" && card.trigger !== "relocation")
         issue("clubMove belongs to the relocation card only");
       if (
         (effect.type === "starHonors" ||
           effect.type === "starMentor" ||
-          effect.type === "starKeep" ||
           effect.type === "starSign") &&
         card.star !== STAR_EFFECT_CARD[effect.type]
       )

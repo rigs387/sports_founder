@@ -13,6 +13,9 @@ import type {
   LeagueTierId,
   LifeStoryKind,
   ReversalAnswerKind,
+  StarAnswer,
+  StarOutcome,
+  StarStoryKind,
   SwingCause,
   TicketStance,
   TimedCountermoveKind,
@@ -273,7 +276,17 @@ export interface Player {
     weight: number;
     honors: boolean;
     mentee: number | null;
+    /** What it cost (GDD v1.59). */
+    paid: number;
+    /** Casual fans won and still following, at the seat and in their home country, and money earned. */
+    fans: { seat: number; home: number };
+    income: number;
   } | null;
+  /**
+   * A star's contract (GDD v1.59): the last season it covers and its pay, as a multiple of a new
+   * star's. Null for everyone else.
+   */
+  contract: { until: number; pay: number } | null;
   /** One permanent line per finished flagship season the player played in, oldest first. */
   career: CareerLine[];
 }
@@ -429,6 +442,12 @@ export interface FlagshipState {
    * standard) and the stance asked for next season, applied when the offseason closes.
    */
   tickets: { countryId: string; stance: TicketStance; pending: TicketStance | null };
+  /**
+   * What one backed star at full influence would bring now (GDD v1.59), a quarter: casual fans at the
+   * seat and in each country a star comes from, the share of them who fade, and money. Read by the
+   * Stars panel only.
+   */
+  starWorth: { income: number; markets: { countryId: string; fans: number; fade: number }[] };
   relocation: {
     clubId: number;
     from: string;
@@ -725,6 +744,26 @@ export type Landmark =
       to: number;
       /** A backed star's move waits on the keep-or-let-move card. */
       backed: boolean;
+    }
+  /** A star's contract ended and they signed with an Elite league abroad (GDD v1.59). */
+  | {
+      kind: "starLeft";
+      turn: number;
+      quarter: number;
+      countryId: string;
+      season: number;
+      playerId: number;
+      clubId: number;
+      toId: string;
+    }
+  /** A star story's chapter (GDD v1.59): it asks (no outcome), or what came of it. */
+  | {
+      kind: "starStory";
+      turn: number;
+      quarter: number;
+      countryId: string;
+      storyId: number;
+      outcome: StarOutcome | null;
     }
   | {
       kind: "starFinalSeason";
@@ -1288,6 +1327,8 @@ export interface GameState {
   reversals: ReversalsState;
   /** Personal stories, running and finished (GDD v1.49, tech plan 2.40 step 6). */
   lifeStories: LifeStoriesState;
+  /** Stories about the flagship's stars, running and finished (GDD v1.59). */
+  starStories: StarStoriesState;
   /** The regulars who speak for their markets (GDD v1.49, tech plan 2.40 step 7): no rule reads them. */
   fanVoices: FanVoicesState;
   /** How the founder has spent their time (GDD v1.54, src/sim/founder.ts). */
@@ -1494,6 +1535,47 @@ export interface FounderState {
   }[];
   /** The sport has reached `founder.untilTier` once: no more offers. */
   over: boolean;
+}
+
+/** A running story about the flagship's stars (GDD v1.59; src/sim/star-stories.ts). */
+export interface StarStory {
+  id: number;
+  kind: StarStoryKind;
+  playerId: number;
+  /**
+   * The rival, the record's holder, the player who could be taught, or the star whose pay set the
+   * price of a contract.
+   */
+  otherId: number | null;
+  /** The star's club when it began. */
+  clubId: number;
+  /** The finished season it was first told after. */
+  season: number;
+  /** A rivalry the player sold asks twice. */
+  stage: 1 | 2;
+  answer: StarAnswer | null;
+  /** The season whose end brings the next chapter. */
+  dueSeason: number | null;
+  outcome: StarOutcome | null;
+  /** Rivalry: each star's scores. Record: the star's and the record. Decline: the best and the last. */
+  from: number;
+  to: number;
+  /** Contract: the pay asked for, as a multiple of a new star's. */
+  ask: number;
+  /** Contract: the country, or the club, that would take them, or did. */
+  toId: string | null;
+  toClubId: number | null;
+  /** Casual fans won or lost by how it ended. */
+  moved: number;
+}
+
+export interface StarStoriesState {
+  /** Their own random stream: the world's random sequence never depends on them. */
+  rng: number[];
+  nextId: number;
+  /** Oldest first. */
+  running: StarStory[];
+  finished: StarStory[];
 }
 
 /** Personal stories (GDD v1.49; src/sim/life-stories.ts, story-turns.ts). */

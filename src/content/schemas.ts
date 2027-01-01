@@ -690,6 +690,51 @@ export type SwingCause = (typeof BOOM_CAUSES)[number] | (typeof SLUMP_CAUSES)[nu
 /** Whose personal story it is (GDD v1.49, src/sim/story-turns.ts). */
 export const LIFE_STORY_KINDS = ["director", "late-bloomer", "heir"] as const;
 export type LifeStoryKind = (typeof LIFE_STORY_KINDS)[number];
+/** The running stories about the flagship's stars (GDD v1.59, src/sim/star-stories.ts). */
+export const STAR_STORY_KINDS = ["rivalry", "contract", "record", "decline"] as const;
+export type StarStoryKind = (typeof STAR_STORY_KINDS)[number];
+/** What the player can answer, and how each story can end. */
+export const STAR_ANSWERS = [
+  "sell",
+  "poster",
+  "stay-out",
+  "let-boil",
+  "calm",
+  "pay",
+  "half",
+  "let-go",
+  "more",
+  "farewell",
+  "retire",
+  "keep",
+  "teach",
+  "stop",
+] as const;
+export type StarAnswer = (typeof STAR_ANSWERS)[number];
+export const STAR_OUTCOMES = [
+  "great",
+  "ugly",
+  "calm",
+  "poster",
+  "faded",
+  "paid",
+  "signed",
+  "refused",
+  "angry",
+  "gone",
+  "club",
+  "stayed",
+  "elsewhere",
+  "made",
+  "short",
+  "farewell",
+  "second",
+  "back",
+  "limp",
+  "taught",
+  "stopped",
+] as const;
+export type StarOutcome = (typeof STAR_OUTCOMES)[number];
 /** What the founder can spend a turn on (GDD v1.54, src/sim/founder.ts). */
 export const FOUNDER_MOVES = [
   "visit-club",
@@ -2151,6 +2196,7 @@ export const configFileSchema = z.strictObject({
     payroll: z.strictObject({
       baselineShare: unitInterval,
       wageShare: z.number().min(0),
+      incomeShare: unitInterval,
       perSeason: z.number().min(0),
       perInfluence: z.number().min(0),
     }),
@@ -2161,11 +2207,54 @@ export const configFileSchema = z.strictObject({
       influenceSeasons: z.int().min(1),
       casualConversion: z.number().min(0),
       mediaReach: z.number().min(0),
+      /** Casual conversion where the star was born, and the seat league's income (GDD v1.59). */
+      home: z.number().min(0),
+      income: z.number().min(0),
+    }),
+    /** Stars' contracts (GDD v1.59): see content/config.yaml. */
+    contracts: z.strictObject({
+      seasons: z.int().min(2),
+      renewChance: unitInterval,
+      abroadChance: unitInterval,
+      halfAccept: unitInterval,
+      angryForm: unitInterval,
+      worldTitleRaise: z.number().min(1),
+      elsewhereSeasons: z.int().min(1),
+    }),
+    /** Running stories about stars (GDD v1.59, src/sim/star-stories.ts). */
+    starStories: z.strictObject({
+      running: z.int().min(0),
+      rivalry: z.strictObject({
+        span: z.int().min(1),
+        seasons: z.int().min(1),
+        later: z.int().min(1),
+        minForm: z.number().min(0),
+        sold: z.number().min(1),
+        poster: z.number().min(1),
+        boiling: z.number().min(1),
+        closeShare: unitInterval,
+        crowd: unitInterval,
+        ugly: unitInterval,
+      }),
+      record: z.strictObject({ reach: z.number().positive() }),
+      decline: z.strictObject({
+        share: unitInterval,
+        span: z.int().min(1),
+        teachForm: unitInterval,
+        loss: unitInterval,
+      }),
     }),
     /** Stars (GDD v1.16). */
     stars: z.strictObject({
       clubShare: z.strictObject({ low: unitInterval, medium: unitInterval, high: unitInterval }),
-      unbackedMoveFactor: z.number().min(1),
+      /** What a star's last season does to a backing's pull (GDD v1.59). */
+      form: z.strictObject({
+        scale: z.number().positive(),
+        min: z.number().min(0),
+        max: z.number().positive(),
+      }),
+      /** Share of the fans a backed star won that goes with them. */
+      leaveShare: unitInterval,
       places: z.strictObject({
         amateur: z.int().min(0),
         "semi-pro": z.int().min(0),
@@ -2173,14 +2262,12 @@ export const configFileSchema = z.strictObject({
         professional: z.int().min(0),
       }),
       strengthPerSkill: z.number().min(0),
-      moveChance: unitInterval,
       breakoutPP: z.strictObject({
         amateur: z.number().min(0),
         "semi-pro": z.number().min(0),
         "minor-pro": z.number().min(0),
         professional: z.number().min(0),
       }),
-      keepCashQuarters: z.number().min(0),
       mentorMaxAge: z.int().min(0),
       mentorCreditLift: unitInterval,
       mentorShare: unitInterval,

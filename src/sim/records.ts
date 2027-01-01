@@ -1,4 +1,4 @@
-import type { DirectorAsk, TicketStance } from "../content";
+import type { DirectorAsk, StarOutcome, TicketStance } from "../content";
 import type { SwingFacts } from "./events-state";
 import type {
   AgreementTerms,
@@ -375,6 +375,22 @@ export const landmarks = {
     to,
     backed,
   }),
+  starLeft: (
+    turn: number,
+    quarter: number,
+    countryId: string,
+    season: number,
+    playerId: number,
+    clubId: number,
+    toId: string,
+  ): Landmark => ({ kind: "starLeft", turn, quarter, countryId, season, playerId, clubId, toId }),
+  starStory: (
+    turn: number,
+    quarter: number,
+    countryId: string,
+    storyId: number,
+    outcome: StarOutcome | null,
+  ): Landmark => ({ kind: "starStory", turn, quarter, countryId, storyId, outcome }),
   starFinalSeason: (
     turn: number,
     quarter: number,

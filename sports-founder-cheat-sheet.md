@@ -89,7 +89,7 @@ overflowing; record crowds are fame facts, past level 3 offends famous venues; l
 their country's league; promotion at the seat needs venue level 1/2/3 for Semi-Pro/Minor Pro/Professional,
 and its review shows costs against capped revenue. Youth programs parked. Payroll (v1.30): flagship running cost splits into
 operations + payroll (same total without stars); each star adds a wage rising with seasons as a
-star and backed influence, shown in the Stars panel, never from skill; letting a star move saves it.
+star and backed influence, shown in the Stars panel, never from skill (a contract's pay since v1.59).
 Standing policies cut (v1.40); youth programs at the seat and in focus countries (v1.40: conversion and homegrown players drawn after a level opens, upkeep from league cash); flagship ticket pricing: cheap, standard or premium at the seat, set in the offseason; raising it demotes hardcore fans (v1.40) until the cap is measured.
 Costs: payroll, operations, venues. Cash builds local hardcore via venues/youth, never PP. No
 cross-country transfers; bailouts from the federation fund (v1.44; PP-funded before). Phase 0: gate + one media/sponsor line.
@@ -281,8 +281,8 @@ language sphere without repeats. New traditions: curses (negative; breaking one 
 eras (3 straight titles), the Invincibles, signature moves named after stars, matchday food
 (flavor). Target: one tradition beyond national names every 2 seasons.
 Stars come from any standout season (Player of the Season, top scorer, a club's dominant scorer),
-several a season; places 2/3/5/6 by tier, so stars outnumber backing slots (1/1/2/2/3). Unbacked
-stars move clubs twice as often. Breakout cards offer Back directly.
+several a season; places 2/3/5/6 by tier, so stars outnumber backing slots (1/1/2/2/3). Stars
+move clubs when a contract ends (v1.59). Breakout cards offer Back directly.
 The Hall counts careers (scores in rule units, all-time top 10), aims at about one player a season
 from Minor Pro on, and votes from a ballot (above half the bar; drop off after N classes).
 Firsts move to the Almanac's "{Sport} History" timeline; the Hall is players only. A star legacy
@@ -337,6 +337,12 @@ knockout or groups first (half as much again, and the flagship's players come ba
 time: close or an upset wins fans in both countries, one-sided loses some. Founding costs half as much as before.
 Its deals are signed with the host: a broadcaster (pay channel, a network that picks prime time, a regional network, or the public one: the more
 money, the fewer fans) and a sponsor, whose better money waits for something delivered. Each can be asked for more once.
+
+Stars (v1.59): a star's card says what they are worth: fans won and money earned so far, next season's outlook, wage, and each season's
+scores. A backed star wins casual fans at the flagship and where they were born, three times as many as before, more when they play
+well. Stars have four-season contracts and move only when one ends. Four running stories ask something and come back: a rivalry, a
+contract, a chase for the record, a decline (two at once at most; a contract always). A star who leaves takes half of the fans they won;
+retired with honors, the fans stay. A world champion is news at home and asks for more.
 
 Elite leagues (v1.56): a place above the ladder (Amateur, Semi-Pro, Minor Pro, Professional). At most eight a
 sport, for rivals too, by share of the country × √(people up to 100 million × income per person), settled each

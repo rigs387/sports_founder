@@ -1145,12 +1145,13 @@ cards:
         quarters: 0.8
         effects: [{ type: starMentor }]
       - { id: let-go, quarters: 0, effects: [] }
-  - id: star-keep
-    kind: decision
+  - id: star-left
+    kind: moment
+    weight: minor
     tone: positive
     priority: 200
     trigger: star
-    star: keepOrMove
+    star: left
     minQuarter: 0
     minFans: 0
     minHardcore: 0
@@ -1160,12 +1161,145 @@ cards:
     cooldownQuarters: null
     health: []
     effects: []
-    defaultChoice: let-move
+    choices: []
+    defaultChoice: null
+  # Running stories (GDD v1.59, src/sim/star-stories.ts): the seat league pays. Each card's answers are
+  # STAR_STORY_CARDS; one card, star-story, tells every ending in the words for it.
+  - id: star-rivalry
+    kind: decision
+    tone: positive
+    priority: 200
+    trigger: star
+    star: rivalry
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: stay-out
     choices:
-      - id: keep
+      - id: sell
+        quarters: 1
+        effects: [{ type: starStory, answer: sell }]
+      - id: poster
+        quarters: 0.5
+        effects: [{ type: starStory, answer: poster }]
+      - { id: stay-out, quarters: 0, effects: [] }
+  - id: star-rivalry-boils
+    kind: decision
+    tone: positive
+    priority: 200
+    trigger: star
+    star: rivalryBoils
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-boil
+    choices:
+      - id: calm
         quarters: 0
-        effects: [{ type: starKeep }]
-      - { id: let-move, quarters: 0, effects: [] }
+        effects: [{ type: starStory, answer: calm }]
+      - { id: let-boil, quarters: 0, effects: [] }
+  - id: star-contract
+    kind: decision
+    tone: pressure
+    priority: 200
+    trigger: star
+    star: contract
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: let-go
+    choices:
+      - id: pay
+        quarters: 0
+        effects: [{ type: starStory, answer: pay }]
+      - id: half
+        quarters: 0
+        effects: [{ type: starStory, answer: half }]
+      - { id: let-go, quarters: 0, effects: [] }
+  - id: star-record-chase
+    kind: decision
+    tone: positive
+    priority: 200
+    trigger: star
+    star: recordChase
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: retire
+    choices:
+      - id: more
+        quarters: 0.6
+        effects: [{ type: starStory, answer: more }, { type: conversion, target: casual, factor: 1.06, quarters: 4 }]
+      - id: farewell
+        quarters: 0.4
+        effects: [{ type: starStory, answer: farewell }, { type: conversion, target: casual, factor: 1.04, quarters: 4 }]
+      - { id: retire, quarters: 0, effects: [] }
+  - id: star-decline
+    kind: decision
+    tone: pressure
+    priority: 200
+    trigger: star
+    star: decline
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    defaultChoice: keep
+    choices:
+      - id: teach
+        quarters: 0
+        effects: [{ type: starStory, answer: teach }]
+      - id: stop
+        quarters: 0
+        effects: [{ type: starStory, answer: stop }]
+      - { id: keep, quarters: 0, effects: [] }
+  - id: star-story
+    kind: moment
+    weight: big
+    tone: positive
+    priority: 200
+    trigger: star
+    star: storyEnd
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: []
+    choices: []
+    defaultChoice: null
   - id: star-dropped
     kind: decision
     tone: pressure
@@ -1245,6 +1379,24 @@ cards:
     cooldownQuarters: null
     health: []
     effects: []
+    choices: []
+    defaultChoice: null
+  - id: championship-star
+    kind: moment
+    weight: big
+    tone: positive
+    priority: 200
+    trigger: championship
+    championship: star
+    minQuarter: 0
+    minFans: 0
+    minHardcore: 0
+    minTier: 1
+    anchorOnly: false
+    scope: campaign
+    cooldownQuarters: null
+    health: []
+    effects: [{ type: conversion, target: casual, factor: 1.15, quarters: 4 }]
     choices: []
     defaultChoice: null
   - id: championship-seat-run
