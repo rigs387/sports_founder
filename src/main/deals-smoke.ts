@@ -1,5 +1,5 @@
 import type { BrowserWindow } from "electron";
-import { CLEAR_TURN } from "./smoke-news";
+import { CLEAR_TURN, showMatter } from "./smoke-news";
 
 /**
  * Flagship deals (GDD v1.28, tech plan 2.15 step 7). Plays on to an offseason with offers, signs
@@ -45,7 +45,7 @@ export async function verifyDeals(win: BrowserWindow, screenshot: (name: string)
   await click(".game-nav [data-view=offseason]");
   await wait(`!document.querySelector('${OFFSEASON}').hidden`);
   const PANEL = `${OFFSEASON} [data-testid="deals-panel"]`;
-  await evaluate(`document.querySelector('${PANEL}').scrollIntoView()`);
+  await evaluate(showMatter(PANEL));
   await screenshot("41-deals.png");
 
   // Prefer an offer whose demand can break, to see the breach in the review; then a clause (how
@@ -88,11 +88,11 @@ export async function verifyDeals(win: BrowserWindow, screenshot: (name: string)
   );
   const panelText = await evaluate<string>(`document.querySelector('${PANEL}').textContent`);
   if (panelText.includes("{{")) throw new Error(`Unfilled words in the Deals panel: ${panelText}`);
-  await evaluate(`document.querySelector('${PANEL}').scrollIntoView()`);
+  await evaluate(showMatter(PANEL));
   await screenshot("43-deals-signed.png");
   win.setContentSize(390, 844);
   await delay();
-  await evaluate(`document.querySelector('${PANEL}').scrollIntoView()`);
+  await evaluate(showMatter(PANEL));
   const narrowOverflow = await evaluate<boolean>(
     "document.documentElement.scrollWidth > innerWidth",
   );

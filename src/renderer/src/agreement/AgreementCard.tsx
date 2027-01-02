@@ -26,6 +26,7 @@ export function AgreementCard({
   const agreement = snapshot.agreement;
   const [offer, setOffer] = useState<AgreementTerms | null>(null);
   const [reviewing, setReviewing] = useState(false);
+  const [countering, setCountering] = useState(false);
   const terms = offer ?? agreement.ask ?? agreement.terms;
   const read = agreement.offers.find(
     (entry) =>
@@ -86,7 +87,35 @@ export function AgreementCard({
           <p className="agreement-ask" data-testid="agreement-ask">
             {t("agreement.ask", { ...nouns, terms: summary(agreement.ask), season })}
           </p>
-          {!reviewing ? (
+          {!countering ? (
+            <div className="agreement-answer">
+              <p>
+                {t("agreement.pay", {
+                  share: pay(agreement.ask),
+                  value: (pay(agreement.ask) / 100) * agreement.incomePerQuarter,
+                })}
+              </p>
+              <button
+                type="button"
+                className="action-button"
+                disabled={busy}
+                data-testid="agreement-accept"
+                onClick={() => {
+                  if (agreement.ask) onAction({ type: "proposeAgreement", terms: agreement.ask });
+                }}
+              >
+                {t("agreement.accept")}
+              </button>
+              <button
+                type="button"
+                className="flagship-back"
+                data-testid="agreement-counter"
+                onClick={() => setCountering(true)}
+              >
+                {t("agreement.counter")}
+              </button>
+            </div>
+          ) : !reviewing ? (
             <fieldset className="amend-options agreement-levers" disabled={busy}>
               <legend>{t("agreement.levers")}</legend>
               <label className="agreement-share">
@@ -194,7 +223,6 @@ export function AgreementCard({
               </div>
             </div>
           )}
-          <p className="flagship-empty">{t("agreement.endTurnDefault", nouns)}</p>
         </>
       )}
     </section>

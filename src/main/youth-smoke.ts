@@ -1,4 +1,5 @@
 import type { BrowserWindow } from "electron";
+import { showMatter } from "./smoke-news";
 
 /**
  * Youth programs (GDD v1.40, v1.42; tech plan 2.28 step 1). Runs right after the directors step,
@@ -41,7 +42,7 @@ export async function verifyYouth(win: BrowserWindow, screenshot: (name: string)
     }))`,
   );
   if (rows.length === 0) throw new Error("The late-game youth card lists no league.");
-  await evaluate(`document.querySelector('${CARD}').scrollIntoView()`);
+  await evaluate(showMatter(CARD));
   checkText(await text(CARD));
   await screenshot("61d-youth.png");
 
@@ -69,7 +70,7 @@ export async function verifyYouth(win: BrowserWindow, screenshot: (name: string)
 
   win.setContentSize(390, 844);
   await delay();
-  await evaluate(`document.querySelector('${CARD}').scrollIntoView()`);
+  await evaluate(showMatter(CARD));
   const narrowOverflow = await evaluate<boolean>(
     "document.documentElement.scrollWidth > innerWidth",
   );

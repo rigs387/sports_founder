@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { fandomLevel } from "../../content/fandom-levels";
+import type { TurnSnapshot } from "../../sim";
 import { AlmanacScreen } from "./almanac/AlmanacScreen";
 import { ChampionshipScreen } from "./championship/ChampionshipScreen";
 import { TournamentScreen } from "./championship/TournamentScreen";
@@ -27,6 +28,9 @@ import { heatBands, mapSettings } from "./map/model";
 import { type MapCommand, type MapHover, type MarkHover, WorldMap } from "./map/WorldMap";
 import { MarkStory } from "./news/MarkStory";
 import { storyOf, unread } from "./news/news";
+import { NewTag, useIsNew } from "./notes/Note";
+import { isNote, type NoteId } from "./notes/notes";
+import { needAnswer, PAGES } from "./offseason/matters";
 import { OffseasonScreen } from "./offseason/OffseasonScreen";
 import { RecapLine, RecapTip } from "./recap/RecapLine";
 import { useRecap } from "./recap/useRecap";
@@ -39,6 +43,12 @@ import { SportChip } from "./sports/SportChip";
 import { TopSportLegend } from "./sports/TopSportLegend";
 import { StandingsPanel, sportName } from "./standings/StandingsPanel";
 import { useGameStore } from "./state/game-store";
+
+/** The notes that wait on the offseason page. */
+const OFFSEASON_NOTES: readonly NoteId[] = [
+  "offseason",
+  ...PAGES.flatMap((page) => page.matters.flatMap((id) => (isNote(id) ? [id] : []))),
+];
 
 export function App() {
   const { t } = useTranslation();
@@ -95,6 +105,9 @@ export function App() {
   );
   const news = snapshot ? unread(snapshot.events) : 0;
   const decisions = snapshot && !snapshot.outcome ? toAnswer(snapshot.events).length : 0;
+  // League business that would otherwise be settled without the player (GDD v1.64).
+  const matters = snapshot ? needAnswer(snapshot).length : 0;
+  const [asked, setAsked] = useState(0);
   const fullPage =
     overview === "sport" ||
     overview === "growth" ||
@@ -238,6 +251,7 @@ export function App() {
               onClick={() => setOverview(view)}
             >
               {t(`map.nav.${view}`)}
+              {view === "growth" && <NewOn show={["growth"]} snapshot={snapshot} />}
             </button>
           ))}
           {snapshot.worldChampionship.founded !== null && (
@@ -271,6 +285,7 @@ export function App() {
               onClick={() => setOverview("offseason")}
             >
               {t("map.nav.offseason")}
+              <NewOn show={OFFSEASON_NOTES} snapshot={snapshot} />
             </button>
           )}
         </nav>
@@ -411,6 +426,7 @@ export function App() {
           active={overview === "offseason"}
           busy={status !== "ready"}
           onAction={(action) => void dispatchAction(action)}
+          asked={asked}
           onWorld={() => setOverview(null)}
         />
       )}
@@ -926,12 +942,15 @@ export function App() {
           data-news={news}
           data-decisions={decisions}
           data-cup={cup}
+          data-matters={matters}
           title={
             news > 0
               ? t("events.newsFirst", { count: news })
               : decisions > 0
                 ? t("decisions.first")
-                : undefined
+                : matters > 0
+                  ? t("offseason.first")
+                  : undefined
           }
           disabled={
             status !== "ready" ||
@@ -946,6 +965,9 @@ export function App() {
             else if (decisions > 0) {
               left.bringBack();
               setOverview(null);
+            } else if (matters > 0) {
+              setOverview("offseason");
+              setAsked((previous) => previous + 1);
             } else void endTurn();
           }}
         >
@@ -961,8 +983,10 @@ export function App() {
                       ? "map.playTournament"
                       : decisions > 0
                         ? "decisions.waiting"
-                        : "map.nextTurn",
-              { count: decisions },
+                        : matters > 0
+                          ? "offseason.waiting"
+                          : "map.nextTurn",
+              { count: decisions > 0 ? decisions : matters },
             )}
           </span>
           <b aria-hidden="true">&#8594;</b>
@@ -992,4 +1016,10 @@ export function App() {
       )}
     </main>
   );
+}
+
+/** "New" on a tab that holds a note nobody has read (GDD v1.64). */
+function NewOn({ show, snapshot }: { show: readonly NoteId[]; snapshot: TurnSnapshot }) {
+  const isNew = useIsNew(snapshot);
+  return show.some(isNew) ? <NewTag /> : null;
 }

@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { BrowserWindow } from "electron";
 import type { FilePrompts } from "./save-files";
-import { CLEAR_TURN, showDecision } from "./smoke-news";
+import { CLEAR_TURN, showDecision, showMatter } from "./smoke-news";
 
 /**
  * The flagship's stars (GDD v1.59) on two staged late saves (scripts/smoke.ts): each story's question
@@ -41,10 +41,13 @@ export async function verifyStarStories(
       throw new Error(`${selector} reads: ${text}`);
     return text;
   };
-  const show = (selector: string, block: "start" | "center" = "start") =>
-    evaluate(
+  // Something on an offseason page turns to that page first (GDD v1.64).
+  const show = async (selector: string, block: "start" | "center" = "start") => {
+    await evaluate(showMatter(selector));
+    await evaluate(
       `document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: "${block}" })`,
     );
+  };
   const load = async (name: string) => {
     prompts.open = async () => join(outDir, name);
     await click(".game-nav [data-view=world]");

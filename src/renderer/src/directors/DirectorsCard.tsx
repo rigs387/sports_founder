@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Action, TurnSnapshot } from "../../../sim";
+import { LIST_SHOWN } from "../offseason/matters";
 import "./directors.css";
 
 /**
@@ -24,6 +25,9 @@ export function DirectorsCard({
   const { t } = useTranslation();
   const [reviewing, setReviewing] = useState<{ countryId: string; pick: number } | null>(null);
   const { serving, candidates } = snapshot.directors;
+  const [all, setAll] = useState(false);
+  const [choosing, setChoosing] = useState<string | null>(null);
+  const shown = readOnly || all ? serving : serving.slice(0, LIST_SHOWN);
   return (
     <section
       className="flagship-card directors-card"
@@ -35,7 +39,7 @@ export function DirectorsCard({
         <p className="flagship-empty">{t("directors.none")}</p>
       ) : (
         <ul className="directors-list">
-          {serving.map((director) => {
+          {shown.map((director) => {
             const league = snapshot.countries.find((c) => c.countryId === director.countryId);
             const options = candidates.find((c) => c.countryId === director.countryId);
             const open = reviewing?.countryId === director.countryId ? reviewing : null;
@@ -60,31 +64,48 @@ export function DirectorsCard({
                 {!readOnly && options && options.options.length === 0 && (
                   <p className="flagship-empty">{t("directors.replaced")}</p>
                 )}
-                {!readOnly && options && options.options.length > 0 && !open && (
-                  <div className="directors-candidates">
-                    <p>{t("directors.candidates", { severance })}</p>
-                    {options.options.map((option, pick) => (
-                      <button
-                        key={option.name}
-                        type="button"
-                        className="action-button"
-                        disabled={busy || cash < severance}
-                        data-testid="director-candidate"
-                        onClick={() => setReviewing({ countryId: director.countryId, pick })}
-                      >
-                        {t("directors.candidate", {
-                          name: option.name,
-                          trait: t(`directors.traits.${option.trait}.name`),
-                        })}
-                      </button>
-                    ))}
-                    {cash < severance && (
-                      <p className="flagship-empty" data-testid="director-blocker">
-                        {t("directors.blockers.cash", { severance, cash })}
-                      </p>
-                    )}
-                  </div>
-                )}
+                {!readOnly &&
+                  options &&
+                  options.options.length > 0 &&
+                  choosing !== director.countryId && (
+                    <button
+                      type="button"
+                      className="flagship-back"
+                      data-testid="director-replace"
+                      onClick={() => setChoosing(director.countryId)}
+                    >
+                      {t("directors.replace")}
+                    </button>
+                  )}
+                {!readOnly &&
+                  options &&
+                  options.options.length > 0 &&
+                  choosing === director.countryId &&
+                  !open && (
+                    <div className="directors-candidates">
+                      <p>{t("directors.candidates", { severance })}</p>
+                      {options.options.map((option, pick) => (
+                        <button
+                          key={option.name}
+                          type="button"
+                          className="action-button"
+                          disabled={busy || cash < severance}
+                          data-testid="director-candidate"
+                          onClick={() => setReviewing({ countryId: director.countryId, pick })}
+                        >
+                          {t("directors.candidate", {
+                            name: option.name,
+                            trait: t(`directors.traits.${option.trait}.name`),
+                          })}
+                        </button>
+                      ))}
+                      {cash < severance && (
+                        <p className="flagship-empty" data-testid="director-blocker">
+                          {t("directors.blockers.cash", { severance, cash })}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 {!readOnly && open && chosen && (
                   <div className="flagship-review" data-testid="director-review">
                     <p>
@@ -128,6 +149,16 @@ export function DirectorsCard({
             );
           })}
         </ul>
+      )}
+      {!readOnly && serving.length > LIST_SHOWN && (
+        <button
+          type="button"
+          className="flagship-back"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+        >
+          {t(all ? "budget.fewer" : "budget.all", { count: serving.length })}
+        </button>
       )}
       {readOnly && serving.length > 0 && (
         <p className="flagship-empty">{t("directors.offseasonOnly")}</p>

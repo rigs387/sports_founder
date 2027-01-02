@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { BrowserWindow } from "electron";
 import type { FilePrompts } from "./save-files";
-import { showDecision } from "./smoke-news";
+import { showDecision, showMatter } from "./smoke-news";
 
 /**
  * Fans, family and lives (GDD v1.61, build plan 2.53) on the late-game campaign staged for them
@@ -98,6 +98,7 @@ export async function verifyPeople(
     }
     await click(".game-nav [data-view=offseason]");
     await wait(`!!document.querySelector('${OFFSEASON} .amend-pick:not(:disabled)')`);
+    await evaluate(showMatter(`${OFFSEASON} .amend-pick`));
     await click(`${OFFSEASON} .amend-pick:not(:disabled)`);
     await wait(`!!document.querySelector('[data-testid="amend-options"]')`);
     await evaluate(

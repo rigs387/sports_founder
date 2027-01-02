@@ -63,7 +63,10 @@ export function ChampionshipCard({
   const tidy = (name.trim() === "" ? suggested : name).trim().replace(/\s+/g, " ");
   const valid =
     tidy.length >= championship.nameLimits.min && tidy.length <= championship.nameLimits.max;
-  const { founded } = championship;
+  const { founded, usual } = championship;
+  const usualTerms = championship.bids
+    .find((bid) => bid.countryId === usual?.countryId)
+    ?.terms.find((entry) => entry.size === usual?.size && entry.format === "knockout");
 
   return (
     <section
@@ -188,6 +191,35 @@ export function ChampionshipCard({
           {championship.bids.length > 0 && (
             <>
               <p>{t("championship.bidsIntro", { count: championship.bids.length })}</p>
+              {usual && usualTerms && (
+                <div className="championship-usual">
+                  <p>
+                    {t("championship.usual", {
+                      country: country(usual.countryId),
+                      teams: usual.size,
+                      fund: usualTerms.fund,
+                    })}
+                  </p>
+                  <button
+                    type="button"
+                    className="action-button"
+                    disabled={busy}
+                    data-testid="championship-usual"
+                    onClick={() =>
+                      onAction({
+                        type: "pickHost",
+                        countryId: usual.countryId,
+                        size: usual.size,
+                        format: "knockout",
+                        broadcaster: "public",
+                        sponsor: null,
+                      })
+                    }
+                  >
+                    {t("championship.usualPick", { country: country(usual.countryId) })}
+                  </button>
+                </div>
+              )}
               <fieldset className="championship-size" aria-label={t("championship.sizeLabel")}>
                 {championship.sizes
                   .filter((entry) => entry.format === "knockout")

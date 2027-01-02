@@ -2,10 +2,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type { Action, TurnSnapshot } from "../../../sim";
+import { LIST_SHOWN } from "../offseason/matters";
 import "./budget.css";
-
-/** How many countries each list shows before "Show all". */
-const SHOWN = 6;
 
 /**
  * The fund's budget (GDD v1.53): where a quarter's income goes, the world program, and the order
@@ -214,7 +212,7 @@ function Countries({
   return (
     <>
       <ol className="budget-countries" data-testid={testId}>
-        {(all ? rows : rows.slice(0, SHOWN)).map((row) => {
+        {(all ? rows : rows.slice(0, LIST_SHOWN)).map((row) => {
           const pinned = pins.includes(row.id);
           return (
             <li key={row.id} data-country={row.id} data-pinned={pinned}>
@@ -249,7 +247,7 @@ function Countries({
           );
         })}
       </ol>
-      {rows.length > SHOWN && (
+      {rows.length > LIST_SHOWN && (
         <button
           type="button"
           className="flagship-back"

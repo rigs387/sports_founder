@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { BrowserWindow } from "electron";
 import type { FilePrompts } from "./save-files";
-import { CLEAR_TURN } from "./smoke-news";
+import { ANSWER_DECISIONS, CLEAR_TURN, COLLECT_NEWS, showMatter } from "./smoke-news";
 
 /**
  * The players' agreement (GDD v1.39, tech plan 2.25 step 2). The young smoke campaign's seat is
@@ -83,14 +83,96 @@ export async function verifyAgreement(
     if (!(await talks())) throw new Error("No offseason with the players' talks open.");
     await click(".game-nav [data-view=offseason]");
     await wait(`!document.querySelector('${OFFSEASON}').hidden`);
-    await evaluate(`document.querySelector('${CARD}').scrollIntoView()`);
+
+    // The offseason in pages, and the notes (GDD v1.64): the first page says what waits; Next Turn
+    // leads to it and plays nothing; the note on the card closes for good, and the menu brings it back.
+    await evaluate(`document.querySelector('[data-testid="notes-back"]').click()`);
+    await click('[data-testid="offseason-page-season"]');
+    await delay();
+    const agenda = await evaluate<string>(
+      `document.querySelector('${OFFSEASON} .offseason-agenda').innerText`,
+    );
+    if (
+      /{{|offseason\.|notes\./.test(agenda) ||
+      !/union asks for/.test(agenda) ||
+      !/New/.test(agenda)
+    )
+      throw new Error(`The agenda must name what waits and what is new: ${agenda.slice(0, 400)}`);
+    await screenshot("155-offseason-agenda.png");
+    const turn = () =>
+      evaluate<string>(`document.querySelector('[data-testid="game"]').dataset.turn`);
+    const turnBefore = await turn();
+    await click(".game-nav [data-view=world]");
+    await evaluate(COLLECT_NEWS);
+    while (
+      (await evaluate<string>(
+        `document.querySelector('[data-testid="end-turn"]').dataset.decisions`,
+      )) !== "0"
+    )
+      await evaluate(ANSWER_DECISIONS);
+    await click('[data-testid="end-turn"]');
+    await wait(`document.querySelector('${OFFSEASON}').dataset.page === "league"`);
+    if ((await turn()) !== turnBefore) throw new Error("Next Turn must wait for the union's ask.");
+    for (const page of ["league", "money", "world"]) {
+      await click(`[data-testid="offseason-page-${page}"]`);
+      await delay();
+      const words = await evaluate<string>(
+        `document.querySelector('[data-testid="offseason-body-${page}"]').innerText`,
+      );
+      if (/{{|offseason\.[a-z]|notes\.[a-z]/.test(words))
+        throw new Error(`The ${page} page shows a missing string: ${words.slice(0, 400)}`);
+      await screenshot(`156-offseason-${page}.png`);
+      win.setContentSize(390, 844);
+      await delay();
+      if (await evaluate<boolean>("document.documentElement.scrollWidth > innerWidth"))
+        throw new Error(`The ${page} page overflows on a narrow viewport.`);
+      if (page === "league") await screenshot("157-offseason-league-narrow.png");
+      win.setContentSize(1280, 800);
+      await delay();
+    }
+    // The notes outside the offseason, and the Campaign menu's switch.
+    await click(".game-nav [data-view=growth]");
+    await delay();
+    if (!(await exists('[data-testid="growth-dials"] [data-testid="note-growth"]')))
+      throw new Error("The Growth page's note is missing.");
+    await screenshot("158-growth-note.png");
+    await click('[data-testid="notes-on"]');
+    await delay();
+    if (await exists(".founder-note, .note-new"))
+      throw new Error("Notes switched off must all go, and every New with them.");
+    await click('[data-testid="notes-on"]');
+    await delay();
+    if (!(await exists(".founder-note"))) throw new Error("Notes switched on must come back.");
+    await click(".game-nav [data-view=world]");
+    await click('[data-testid="campaign-files"]');
+    await delay();
+    await screenshot("159-campaign-menu.png");
+    await click(".save-dialog header button");
+    await click(".game-nav [data-view=offseason]");
+    await click('[data-testid="offseason-page-league"]');
+    await delay();
+    const NOTE = '[data-testid="note-agreement"]';
+    if (!(await exists(NOTE))) throw new Error("The agreement's note is missing.");
+    await click('[data-testid="note-close-agreement"]');
+    await wait(`!document.querySelector('${NOTE}')`);
+    await click('[data-testid="note-ask-agreement"]');
+    await wait(`!!document.querySelector('${NOTE}')`);
+    await click('[data-testid="note-close-agreement"]');
+    await wait(`!document.querySelector('${NOTE}')`);
+    await evaluate(showMatter(CARD));
     const ask = await evaluate<string>(
       `document.querySelector('${CARD} [data-testid="agreement-ask"]').textContent`,
     );
-    const askRead = await read();
-    if (askRead !== "sign") throw new Error(`The union must sign its own ask: ${askRead}`);
     checkText(await text());
     await screenshot("60a-agreement.png");
+
+    // One click would take it; the levers are behind the other button (GDD v1.64).
+    if (!(await exists(`${CARD} [data-testid="agreement-accept"]`)))
+      throw new Error("The union's ask must be one click away.");
+    await click(`${CARD} [data-testid="agreement-counter"]`);
+    await delay();
+    const askRead = await read();
+    if (askRead !== "sign") throw new Error(`The union must sign its own ask: ${askRead}`);
 
     // The lowest share: the read turns to a risk or a refusal.
     await evaluate(`(() => {
@@ -125,7 +207,7 @@ export async function verifyAgreement(
 
     win.setContentSize(390, 844);
     await delay();
-    await evaluate(`document.querySelector('${CARD}').scrollIntoView()`);
+    await evaluate(showMatter(CARD));
     const narrowOverflow = await evaluate<boolean>(
       "document.documentElement.scrollWidth > innerWidth",
     );

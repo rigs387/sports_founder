@@ -58,7 +58,8 @@ export async function verifyAlmanac(
         await delay(700);
         await screenshot("55-hall-card.png");
       }
-      await click('[data-testid="news-continue"]');
+      // The last click may still be closing the page.
+      await evaluate(`document.querySelector('[data-testid="news-continue"]')?.click()`);
       await delay(80);
     }
   };

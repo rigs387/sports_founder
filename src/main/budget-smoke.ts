@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { BrowserWindow } from "electron";
 import type { FilePrompts } from "./save-files";
+import { showMatter } from "./smoke-news";
 
 /**
  * The fund's budget and the World Championship's bill (GDD v1.53), on a late offseason staged with
@@ -37,10 +38,13 @@ export async function verifyBudget(
       throw new Error(`${selector} reads: ${text}`);
     return text;
   };
-  const show = (selector: string, block: "start" | "center" = "start") =>
-    evaluate(
+  // Something on an offseason page turns to that page first (GDD v1.64).
+  const show = async (selector: string, block: "start" | "center" = "start") => {
+    await evaluate(showMatter(selector));
+    await evaluate(
       `document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: "${block}" })`,
     );
+  };
   const screen = '[data-testid="offseason-screen"]';
   const card = `${screen} [data-testid="budget-card"]`;
 
@@ -74,6 +78,8 @@ export async function verifyBudget(
       `document.querySelector('${card} [data-testid="order-cheapest"]').getAttribute("aria-pressed") === "true"`,
     );
     const rows = `${card} [data-testid="budget-waiting"] li`;
+    if (await exists(`${card} [data-testid="budget-waiting-all"]`))
+      await click(`${card} [data-testid="budget-waiting-all"]`);
     const last = await evaluate<string>(
       `[...document.querySelectorAll('${rows}')].at(-1).dataset.country`,
     );

@@ -12,6 +12,9 @@ import { useTermVars } from "./terms";
 
 const HINT_LABEL = { "++": "strong", "+": "good", "-": "poor" } as const;
 
+/** Up to this many countries' names for the sport are written out; more are counted. */
+const NAMES_TOLD = 3;
+
 interface Props {
   snapshot: TurnSnapshot;
   names: Names;
@@ -22,9 +25,7 @@ interface Props {
 }
 
 export function AmendRules({ snapshot, names, busy, onAction, readOnly = false }: Props) {
-  const { t, i18n } = useTranslation();
-  const words = useTraditionWords(snapshot);
-  const list = (items: string[]) => new Intl.ListFormat(i18n.language).format(items);
+  const { t } = useTranslation();
   const nouns = useTermVars(snapshot.identity.terms)();
   const rules = snapshot.rules;
   const [axis, setAxis] = useState<AxisId | null>(null);
@@ -52,45 +53,47 @@ export function AmendRules({ snapshot, names, busy, onAction, readOnly = false }
       >
         {t(readOnly ? "rules.elsewhere" : `rules.${status}`)}
       </p>
-      <table className="amend-table">
-        <thead>
-          <tr>
-            <th scope="col">{t("rules.trait")}</th>
-            <th scope="col">{t("rules.current")}</th>
-            <th scope="col" className="amend-since">
-              {t("rules.inForce")}
-            </th>
-            {!readOnly && <th scope="col">{t("rules.amend")}</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {rules.traits.map((entry) => (
-            <tr key={entry.axis} className={entry.axis === axis ? "chosen" : undefined}>
-              <th scope="row">{traitName(entry.axis)}</th>
-              <td>{optionName(entry.axis, entry.option)}</td>
-              <td className="amend-since">{t("rules.since", { year: entry.sinceYear })}</td>
-              {!readOnly && (
-                <td>
-                  <button
-                    type="button"
-                    className="amend-pick"
-                    disabled={busy || status !== "open"}
-                    aria-label={t("rules.change", { trait: traitName(entry.axis) })}
-                    data-testid={`amend-${entry.axis}`}
-                    onClick={() => {
-                      setAxis(entry.axis);
-                      setOption(null);
-                      setReviewing(false);
-                    }}
-                  >
-                    {t("rules.changeShort")}
-                  </button>
-                </td>
-              )}
+      {!reviewing && (
+        <table className="amend-table">
+          <thead>
+            <tr>
+              <th scope="col">{t("rules.trait")}</th>
+              <th scope="col">{t("rules.current")}</th>
+              <th scope="col" className="amend-since">
+                {t("rules.inForce")}
+              </th>
+              {!readOnly && <th scope="col">{t("rules.amend")}</th>}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rules.traits.map((entry) => (
+              <tr key={entry.axis} className={entry.axis === axis ? "chosen" : undefined}>
+                <th scope="row">{traitName(entry.axis)}</th>
+                <td>{optionName(entry.axis, entry.option)}</td>
+                <td className="amend-since">{t("rules.since", { year: entry.sinceYear })}</td>
+                {!readOnly && (
+                  <td>
+                    <button
+                      type="button"
+                      className="amend-pick"
+                      disabled={busy || status !== "open"}
+                      aria-label={t("rules.change", { trait: traitName(entry.axis) })}
+                      data-testid={`amend-${entry.axis}`}
+                      onClick={() => {
+                        setAxis(entry.axis);
+                        setOption(null);
+                        setReviewing(false);
+                      }}
+                    >
+                      {t("rules.changeShort")}
+                    </button>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       {trait && !reviewing && (
         <fieldset className="amend-options" disabled={busy} data-testid="amend-options">
           <legend>{t("rules.choose", { trait: traitName(trait.axis) })}</legend>
@@ -140,18 +143,7 @@ export function AmendRules({ snapshot, names, busy, onAction, readOnly = false }
           <p className={choice.backlash > 0 ? "warning" : undefined}>
             {t("rules.reviewLoss", { count: choice.backlash })}
           </p>
-          {choice.offended.length > 0 && (
-            <p className="warning" data-testid="amend-offended">
-              {t("culture.offended", {
-                count: choice.offended.length,
-                names: list(
-                  snapshot.culture.traditions
-                    .filter((tradition) => choice.offended.includes(tradition.id))
-                    .map(words.name),
-                ),
-              })}
-            </p>
-          )}
+          {choice.offended.length > 0 && <Offended snapshot={snapshot} ids={choice.offended} />}
           <p>{t("rules.reviewTiming", nouns)}</p>
           <FamilySays snapshot={snapshot} topic="rules" />
           <h5>{t("rules.hintsHeading")}</h5>
@@ -194,7 +186,7 @@ export function AmendRules({ snapshot, names, busy, onAction, readOnly = false }
           </div>
         </div>
       )}
-      {rules.amendments.length > 0 && (
+      {!reviewing && rules.amendments.length > 0 && (
         <>
           <h5>{t("rules.amendmentsHeading")}</h5>
           <ol className="amendments" data-testid="amendments">
@@ -212,5 +204,46 @@ export function AmendRules({ snapshot, names, busy, onAction, readOnly = false }
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * The traditions a change offends, in a line (GDD v1.64): late in a campaign they are more than a
+ * hundred, nearly all of them countries' own names for the sport, so those are counted.
+ */
+function Offended({ snapshot, ids }: { snapshot: TurnSnapshot; ids: readonly number[] }) {
+  const { t, i18n } = useTranslation();
+  const words = useTraditionWords(snapshot);
+  const [all, setAll] = useState(false);
+  const list = (items: string[]) => new Intl.ListFormat(i18n.language).format(items);
+  const offended = snapshot.culture.traditions.filter((tradition) => ids.includes(tradition.id));
+  const names = offended.filter((tradition) => tradition.type === "nationalName");
+  const others = offended.filter((tradition) => tradition.type !== "nationalName").map(words.name);
+  const sums = names.length > NAMES_TOLD;
+  return (
+    <div className="warning amend-offended" data-testid="amend-offended">
+      <p>
+        {t("culture.offended", {
+          count: offended.length,
+          names: list(
+            sums
+              ? [...others, t("culture.offendedNames", { count: names.length })]
+              : offended.map(words.name),
+          ),
+        })}{" "}
+        {sums && (
+          <button
+            type="button"
+            className="flagship-back"
+            aria-expanded={all}
+            data-testid="amend-offended-all"
+            onClick={() => setAll(!all)}
+          >
+            {t(all ? "culture.offendedFewer" : "culture.offendedAll")}
+          </button>
+        )}
+      </p>
+      {sums && all && <p className="amend-offended-list">{list(names.map(words.name))}</p>}
+    </div>
   );
 }

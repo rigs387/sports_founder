@@ -326,8 +326,18 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
 - Firsts on time (GDD v1.34): a card with `noSlot` (minor moments) never waits for a moment slot;
   `staleShare` (audience cards) skips a card for good once the country is past that share.
   `first-following` has both, `league-arrival` has `noSlot`.
-- The offseason screen (GDD v1.24) is `src/renderer/src/offseason/OffseasonScreen.tsx`: the season
-  in review, then stars, rules, promotions, the seat and the trophy, priced against PP on hand. It
+- The offseason's pages (GDD v1.64, build plan 2.56): `offseason/matters.ts` (pure) gives every matter a page (`PAGES`), a state
+  (`now`: Next Turn waits; `can`: a full card; `quiet`: a line that opens) and its line (`offseason.lines.<id>` in the locale file).
+  New league business is a `MatterId` with its reader, line words and card in `OffseasonScreen`'s `cards`; never a card of its own
+  beside them. All pages stay mounted; the layout is fixed when the offseason opens (`opening`), so acting never moves a card. Lists
+  show `LIST_SHOWN`. `needAnswer` (the players' agreement, the championship's host) is a gate on screen only (`data-matters`):
+  `endTurn` keeps the silent defaults, and each needs a one-click answer that is never blocked. Smoke steps turn to a card with
+  `showMatter(selector)`; `DO_NOTHING` and `CLEAR_TURN` settle the matters too. Smoke: `SF_SMOKE_ONLY=offseason`.
+- Notes that introduce a system (GDD v1.64) are `src/renderer/src/notes/`: `notes.ts` (pure: the ids and when each opens), `store.ts`
+  (closed ones and the off switch, in local storage: once ever, never in a save), `Note` (the note, or the "?" once closed) and
+  `NewTag`. Words are `notes.<id>` (title, body of about 40 words, a dry last line). A new system that needs explaining gets one: keep
+  every claim true to its rules. A matter's note has the matter's id.
+- The offseason screen (GDD v1.24) is `src/renderer/src/offseason/OffseasonScreen.tsx`, priced against the money on hand. It
   opens itself only from the world map; its nav tab shows while the offseason is open. The
   Flagship tab and the Rulebook pass `readOnly` to `StarsPanel`, `Seat`, `TrophyCard` and
   `AmendRules`, so those actions happen only on this screen (smoke steps act there).

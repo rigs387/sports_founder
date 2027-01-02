@@ -1,5 +1,5 @@
 import type { BrowserWindow } from "electron";
-import { CLEAR_TURN, COLLECT_NEWS } from "./smoke-news";
+import { CLEAR_TURN, COLLECT_NEWS, showMatter } from "./smoke-news";
 
 /**
  * Event windows and the offseason screen (GDD v1.24, v1.25; tech plan 2.13 step 6). Plays on the
@@ -297,6 +297,7 @@ export async function verifyPopups(
   const bulkButton = `${offseason} .bulk-actions button[data-testid^="bulk-"]`;
   let bulk: { lines: number; losing: number } | null = null;
   if (await exists(bulkButton)) {
+    await evaluate(showMatter(bulkButton));
     await click(bulkButton);
     await delay(200);
     const lines = await evaluate<string[]>(
@@ -320,6 +321,7 @@ export async function verifyPopups(
   const offseasonOverflow = await evaluate<boolean>(
     "document.documentElement.scrollWidth > innerWidth",
   );
+  await click('[data-testid="offseason-page-season"]');
   await screenshot("27e-offseason-narrow.png");
   win.setContentSize(1280, 800);
   await delay(300);

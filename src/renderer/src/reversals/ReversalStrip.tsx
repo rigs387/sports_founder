@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type { ReversalSnapshot, TurnSnapshot } from "../../../sim";
+import { NewTag, Note, useIsNew } from "../notes/Note";
 import { SportChip } from "../sports/SportChip";
 import "./reversals.css";
 
@@ -41,6 +42,7 @@ function useReversalWords(names: Names) {
 export function ReversalStrip({ snapshot, names, onLocate }: Props) {
   const { t } = useTranslation();
   const words = useReversalWords(names);
+  const isNew = useIsNew(snapshot);
   const [open, setOpen] = useState(false);
   const { reversals } = snapshot;
   if (reversals.length === 0) return null;
@@ -65,7 +67,10 @@ export function ReversalStrip({ snapshot, names, onLocate }: Props) {
               <SportChip key={reversal.id} sportId={reversal.sportId ?? "player"} size={18} />
             ))}
           </span>
-          <strong>{t("reversals.running", { count: reversals.length })}</strong>
+          <strong>
+            {t("reversals.running", { count: reversals.length })}
+            {isNew("losing") && <NewTag />}
+          </strong>
           <b className={unanswered === 0 ? "answered" : undefined}>
             {t("reversals.unansweredCount", { count: unanswered })}
           </b>
@@ -85,7 +90,10 @@ export function ReversalStrip({ snapshot, names, onLocate }: Props) {
           onClick={() => onLocate(reversal.countryId)}
         >
           <SportChip sportId={reversal.sportId ?? "player"} size={18} />
-          <strong>{words.cause(reversal)}</strong>
+          <strong>
+            {words.cause(reversal)}
+            {reversals.length === 1 && isNew("losing") && <NewTag />}
+          </strong>
           <b className={reversal.answer ? "answered" : undefined}>{words.answer(reversal)}</b>
           <small>{words.reach(reversal)}</small>
           {reversal.chapter !== "fading" && <small>{words.risk(reversal)}</small>}
@@ -114,6 +122,7 @@ export function ReversalLines({
   if (here.length === 0 && !mark) return null;
   return (
     <div className="reversal-lines" data-testid="country-reversals">
+      {here.length > 0 && <Note id="losing" snapshot={snapshot} />}
       {here.map((reversal) => (
         <p key={reversal.id}>
           <strong>{t("reversals.losing")}</strong> {words.cause(reversal)}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
 import type { Action, CountrySnapshot, TurnSnapshot } from "../../../sim";
+import { Note } from "../notes/Note";
 
 interface Props {
   country: CountrySnapshot;
@@ -21,6 +22,7 @@ export function FocusControls({ country, snapshot, names, busy, onAction }: Prop
   return (
     <section className="focus-controls" aria-label={t("actions.focusHeading")}>
       <strong>{t("actions.focusHeading")}</strong>
+      <Note id="focus" snapshot={snapshot} />
       {currentSlot >= 0 ? (
         <p data-testid="focused-market">{t("actions.focused", { slot: currentSlot + 1 })}</p>
       ) : (

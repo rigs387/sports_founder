@@ -1,5 +1,5 @@
 import type { BrowserWindow } from "electron";
-import { CLEAR_TURN } from "./smoke-news";
+import { CLEAR_TURN, showMatter } from "./smoke-news";
 
 /**
  * Amending the rules (GDD v1.20): plays on to the offseason if needed, picks a rule and an
@@ -53,6 +53,7 @@ export async function verifyAmendment(
   await click(".game-nav [data-view=offseason]");
   await wait(`!document.querySelector('${OFFSEASON}').hidden`);
 
+  await evaluate(showMatter(RULES));
   await click(`${RULES} .amend-pick:not(:disabled)`);
   await wait(`!!document.querySelector('[data-testid="amend-options"]')`);
   const picked = await evaluate<boolean>(`(() => {

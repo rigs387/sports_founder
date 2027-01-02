@@ -3123,7 +3123,7 @@ first would be redone. Overlaps are named in the sessions.
 | 11 | People: fans, family, lives | 9, 10 | Built 2027-01-01 (GDD v1.61, build plan 2.53) |
 | 11b | The fight for #1, retuned | (balance) | Built 2027-01-01 (GDD v1.62, build plan 2.54) |
 | 12 | The Your Sport page | 11 | Built 2027-01-01 (GDD v1.63, build plan 2.55) |
-| 13 | Introductions and page layout | 14 | To design |
+| 13 | Introductions and page layout | 14 | Built 2027-01-01 (GDD v1.64, build plan 2.56) |
 
 #### Session 1: Quick fixes
 
@@ -3338,6 +3338,13 @@ Championship is told inside it.*
   rest folded with one line each. (3) Which other pages need the same. (4) A switch for returning players.
 - **Goes with.** 2.37 item 12 keeps the full pass over every screen. Last, so it lays out the final
   systems; features built in sessions 2–12 ship with a plain introduction meanwhile.
+- **Decided 2027-01-01** (first mockup page): *Next Turn waits* for the players' agreement and the World Championship's host,
+  one click accepting what is asked; *a handwritten note* pinned to the card it explains, until closed, a "?" bringing it
+  back; twelve systems get one; *each once, ever,* with a switch and a "bring them all back" button in the Campaign menu; the
+  rule-change review sums up the offended traditions in a line ("See all") and takes the place of the rules list. Second
+  page: the offseason is *four pages*, the first showing last season beside the year's agenda; what can be acted on is a full
+  card, the rest one line, long lists cut to three; a note is *taped in*, about 40 words, signed by whoever leads the sport,
+  with a dry last line, on its card, and "New" on the way there. Finer visual design waits for the UI pass (2.37 item 12).
 
 ### 2.44 Build Plan: Quick Fixes (GDD v1.52), all six steps built 2026-12-31
 
@@ -3541,6 +3548,14 @@ Rejected: reclaims alone (64%), and a smaller World Cup as well (45%, 45 of 56 w
 
 **Built 2027-01-01.** All three steps, no save format change. On the real jaapeli campaign (46 years): 17 events in six
 chapters. On the smoke's 87-year campaign: eight chapters, 25 events.
+
+### 2.56 Build Plan: Introductions and the Offseason's Pages (GDD v1.64)
+
+1. **What waits.** `src/renderer/src/offseason/matters.ts` (pure): each matter's page, state (`now`, `can`, `quiet`) and line; `needAnswer` is what Next Turn waits for. A gate on screen only: `endTurn`, the bots and the tests keep the silent defaults. `ChampionshipSnapshot.usual` is the host `settleHost` would pick.
+2. **The pages.** `OffseasonScreen.tsx`: four pages, all mounted. The agreement and the host are one click; the levers and the directors' candidates are behind a button; long lists show three; the rule review replaces the list.
+3. **The notes.** `src/renderer/src/notes/`: twelve notes, what is closed kept on the computer, never in a save.
+
+**Built 2027-01-01.** All three steps, no save format change and no balance numbers.
 
 ---
 

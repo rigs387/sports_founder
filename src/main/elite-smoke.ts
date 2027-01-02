@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { BrowserWindow } from "electron";
 import type { FilePrompts } from "./save-files";
-import { CLEAR_TURN, DO_NOTHING } from "./smoke-news";
+import { CLEAR_TURN, DO_NOTHING, showMatter } from "./smoke-news";
 
 /**
  * The flagship's Elite place (GDD v1.56) on a staged late save (`elite.sfsave`, scripts/smoke.ts): on
@@ -38,10 +38,13 @@ export async function verifyElite(
       throw new Error(`${selector} reads: ${text}`);
     return text;
   };
-  const show = (selector: string, block: "start" | "center" = "start") =>
-    evaluate(
+  // Something on an offseason page turns to that page first (GDD v1.64).
+  const show = async (selector: string, block: "start" | "center" = "start") => {
+    await evaluate(showMatter(selector));
+    await evaluate(
       `document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: "${block}" })`,
     );
+  };
   const screen = '[data-testid="offseason-screen"]';
 
   try {

@@ -453,14 +453,11 @@ export function callOff(state: GameState, world: World): GameState {
 }
 
 /**
- * Before the offseason closes (the start of `endTurn`): bids nobody chose from go to the
- * wealthiest bidder the fund can stage it with, as the largest usual knockout it can pay, on the public broadcaster and with no sponsor. With no money
- * for any of them the tournament is called off.
+ * The host bids nobody chose from would go to: the wealthiest bidder the fund can stage it with, as
+ * the largest usual knockout it can pay. Null when there is no money for any of them.
  */
-export function settleHost(state: GameState, world: World): GameState {
+function usualHost(state: GameState, world: World): { bid: ChampionshipBid; size: number } | null {
   const championship = state.worldChampionship;
-  if (!offseasonOpen(state) || championship.hostId !== null || championship.bids.length === 0)
-    return state;
   const payable = championship.bids.filter((bid) => largestAffordable(state, world, bid) !== null);
   const host = wealthiest(
     world,
@@ -468,7 +465,22 @@ export function settleHost(state: GameState, world: World): GameState {
   );
   const bid = payable.find((entry) => entry.countryId === host);
   const size = bid && largestAffordable(state, world, bid);
-  return bid && size ? setHost(state, world, bid, size, "knockout", false) : callOff(state, world);
+  return bid && size ? { bid, size } : null;
+}
+
+/**
+ * Before the offseason closes (the start of `endTurn`): bids nobody chose from go to the usual host,
+ * on the public broadcaster and with no sponsor. With no money for any of them the tournament is
+ * called off.
+ */
+export function settleHost(state: GameState, world: World): GameState {
+  const championship = state.worldChampionship;
+  if (!offseasonOpen(state) || championship.hostId !== null || championship.bids.length === 0)
+    return state;
+  const usual = usualHost(state, world);
+  return usual
+    ? setHost(state, world, usual.bid, usual.size, "knockout", false)
+    : callOff(state, world);
 }
 
 /**
@@ -580,6 +592,8 @@ export interface ChampionshipSnapshot {
   primeTime: { gain: number; loss: number };
   /** Whether a bid can be picked now. */
   canPick: boolean;
+  /** While a bid can be picked: what End Turn would settle on (GDD v1.64); null calls it off. */
+  usual: { countryId: string; size: number } | null;
   /** Whether it can be called off now, and the share of casual fans that costs. */
   canCallOff: boolean;
   callOffCasualLoss: number;
@@ -622,6 +636,9 @@ export function championshipSnapshot(state: GameState, world: World): Championsh
   );
   const { live } = championship;
   const tired = new Set(tiredPlayers(state, state.flagship.season));
+  const canPick =
+    championship.bids.length > 0 && championship.hostId === null && offseasonOpen(state);
+  const usual = canPick ? usualHost(state, world) : null;
   return {
     founded: championship.founded
       ? { name: championship.founded.name, year: championship.founded.year }
@@ -675,7 +692,8 @@ export function championshipSnapshot(state: GameState, world: World): Championsh
     deals: championship.deals,
     usualSize: usualSize(teams.length, world) ?? 0,
     primeTime: { gain: rules.primeTime.gain, loss: rules.primeTime.loss },
-    canPick: championship.bids.length > 0 && championship.hostId === null && offseasonOpen(state),
+    canPick,
+    usual: usual && { countryId: usual.bid.countryId, size: usual.size },
     canCallOff: callOffBlocker(state) === null,
     callOffCasualLoss: rules.callOffCasualLoss,
     purse: stagingPurse(state),

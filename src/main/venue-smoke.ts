@@ -1,5 +1,5 @@
 import type { BrowserWindow } from "electron";
-import { CLEAR_TURN } from "./smoke-news";
+import { CLEAR_TURN, showMatter } from "./smoke-news";
 
 /**
  * Venues (GDD v1.30, tech plan 2.17 step 4). Plays on to an open offseason, reviews and builds the
@@ -51,7 +51,7 @@ export async function verifyVenue(win: BrowserWindow, screenshot: (name: string)
   if (!(await buildable())) throw new Error("No offseason where a venue level could be built.");
   await click(".game-nav [data-view=offseason]");
   await wait(`!document.querySelector('${OFFSEASON}').hidden`);
-  await evaluate(`document.querySelector('${CARD}').scrollIntoView()`);
+  await evaluate(showMatter(CARD));
   const levelBefore = Number(
     await evaluate<string>(`document.querySelector('${CARD}').dataset.level`),
   );
@@ -73,7 +73,7 @@ export async function verifyVenue(win: BrowserWindow, screenshot: (name: string)
   await wait(`!!document.querySelector('${CARD} [data-testid="venue-building"]')`);
   const cardText = await evaluate<string>(`document.querySelector('${CARD}').textContent`);
   if (cardText.includes("{{")) throw new Error(`Unfilled words in the venue card: ${cardText}`);
-  await evaluate(`document.querySelector('${CARD}').scrollIntoView()`);
+  await evaluate(showMatter(CARD));
   await screenshot("53-venue-building.png");
 
   // Ticket prices (GDD v1.40), below the venue: a raise is reviewed with its cost in fans, a cut
@@ -81,7 +81,7 @@ export async function verifyVenue(win: BrowserWindow, screenshot: (name: string)
   const TICKETS = `${OFFSEASON} [data-testid="tickets-card"]`;
   const stance = (name: string) =>
     `${TICKETS} [data-testid="tickets-choice"][data-stance="${name}"]`;
-  await evaluate(`document.querySelector('${TICKETS}').scrollIntoView()`);
+  await evaluate(showMatter(TICKETS));
   await click(stance("premium"));
   await wait(`!!document.querySelector('${TICKETS} [data-testid="tickets-review"]')`);
   const ticketReview = await evaluate<string>(
@@ -108,12 +108,12 @@ export async function verifyVenue(win: BrowserWindow, screenshot: (name: string)
     throw new Error(
       `The World Championship card is missing or has unfilled words: ${championship}`,
     );
-  await evaluate(`document.querySelector('[data-testid="championship"]').scrollIntoView()`);
+  await evaluate(showMatter(`${OFFSEASON} [data-testid="championship"]`));
   await screenshot("53b-championship.png");
 
   win.setContentSize(390, 844);
   await delay();
-  await evaluate(`document.querySelector('${CARD}').scrollIntoView()`);
+  await evaluate(showMatter(CARD));
   const narrowOverflow = await evaluate<boolean>(
     "document.documentElement.scrollWidth > innerWidth",
   );

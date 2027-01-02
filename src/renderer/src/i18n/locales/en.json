@@ -1513,7 +1513,6 @@
     }
   },
   "offseason": {
-    "eyebrow": "League business",
     "title": "The {{year}} offseason in {{country}}",
     "purses": "Flagship league cash {{cash, money}} · federation fund {{fund, money}}",
     "closed": "The offseason opens the quarter after the {{seasonNoun}} ends.",
@@ -1538,6 +1537,136 @@
       "cancel": "Cancel",
       "all": "Show all {{count}} leagues",
       "fewer": "Show the five biggest"
+    },
+    "pagesLabel": "Offseason pages",
+    "pages": {
+      "season": "The {{seasonNoun}}",
+      "league": "Your league",
+      "money": "Money and stadiums",
+      "world": "The world"
+    },
+    "agenda": {
+      "heading": "This year's agenda",
+      "line": "{{matter}}: {{line}}",
+      "nothing": "Nothing to do this year"
+    },
+    "needs_one": "{{count}} needs an answer",
+    "needs_other": "{{count}} need an answer",
+    "toSee_zero": "Nothing to do",
+    "toSee_one": "{{count}} to look at",
+    "toSee_other": "{{count}} to look at",
+    "pageOf": "Page {{page}} of {{pages}}",
+    "back": "Back",
+    "next": "Next: {{page}}",
+    "waiting_one": "{{count}} matter left",
+    "waiting_other": "{{count}} matters left",
+    "first": "Some league business needs an answer before the next turn.",
+    "matters": {
+      "agreement": "Players' agreement",
+      "stars": "Stars",
+      "youth": "Youth programs",
+      "rules": "The rules",
+      "elite": "Elite leagues",
+      "deals": "Deals",
+      "tickets": "Ticket prices",
+      "venue": "The venue",
+      "home": "Home and trophy",
+      "promotions": "Promotions",
+      "budget": "The fund's budget",
+      "directors": "League directors",
+      "championship": "World Championship"
+    },
+    "lines": {
+      "agreement": {
+        "first": "The players have a union. It asks for {{share}}% of income",
+        "ask": "It ran out. The union asks for {{share}}% of income",
+        "none": "There is no union until the league is Minor Pro",
+        "later": "The first talks come next offseason",
+        "until": "In force through {{seasonNoun}} {{season}}"
+      },
+      "stars": {
+        "open": "{{free}} of {{slots}} backing places free",
+        "full_one": "The one backing place is taken",
+        "full_other": "All {{count}} backing places are taken",
+        "blocked": "No star can be backed now",
+        "none": "Nobody has become a star yet"
+      },
+      "youth": {
+        "risk_one": "{{count}} program is getting hard to pay for",
+        "risk_other": "{{count}} programs are getting hard to pay for",
+        "open_one": "{{count}} country can add a level",
+        "open_other": "{{count}} countries can add a level",
+        "building_one": "{{count}} level is being set up",
+        "building_other": "{{count}} levels are being set up",
+        "none": "No country can add a level this year"
+      },
+      "rules": {
+        "open": "One rule can change this year",
+        "due": "A deal ends unless a rule changes now",
+        "done": "Changed this year already"
+      },
+      "elite": {
+        "held": "Your flagship is Elite: {{rank}}",
+        "notice": "Your flagship is Elite, but on notice",
+        "out": "Your flagship is not one of the {{places}}"
+      },
+      "deals": {
+        "open_one": "{{count}} open place has offers",
+        "open_other": "{{count}} open places have offers",
+        "signed_one": "{{count}} signed, no new offers",
+        "signed_other": "{{count}} signed, no new offers",
+        "none": "No offers this year"
+      },
+      "tickets": {
+        "cheap": "Cheap",
+        "standard": "Standard",
+        "premium": "Premium",
+        "cheapFull": "Cheap, and every {{matchOne}} sells out",
+        "standardFull": "Standard, and every {{matchOne}} sells out",
+        "premiumFull": "Premium, and every {{matchOne}} sells out"
+      },
+      "venue": {
+        "open": "Level {{level}} can be built for {{price, money}}",
+        "building": "Level {{level}} opens before {{seasonNoun}} {{season}}",
+        "top": "At the top level",
+        "short": "Level {{level}} costs {{price, money}}. The league has {{cash, money}}",
+        "none": "There is no league here"
+      },
+      "home": {
+        "naming": "The trophy can be named",
+        "here": "{{country}}. The champions lift {{trophy}}"
+      },
+      "promotions": {
+        "open_one": "{{count}} league can move up",
+        "open_other": "{{count}} leagues can move up",
+        "none": "No league can move up this year"
+      },
+      "budget": {
+        "unpaid_one": "{{count}} young league goes without support",
+        "unpaid_other": "{{count}} young leagues go without support",
+        "warning": "Money is getting short",
+        "waiting_one": "{{count}} country waits for a league",
+        "waiting_other": "{{count}} countries wait for a league",
+        "program": "The world program can be changed",
+        "support_one": "{{count}} young league gets support",
+        "support_other": "{{count}} young leagues get support",
+        "none": "No country is waiting for a league"
+      },
+      "directors": {
+        "serving_one": "{{count}} in office",
+        "serving_other": "{{count}} in office",
+        "none": "None yet. A league with a focus slot gets one"
+      },
+      "championship": {
+        "bids_one": "{{count}} country wants to host",
+        "bids_other": "{{count}} countries want to host",
+        "found": "You can found it for {{price, money}}",
+        "teams": "{{count}} of the {{needed}} countries it needs",
+        "price": "Founding it costs {{price, money}}",
+        "host": "{{country}} hosts it in {{year}}",
+        "next": "The next one is in {{year}}",
+        "founded": "Founded. The first one is still to come"
+      }
     }
   },
   "status": {
@@ -2193,7 +2322,8 @@
     },
     "confirm": "Put it to the union",
     "back": "Back",
-    "endTurnDefault": "If no offer is made, Next Turn signs the union's ask."
+    "accept": "Accept what they ask",
+    "counter": "Make another offer"
   },
   "directors": {
     "heading": "League directors",
@@ -2228,7 +2358,8 @@
         "name": "Scandal-prone",
         "effect": "Gets results on the field and at the gate, but scandals cost hardcore fans."
       }
-    }
+    },
+    "replace": "Replace"
   },
   "tickets": {
     "heading": "Ticket prices",
@@ -2416,7 +2547,7 @@
     "focusEffect": "Boost spread and conversion here. Replacing a slot moves its focus away from the previous country.",
     "assignFocus": "Focus here · {{cost, money}} from the federation fund",
     "needFund": "Needs {{cost, money}}; the federation fund has {{fund, money}}.",
-    "focusInstructions": "Choose a country on the World map, then assign or replace a focus slot in its card. Each assignment costs Prestige.",
+    "focusInstructions": "Choose a country on the World map, then assign or replace a focus slot in its card. Each assignment costs money from the federation fund.",
     "dropHint_one": "Choose 1 slot to give up in Your sport. Otherwise, Next Turn drops the last slot automatically.",
     "dropHint_other": "Choose {{count}} slots to give up in Your sport. Otherwise, Next Turn drops the last slots automatically.",
     "chooseDrops_one": "Choose 1 focus slot to give up",
@@ -3730,7 +3861,10 @@
         "song": "It is the sport’s own song now."
       }
     },
-    "factsMore": "{{count}} older"
+    "factsMore": "{{count}} older",
+    "offendedNames": "{{count}} countries' own names for the sport",
+    "offendedAll": "See all",
+    "offendedFewer": "Show fewer"
   },
   "budget": {
     "heading": "The fund's budget",
@@ -3919,7 +4053,9 @@
       }
     },
     "past": "Past tournaments: {{hosts, list}}.",
-    "pastOne": "{{champion}} won in {{country}} ({{year}})"
+    "pastOne": "{{champion}} won in {{country}} ({{year}})",
+    "usual": "If you don't want to choose: {{country}}, {{teams}} teams, the public broadcaster and no sponsor, for {{fund, money}} from the fund.",
+    "usualPick": "Take {{country}}"
   },
   "tournament": {
     "title": "{{name}} {{year}}",
@@ -5613,6 +5749,74 @@
         "anchorCollapse": ["I turned the lights off myself.", "We should have looked after home."],
         "retired": ["I left the chair. It still squeaks.", "Look after it."]
       }
+    }
+  },
+  "notes": {
+    "new": "New",
+    "close": "Close the note",
+    "ask": "Show the note: {{title}}",
+    "settings": "Notes",
+    "show": "Show notes that introduce new things",
+    "bringBack": "Bring back closed notes ({{count}} of {{total}})",
+    "growth": {
+      "title": "Where the Prestige goes",
+      "body": "Our Prestige is spent on growth every turn, by itself. The sliders decide how it is shared between the four tracks. When enough has gone into one, its next level opens, and now and then you have to choose between two sides.",
+      "line": "I moved a slider and felt like an executive."
+    },
+    "focus": {
+      "title": "We can't be everywhere",
+      "body": "Put a focus slot on a country and the sport spreads there much faster, and wins people over faster too. Moving one costs the fund money, and the country you leave slows down again.",
+      "line": "I keep a list of countries. It is mostly crossings-out."
+    },
+    "offseason": {
+      "title": "The part of the year with the paperwork",
+      "body": "Once a year, before the new {{seasonNoun}}, the league's business is here. What needs an answer is red. Most of the rest can wait, but things like rules, deals and ticket prices can only change now. It all closes with the next turn.",
+      "line": "I bought a folder."
+    },
+    "stars": {
+      "title": "People come to see someone",
+      "body": "Back a star and casual fans come for them, here and where they were born. The league pays once, and there are few places. Contracts end, though, and a star who leaves takes some of those fans along.",
+      "line": "I asked for an autograph. For research."
+    },
+    "promotions": {
+      "title": "Moving up in the world",
+      "body": "A higher tier earns more from every fan and costs more to run. Investors pay for the move itself. After that the league has to earn its keep: if it can't, it gets into trouble and hardcore fans lose heart.",
+      "line": "The new letterhead is already printed."
+    },
+    "youth": {
+      "title": "Somebody has to teach the children",
+      "body": "We can pay for coaches now. Casual fans turn hardcore a little faster, and better players come through in later years. If the league can't cover a year of upkeep, the newest level closes.",
+      "line": "The children have started correcting the coaches."
+    },
+    "budget": {
+      "title": "Other countries want a league",
+      "body": "The fund pays to start a league where there are enough hardcore fans, and supports it while it is young. When money is short, the order on this card decides who waits. Too long without support, and a league moves down.",
+      "line": "Everyone has asked to be first. I said I would write that down."
+    },
+    "directors": {
+      "title": "Someone to run it for us",
+      "body": "A country with a league and a focus slot has its own director. Their character changes what the league costs and earns, and how it wins fans. Now and then one asks you for something. Say no too often and they resign.",
+      "line": "We shook hands. Theirs was firmer."
+    },
+    "championship": {
+      "title": "Enough countries for a tournament",
+      "body": "We can found our own World Championship. Founding is paid once, and each tournament costs the fund again, less what the host puts in. It wins casual fans in the countries that play, more for those who go far.",
+      "line": "I have drawn a trophy. It looks like a kettle."
+    },
+    "agreement": {
+      "title": "The players have a union now",
+      "body": "We turned Minor Pro, so they get a share of what the league earns. Accept what they ask, or make one offer of your own. If they refuse it, there is no {{seasonNoun}} next year.",
+      "line": "They brought sandwiches. I think that means they plan to stay."
+    },
+    "losing": {
+      "title": "We are losing people here",
+      "body": "For some years, fans here will drift away from us, and it can spread to the countries around. Then it fades. You can answer with attention or money, or let it run. The longer you wait, the more an answer costs.",
+      "line": "I read the numbers twice. They were the same."
+    },
+    "elite": {
+      "title": "The best few leagues",
+      "body": "We are Professional, so our league can be one of the {{places}} Elite ones. They are watched further away, and the best players want to join. The venue, youth programs, stars and traditions all help. A place can be lost again.",
+      "line": "There is a list. I have looked at it only eleven times today."
     }
   }
 }

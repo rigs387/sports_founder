@@ -1,5 +1,5 @@
 import type { BrowserWindow } from "electron";
-import { CLEAR_TURN } from "./smoke-news";
+import { CLEAR_TURN, showMatter } from "./smoke-news";
 
 /**
  * The Stars panel (GDD v1.16, tech plan 2.6 step 8). Runs after the star cards, so the league has
@@ -125,6 +125,7 @@ export async function verifyStarsPanel(
     `document.querySelector(${JSON.stringify(backButton)}).closest('[data-testid="flagship-star"]').dataset.player`,
   );
   const card = `${OFFSEASON} [data-testid="flagship-star"][data-player="${playerId}"]`;
+  await evaluate(showMatter(card));
   await click(backButton);
   await wait(`!!document.querySelector('${card} [data-testid="flagship-star-review"]')`);
   const review = await evaluate<string>(

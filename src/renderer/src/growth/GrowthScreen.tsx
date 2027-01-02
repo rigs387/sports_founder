@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { type NodeEffect, SHAPE_EFFECT_TYPES, TRADITION_EFFECT_TYPES } from "../../../content";
 import type { Action, GrowthNodeSnapshot, TrackSnapshot, TurnSnapshot } from "../../../sim";
 import { ActionFeedback } from "../components/ActionFeedback";
+import { Note } from "../notes/Note";
 import { useGameStore } from "../state/game-store";
 import { GrowthIcon } from "./GrowthIcon";
 import { growthView } from "./settings";
@@ -267,6 +268,7 @@ function Dials({
       data-testid="growth-dials"
       aria-labelledby="growth-dials-title"
     >
+      <Note id="growth" snapshot={snapshot} />
       <div className="growth-dials-head">
         <h2 id="growth-dials-title">{t("growth.dials.title")}</h2>
         <p>{t("growth.dials.income", { pp: snapshot.ppIncomePerTurn })}</p>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SaveEntry } from "../../../shared/save-files";
+import { NoteSettings } from "../notes/Note";
 import { useGameStore } from "../state/game-store";
 import "./save-load.css";
 
@@ -181,6 +182,7 @@ export function SaveLoadControls() {
             </button>
           </div>
         )}
+        {!confirmLoad && <NoteSettings />}
         {!confirmLoad && saves && saves.length > 0 && (
           <section className="save-list" aria-labelledby="save-list-heading">
             <h3 id="save-list-heading">{t("saves.listHeading")}</h3>

@@ -1,0 +1,111 @@
+/* The notes that introduce a system (GDD v1.64): paper, tape and the scrapbook's hand
+   ("Patrick Hand", declared in sport/sport.css). */
+.founder-note {
+  position: relative;
+  max-width: 620px;
+  margin: 12px 0;
+  padding: 16px 18px 14px;
+  color: var(--ink);
+  background: #fdf3d7;
+  border: 1px solid #dcc78e;
+  border-radius: 4px;
+  box-shadow: 0 3px 8px #5a451522;
+}
+.founder-note::before {
+  content: "";
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 84px;
+  height: 21px;
+  margin-left: -42px;
+  background: #f3e3a0cc;
+  transform: rotate(-1.5deg);
+}
+.founder-note h3 {
+  margin: 0 0 5px;
+  font:
+    400 25px / 1.15 "Patrick Hand",
+    cursive;
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.founder-note p {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.founder-note p.note-hand {
+  margin: 0;
+  font:
+    400 18px / 1.3 "Patrick Hand",
+    cursive;
+}
+.founder-note button {
+  margin-top: 9px;
+  padding: 5px 13px;
+  font-weight: 700;
+  color: var(--ink);
+  background: #fff;
+  border: 1.5px solid #2d5482;
+  border-radius: 8px;
+}
+.note-ask {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  font-weight: 800;
+  line-height: 1;
+  color: #2c5f93;
+  background: #fff;
+  border: 1.5px solid #b6c8e2;
+  border-radius: 50%;
+}
+.note-new {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 7px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #4a3200;
+  background: #ffd27a;
+  border-radius: 6px;
+}
+/* Closed, the Growth page's "?" stands in the corner of the dials' card. */
+.growth-dials {
+  position: relative;
+}
+.growth-dials > .note-ask {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+}
+.growth-dials > .note-ask + .growth-dials-head {
+  padding-right: 34px;
+}
+/* On the top menu it sits over the word, so the menu keeps its width. */
+.game-nav button {
+  position: relative;
+}
+.game-nav .note-new {
+  position: absolute;
+  top: 7px;
+  right: -4px;
+  margin: 0;
+  padding: 0 5px;
+  font-size: 10px;
+}
+.note-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}

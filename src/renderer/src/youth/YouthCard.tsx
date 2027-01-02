@@ -4,6 +4,8 @@ import type { Names } from "../../../content";
 import type { Action, TurnSnapshot, YouthRow } from "../../../sim";
 import { LevelPips } from "../components/LevelPips";
 import { useTermVars } from "../identity/terms";
+import { LIST_SHOWN } from "../offseason/matters";
+import { useOpeningOrder } from "../offseason/order";
 import "./youth.css";
 
 /**
@@ -27,7 +29,13 @@ export function YouthCard({
 }) {
   const { t } = useTranslation();
   const [reviewing, setReviewing] = useState<string | null>(null);
-  const rows = snapshot.youth;
+  const [all, setAll] = useState(false);
+  // What can be acted on first, the order kept otherwise (GDD v1.64).
+  const urgent = (row: YouthRow) =>
+    row.risk ? 0 : row.operated && row.terms !== null && row.blocker === null ? 1 : 2;
+  const ordered = useOpeningOrder(snapshot.youth, (row) => row.countryId, urgent);
+  const rows = readOnly ? snapshot.youth : ordered;
+  const shown = readOnly || all ? rows : rows.slice(0, LIST_SHOWN);
   return (
     <section
       className="flagship-card youth-card"
@@ -40,7 +48,7 @@ export function YouthCard({
         <p className="flagship-empty">{t("youth.none")}</p>
       ) : (
         <ul className="youth-rows">
-          {rows.map((row) => (
+          {shown.map((row) => (
             <YouthRowItem
               key={row.countryId}
               row={row}
@@ -54,6 +62,17 @@ export function YouthCard({
             />
           ))}
         </ul>
+      )}
+      {!readOnly && rows.length > LIST_SHOWN && (
+        <button
+          type="button"
+          className="flagship-back"
+          aria-expanded={all}
+          data-testid="youth-all"
+          onClick={() => setAll(!all)}
+        >
+          {t(all ? "budget.fewer" : "budget.all", { count: rows.length })}
+        </button>
       )}
       {readOnly && <p className="flagship-empty">{t("youth.offseasonOnly")}</p>}
     </section>

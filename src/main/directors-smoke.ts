@@ -1,5 +1,5 @@
 import type { BrowserWindow } from "electron";
-import { COLLECT_NEWS } from "./smoke-news";
+import { COLLECT_NEWS, showMatter } from "./smoke-news";
 
 /**
  * League directors (GDD v1.40, v1.41; tech plan 2.26 steps 1-2). Runs right after the agreement step, on
@@ -60,10 +60,15 @@ export async function verifyDirectors(
     `document.querySelectorAll('${CARD} [data-testid="director"]').length`,
   );
   if (serving === 0) throw new Error("The late-game campaign has no league directors.");
-  await evaluate(`document.querySelector('${CARD}').scrollIntoView()`);
+  await evaluate(showMatter(CARD));
   checkText(await text(CARD));
   await screenshot("61a-directors.png");
 
+  // The candidates are behind a button (GDD v1.64).
+  await evaluate(
+    `document.querySelectorAll('${CARD} [data-testid="director-replace"]').forEach((button) => button.click())`,
+  );
+  await delay();
   // The first director whose league can pay the severance: review the first candidate.
   const countryId = await evaluate<string>(`(() => {
     const button = document.querySelector('${CARD} [data-testid="director-candidate"]:not([disabled])');
@@ -86,7 +91,7 @@ export async function verifyDirectors(
 
   win.setContentSize(390, 844);
   await delay();
-  await evaluate(`document.querySelector('${CARD}').scrollIntoView()`);
+  await evaluate(showMatter(CARD));
   const narrowOverflow = await evaluate<boolean>(
     "document.documentElement.scrollWidth > innerWidth",
   );

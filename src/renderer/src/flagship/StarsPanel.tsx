@@ -4,6 +4,8 @@ import type { Names } from "../../../content";
 import type { Action, StarSnapshot, TurnSnapshot } from "../../../sim";
 import { useAwardWords } from "../awards/words";
 import { useTermVars } from "../identity/terms";
+import { LIST_SHOWN } from "../offseason/matters";
+import { useOpeningOrder } from "../offseason/order";
 import { SeasonBars } from "./SeasonBars";
 
 interface Props {
@@ -29,6 +31,14 @@ export function StarsPanel({ snapshot, names, busy, clubName, onAction, readOnly
   const country = (id: string) => names.countries[id] ?? id;
   const [review, setReview] = useState<{ id: number; kind: "back" | "drop" } | null>(null);
   const playerName = (id: number) => flagship.players.find((p) => p.id === id)?.name ?? "";
+  const [all, setAll] = useState(false);
+  // On the offseason screen the backed come first, then those who can be (GDD v1.64).
+  const rank = (star: StarSnapshot) => (star.backing ? 0 : star.backBlocker === null ? 1 : 2);
+  const ordered = useOpeningOrder(flagship.stars, (star) => star.id, rank);
+  const stars = readOnly ? flagship.stars : ordered;
+  // Every backed star shows, and always somebody else beside them.
+  const few = Math.max(LIST_SHOWN, backing.used + 1);
+  const shown = readOnly || all ? stars : stars.slice(0, few);
 
   return (
     <section
@@ -68,7 +78,7 @@ export function StarsPanel({ snapshot, names, busy, clubName, onAction, readOnly
         <p className="flagship-empty">{t("flagship.stars.none", nouns)}</p>
       ) : (
         <ul className="stars-list">
-          {flagship.stars.map((star) => (
+          {shown.map((star) => (
             <StarCard
               key={star.id}
               star={star}
@@ -87,6 +97,17 @@ export function StarsPanel({ snapshot, names, busy, clubName, onAction, readOnly
             />
           ))}
         </ul>
+      )}
+      {!readOnly && stars.length > few && (
+        <button
+          type="button"
+          className="flagship-back"
+          aria-expanded={all}
+          data-testid="flagship-stars-all"
+          onClick={() => setAll(!all)}
+        >
+          {t(all ? "budget.fewer" : "budget.all", { count: stars.length })}
+        </button>
       )}
     </section>
   );

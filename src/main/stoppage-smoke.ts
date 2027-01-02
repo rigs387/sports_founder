@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { BrowserWindow } from "electron";
 import type { FilePrompts } from "./save-files";
-import { CLEAR_TURN, COLLECT_NEWS } from "./smoke-news";
+import { CLEAR_TURN, COLLECT_NEWS, showMatter } from "./smoke-news";
 
 /**
  * The stoppage (GDD v1.39, tech plan 2.25 step 4). After the agreement step this loads the
@@ -79,6 +79,13 @@ export async function verifyStoppage(
     }
     if (!(await talks())) throw new Error("No offseason with the players' talks open.");
     await click(".game-nav [data-view=offseason]");
+    await evaluate(showMatter(CARD));
+    if (
+      await evaluate<boolean>(
+        `!!document.querySelector('${CARD} [data-testid="agreement-counter"]')`,
+      )
+    )
+      await click(`${CARD} [data-testid="agreement-counter"]`);
     await wait(`!document.querySelector('${OFFSEASON}').hidden`);
 
     // The offer the union counts as worth least: the lowest share, the longest term, a cap and
@@ -104,7 +111,7 @@ export async function verifyStoppage(
     await wait(`document.querySelector('${CARD}').dataset.talks === 'false'`);
     const refused = await textOf(CARD);
     checkText("The agreement card", refused);
-    await evaluate(`document.querySelector('${CARD}').scrollIntoView()`);
+    await evaluate(showMatter(CARD));
     await screenshot("61a-stoppage-refused.png");
 
     // End Turn: the season is lost. Its headline waits among the turn's news.
