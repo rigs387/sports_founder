@@ -49,6 +49,8 @@ export async function verifyTraditions(
 
   // The Rulebook's Traditions section.
   await click(".game-nav [data-view=sport]");
+  await wait(`!!document.querySelector('[data-testid="sport-tab-traditions"]')`);
+  await click('[data-testid="sport-tab-traditions"]');
   await wait(`!!document.querySelector('[data-testid="rulebook-traditions"]')`);
   const traditions = await evaluate<number>(
     `document.querySelectorAll('[data-testid="rulebook-traditions"] [data-testid="tradition"]').length`,
@@ -69,7 +71,6 @@ export async function verifyTraditions(
     `Number(document.querySelector('[data-testid="tradition-places"]').dataset.places)`,
   );
   if (places < 2) throw new Error("The Rulebook counts no places for traditions.");
-  await click(".overview-dialog > header .icon-button");
 
   // The flagship: the trophy card and tradition tags on club rows.
   await click(".game-nav [data-view=flagship]");

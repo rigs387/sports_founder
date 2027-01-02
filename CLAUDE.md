@@ -527,6 +527,14 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   (GDD v1.34) capacity is Max capacity a game per ground (`groundSize`) and Attendance a game
   (`matchCrowd`); the sim's capacity still caps the gate and decides when a game is sold out. Youth programs
   and ticket pricing are their own sections; standing policies were cut (GDD v1.40).
+- Your Sport (GDD v1.63, build plan 2.55) is `src/renderer/src/sport/`: `SportScreen` (a full page, mounted only while open;
+  tabs story, rules, traditions) and `StoryBook` (also on the retrospective). The book is `src/sim/story-book.ts`, read from the
+  landmarks each snapshot, never saved; no rule may read it. Config `storyBook`: `weight` orders every kind, `small` kinds and
+  repeats wait for quiet years, `opens`/`opensLong` begin a chapter. Each year is judged on what had happened by then, so
+  nothing told is taken back (a test). A new kind goes in `BOOK_EVENTS` (`src/content/schemas.ts`), `weight`, `candidates`,
+  `drawings.ts` (drawing, paper, link) and `sport.book` in the locale file (title, line, two notes; a chapter name if it opens
+  one). Drawings are objects, never people. The focus slots are on the Leagues dialog (`CampaignOverview.tsx`). Smoke:
+  `src/main/sport-smoke.ts` (`SF_SMOKE_ONLY=sport`).
 - Sport identity (GDD v1.18) lives in `src/sim/identity.ts` and `GameState.identity`: the sport's
   name, founding club (a real flagship club at the anchor) and ground, birthplace, ethos, terms and
   emblem. Option lists are ids in `content/identity.yaml`; words are in the locale file. Defaults
@@ -885,7 +893,7 @@ would run more than about 5 minutes, make it smaller or ask first. Never play ca
   set and sets `outcome` to kind `retired` (no landmark, no save format change), so `endTurn`
   and every action refuse as after a collapse. Check `outcome.kind`, not just `outcome`, when
   the two endings differ. `src/sim/retrospective.ts` gives the snapshot's `retrospective`
-  (null until retired): the timeline of turning points read from the landmarks. The page is
+  (its years; null until retired); the book of the sport opens the page. The page is
   `src/renderer/src/retrospective/RetrospectiveScreen.tsx`, opened by `App.tsx` on retiring
   and on loading a retired save; `RetireControl` sits on the world map's objective card. Bots
   never retire.

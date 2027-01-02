@@ -130,7 +130,7 @@ export async function verifyPeople(
       await delay(150);
     }
 
-    await click(".game-nav [data-view=sport]");
+    await click(".game-nav [data-view=almanac]");
     await wait(`!!document.querySelector('[data-testid="family-card"]')`);
     const family = await textOf('[data-testid="family-card"]');
     await show('[data-testid="family-card"]', "143-family-card.png");

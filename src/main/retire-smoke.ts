@@ -132,18 +132,16 @@ export async function verifyRetirement(
     const page = await text(SCREEN);
     checkText("The retrospective", page);
     const sections = {
-      timeline: await count('[data-testid="retrospective-timeline"] li'),
+      chapters: await count('[data-testid="book-chapter"]'),
       chart: await count('[data-testid="retrospective-chart"]'),
       legacy: await count('[data-testid="retrospective-legacy"] li.met'),
       champions: await count('[data-testid="retrospective-champions"] li'),
       hall: await count('[data-testid="retrospective-hall"] li'),
       amendments: await count('[data-testid="retrospective-rules"] li'),
     };
-    const kinds = await evaluate<string[]>(
-      `[...document.querySelectorAll('[data-testid="retrospective-timeline"] li')].map((li) => li.dataset.kind)`,
-    );
-    if (kinds[0] !== "founded" || kinds.at(-1) !== "retired" || !kinds.includes("won"))
-      throw new Error(`The timeline is missing its ends or the win: ${kinds.join(", ")}`);
+    // The finished book opens at its last chapter (GDD v1.63).
+    if (sections.chapters < 4 || !page.includes("steps down"))
+      throw new Error(`The finished book lacks chapters or its end: ${sections.chapters}`);
     if (sections.chart !== 1) throw new Error("The retrospective has no fan chart.");
     // The same chart as the standings (GDD v1.45 topic 9): four colored lines, a toggle a sport.
     const chartParts = {
@@ -154,12 +152,14 @@ export async function verifyRetirement(
       throw new Error(
         `The retrospective's chart is not the standings': ${JSON.stringify(chartParts)}`,
       );
+    if (await evaluate<boolean>("document.documentElement.scrollHeight > innerHeight"))
+      throw new Error("The retrospective scrolls the whole window.");
     await screenshot("63-retrospective.png");
     await evaluate(
-      `document.getElementById("retrospective-timeline-heading").scrollIntoView({ block: "start" })`,
+      `document.querySelector('[data-testid="story-book"]').scrollIntoView({ block: "start" })`,
     );
     await delay();
-    await screenshot("64-retrospective-timeline.png");
+    await screenshot("64-retrospective-book.png");
     await evaluate(
       `document.getElementById("retrospective-title").scrollIntoView({ block: "start" })`,
     );
@@ -192,8 +192,8 @@ export async function verifyRetirement(
     await click(".save-dialog header button");
     // The world map is showing: only a load brings the retrospective back.
     await load(retired, `document.querySelector('${SCREEN}')?.hidden === false`);
-    const reloaded = await count('[data-testid="retrospective-timeline"] li');
-    if (reloaded !== sections.timeline)
+    const reloaded = await count('[data-testid="book-chapter"]');
+    if (reloaded !== sections.chapters)
       throw new Error("The retired save's retrospective differs after loading.");
     return {
       loadedTurn,

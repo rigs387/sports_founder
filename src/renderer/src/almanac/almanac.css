@@ -4,6 +4,8 @@
   display: none;
 }
 .almanac-screen {
+  /* Holds its hidden labels, which would otherwise scroll the whole window. */
+  position: relative;
   --bronze: #8a6a1f;
   --bronze-soft: #f6efdc;
   min-height: 0;

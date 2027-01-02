@@ -83,6 +83,8 @@ export function useStoryWords(snapshot: TurnSnapshot | null) {
       if (story.effect === null) return null;
       return t(`stories.effects.${story.effect}`, vars(story));
     },
+    /** What they did when they came back. */
+    returned: (story: LifeStorySnapshot) => say(story, `returned_${chose(story)}`),
     /** The story up to a chapter, that chapter left out (its card tells it); null: all of it. */
     lines: (story: LifeStorySnapshot, before: StoryChapter | null): StoryLine[] => {
       const lines: StoryLine[] = [{ year: story.beganYear, text: say(story, "began") }];

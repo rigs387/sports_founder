@@ -38,6 +38,7 @@ import { verifySeasonCards } from "./season-smoke";
 import { verifySetup } from "./setup-smoke";
 import { CLEAR_TURN } from "./smoke-news";
 import { verifySpendLevels } from "./spend-smoke";
+import { verifySport } from "./sport-smoke";
 import { verifyStandings } from "./standings-smoke";
 import { verifyStarCards } from "./star-smoke";
 import { verifyStarStories } from "./star-stories-smoke";
@@ -266,6 +267,18 @@ async function run(
     if (errors.length) throw new Error(JSON.stringify(errors));
     return;
   }
+  if (process.env.SF_SMOKE_ONLY === "retire") {
+    const only = await verifyRetirement(win, outDir, filePrompts, screenshot);
+    console.log(`[smoke] ${JSON.stringify(only)}`);
+    if (errors.length) throw new Error(JSON.stringify(errors));
+    return;
+  }
+  if (process.env.SF_SMOKE_ONLY === "sport") {
+    const only = await verifySport(win, outDir, filePrompts, screenshot);
+    console.log(`[smoke] ${JSON.stringify(only)}`);
+    if (errors.length) throw new Error(JSON.stringify(errors));
+    return;
+  }
   if (process.env.SF_SMOKE_ONLY === "news") {
     const only = await verifyNews(win, outDir, filePrompts, screenshot);
     console.log(`[smoke] ${JSON.stringify(only)}`);
@@ -372,6 +385,7 @@ async function run(
   const fans = await verifyFans(win, outDir, filePrompts, screenshot);
   // Goodbyes, the family's opinions, a fan's request and the Almanac's People (GDD v1.61).
   const people = await verifyPeople(win, outDir, filePrompts, screenshot);
+  const sport = await verifySport(win, outDir, filePrompts, screenshot);
   // Cards of one kind as one story, and a youth level lost and at risk (GDD v1.52).
   const grouped = await verifyGrouped(win, outDir, filePrompts, screenshot);
   // The fund's budget and the World Championship's bill (GDD v1.53).
@@ -402,6 +416,7 @@ async function run(
     stories,
     fans,
     people,
+    sport,
     grouped,
     budget,
     tournament,

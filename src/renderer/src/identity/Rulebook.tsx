@@ -1,18 +1,14 @@
 import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
-import type { Action, TurnSnapshot } from "../../../sim";
-import { TraditionsSection } from "../culture/traditions";
+import type { TurnSnapshot } from "../../../sim";
 import { useDealPartnerName } from "../deals/partners";
-import { FamilyCard } from "../people/Family";
 import { AmendRules } from "./AmendRules";
-import { Emblem } from "./Emblem";
 import { FieldDiagram } from "./FieldDiagram";
 import { useTerms, useTermVars } from "./terms";
 
-// The Rulebook (GDD v1.18): the sport as an almanac page. Its name and emblem, how it was founded,
-// its character, every genome trait as a sentence, the odd pairings' deadpan lines, the sport's
-// terms, and the field diagram. Rule amendments join it with rules evolution, and the sport's
-// traditions with Culture (GDD v1.22).
+// The Rulebook (GDD v1.18), the rules tab of Your Sport (v1.63): how the sport was founded, every
+// genome trait as a sentence, the odd pairings' deadpan lines, the sport's terms, the field diagram,
+// the rules in force and every change made to them.
 
 /** Visiting players are drawn in a neutral color so the founding club stands out. */
 export const VISITORS = "#8f99a6";
@@ -27,17 +23,7 @@ const AXIS_SENTENCES = [
   "structure",
 ] as const;
 
-export function Rulebook({
-  snapshot,
-  names,
-  busy,
-  onAction,
-}: {
-  snapshot: TurnSnapshot;
-  names: Names;
-  busy: boolean;
-  onAction: (action: Action) => void;
-}) {
+export function Rulebook({ snapshot, names }: { snapshot: TurnSnapshot; names: Names }) {
   const { t } = useTranslation();
   const { identity, genome } = snapshot;
   const terms = useTerms(identity.terms);
@@ -49,26 +35,11 @@ export function Rulebook({
     (kind) => identity.terms[kind] !== kind,
   );
   return (
-    <section className="rulebook" aria-labelledby="rulebook-heading" data-testid="rulebook">
-      <div className="rulebook-heading">
-        <Emblem
-          {...identity.emblem}
-          primary={identity.colors.primary}
-          secondary={identity.colors.secondary}
-          size={72}
-          label={t("identity.emblemLabel", {
-            sport,
-            color: t(`identity.colors.${identity.emblem.primary}`).toLowerCase(),
-            shape: t(`identity.shapes.${identity.emblem.shape}`).toLowerCase(),
-            icon: t(`identity.icons.${identity.emblem.icon}`).toLowerCase(),
-          })}
-        />
-        <div>
-          <span className="eyebrow">{t("identity.rulebook.eyebrow", { sport })}</span>
-          <h3 id="rulebook-heading">{sport}</h3>
-          <p className="rulebook-ethos">{t(`identity.ethos.${identity.ethos}`)}</p>
-        </div>
-      </div>
+    <section
+      className="rulebook"
+      aria-label={t("identity.rulebook.eyebrow", { sport })}
+      data-testid="rulebook"
+    >
       <div className="rulebook-body">
         <div className="rulebook-prose">
           <p>
@@ -121,10 +92,33 @@ export function Rulebook({
           />
         </div>
       </div>
-      <FamilyCard snapshot={snapshot} />
-      <AmendRules snapshot={snapshot} names={names} busy={busy} onAction={onAction} readOnly />
+      <AmendRules snapshot={snapshot} names={names} busy onAction={() => {}} readOnly />
+      <section className="rule-changes" aria-labelledby="rule-changes-heading">
+        <h4 id="rule-changes-heading">{t("sport.rules.changes")}</h4>
+        {snapshot.rules.amendments.length === 0 ? (
+          <p>{t("sport.rules.none")}</p>
+        ) : (
+          <ol data-testid="rule-changes">
+            {[...snapshot.rules.amendments].reverse().map(({ year, axis, from, to }) => (
+              <li key={`${year}-${axis}`}>
+                {t("sport.rules.change", {
+                  year,
+                  trait: t(`genome.axes.${axis}`),
+                  from: t(`genome.options.${axis}.${from}`),
+                  to: t(`genome.options.${axis}.${to}`),
+                })}
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
       <RuleDemands snapshot={snapshot} names={names} />
-      <TraditionsSection snapshot={snapshot} />
+      <p className="rulebook-seed">
+        {t("campaign.meta", {
+          seed: snapshot.seed,
+          country: names.countries[snapshot.anchorCountryId] ?? snapshot.anchorCountryId,
+        })}
+      </p>
     </section>
   );
 }

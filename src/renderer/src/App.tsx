@@ -33,6 +33,7 @@ import { useRecap } from "./recap/useRecap";
 import { RetireControl } from "./retrospective/RetireControl";
 import { RetrospectiveScreen } from "./retrospective/RetrospectiveScreen";
 import { ReversalLines, ReversalStrip } from "./reversals/ReversalStrip";
+import { SportScreen } from "./sport/SportScreen";
 import { SPORT_ORDER } from "./sports/palette";
 import { SportChip } from "./sports/SportChip";
 import { TopSportLegend } from "./sports/TopSportLegend";
@@ -95,6 +96,7 @@ export function App() {
   const news = snapshot ? unread(snapshot.events) : 0;
   const decisions = snapshot && !snapshot.outcome ? toAnswer(snapshot.events).length : 0;
   const fullPage =
+    overview === "sport" ||
     overview === "growth" ||
     overview === "flagship" ||
     overview === "almanac" ||
@@ -349,6 +351,19 @@ export function App() {
           active={overview === "flagship"}
           busy={status !== "ready"}
           onAction={(action) => void dispatchAction(action)}
+        />
+      )}
+      {names && snapshot && overview === "sport" && (
+        <SportScreen
+          key={campaignRevision}
+          snapshot={snapshot}
+          names={names}
+          onPage={(page, headingId) => {
+            setOverview(page);
+            // The page is shown first; only then can it be scrolled.
+            if (headingId)
+              requestAnimationFrame(() => document.getElementById(headingId)?.scrollIntoView());
+          }}
         />
       )}
       {names && snapshot && (
@@ -778,7 +793,7 @@ export function App() {
                 <button
                   type="button"
                   className="action-button"
-                  onClick={() => setOverview("sport")}
+                  onClick={() => setOverview("leagues")}
                 >
                   {t("actions.chooseDrops", { count: snapshot.tierTrack.slotsToDrop })}
                 </button>
@@ -961,10 +976,9 @@ export function App() {
             })
           : ""}
       </div>
-      {(overview === "sport" || overview === "leagues") && snapshot && names && (
+      {overview === "leagues" && snapshot && names && (
         <CampaignOverview
           initialCountryId={selectedCountryId}
-          view={overview}
           snapshot={snapshot}
           names={names}
           busy={status !== "ready"}

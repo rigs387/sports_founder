@@ -1,10 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
-import { AXIS_IDS } from "../../../content/genome-axes";
 import type { Action, TurnSnapshot } from "../../../sim";
-import { Rulebook } from "../identity/Rulebook";
-import { ActionFeedback } from "./ActionFeedback";
 import { LeagueOverview } from "./LeagueOverview";
 
 export type Overview =
@@ -18,7 +15,6 @@ export type Overview =
   | "championship"
   | "tournament";
 interface Props {
-  view: Exclude<Overview, "growth" | "flagship" | "almanac">;
   snapshot: TurnSnapshot;
   names: Names;
   onClose: () => void;
@@ -28,9 +24,8 @@ interface Props {
   initialCountryId: string | null;
 }
 
-/** The existing campaign readouts remain available while the map is the main screen. */
+/** The Leagues tab, over the map: the focus slots, then every league. */
 export function CampaignOverview({
-  view,
   snapshot,
   names,
   onClose,
@@ -50,7 +45,7 @@ export function CampaignOverview({
   return (
     <dialog
       ref={dialog}
-      className={`overview-dialog${view === "leagues" ? " leagues-dialog" : ""}`}
+      className="overview-dialog leagues-dialog"
       aria-labelledby="overview-title"
       onCancel={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -59,7 +54,7 @@ export function CampaignOverview({
       <header>
         <div>
           <span className="eyebrow">{t("map.campaignOverview")}</span>
-          <h2 id="overview-title">{t(`map.nav.${view}`)}</h2>
+          <h2 id="overview-title">{t("map.nav.leagues")}</h2>
         </div>
         <button
           type="button"
@@ -70,76 +65,58 @@ export function CampaignOverview({
           &times;
         </button>
       </header>
-      {view === "sport" && <ActionFeedback />}
-      {view === "sport" && (
-        <>
-          <Rulebook snapshot={snapshot} names={names} busy={busy} onAction={onAction} />
-          <p>
-            {t("campaign.meta", { seed: snapshot.seed, country: name(snapshot.anchorCountryId) })}
-          </p>
-          <p>{t(snapshot.offseasonOpen ? "campaign.windowOpen" : "campaign.windowClosed")}</p>
-          <dl className="overview-list">
-            {AXIS_IDS.map((axis) => (
-              <div key={axis}>
-                <dt>{t(`genome.axes.${axis}`)}</dt>
-                <dd>{t(`genome.options.${axis}.${snapshot.genome[axis]}`)}</dd>
-              </div>
-            ))}
-          </dl>
-          <h3>{t("map.focusHeading")}</h3>
-          <p>{t("actions.focusInstructions")}</p>
-          {snapshot.tierTrack.slotsToDrop > 0 && (
-            <p role="status">{t("actions.dropHint", { count: snapshot.tierTrack.slotsToDrop })}</p>
-          )}
-          <ul className="focus-list">
-            {snapshot.focus.map((id, index) => (
-              <li key={id ?? `slot-${index}`}>
-                <span>
-                  {t(id ? "actions.occupiedSlot" : "actions.emptySlot", {
-                    slot: index + 1,
-                    country: id ? name(id) : "",
-                  })}
-                </span>
-                {id && (
-                  <button
-                    type="button"
-                    className="action-button"
-                    onClick={() => {
-                      onSelect(id);
-                      onClose();
-                    }}
-                  >
-                    {t("actions.inspect")}
-                  </button>
-                )}
-                {snapshot.tierTrack.slotsToDrop > 0 && (
-                  <button
-                    type="button"
-                    className="action-button"
-                    disabled={busy || !!snapshot.outcome}
-                    onClick={() => onAction({ type: "dropFocusSlot", slot: index })}
-                  >
-                    {t("actions.dropSlot", { slot: index + 1 })}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {view === "leagues" && (
-        <LeagueOverview
-          snapshot={snapshot}
-          names={names}
-          busy={busy}
-          initialCountryId={initialCountryId}
-          onAction={onAction}
-          onInspect={(id) => {
-            onSelect(id);
-            onClose();
-          }}
-        />
-      )}
+      <section className="focus-slots" aria-labelledby="focus-slots-heading">
+        <h3 id="focus-slots-heading">{t("map.focusHeading")}</h3>
+        <p>{t("actions.focusInstructions")}</p>
+        {snapshot.tierTrack.slotsToDrop > 0 && (
+          <p role="status">{t("actions.dropHint", { count: snapshot.tierTrack.slotsToDrop })}</p>
+        )}
+        <ul className="focus-list">
+          {snapshot.focus.map((id, index) => (
+            <li key={id ?? `slot-${index}`}>
+              <span>
+                {t(id ? "actions.occupiedSlot" : "actions.emptySlot", {
+                  slot: index + 1,
+                  country: id ? name(id) : "",
+                })}
+              </span>
+              {id && (
+                <button
+                  type="button"
+                  className="action-button"
+                  onClick={() => {
+                    onSelect(id);
+                    onClose();
+                  }}
+                >
+                  {t("actions.inspect")}
+                </button>
+              )}
+              {snapshot.tierTrack.slotsToDrop > 0 && (
+                <button
+                  type="button"
+                  className="action-button"
+                  disabled={busy || !!snapshot.outcome}
+                  onClick={() => onAction({ type: "dropFocusSlot", slot: index })}
+                >
+                  {t("actions.dropSlot", { slot: index + 1 })}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <LeagueOverview
+        snapshot={snapshot}
+        names={names}
+        busy={busy}
+        initialCountryId={initialCountryId}
+        onAction={onAction}
+        onInspect={(id) => {
+          onSelect(id);
+          onClose();
+        }}
+      />
     </dialog>
   );
 }

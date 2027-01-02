@@ -1609,25 +1609,6 @@
       "heading": "Fans by year",
       "note": "World Fandom Score of each sport, by recorded year."
     },
-    "timeline": {
-      "heading": "Timeline",
-      "founded": "{{sport}} is founded in {{country}}.",
-      "founded_head": "{{head}} founds {{sport}} in {{country}}.",
-      "familyHandoff": "{{from}} hands the family's place at the head of the sport to {{to}}.",
-      "firstLeagueAbroad": "The first league abroad forms, in {{country}}.",
-      "tier": "The sport reaches a new tier: {{name}}.",
-      "firstProfessional": "{{country}} has the sport's first Professional league.",
-      "firstStar": "{{player}} becomes the sport's first star.",
-      "rankOneTaken": "{{sport}} becomes the world's #1 sport.",
-      "rankOneLost": "{{rival}} takes #1 back.",
-      "won": "The win: #1 held long enough to settle it.",
-      "seatMoved": "The commissioner's seat moves to {{country}}.",
-      "championshipFounded": "{{name}} is founded.",
-      "birthplaceOutlived": "The league in {{country}} collapses. The sport outlives its birthplace.",
-      "legacyGoal": "Legacy goal met: {{goal}}.",
-      "retired": "The founder retires.",
-      "retired_head": "{{head}} steps down, and the family's long watch over the sport ends."
-    },
     "legacy": {
       "heading": "Legacy goals: {{met, number}} of {{of, number}} met"
     },
@@ -5334,6 +5315,303 @@
         "prices": "I was asked at the market what a ticket costs. I said I had forgotten.",
         "players": "No games. I have cleaned the garage twice.",
         "championship": "I called the three people. The judge took it badly."
+      }
+    }
+  },
+  "sport": {
+    "since": "{{country}}, since {{year}}. {{fans, number(notation: compact; maximumSignificantDigits: 3)}} fans.",
+    "tabsLabel": "Your sport's pages",
+    "tabs": {
+      "story": "The story",
+      "rules": "The rules",
+      "traditions": "Traditions"
+    },
+    "rules": {
+      "changes": "Every change to the rules",
+      "none": "The rules are still the ones it was founded with.",
+      "change": "{{year}}: {{trait}} went from {{from}} to {{to}}."
+    },
+    "book": {
+      "label": "The story of {{sport}}",
+      "chapter": "Chapter {{number, number}}, {{years}}",
+      "yearsNow": "{{from}} to today",
+      "yearsNow_one": "{{from}}",
+      "yearsEnd": "{{from}} to {{to}}",
+      "yearsEnd_one": "{{from}}",
+      "chaptersLabel": "Chapters",
+      "caption": "{{title}}, {{year}}",
+      "cutting": "{{paper}}, {{year}}",
+      "date": "{{year}}",
+      "quote": "“{{note}}”",
+      "more": "Read more",
+      "moreAbout": "Read more: {{title}}",
+      "champions": "Champions",
+      "champion": "{{club}}, season {{season, number}}",
+      "sum": "From {{from, number(notation: compact; maximumSignificantDigits: 2)}} fans to {{to, number(notation: compact; maximumSignificantDigits: 2)}}.",
+      "sumFirst": "{{to, number(notation: compact; maximumSignificantDigits: 2)}} fans.",
+      "leagues_one": "{{count, number}} league.",
+      "leagues_other": "{{count, number}} leagues.",
+      "empty": "Quiet years. Nobody kept anything else.",
+      "emptyNow": "The rest of this page is still empty.",
+      "firstChapter": {
+        "schoolyard": "The schoolyard",
+        "factory": "The factory yard",
+        "beach": "The beach",
+        "barracks": "The barracks square",
+        "village-green": "The village green",
+        "docks": "The docks"
+      },
+      "chapters": {
+        "firstAbroad": "Across the border",
+        "firstWorldChampions": "The world comes to play",
+        "homeChampions": "Champions of the world",
+        "familyHandoff": "{{to}} takes over",
+        "rankOneTaken": "The biggest sport in the world",
+        "rankOneLost": "Second place",
+        "won": "Here to stay",
+        "everyCountry": "In every country",
+        "birthplaceOutlived": "Without {{country}}",
+        "seatMoved": "A new home in {{country}}",
+        "reversal": "Trouble in {{country}}",
+        "reversal_rival": "The fight for {{country}}",
+        "groundsLost": "The new stands",
+        "seasonLost": "The year without a {{seasonNoun}}",
+        "ruleChanged": "A new rule",
+        "passed": "Passing {{rivals}}",
+        "legacyGoal": "Something to be remembered for",
+        "titleRun": "The {{club}} years",
+        "hallOfFame": "The age of {{player}}"
+      },
+      "events": {
+        "founded": {
+          "title": "{{sport}} begins",
+          "line": "Started by {{to}} in {{place}}. First played on {{birthplace}}."
+        },
+        "firstChampion": {
+          "title": "{{club}}, first champions",
+          "line": "The first name on the list."
+        },
+        "firstAbroad": {
+          "title": "A league in {{country}}",
+          "line": "The first one abroad."
+        },
+        "firstProfessional": {
+          "title": "Professional in {{country}}",
+          "line": "The sport's first Professional league."
+        },
+        "firstStar": {
+          "title": "{{player}} is a star",
+          "line": "The sport's first, with {{club}}."
+        },
+        "titleRun": {
+          "title": "{{club}}: {{count, number}} titles in a row",
+          "line": "Champions every year from {{fromYear}} to {{toYear}}. Nobody had won as many in a row."
+        },
+        "unbeaten": {
+          "title": "{{club}} go a {{seasonNoun}} unbeaten",
+          "line": "The first club to do it."
+        },
+        "curse": {
+          "title": "{{tradition}}",
+          "line": "So close, so often, that {{club}} fans stopped calling it bad luck."
+        },
+        "chant": {
+          "title": "{{tradition}}",
+          "line": "{{club}} fans sang it first."
+        },
+        "hallOfFame": {
+          "title": "{{player}} in the Hall of Fame",
+          "line": "Titles won: {{titles, number}}."
+        },
+        "championshipFounded": {
+          "title": "{{name}} is founded",
+          "line": "The sport has a world title to play for."
+        },
+        "firstWorldChampions": {
+          "title": "{{country}}, first world champions",
+          "line": "They won it in {{host}}.",
+          "line_home": "They won it at home."
+        },
+        "homeChampions": {
+          "title": "{{country}} win the world title",
+          "line": "The sport's birthplace won it in {{host}}.",
+          "line_home": "The sport's birthplace won it at home."
+        },
+        "calledOff": {
+          "title": "No World Championship",
+          "line": "It was called off before a match was played."
+        },
+        "passed": {
+          "title": "Bigger than {{rivals}}",
+          "line": "{{sport}} now has the larger following around the world."
+        },
+        "rankOneTaken": {
+          "title": "First in the world",
+          "line": "No sport has a larger following than {{sport}}."
+        },
+        "rankOneLost": {
+          "title": "First place is lost",
+          "line": "{{Rival}} is now the biggest sport in the world."
+        },
+        "won": {
+          "title": "First, and still first",
+          "line": "{{sport}} held the top long enough to settle the argument."
+        },
+        "familyHandoff": {
+          "title": "{{from}} hands over to {{to}}",
+          "line": "The next generation of the family leads the sport."
+        },
+        "seatMoved": {
+          "title": "The flagship moves to {{country}}",
+          "line": "The sport has a new home."
+        },
+        "ruleChanged": {
+          "title": "{{trait}}: {{to}}",
+          "line": "It was {{from}} before. Not everyone forgave it."
+        },
+        "reversal": {
+          "title": "{{country}} drifts away",
+          "line": "{{count, number(notation: compact; maximumSignificantDigits: 3)}} fans at stake there and around it.",
+          "title_rival": "{{country}} falls for {{rivals}}"
+        },
+        "groundsLost": {
+          "title_one": "A famous ground lost",
+          "title_other": "{{count, number}} famous grounds lost",
+          "line": "Modern stands opened, and the old ground lost what made it famous."
+        },
+        "eliteWon": {
+          "title": "{{country}}'s league joins the elite",
+          "line": "One of the few leagues in the world that the best want to play in."
+        },
+        "eliteLost": {
+          "title": "{{country}}'s league leaves the elite",
+          "line": "Another league took the place."
+        },
+        "seasonLost": {
+          "title": "No {{seasonNoun}}, no champion",
+          "line": "The players and the league could not agree."
+        },
+        "personReturned": {
+          "title": "{{name}} comes back",
+          "line": "An old face in {{country}}."
+        },
+        "everyCountry": {
+          "title": "A league in every country",
+          "line": "There is nowhere left to take it."
+        },
+        "legacyGoal": {
+          "title": "{{goal}}",
+          "line": "One of the things the family set out to do."
+        },
+        "birthplaceOutlived": {
+          "title": "The league in {{country}} is gone",
+          "line": "The sport goes on without the place it came from."
+        },
+        "anchorCollapse": {
+          "title": "The league in {{country}} is gone",
+          "line": "The sport ended where it began."
+        },
+        "retired": {
+          "title": "{{from}} steps down",
+          "line": "The book closes here."
+        }
+      },
+      "notes": {
+        "founded": [
+          "We had one ball and an argument about the rules.",
+          "Nobody asked us to stop, so we kept playing."
+        ],
+        "firstChampion": ["They kept the cup in a kitchen.", "I had to borrow a cup to hand over."],
+        "firstAbroad": ["I bought a map.", "They had already changed the name of half the rules."],
+        "firstProfessional": [
+          "They get paid for this now. I checked twice.",
+          "My old coat is not allowed in the directors' box."
+        ],
+        "firstStar": [
+          "Somebody asked me to get an autograph.",
+          "I said it was only a good week. It was not."
+        ],
+        "titleRun": [
+          "I have run out of ways to say congratulations.",
+          "Other clubs have started sending me letters."
+        ],
+        "unbeaten": [
+          "I went to every match hoping somebody would lose.",
+          "Not once. I still look at the table."
+        ],
+        "curse": [
+          "I do not believe in curses. I did move my seat.",
+          "I have stopped promising them next year."
+        ],
+        "chant": ["I can't get it out of my head.", "I sing it wrong every time. Nobody minds."],
+        "hallOfFame": ["I made the speech too long.", "I still have the ticket from the debut."],
+        "championshipFounded": [
+          "The cup is heavier than it looks.",
+          "Now we need somebody to come."
+        ],
+        "firstWorldChampions": [
+          "I shook so many hands that mine went numb.",
+          "I did not understand the anthem. I cried anyway."
+        ],
+        "homeChampions": [
+          "I was supposed to be neutral.",
+          "I have lost my voice. Write to me instead."
+        ],
+        "calledOff": ["I made the phone calls myself.", "The posters are still in the office."],
+        "passed": [
+          "I kept the page with the numbers on it.",
+          "They sent us a card. It was not a nice card."
+        ],
+        "rankOneTaken": [
+          "I read the number three times, then rang home.",
+          "Now everyone is coming for us."
+        ],
+        "rankOneLost": ["I took the sign down myself.", "We got comfortable. I did."],
+        "won": [
+          "I slept for the first time in years.",
+          "I walked back to where it started. Somebody was playing."
+        ],
+        "familyHandoff": [
+          "The chair still squeaks. I am not fixing it.",
+          "The keys came with a list of things not to touch."
+        ],
+        "seatMoved": [
+          "I packed the first ball myself.",
+          "The new office has a view. I miss the old one."
+        ],
+        "ruleChanged": [
+          "I got a great many letters. I kept the rude ones.",
+          "Somebody had to decide. It was me."
+        ],
+        "reversal": ["I thought they were ours for good.", "I should have gone there sooner."],
+        "groundsLost": [
+          "I signed for the new stands. I still miss the old ones.",
+          "I kept a brick."
+        ],
+        "eliteWon": [
+          "Their players stopped returning my calls. Good for them.",
+          "I wore the good suit."
+        ],
+        "eliteLost": [
+          "Nobody at the league wanted to talk about it.",
+          "I said it was only a list. It was not."
+        ],
+        "seasonLost": [
+          "I walked past the ground every Saturday. It was locked.",
+          "Both sides were right. That was the trouble."
+        ],
+        "personReturned": [
+          "I knew the handwriting on the envelope.",
+          "We talked until they closed the place."
+        ],
+        "everyCountry": ["I counted them twice.", "I have run out of map."],
+        "legacyGoal": ["It was on the first page of the notebook.", "I crossed it off in pen."],
+        "birthplaceOutlived": [
+          "I still have a key to the old place.",
+          "I can't drive down that street."
+        ],
+        "anchorCollapse": ["I turned the lights off myself.", "We should have looked after home."],
+        "retired": ["I left the chair. It still squeaks.", "Look after it."]
       }
     }
   }

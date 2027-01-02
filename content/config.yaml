@@ -1126,6 +1126,33 @@ rivalTraditions:
   lostShare: 0.4
   shelter: { perTradition: 0, max: 0.2 }
 
+# The book of the sport (GDD v1.63, src/sim/story-book.ts): what the Your Sport page tells. At most
+# perYear events a year, the weightiest first (weight lists every kind). A first comes in by itself;
+# a repeat only after repeatYears with nothing told, a kind in small after spacingYears. A repeat must be bigger
+# times the size of the last one; a run of titles counts from streak. A chapter begins at a kind in
+# opens once the last is chapterYears old, or at one in opensLong once it is longChapterYears old.
+storyBook:
+  perYear: 2
+  spacingYears: 3
+  repeatYears: 2
+  chapterYears: 4
+  longChapterYears: 9
+  streak: 3
+  bigger: 1.5
+  weight:
+    [founded, retired, anchorCollapse, won, rankOneLost, rankOneTaken, birthplaceOutlived,
+     familyHandoff, firstAbroad, homeChampions, everyCountry, firstWorldChampions, seatMoved,
+     firstChampion, reversal, groundsLost, seasonLost, ruleChanged, unbeaten, firstProfessional,
+     curse, hallOfFame, chant, eliteLost, titleRun, firstStar, passed, legacyGoal, eliteWon,
+     calledOff, championshipFounded, personReturned]
+  small:
+    [titleRun, firstStar, passed, legacyGoal, eliteWon, eliteLost, calledOff, championshipFounded,
+     personReturned, firstProfessional]
+  opens:
+    [firstAbroad, firstWorldChampions, homeChampions, familyHandoff, rankOneTaken, rankOneLost, won,
+     everyCountry, birthplaceOutlived, seatMoved]
+  opensLong: [reversal, groundsLost, seasonLost, ruleChanged, passed, legacyGoal, titleRun, hallOfFame]
+
 # The turn recap (GDD v1.51, build plan 2.42): at most maxMarks on the map, and no new mark where the
 # #1 sport already changed in the last repeatQuarters. stories: the cards that tell each kind of
 # mark's story, the first one waiting in that country; a following card is also what makes its mark.

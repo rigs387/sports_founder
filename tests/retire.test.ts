@@ -10,10 +10,8 @@ import {
   endTurn,
   type GameState,
   IllegalActionError,
-  landmarks,
   serializeSave,
   snapshot,
-  timeline,
 } from "../src/sim";
 import { setupFor, world } from "./helpers";
 
@@ -65,57 +63,18 @@ describe("retiring", () => {
 });
 
 describe("the retrospective", () => {
-  it("opens with the founding and closes with the retirement", () => {
+  it("has its years, and the book closes with the retirement", () => {
     const retired = applyAction(won, world, { type: "retire" });
-    const view = snapshot(retired, world).retrospective;
-    expect(view?.foundedYear).toBe(world.config.calendar.startYear);
-    expect(view?.timeline[0]).toMatchObject({ kind: "founded", countryId: ANCHOR, turn: 1 });
-    expect(view?.timeline.at(-1)).toEqual({
+    const view = snapshot(retired, world);
+    expect(view.retrospective).toEqual({
+      foundedYear: world.config.calendar.startYear,
+      retiredYear: world.config.calendar.startYear + Math.floor(won.quarter / 4),
+    });
+    const events = view.storyBook.chapters.flatMap((chapter) => chapter.events);
+    expect(events[0]).toMatchObject({ kind: "founded", facts: { countryId: ANCHOR } });
+    expect(events.at(-1)).toMatchObject({
       kind: "retired",
-      turn: retired.turn,
-      year: view?.retiredYear,
-      head: snapshot(retired, world).family.at(-1)?.name,
+      facts: { from: view.family.at(-1)?.name },
     });
-  });
-
-  it("tells the turning points from the landmarks, firsts only once", () => {
-    const state: GameState = {
-      ...won,
-      landmarks: [
-        { kind: "leagueFormed", turn: 1, quarter: 0, countryId: ANCHOR, reformed: false },
-        { kind: "leagueFormed", turn: 2, quarter: 4, countryId: "germany", reformed: false },
-        { kind: "leagueFormed", turn: 2, quarter: 5, countryId: "italy", reformed: false },
-        landmarks.ppTierUp(2, 6, 1, 2),
-        { kind: "ppTierDown", turn: 2, quarter: 7, from: 2, to: 1 },
-        landmarks.ppTierUp(2, 8, 1, 2),
-        landmarks.ppTierUp(2, 9, 2, 3),
-        { kind: "rankOneTaken", turn: 2, quarter: 9 },
-        landmarks.rankOneLost(2, 10, "soccer"),
-        landmarks.seatMoved(2, 10, ANCHOR, "germany", "moved"),
-        landmarks.seatMoved(2, 11, "germany", ANCHOR, "returned"),
-        landmarks.legacyGoal(2, 11, ANCHOR, "professionalLeagues"),
-      ],
-    };
-    expect(timeline(state, world).map((entry) => entry.kind)).toEqual([
-      "founded",
-      "firstLeagueAbroad",
-      "tier",
-      "tier",
-      "rankOneTaken",
-      "rankOneLost",
-      "seatMoved",
-      "legacyGoal",
-    ]);
-    const year = world.config.calendar.startYear;
-    expect(timeline(state, world)[1]).toEqual({
-      kind: "firstLeagueAbroad",
-      countryId: "germany",
-      turn: 2,
-      year: year + 1,
-    });
-    expect(timeline(state, world).filter((entry) => entry.kind === "tier")).toMatchObject([
-      { tier: 2 },
-      { tier: 3 },
-    ]);
   });
 });

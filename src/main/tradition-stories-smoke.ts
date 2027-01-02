@@ -93,6 +93,8 @@ export async function verifyTraditionStories(
     await evaluate(CLEAR_TURN);
     await delay(300);
     await click(".game-nav [data-view=sport]");
+    await wait(`!!document.querySelector('[data-testid="sport-tab-traditions"]')`);
+    await click('[data-testid="sport-tab-traditions"]');
     const section = '[data-testid="rulebook-traditions"]';
     await wait(`!!document.querySelector('${section} [data-testid="tradition-card"]')`);
     await show(section);
@@ -101,7 +103,6 @@ export async function verifyTraditionStories(
     await screenshot("132-tradition-places.png");
     await show(`${section} [data-testid="tradition-sleeping"]`, "center");
     await screenshot("132b-tradition-sleeping.png");
-    await click(".overview-dialog > header .icon-button");
     await click(".game-nav [data-view=almanac]");
     await wait(`!!document.querySelector('[data-testid="almanac-facts"]')`);
     await show('[aria-labelledby="almanac-facts-heading"]');

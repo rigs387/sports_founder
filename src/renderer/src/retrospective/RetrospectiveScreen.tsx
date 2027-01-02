@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import type { Names } from "../../../content";
-import type { AxisId, TimelineEntry, TurnSnapshot } from "../../../sim";
+import type { AxisId, TurnSnapshot } from "../../../sim";
 import { Emblem } from "../identity/Emblem";
+import { StoryBook } from "../sport/StoryBook";
 import { StandingsChart } from "../standings/StandingsPanel";
 import "../almanac/almanac.css";
 import "./retrospective.css";
@@ -17,7 +18,7 @@ interface Props {
 const HIGHLIGHTS = 6;
 
 // The retrospective (GDD v1.38): the page a retired campaign ends on. One page, read from retained
-// records only: the timeline of turning points, the fans by year, the rulebook's amendments, the
+// records only: the book of the sport (GDD v1.63), the fans by year, the rulebook's amendments, the
 // Hall of Fame's most decorated, the world champions and the legacy goals met.
 export function RetrospectiveScreen({ snapshot, names, active, onWorld }: Props) {
   const { t } = useTranslation();
@@ -42,26 +43,6 @@ export function RetrospectiveScreen({ snapshot, names, active, onWorld }: Props)
         a.id - b.id,
     )
     .slice(0, HIGHLIGHTS);
-  const line = (entry: TimelineEntry) =>
-    t(`retrospective.timeline.${entry.kind}`, {
-      sport,
-      country: "countryId" in entry ? country(entry.countryId) : "",
-      name: entry.kind === "tier" ? t(`tiers.${entry.tier}`) : (founded?.name ?? ""),
-      player: entry.kind === "firstStar" ? player(entry.playerId) : "",
-      // The founding family (GDD v1.40): who founded, who handed over to whom, who stepped down.
-      head: entry.kind === "founded" || entry.kind === "retired" ? entry.head : "",
-      from: entry.kind === "familyHandoff" ? entry.from : "",
-      to: entry.kind === "familyHandoff" ? entry.to : "",
-      context:
-        (entry.kind === "founded" || entry.kind === "retired") && entry.head ? "head" : undefined,
-      rival: entry.kind === "rankOneLost" ? (names.sports[entry.sportId] ?? entry.sportId) : "",
-      goal:
-        entry.kind === "legacyGoal"
-          ? t(`almanac.legacy.goals.${entry.goalId}`, {
-              rival: names.sports[snapshot.legacy.heartlandSportId] ?? "",
-            })
-          : "",
-    });
   const stats: [string, string][] = [
     [
       t("retrospective.stats.years"),
@@ -89,7 +70,6 @@ export function RetrospectiveScreen({ snapshot, names, active, onWorld }: Props)
       hidden={!active}
       aria-labelledby="retrospective-title"
       data-testid="retrospective-screen"
-      data-timeline={retrospective.timeline.length}
     >
       <div className="almanac-heading">
         <Emblem
@@ -134,25 +114,13 @@ export function RetrospectiveScreen({ snapshot, names, active, onWorld }: Props)
           </div>
         ))}
       </dl>
+      <StoryBook snapshot={snapshot} names={names} />
       <div className="almanac-layout">
         <div className="almanac-main">
           <section className="almanac-card" aria-labelledby="retrospective-fans-heading">
             <h2 id="retrospective-fans-heading">{t("retrospective.fans.heading")}</h2>
             <StandingsChart snapshot={snapshot} names={names} testId="retrospective-chart" />
             <p className="almanac-note">{t("retrospective.fans.note")}</p>
-          </section>
-          <section className="almanac-card" aria-labelledby="retrospective-timeline-heading">
-            <h2 id="retrospective-timeline-heading">{t("retrospective.timeline.heading")}</h2>
-            <ol className="retrospective-timeline" data-testid="retrospective-timeline">
-              {retrospective.timeline.map((entry, index) => (
-                // The timeline of a retired campaign never changes: the index is the entry.
-                // biome-ignore lint/suspicious/noArrayIndexKey: entries are fixed and ordered
-                <li key={index} data-kind={entry.kind}>
-                  <span className="roll-year">{entry.year}</span>
-                  <span>{line(entry)}</span>
-                </li>
-              ))}
-            </ol>
           </section>
         </div>
         <div className="almanac-side">

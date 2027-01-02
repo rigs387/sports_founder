@@ -453,6 +453,10 @@ Founder's Notebook tips; quick-start genome templates; plain-language tooltips. 
 controller from day one. Accessibility baseline (colorblind-safe patterns, scaling, rebinding,
 reduced motion). English for EA; 1.0 languages by wishlist geography. Music postponed; SFX late.
 
+**Your Sport (v1.63):** The founding family's scrapbook, in chapters that begin and are named at turning points: about one event
+every three years, losses in red, a note from whoever led the sport. Two more tabs: The rules, Traditions. The finished book
+opens the retrospective.
+
 **Showing the Sport:** Genome-generated rulebook with dated amendments (Phase 0), field diagram
 (Phase 1), player-made logo/ball/kit + 9x16 image export (Phase 2). Markets: FIFA associations
 with real sports salience (UK home nations separate; no Kosovo/Palestine; Tuvalu kept);

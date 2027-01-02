@@ -236,6 +236,43 @@ export const sportsFileSchema = z.strictObject({
  * (GDD v1.31), and curses, eras, the Invincibles, signature moves, matchday food and the
  * redemption a lifted curse becomes (GDD v1.35).
  */
+/** What the book of the sport can tell (GDD v1.63, src/sim/story-book.ts). */
+export const BOOK_EVENTS = [
+  "founded",
+  "firstChampion",
+  "firstAbroad",
+  "firstProfessional",
+  "firstStar",
+  "titleRun",
+  "unbeaten",
+  "curse",
+  "chant",
+  "hallOfFame",
+  "championshipFounded",
+  "firstWorldChampions",
+  "homeChampions",
+  "calledOff",
+  "passed",
+  "rankOneTaken",
+  "rankOneLost",
+  "won",
+  "familyHandoff",
+  "seatMoved",
+  "ruleChanged",
+  "reversal",
+  "groundsLost",
+  "eliteWon",
+  "eliteLost",
+  "seasonLost",
+  "personReturned",
+  "everyCountry",
+  "legacyGoal",
+  "birthplaceOutlived",
+  "anchorCollapse",
+  "retired",
+] as const;
+export type BookEventKind = (typeof BOOK_EVENTS)[number];
+
 export const TRADITION_TYPES = [
   "derby",
   "rite",
@@ -1754,7 +1791,26 @@ export const configFileSchema = z.strictObject({
     lostShare: unitInterval,
     shelter: z.strictObject({ perTradition: unitInterval, max: unitInterval }),
   }),
-  /** The turn recap (GDD v1.51, src/sim/recap.ts): see content/config.yaml. */
+  /** The book of the sport (GDD v1.63, src/sim/story-book.ts): see content/config.yaml. */
+  storyBook: z
+    .strictObject({
+      perYear: z.int().min(1),
+      spacingYears: z.int().min(1),
+      repeatYears: z.int().min(1),
+      chapterYears: z.int().min(1),
+      longChapterYears: z.int().min(1),
+      streak: z.int().min(2),
+      bigger: z.number().min(1),
+      weight: z.array(z.enum(BOOK_EVENTS)),
+      small: z.array(z.enum(BOOK_EVENTS)),
+      opens: z.array(z.enum(BOOK_EVENTS)),
+      opensLong: z.array(z.enum(BOOK_EVENTS)),
+    })
+    .refine(
+      ({ weight }) =>
+        weight.length === BOOK_EVENTS.length && new Set(weight).size === BOOK_EVENTS.length,
+      { message: "storyBook.weight lists every kind of event once" },
+    ),
   /** Why #1 was lost, on the news page (build plan 2.54). */
   topFight: z.strictObject({
     quarters: z.int().min(1),
@@ -1762,6 +1818,7 @@ export const configFileSchema = z.strictObject({
     minShare: unitInterval,
     thinShare: unitInterval,
   }),
+  /** The turn recap (GDD v1.51, src/sim/recap.ts): see content/config.yaml. */
   recap: z.strictObject({
     maxMarks: z.int().min(1),
     repeatQuarters: z.int().min(0),

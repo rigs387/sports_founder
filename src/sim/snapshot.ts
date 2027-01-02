@@ -79,6 +79,7 @@ import {
   standingsSnapshot,
 } from "./standings";
 import { standoutsIn } from "./standouts";
+import { type StoryBookSnapshot, storyBookSnapshot } from "./story-book";
 import { grudgeUntil, type SwingSnapshot, swingLength, swingsSnapshot } from "./swings";
 import { tierStatus } from "./tiers";
 import { trackShares } from "./tracks";
@@ -424,6 +425,8 @@ export interface TurnSnapshot {
   canRetire: boolean;
   /** What a retired campaign looks back on (GDD v1.38); null until the player retires. */
   retrospective: RetrospectiveSnapshot | null;
+  /** The Your Sport page's story, in chapters (GDD v1.63). */
+  storyBook: StoryBookSnapshot;
 }
 
 /** Attendance and max capacity as the venue card shows them (GDD v1.34). */
@@ -809,5 +812,6 @@ export function snapshot(state: GameState, world: World): TurnSnapshot {
     resentment: resentmentSnapshot(state, world),
     canRetire: state.outcome === null && state.win.won !== null,
     retrospective: retrospectiveSnapshot(state, world),
+    storyBook: storyBookSnapshot(state, world),
   };
 }

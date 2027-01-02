@@ -73,6 +73,7 @@ export * from "./standouts";
 export * from "./star-cards";
 export * from "./star-facts";
 export * from "./star-stories";
+export * from "./story-book";
 export * from "./story-turns";
 export * from "./swings";
 export * from "./talent";

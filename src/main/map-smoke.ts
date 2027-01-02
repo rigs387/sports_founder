@@ -189,8 +189,8 @@ export async function verifyMap(win: BrowserWindow, screenshot: (name: string) =
   if (!layout.cardFits || layout.turn !== first.turn)
     throw new Error(`Card layout/state failed: ${JSON.stringify(layout)}`);
   await screenshot("06-world.png");
-  for (const view of ["sport", "leagues"]) {
-    await evaluate(`document.querySelector('.game-nav [data-view=${view}]').click()`);
+  {
+    await evaluate(`document.querySelector(".game-nav [data-view=leagues]").click()`);
     await flush();
     const open = await evaluate<boolean>(
       `document.querySelector('.overview-dialog')?.open ?? false`,

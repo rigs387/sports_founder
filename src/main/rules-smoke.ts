@@ -29,10 +29,12 @@ export async function verifyAmendment(
 
   // The Rulebook is read-only (GDD v1.24): rules are amended on the offseason screen.
   await click(".game-nav [data-view=sport]");
-  await wait(`!!document.querySelector('.overview-dialog [data-testid="amend-rules"]')`);
-  if (await evaluate<boolean>(`!!document.querySelector('.overview-dialog .amend-pick')`))
+  await wait(`!!document.querySelector('[data-testid="sport-tab-rules"]')`);
+  await click('[data-testid="sport-tab-rules"]');
+  await wait(`!!document.querySelector('.sport-screen [data-testid="amend-rules"]')`);
+  if (await evaluate<boolean>(`!!document.querySelector('.sport-screen .amend-pick')`))
     throw new Error("The Rulebook must not amend rules outside the offseason screen.");
-  await closeOverview();
+  await click(".game-nav [data-view=world]");
   let turnsPlayed = 0;
   while (!(await isOpen()) && turnsPlayed < 6) {
     await closeOverview();

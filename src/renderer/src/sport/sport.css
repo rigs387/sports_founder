@@ -1,0 +1,354 @@
+/* Your Sport (GDD v1.63): the family's scrapbook, in the game's own colors around a paper book. The
+   hand is Patrick Hand, bundled under the SIL Open Font License (fonts/LICENSE.txt). */
+@font-face {
+  font-family: "Patrick Hand";
+  font-display: block;
+  src: url("./fonts/patrick-hand-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+2000-206F, U+20AC, U+2122;
+}
+@font-face {
+  font-family: "Patrick Hand";
+  font-display: block;
+  src: url("./fonts/patrick-hand-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range:
+    U+100-130, U+132-151, U+154-17F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1D4, U+218-21B, U+1E00-1E9F,
+    U+1EF2-1EF9;
+}
+.sport-screen {
+  padding-bottom: 0;
+}
+.sport-screen .almanac-heading {
+  padding: 8px 0;
+  flex-wrap: wrap;
+}
+.sport-screen .almanac-title p {
+  margin: 0;
+  font-size: 15px;
+  color: #526d80;
+}
+.sport-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sport-tabs button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #b8cbd5;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sport-tabs button[aria-pressed="true"] {
+  background: #2d5482;
+  border-color: #2d5482;
+  color: #fff;
+}
+.story-book {
+  --hand: "Patrick Hand", "Segoe Print", cursive;
+  --book-ink: #27405f;
+  --loss: #8f2a22;
+  max-width: 1320px;
+  margin: 0 auto;
+  border: 1px solid #c9b78c;
+  border-radius: 12px;
+  /* Not hidden: that would stop the chapters staying in view. */
+  overflow: clip;
+  background: #fff;
+  box-shadow: 0 4px 0 #c5b48c;
+}
+.book-pages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 470px;
+  background: #e9dcc0;
+}
+.book-page {
+  padding: 18px 28px 20px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.book-page + .book-page {
+  border-left: 1px solid #c9b78c;
+  box-shadow: inset 18px 0 20px -18px #7a6030;
+}
+.book-years,
+.book-page h2,
+.book-page h3,
+.book-note,
+.book-sum,
+.book-empty,
+.is-photo b {
+  font-family: var(--hand);
+  color: var(--book-ink);
+}
+.book-years {
+  margin: 0;
+  font-size: 19px;
+  color: #6b4c1a;
+}
+.book-page h2 {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+.book-paper {
+  position: relative;
+  box-shadow: 0 2px 7px #0003;
+  color: #33291f;
+}
+.book-paper b {
+  display: block;
+  font-size: 17px;
+  line-height: 1.25;
+}
+.book-paper.is-loss b {
+  color: var(--loss);
+}
+.book-paper.is-photo {
+  padding: 9px 9px 8px;
+  background: #fff;
+}
+.book-paper.is-photo b {
+  font-size: 21px;
+  font-weight: 400;
+}
+.book-paper.is-photo.is-loss b {
+  color: var(--loss);
+}
+.book-paper.is-photo::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: calc(50% - 42px);
+  width: 84px;
+  height: 20px;
+  background: #f6e9a8cc;
+  transform: rotate(1.5deg);
+}
+.is-main {
+  max-width: 500px;
+  margin: 16px 4px 14px;
+  transform: rotate(-1.2deg);
+}
+.book-land {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 6px;
+}
+.book-note {
+  margin: 0 4px;
+  font-size: 23px;
+  line-height: 1.3;
+}
+.book-note p {
+  margin: 0;
+}
+.book-note cite {
+  font-size: 18px;
+  font-style: normal;
+}
+.book-papers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 18px;
+  align-items: start;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.book-papers li:nth-child(odd) {
+  transform: rotate(-0.9deg);
+}
+.book-papers li:nth-child(even) {
+  transform: rotate(1deg);
+}
+.book-papers .book-drawing {
+  display: none;
+}
+.is-roomy .book-drawing,
+.is-postcard .book-drawing {
+  display: block;
+  width: 100%;
+  height: 120px;
+  margin-bottom: 8px;
+  background: #dfeaea;
+}
+.is-cutting {
+  padding: 0 14px 12px;
+  background: #fffdf6;
+}
+.is-cutting .book-date {
+  display: block;
+  margin: 0 -14px 10px;
+  padding: 6px 10px;
+  background: #163b5c;
+  border-bottom: 3px solid #f0b429;
+  color: #fff;
+  font-weight: 700;
+}
+.is-cutting b {
+  font-family: Georgia, serif;
+  font-size: 19px;
+  margin-bottom: 4px;
+}
+.is-cutting.is-loss {
+  outline: 3px solid var(--loss);
+}
+.book-date {
+  font-size: 13px;
+  font-weight: 700;
+}
+.is-ticket {
+  padding: 10px 14px 12px 26px;
+  background: #f3cf7a;
+  border-left: 8px dotted #e9dcc0;
+}
+.is-ticket .book-drawing {
+  background: #fbe9b9;
+}
+.is-postcard {
+  padding: 9px 12px 12px;
+  background: #d9ecec;
+  border: 5px solid #fff;
+}
+.is-postcard .book-drawing {
+  background: #fff;
+}
+.is-postcard b {
+  font-family: var(--hand);
+  font-size: 21px;
+  font-weight: 400;
+}
+.book-more {
+  display: block;
+  min-height: 32px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1f4f8a;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.book-champions {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 20px;
+}
+.book-champions h3 {
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 400;
+}
+.book-champions ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.book-champions li {
+  position: relative;
+  height: 34px;
+}
+.book-sum {
+  margin: 12px 0 0;
+  font-size: 20px;
+}
+.book-empty {
+  margin: 24px 0;
+  font-size: 21px;
+}
+.book-chapters {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 1px solid #c9b78c;
+  overflow-x: auto;
+  background: #fff;
+}
+.sport-screen .book-chapters {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+}
+.retrospective-screen .story-book {
+  margin: 0 0 20px;
+}
+.book-chapters button {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 138px;
+  max-width: 260px;
+  min-height: 54px;
+  padding: 5px 7px;
+  border: 1px solid #b8cbd5;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+.book-chapters svg {
+  flex: none;
+  border-radius: 5px;
+}
+.book-chapters small {
+  display: block;
+  font-size: 13px;
+}
+.book-chapters button[aria-current] {
+  background: #2d5482;
+  border-color: #2d5482;
+  color: #fff;
+}
+.book-chapters button[aria-current] svg {
+  background: #f3e8cf;
+}
+.sport-screen > .rulebook,
+.sport-screen > .culture-section {
+  max-width: 1080px;
+  margin: 0 auto 16px;
+}
+@media (max-height: 900px) {
+  .is-main {
+    max-width: 350px;
+  }
+}
+@media (max-width: 760px) {
+  .book-pages,
+  .book-papers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .book-page {
+    padding: 14px 16px;
+  }
+  .book-page + .book-page {
+    border-left: 0;
+    border-top: 1px solid #c9b78c;
+    box-shadow: none;
+  }
+  .book-page h2 {
+    font-size: 30px;
+  }
+}

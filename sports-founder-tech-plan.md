@@ -3122,7 +3122,7 @@ first would be redone. Overlaps are named in the sessions.
 | 10 | Traditions with a story | 8 | Built 2027-01-01 (GDD v1.60, build plan 2.52) |
 | 11 | People: fans, family, lives | 9, 10 | Built 2027-01-01 (GDD v1.61, build plan 2.53) |
 | 11b | The fight for #1, retuned | (balance) | Built 2027-01-01 (GDD v1.62, build plan 2.54) |
-| 12 | The Your Sport page | 11 | To design |
+| 12 | The Your Sport page | 11 | Built 2027-01-01 (GDD v1.63, build plan 2.55) |
 | 13 | Introductions and page layout | 14 | To design |
 
 #### Session 1: Quick fixes
@@ -3323,6 +3323,10 @@ Championship is told inside it.*
 - **Questions.** (1) *Recommended:* an illustrated tapestry that grows, the sport's life from left to right.
   (2) What it shows at year 1, 10 and 45. (3) What stays in the Almanac. (4) Where the rulebook goes.
 - **Goes with.** 2.37 item 8. After sessions 4, 8, 10 and 11, which give it material.
+- **Decided 2027-01-01** (first mockup page): a *book with chapters*, not a tapestry or a trophy room; *turning points*,
+  about one every three years; *losses are in it too*, in red; *three tabs*: The story, The rules, Traditions, with the
+  family card in the Almanac's People. Second page: *the family's scrapbook*; a chapter begins *at a turning point*;
+  *every chapter along the bottom*.
 
 #### Session 13: Introductions and page layout
 
@@ -3528,6 +3532,15 @@ two answers are covered by tests and the smoke only.
 seeds: 26 of 48 lost #1 before the win (54%), 32 won, tiers 2–5 in years 4.5 / 7.8 / 17.5 / 37.8. Harder countries 6 of 10 won.
 Drift check passed: leader changes 6% (8% with booms and slumps, limit 10%), 66% of five-year spans (target 50–75%).
 Rejected: reclaims alone (64%), and a smaller World Cup as well (45%, 45 of 56 won: too easy).
+
+### 2.55 Build Plan: Your Sport, the Family's Scrapbook (GDD v1.63)
+
+1. **The reader.** `src/sim/story-book.ts`: candidates from the landmarks, each year's weightiest (config `storyBook`), cut into chapters. Never saved, no rule reads it; `TurnSnapshot.storyBook`. The retrospective's timeline is gone.
+2. **The page.** `src/renderer/src/sport/`: `SportScreen` (three tabs), `StoryBook`, `Picture` and `drawings.ts` (objects only, drawn in code), `words.ts`. The hand is Patrick Hand, bundled (SIL Open Font License).
+3. **What moved.** The overview dialog is the Leagues tab alone, with the focus slots on top; the family card is in the Almanac only; the book opens the retrospective.
+
+**Built 2027-01-01.** All three steps, no save format change. On the real jaapeli campaign (46 years): 17 events in six
+chapters. On the smoke's 87-year campaign: eight chapters, 25 events.
 
 ---
 

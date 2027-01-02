@@ -12,6 +12,8 @@ export async function verifyRulebook(
   const delay = (ms = 200) => new Promise((resolve) => setTimeout(resolve, ms));
   await evaluate(`document.querySelector('.game-nav [data-view=sport]').click()`);
   await delay();
+  await evaluate(`document.querySelector('[data-testid="sport-tab-rules"]').click()`);
+  await delay();
   const view = await evaluate<{
     text: string;
     players: number;
@@ -21,9 +23,9 @@ export async function verifyRulebook(
     `(() => {
       const book = document.querySelector('[data-testid="rulebook"]');
       return {
-        text: book?.textContent ?? '',
+        text: document.querySelector('[data-testid="sport-screen"]')?.textContent ?? '',
         players: Number(book?.querySelector('[data-testid="field-diagram"]')?.dataset.players),
-        emblem: !!book?.querySelector('svg.emblem[data-icon="bolt"]'),
+        emblem: !!document.querySelector('[data-testid="sport-screen"] svg.emblem[data-icon="bolt"]'),
         overflow: document.documentElement.scrollWidth > innerWidth,
       };
     })()`,
@@ -47,7 +49,7 @@ export async function verifyRulebook(
   win.setContentSize(1280, 800);
   await delay();
   if (narrowOverflow) throw new Error("The Rulebook overflows on a narrow viewport.");
-  await evaluate(`document.querySelector('.overview-dialog > header .icon-button').click()`);
+  await evaluate(`document.querySelector('.game-nav [data-view=world]').click()`);
   await delay();
   return { players: view.players, emblem: view.emblem, narrowOverflow };
 }

@@ -99,7 +99,7 @@ export async function verifyActions(
   )
     throw new Error("Focus assignment did not spend the displayed cost or changed turn history.");
   await screenshot("10-focused-tonga.png");
-  await evaluate(`document.querySelector('.game-nav [data-view=sport]').click()`);
+  await evaluate(`document.querySelector('.game-nav [data-view=leagues]').click()`);
   await delay();
   const slots = await evaluate<string>(`document.querySelector('.focus-list').textContent`);
   if (!slots.includes("Tonga") || slots.toLowerCase().includes(anchorId))
